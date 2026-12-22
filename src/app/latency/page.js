@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import SohVisualizer from "@/components/SohVisualizer";
 import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
-import { analyseLatency, detectDelimiter } from "@/lib/latencyEngine";
+import { analyseLatency } from "@/lib/latencyEngine";
 
 const SAMPLE_LATENCY_LOGS = `8=FIX.4.4|9=112|35=D|49=CLIENT_DESK|56=BROKER_GATEWAY|34=1001|52=20260613-12:00:00.100120|11=ORD_9901|55=AAPL|54=1|60=20260613-12:00:00.102340|38=500|44=175.50|10=220|
 8=FIX.4.4|9=145|35=8|49=BROKER_GATEWAY|56=CLIENT_DESK|34=2001|52=20260613-12:00:00.106550|37=EX_019|11=ORD_9901|17=EXEC_01|20=0|150=0|39=0|55=AAPL|54=1|38=500|60=20260613-12:00:00.104210|10=185|
@@ -1070,7 +1070,7 @@ export default function LatencyDashboard() {
                         <div className="space-y-2 max-h-48 overflow-y-auto px-3.5 pb-3.5">
                           {pastedText.split('\n').filter(l => l.includes('8=FIX')).slice(0, 3).map((line, idx) => (
                             <div key={idx} className="p-2 rounded bg-zinc-950/40 border border-zinc-900/50">
-                              <SohVisualizer content={line} delimiter={detectDelimiter(line)} />
+                              <SohVisualizer content={line} />
                             </div>
                           ))}
                         </div>

@@ -1396,7 +1396,7 @@ function FlowchartPage() {
         <p className="fx-section-label mb-3">FIX Sequence</p>
         {(() => {
           let workspaceLogs = "";
-          if (typeof window !== "undefined") {
+          if (isLoaded) { // not during hydration: the server has no saved log, so its HTML has no button
             const pasted = localStorage.getItem("fixify-logs-pastedText");
             if (pasted && pasted.trim()) {
               workspaceLogs = pasted;

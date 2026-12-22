@@ -376,7 +376,7 @@ export default function GlobalMarketHours() {
   const [regionFilter, setRegionFilter] = useState("All");
   const [tierFilter, setTierFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const [currentTime, setCurrentTime] = useState(() => new Date(Date.UTC(2026, 0, 1, 12))); // fixed until mounted, so server and client HTML match
   const [globeRotation, setGlobeRotation] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isDraggingGlobe, setIsDraggingGlobe] = useState(false);
@@ -390,6 +390,7 @@ export default function GlobalMarketHours() {
 
   useEffect(() => {
     setMounted(true);
+    setCurrentTime(new Date());
     const id = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(id);
   }, []);

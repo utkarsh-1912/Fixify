@@ -262,7 +262,7 @@ export default function WhiteboardPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[var(--background)] p-6 flex flex-col gap-4 relative transition-colors duration-200">
+    <div className="min-h-screen bg-[var(--background)] p-6 flex flex-col gap-4 relative transition-colors duration-200">
       {/* Header */}
       <div className="flex justify-between items-center mb-2 border-b border-zinc-850 pb-4">
         <h1 className="text-2xl font-extrabold text-[var(--foreground)]">Whiteboard</h1>
@@ -409,6 +409,6 @@ export default function WhiteboardPage() {
           </button>
         </div>
       )}
-    </main>
+    </div>
   );
 }

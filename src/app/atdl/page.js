@@ -2109,7 +2109,7 @@ export default function ATDLRendererPage() {
 
   return (
     <div style={{ background: 'var(--background)', color: 'var(--foreground)' }}>
-      <main className={`space-y-4 max-w-screen-2xl mx-auto w-full px-2 sm:px-3 md:px-4 py-4 transition-opacity duration-300 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
+      <div className={`space-y-4 max-w-screen-2xl mx-auto w-full px-2 sm:px-3 md:px-4 py-4 transition-opacity duration-300 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
 
         {/* ── Page Header ── */}
         <div className={`fx-page-header flex flex-col md:flex-row md:items-start justify-between gap-3 ${!isValid ? 'max-w-2xl mx-auto' : ''}`}>
@@ -2690,7 +2690,7 @@ export default function ATDLRendererPage() {
             </div>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }
