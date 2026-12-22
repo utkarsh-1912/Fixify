@@ -24,6 +24,15 @@ const DICT_VERSIONS = [
   { value: "FIXT.1.1", label: "FIXT 1.1", data: fixt11 },
 ];
 
+// Tag numbers shown for each quick-filter category (static, so defined once outside the component).
+const CATEGORY_TAG_MAP = {
+  header: [8, 9, 10, 34, 49, 56, 52, 115, 128, 50, 57],
+  session: [35, 98, 108, 141, 7, 16, 123, 36, 112, 2],
+  orders: [11, 41, 55, 54, 38, 40, 44, 99, 59, 21, 15, 207],
+  exec: [37, 17, 150, 39, 151, 14, 6, 103, 373, 198, 19],
+  parties: [453, 448, 447, 452, 802, 803],
+};
+
 export default function FIXDictionaryPage() {
   const [selectedVersion, setSelectedVersion] = useState("FIX.4.4");
   const [searchQuery, setSearchQuery] = useState("");
@@ -123,14 +132,6 @@ export default function FIXDictionaryPage() {
 
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [copiedTag, setCopiedTag] = useState(null);
-
-  const CATEGORY_TAG_MAP = {
-    header: [8, 9, 10, 34, 49, 56, 52, 115, 128, 50, 57],
-    session: [35, 98, 108, 141, 7, 16, 123, 36, 112, 2],
-    orders: [11, 41, 55, 54, 38, 40, 44, 99, 59, 21, 15, 207],
-    exec: [37, 17, 150, 39, 151, 14, 6, 103, 373, 198, 19],
-    parties: [453, 448, 447, 452, 802, 803],
-  };
 
   // Filter fields based on search query and category
   const filteredFields = useMemo(() => {

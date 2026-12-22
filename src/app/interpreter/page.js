@@ -50,7 +50,8 @@ export default function InterpreterPage() {
         const raw = localStorage.getItem('fixify-custom-dialect');
         if (raw) {
           const parsed = JSON.parse(raw);
-          customDialectTags = Object.keys(parsed).slice(0, 5);
+          // First few custom tag numbers (the dialect object itself is {version, fields, messages}).
+          customDialectTags = Array.isArray(parsed?.fields) ? parsed.fields.map((f) => f.tag).filter((t) => Number.isInteger(t)).slice(0, 5) : [];
         }
       } catch (e) {}
     }

@@ -1,4 +1,5 @@
 import { jsonError, rateLimit, readJson } from "@/lib/serverGuards";
+import { validateDialect } from "@/lib/workstate";
 import { NextResponse } from "next/server";
 import { FIX_TAGS, FIX_VALUES } from "@/lib/fixTags";
 import { validateFIXMessage } from "@/lib/fixParser";
@@ -1538,7 +1539,14 @@ export async function POST(req) {
   if (limited) return limited;
 
   try {
-    const { query, customDialect } = await readJson(req, 512 * 1024);
+    const { query, customDialect: rawDialect } = await readJson(req, 512 * 1024);
+    // The dialect is client-supplied and ends up inside the LLM prompt: rebuild it from known fields with caps.
+    // An invalid dialect is ignored (the query still runs) rather than rejected.
+    let customDialect = null;
+    if (rawDialect && typeof rawDialect === "object") {
+      const checked = validateDialect(JSON.stringify(rawDialect));
+      if (checked.ok) customDialect = JSON.parse(checked.value);
+    }
     if (typeof query !== "string" || !query.trim()) return jsonError("A non-empty query is required.", 400);
     if (query.length > 20000) return jsonError("Query is longer than 20,000 characters.", 413);
 

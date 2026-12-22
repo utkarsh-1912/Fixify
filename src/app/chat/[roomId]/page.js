@@ -32,6 +32,8 @@ import {
   RotateCcw
 } from "lucide-react";
 import { encryptMessage, decryptMessage, validatePassphrase } from "@/lib/chatCrypto";
+import { inspectWorkstate, applyWorkstate, undoWorkstate, hasBackup } from "@/lib/workstate";
+import { clearCustomDialectCache } from "@/lib/dialect";
 import SohVisualizer from "@/components/SohVisualizer";
 
 const reactionEmojis = ["👍", "😂", "❤️", "🔥", "😢"];
@@ -182,6 +184,11 @@ export default function RoomChatPage({ params }) {
   const decryptedFor = (m) => {
     const r = decrypted.ctx === decryptCtx ? decrypted.byId[m.id] : undefined;
     return r ? r.text : '…';
+  };
+  // Messages from the old unauthenticated cipher can be read but never trusted to change your workspace.
+  const isLegacyMessage = (m) => {
+    const r = decrypted.ctx === decryptCtx ? decrypted.byId[m.id] : undefined;
+    return !!(r && r.legacy);
   };
   const encryptOrAlert = async (plaintext) => {
     try {
@@ -498,27 +505,44 @@ export default function RoomChatPage({ params }) {
     }
   };
 
-  // Import Workspace State function
-  const handleImportState = (msgId, workstateData) => {
-    try {
-      const data = JSON.parse(workstateData);
-      let count = 0;
-      if (data.dialect) {
-        localStorage.setItem('fixify-custom-dialect', data.dialect);
-        count++;
-      }
-      if (data.tasks) {
-        localStorage.setItem('fixify-kanban-tasks', data.tasks);
-        count++;
-      }
-      if (data.whiteboard) {
-        localStorage.setItem('fixify-whiteboard-data', data.whiteboard);
-        count++;
-      }
-      setAppliedStates(prev => ({ ...prev, [msgId]: true }));
-    } catch (e) {
-      alert("Failed to import workspace state: " + e.message);
+  // Import Workspace State function. Everything in a bundle comes from another person, so it is validated,
+  // confirmed by the user, and applied with a backup that "Undo import" can restore.
+  const handleImportState = (message, decryptedText, legacy) => {
+    if (legacy) {
+      alert("This bundle was sent with the old unauthenticated cipher, so it can't be imported. Ask the sender to share it again.");
+      return;
     }
+    const result = inspectWorkstate(decryptedText);
+    if (!result.ok) {
+      alert("Cannot import this bundle: " + result.error);
+      return;
+    }
+    const labels = { dialect: "Custom dialect", tasks: "Kanban board", whiteboard: "Whiteboard" };
+    const lines = Object.entries(result.accepted).map(([k, v]) => "  • " + labels[k] + ": " + v.summary);
+    const skipped = Object.entries(result.rejected).map(([k, e]) => "  • " + labels[k] + " (skipped: " + e + ")");
+    const ok = window.confirm(
+      "Apply the workspace bundle from " + message.sender + "?\n\nThis REPLACES your current:\n" + lines.join("\n") +
+      (skipped.length ? "\n\nNot imported:\n" + skipped.join("\n") : "") +
+      "\n\nYour current data is backed up first and can be restored with \"Undo import\"."
+    );
+    if (!ok) return;
+    const applied = applyWorkstate(localStorage, result.accepted);
+    if (!applied.ok) {
+      alert(applied.error);
+      return;
+    }
+    if (result.accepted.dialect) clearCustomDialectCache();
+    setAppliedStates(prev => ({ ...prev, [message.id]: true }));
+  };
+
+  const handleUndoImport = (msgId) => {
+    const r = undoWorkstate(localStorage);
+    if (!r.ok) {
+      alert(r.error);
+      return;
+    }
+    clearCustomDialectCache();
+    setAppliedStates(prev => ({ ...prev, [msgId]: false }));
   };
 
   // Send message function
@@ -1340,8 +1364,8 @@ export default function RoomChatPage({ params }) {
                             </div>
 
                             <button
-                              disabled={isApplied}
-                              onClick={() => handleImportState(m.id, decryptedText.substring(12))}
+                              disabled={isApplied || isLegacyMessage(m)}
+                              onClick={() => handleImportState(m, decryptedText, isLegacyMessage(m))}
                               className={`w-full py-1.5 px-3 rounded-lg text-[10px] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${isApplied ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : isSelf ? 'bg-zinc-950/40 text-[var(--background)] hover:bg-zinc-950/60 border border-zinc-950/20' : 'bg-[var(--primary-faint)] text-[var(--primary)] border border-[var(--primary-border)] hover:bg-[var(--primary-faint)]/80'}`}
                             >
                               {isApplied ? (
@@ -1350,10 +1374,18 @@ export default function RoomChatPage({ params }) {
                                 </>
                               ) : (
                                 <>
-                                  <RotateCcw className="h-3 w-3" /> Apply Workspace State
+                                  <RotateCcw className="h-3 w-3" /> {isLegacyMessage(m) ? 'Import disabled (legacy cipher)' : 'Apply Workspace State'}
                                 </>
                               )}
                             </button>
+                            {isApplied && typeof window !== 'undefined' && hasBackup(localStorage) && (
+                              <button
+                                onClick={() => handleUndoImport(m.id)}
+                                className="w-full py-1 px-3 rounded-lg text-[10px] font-bold border border-zinc-700 text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                              >
+                                Undo import (restore my previous data)
+                              </button>
+                            )}
                           </div>
                         );
                       } catch (e) {
