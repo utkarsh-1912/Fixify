@@ -38,6 +38,7 @@ import TagDetailsModal from "@/components/TagDetailsModal";
 import ErrorAnalyticsModal from "@/components/ErrorAnalyticsModal";
 import SohVisualizer from "@/components/SohVisualizer";
 import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
+import { PASTED_KEY, saveLogFiles, toCachedText } from "@/lib/logCache";
 
 function evaluateFQL(lineContent, query, delimiter = "|") {
   if (!query || !query.trim()) return true;
@@ -328,11 +329,7 @@ export default function LogsProcessorPage() {
   useEffect(() => {
     if (!isLoaded || typeof window === 'undefined') return;
     try {
-      if (pastedText.length > 1000000) {
-        localStorage.setItem('fixify-logs-pastedText', pastedText.slice(0, 1000000) + "\n\n... [Log Text Truncated in Local Cache to Save Storage Space]");
-      } else {
-        localStorage.setItem('fixify-logs-pastedText', pastedText);
-      }
+      localStorage.setItem(PASTED_KEY, toCachedText(pastedText));
     } catch (e) {
       console.warn("Could not save pasted text", e);
     }
@@ -386,32 +383,7 @@ export default function LogsProcessorPage() {
   useEffect(() => {
     if (!isLoaded || typeof window === 'undefined') return;
     try {
-      const cacheableFiles = files.map(f => {
-        const hasLargeContent = f.content && f.content.length > 1000000;
-        const hasLargeParsed = f.parsedLines && f.parsedLines.length > 2000;
-        return {
-          name: f.name,
-          content: hasLargeContent 
-            ? f.content.slice(0, 1000000) + "\n\n... [File Content Truncated in Local Cache to Save Storage Space]" 
-            : f.content,
-          parsedDelimiter: f.parsedDelimiter || delimiter,
-          parsedLines: hasLargeParsed ? (f.parsedLines || []).slice(0, 2000) : (f.parsedLines || []),
-          isTruncatedInCache: hasLargeContent || hasLargeParsed
-        };
-      });
-
-      try {
-        localStorage.setItem('fixify-logs-files', JSON.stringify(cacheableFiles));
-      } catch (quotaErr) {
-        // Fallback to storing lightweight entries without parsedLines to strictly fit localStorage 5MB quota
-        const compactFiles = files.map(f => ({
-          name: f.name,
-          content: f.content ? f.content.slice(0, 500000) : '',
-          parsedDelimiter: f.parsedDelimiter || delimiter,
-          parsedLines: []
-        }));
-        localStorage.setItem('fixify-logs-files', JSON.stringify(compactFiles));
-      }
+      saveLogFiles(localStorage, files, delimiter);
     } catch (e) {
       console.warn("Could not save files state", e);
     }

@@ -94,12 +94,16 @@ export const getTagValue = (line, tag, customDelimiter) => {
     } else {
       delimPattern = '\\x01|\\u0001|\\||\\^A';
     }
-    regex = new RegExp(`(?:^|${delimPattern})${tag}=([^${delimPattern}]+)`);
+    // Stop at the delimiter itself. It can be several characters (^A), so it cannot be a [^...] class.
+    regex = new RegExp(`(?:^|${delimPattern})${tag}=(?!${delimPattern})([\\s\\S]+?)(?=${delimPattern}|$)`);
     regexCache[cacheKey] = regex;
   }
   const match = line.match(regex);
   return match ? match[1] : '';
 };
+
+// "789" -> 789, "5" -> 500, "123456" (microseconds) -> 123
+const fractionToMs = (time) => parseInt((time.split('.')[1] || '').padEnd(3, '0').slice(0, 3), 10) || 0;
 
 /**
  * Extracts and parses a timestamp from a FIX message line.
@@ -117,7 +121,7 @@ export const extractTimestamp = (line, customDelimiter) => {
       const hours = parseInt(timePart.substring(0, 2), 10);
       const minutes = parseInt(timePart.substring(2, 4), 10);
       const seconds = parseInt(timePart.substring(4, 6), 10);
-      const ms = timePart.includes('.') ? parseInt(timePart.split('.')[1], 10) : 0;
+      const ms = fractionToMs(timePart);
       const date = new Date(Date.UTC(year, month, day, hours, minutes, seconds, ms));
       if (!isNaN(date.getTime())) return date;
     }
@@ -132,7 +136,7 @@ export const extractTimestamp = (line, customDelimiter) => {
       const month = parseInt(datePart.substring(4, 6), 10) - 1;
       const day = parseInt(datePart.substring(6, 8), 10);
       const [h, m, s] = timePart.split(':');
-      const date = new Date(Date.UTC(year, month, day, parseInt(h), parseInt(m), parseFloat(s)));
+      const date = new Date(Date.UTC(year, month, day, parseInt(h), parseInt(m), parseInt(s), fractionToMs(s || '')));
       if (!isNaN(date.getTime())) return date;
     }
   }

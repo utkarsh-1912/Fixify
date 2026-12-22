@@ -3,6 +3,7 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SafeStorage from "@/components/SafeStorage";
+import TruncationNotice from "@/components/TruncationNotice";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,6 +33,7 @@ export default function RootLayout({ children }) {
         <Navbar />
         <div className="flex-1 flex flex-col min-w-0 bg-[var(--background)] transition-colors duration-200">
           <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-screen-2xl mx-auto w-full">
+            <TruncationNotice />
             {children}
           </main>
           <Footer />

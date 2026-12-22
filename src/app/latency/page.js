@@ -24,75 +24,7 @@ import {
 } from "lucide-react";
 import SohVisualizer from "@/components/SohVisualizer";
 import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
-// Standard parser helpers specifically for latency tracking
-function extractTagValue(line, tag, delimiter = "|") {
-  if (!line) return "";
-  const rx = new RegExp(`(?:^|${escapeRegExp(delimiter)})${tag}=([^${escapeRegExp(delimiter)}]+)`);
-  const match = line.match(rx);
-  return match ? match[1] : "";
-}
-
-function escapeRegExp(string) {
-  return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function getMsgTypeName(msgType) {
-  const types = {
-    "0": "Heartbeat",
-    "1": "Test Request",
-    "2": "Resend Request",
-    "3": "Reject",
-    "4": "Sequence Reset",
-    "5": "Logout",
-    "8": "Execution Report",
-    "9": "Order Cancel Reject",
-    "A": "Logon",
-    "D": "New Order Single",
-    "F": "Order Cancel Request",
-    "G": "Order Cancel/Replace Request",
-    "H": "Order Status Request",
-    "J": "Allocation Instruction",
-    "W": "Market Data Snapshot",
-    "X": "Market Data Incremental"
-  };
-  return types[msgType] || `Other (${msgType})`;
-}
-
-// Parse FIX Timestamp to absolute microseconds since epoch
-function parseFixTimestampToMicroseconds(ts) {
-  if (!ts) return null;
-  // Match YYYYMMDD-HH:MM:SS.ssssss or HH:MM:SS.ssssss or YYYYMMDD-HH:MM:SS.sss
-  const match = ts.match(/^(?:(\d{4})(\d{2})(\d{2})-)?(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?$/);
-  if (!match) return null;
-
-  const year = match[1] ? parseInt(match[1], 10) : 2026;
-  const month = match[2] ? parseInt(match[2], 10) - 1 : 0;
-  const day = match[3] ? parseInt(match[3], 10) : 1;
-  const hours = parseInt(match[4], 10);
-  const minutes = parseInt(match[5], 10);
-  const seconds = parseInt(match[6], 10);
-
-  let microseconds = 0;
-  let milliseconds = 0;
-  if (match[7]) {
-    const fraction = match[7];
-    const microstr = fraction.padEnd(6, '0').slice(0, 6);
-    microseconds = parseInt(microstr, 10);
-    milliseconds = Math.floor(microseconds / 1000);
-  }
-
-  // Construct UTC date
-  const dateObj = new Date(Date.UTC(year, month, day, hours, minutes, seconds, milliseconds));
-  const epochMs = dateObj.getTime();
-  if (isNaN(epochMs)) return null;
-
-  const totalMicroseconds = (epochMs * 1000) + (microseconds % 1000);
-  return {
-    totalMicroseconds,
-    dateObj,
-    formattedTime: `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${microseconds.toString().padStart(6, '0')}`
-  };
-}
+import { analyseLatency, detectDelimiter } from "@/lib/latencyEngine";
 
 const SAMPLE_LATENCY_LOGS = `8=FIX.4.4|9=112|35=D|49=CLIENT_DESK|56=BROKER_GATEWAY|34=1001|52=20260613-12:00:00.100120|11=ORD_9901|55=AAPL|54=1|60=20260613-12:00:00.102340|38=500|44=175.50|10=220|
 8=FIX.4.4|9=145|35=8|49=BROKER_GATEWAY|56=CLIENT_DESK|34=2001|52=20260613-12:00:00.106550|37=EX_019|11=ORD_9901|17=EXEC_01|20=0|150=0|39=0|55=AAPL|54=1|38=500|60=20260613-12:00:00.104210|10=185|
@@ -107,186 +39,8 @@ const SAMPLE_LATENCY_LOGS = `8=FIX.4.4|9=112|35=D|49=CLIENT_DESK|56=BROKER_GATEW
 8=FIX.4.4|9=112|35=D|49=CLIENT_DESK|56=BROKER_GATEWAY|34=1006|52=20260613-12:00:09.115200|11=ORD_9906|55=MSFT|54=1|60=20260613-12:00:09.119100|38=300|44=421.00|10=200|
 8=FIX.4.4|9=145|35=8|49=BROKER_GATEWAY|56=CLIENT_DESK|34=2006|52=20260613-12:00:09.123500|37=EX_024|11=ORD_9906|17=EXEC_06|20=0|150=0|39=0|55=MSFT|54=1|38=300|60=20260613-12:00:09.121000|10=180|`;
 
-const WORKER_CODE = `
-  function escapeRegExp(string) {
-    return string.replace(/[.*+?^\${}()|[\\]\\\\]/g, "\\\\$&");
-  }
-
-  function extractTagValue(line, tag, delimiter) {
-    if (!line) return "";
-    const rx = new RegExp("(?:^|" + escapeRegExp(delimiter) + ")" + tag + "=([^" + escapeRegExp(delimiter) + "]+)");
-    const match = line.match(rx);
-    return match ? match[1] : "";
-  }
-
-  function getMsgTypeName(msgType) {
-    const types = {
-      "0": "Heartbeat",
-      "1": "Test Request",
-      "2": "Resend Request",
-      "3": "Reject",
-      "4": "Sequence Reset",
-      "5": "Logout",
-      "8": "Execution Report",
-      "9": "Order Cancel Reject",
-      "A": "Logon",
-      "D": "New Order Single",
-      "F": "Order Cancel Request",
-      "G": "Order Cancel/Replace Request",
-      "H": "Order Status Request",
-      "J": "Allocation Instruction",
-      "W": "Market Data Snapshot",
-      "X": "Market Data Incremental"
-    };
-    return types[msgType] || "Other (" + msgType + ")";
-  }
-
-  function parseFixTimestampToMicroseconds(ts) {
-    if (!ts) return null;
-    const match = ts.match(/^(?:([0-9]{4})([0-9]{2})([0-9]{2})-)?([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\\.([0-9]+))?$/);
-    if (!match) return null;
-
-    const year = match[1] ? parseInt(match[1], 10) : 2026;
-    const month = match[2] ? parseInt(match[2], 10) - 1 : 0;
-    const day = match[3] ? parseInt(match[3], 10) : 1;
-    const hours = parseInt(match[4], 10);
-    const minutes = parseInt(match[5], 10);
-    const seconds = parseInt(match[6], 10);
-
-    let microseconds = 0;
-    let milliseconds = 0;
-    if (match[7]) {
-      const fraction = match[7];
-      const microstr = fraction.padEnd(6, '0').slice(0, 6);
-      microseconds = parseInt(microstr, 10);
-      milliseconds = Math.floor(microseconds / 1000);
-    }
-
-    const epochMs = Date.UTC(year, month, day, hours, minutes, seconds, milliseconds);
-    if (isNaN(epochMs)) return null;
-
-    const totalMicroseconds = (epochMs * 1000) + (microseconds % 1000);
-    return {
-      totalMicroseconds,
-      formattedTime: hours.toString().padStart(2, '0') + ":" + minutes.toString().padStart(2, '0') + ":" + seconds.toString().padStart(2, '0') + "." + microseconds.toString().padStart(6, '0')
-    };
-  }
-
-  self.onmessage = function(e) {
-    const { rawLogsText, delimiter } = e.data;
-    if (!rawLogsText || !rawLogsText.trim()) {
-      self.postMessage({ messages: [], pairs: [], stats: {} });
-      return;
-    }
-    const lines = rawLogsText.split(/\\r?\\n/).filter(Boolean);
-    const messages = [];
-    const clOrdIdMap = {};
-
-    lines.forEach((line, index) => {
-      const msgType = extractTagValue(line, "35", delimiter);
-      const sendingTimeVal = extractTagValue(line, "52", delimiter);
-      const transactTimeVal = extractTagValue(line, "60", delimiter);
-      const clOrdId = extractTagValue(line, "11", delimiter);
-      const seqNum = extractTagValue(line, "34", delimiter);
-      const sender = extractTagValue(line, "49", delimiter);
-      const target = extractTagValue(line, "56", delimiter);
-
-      const parsedSend = parseFixTimestampToMicroseconds(sendingTimeVal);
-      const parsedTransact = parseFixTimestampToMicroseconds(transactTimeVal);
-
-      let hopLatency = null;
-      if (parsedSend && parsedTransact) {
-        hopLatency = Math.abs(parsedTransact.totalMicroseconds - parsedSend.totalMicroseconds);
-      }
-
-      const msgInfo = {
-        id: "msg-" + index,
-        seqNum: seqNum || "" + (index + 1),
-        msgType,
-        msgTypeName: getMsgTypeName(msgType),
-        sendingTime: sendingTimeVal,
-        transactTime: transactTimeVal,
-        parsedSend,
-        parsedTransact,
-        hopLatency,
-        clOrdId,
-        sender,
-        target,
-        content: line
-      };
-
-      messages.push(msgInfo);
-
-      if (clOrdId) {
-        if (["D", "F", "G"].includes(msgType)) {
-          clOrdIdMap[clOrdId] = msgInfo;
-        }
-      }
-    });
-
-    const pairs = [];
-    messages.forEach((msg) => {
-      if (msg.clOrdId && ["8", "9"].includes(msg.msgType)) {
-        const reqMsg = clOrdIdMap[msg.clOrdId];
-        if (reqMsg && reqMsg.parsedSend && msg.parsedSend) {
-          const rtt = msg.parsedSend.totalMicroseconds - reqMsg.parsedSend.totalMicroseconds;
-          if (rtt > 0) {
-            pairs.push({
-              clOrdId: msg.clOrdId,
-              requestSeq: reqMsg.seqNum,
-              responseSeq: msg.seqNum,
-              reqTime: reqMsg.parsedSend.formattedTime,
-              respTime: msg.parsedSend.formattedTime,
-              rttMicroseconds: rtt,
-              symbol: extractTagValue(msg.content, "55", delimiter) || "N/A"
-            });
-            msg.rttMicroseconds = rtt;
-          }
-        }
-      }
-    });
-
-    const latencyValues = messages.map(m => m.hopLatency).filter(l => l !== null);
-    const sortedLatencies = [...latencyValues].sort((a, b) => a - b);
-    const getPercentile = (arr, pct) => {
-      if (!arr.length) return 0;
-      const idx = Math.min(Math.floor((pct / 100) * arr.length), arr.length - 1);
-      return arr[idx];
-    };
-
-    const p50HopLatency = getPercentile(sortedLatencies, 50);
-    const p90HopLatency = getPercentile(sortedLatencies, 90);
-    const p95HopLatency = getPercentile(sortedLatencies, 95);
-    const p99HopLatency = getPercentile(sortedLatencies, 99);
-    const clockSkewCount = latencyValues.filter(v => v < 0 || v > 120000000).length;
-
-    const totalRttPairs = rttValues.length;
-    const avgRtt = totalRttPairs ? Math.round(rttValues.reduce((a, b) => a + b, 0) / totalRttPairs) : 0;
-
-    self.postMessage({
-      messages,
-      pairs,
-      stats: {
-        totalMessages: messages.length,
-        hasLatency,
-        avgHopLatency,
-        maxHopLatency,
-        minHopLatency,
-        p50HopLatency,
-        p90HopLatency,
-        p95HopLatency,
-        p99HopLatency,
-        clockSkewCount,
-        avgRtt,
-        totalRttPairs
-      }
-    });
-  };
-`;
-
 export default function LatencyDashboard() {
   const [pastedText, setPastedText] = useState("");
-  const [delimiter, setDelimiter] = useState("|");
   const [inputMode, setInputMode] = useState("file");
   const [files, setFiles] = useState([]);
   const [parsedData, setParsedData] = useState([]);
@@ -297,11 +51,6 @@ export default function LatencyDashboard() {
     avgHopLatency: 0,
     maxHopLatency: 0,
     minHopLatency: 0,
-    p50HopLatency: 0,
-    p90HopLatency: 0,
-    p95HopLatency: 0,
-    p99HopLatency: 0,
-    clockSkewCount: 0,
     avgRtt: 0,
     totalRttPairs: 0
   });
@@ -342,103 +91,14 @@ export default function LatencyDashboard() {
     setHoveredPoint(null);
   }, [parsedData, activeTab, searchTerm, percentileScale, hideOutliersFromTable]);
 
-  // Fallback synchronous parser
-  const runSyncParsing = useCallback((rawLogsText) => {
-    if (!rawLogsText.trim()) return;
-    const lines = rawLogsText.split(/\r?\n/).filter(Boolean);
-    
-    const messages = [];
-    const clOrdIdMap = {};
-
-    lines.forEach((line, index) => {
-      const msgType = extractTagValue(line, "35", delimiter);
-      const sendingTimeVal = extractTagValue(line, "52", delimiter);
-      const transactTimeVal = extractTagValue(line, "60", delimiter);
-      const clOrdId = extractTagValue(line, "11", delimiter);
-      const seqNum = extractTagValue(line, "34", delimiter);
-      const sender = extractTagValue(line, "49", delimiter);
-      const target = extractTagValue(line, "56", delimiter);
-
-      const parsedSend = parseFixTimestampToMicroseconds(sendingTimeVal);
-      const parsedTransact = parseFixTimestampToMicroseconds(transactTimeVal);
-
-      let hopLatency = null;
-      if (parsedSend && parsedTransact) {
-        hopLatency = Math.abs(parsedTransact.totalMicroseconds - parsedSend.totalMicroseconds);
-      }
-
-      const msgInfo = {
-        id: `msg-${index}`,
-        seqNum: seqNum || `${index + 1}`,
-        msgType,
-        msgTypeName: getMsgTypeName(msgType),
-        sendingTime: sendingTimeVal,
-        transactTime: transactTimeVal,
-        parsedSend,
-        parsedTransact,
-        hopLatency,
-        clOrdId,
-        sender,
-        target,
-        content: line
-      };
-
-      messages.push(msgInfo);
-
-      if (clOrdId) {
-        if (["D", "F", "G"].includes(msgType)) {
-          clOrdIdMap[clOrdId] = msgInfo;
-        }
-      }
-    });
-
-    const pairs = [];
-    messages.forEach((msg) => {
-      if (msg.clOrdId && ["8", "9"].includes(msg.msgType)) {
-        const reqMsg = clOrdIdMap[msg.clOrdId];
-        if (reqMsg && reqMsg.parsedSend && msg.parsedSend) {
-          const rtt = msg.parsedSend.totalMicroseconds - reqMsg.parsedSend.totalMicroseconds;
-          if (rtt > 0) {
-            pairs.push({
-              clOrdId: msg.clOrdId,
-              requestSeq: reqMsg.seqNum,
-              responseSeq: msg.seqNum,
-              reqTime: reqMsg.parsedSend.formattedTime,
-              respTime: msg.parsedSend.formattedTime,
-              rttMicroseconds: rtt,
-              symbol: extractTagValue(msg.content, "55", delimiter) || "N/A"
-            });
-            msg.rttMicroseconds = rtt;
-          }
-        }
-      }
-    });
-
-    const latencyValues = messages.map(m => m.hopLatency).filter(l => l !== null);
-    const rttValues = pairs.map(p => p.rttMicroseconds);
-
-    const hasLatency = latencyValues.length;
-    const avgHopLatency = hasLatency ? Math.round(latencyValues.reduce((a, b) => a + b, 0) / hasLatency) : 0;
-    const maxHopLatency = hasLatency ? Math.max(...latencyValues) : 0;
-    const minHopLatency = hasLatency ? Math.min(...latencyValues) : 0;
-
-    const totalRttPairs = rttValues.length;
-    const avgRtt = totalRttPairs ? Math.round(rttValues.reduce((a, b) => a + b, 0) / totalRttPairs) : 0;
-
+  const showResult = useCallback(({ messages, pairs, stats }) => {
     setParsedData(messages);
     setRttPairs(pairs);
-    setStats({
-      totalMessages: messages.length,
-      hasLatency,
-      avgHopLatency,
-      maxHopLatency,
-      minHopLatency,
-      avgRtt,
-      totalRttPairs
-    });
-  }, [delimiter]);
+    setStats(stats);
+    setLoading(false);
+  }, []);
 
-  // Processes raw logs and extracts latencies via Web Worker
+  // Parse Latency Logs
   const processLatencyLogs = useCallback((rawLogsText) => {
     if (!rawLogsText.trim()) return;
     setLoading(true);
@@ -447,35 +107,19 @@ export default function LatencyDashboard() {
       setWorkspaceSession({ rawText: rawLogsText, source: 'latency' });
     }
 
-    if (typeof window !== "undefined" && window.Worker) {
-      const blob = new Blob([WORKER_CODE], { type: "application/javascript" });
-      const workerUrl = URL.createObjectURL(blob);
-      const worker = new Worker(workerUrl);
-
-      worker.onmessage = (e) => {
-        const { messages, pairs, stats } = e.data;
-        setParsedData(messages);
-        setRttPairs(pairs);
-        setStats(stats);
-        setLoading(false);
-        worker.terminate();
-        URL.revokeObjectURL(workerUrl);
-      };
-
-      worker.onerror = (err) => {
-        console.error("Worker error, falling back to main thread:", err);
-        runSyncParsing(rawLogsText);
-        setLoading(false);
-        worker.terminate();
-        URL.revokeObjectURL(workerUrl);
-      };
-
-      worker.postMessage({ rawLogsText, delimiter });
-    } else {
-      runSyncParsing(rawLogsText);
-      setLoading(false);
-    }
-  }, [delimiter, runSyncParsing]);
+    // Parse off the main thread so a large log does not freeze the page.
+    const worker = new Worker(new URL("../../lib/latency.worker.js", import.meta.url), { type: "module" });
+    worker.onmessage = (e) => {
+      showResult(e.data);
+      worker.terminate();
+    };
+    worker.onerror = (err) => {
+      console.error("Worker error, falling back to main thread:", err);
+      worker.terminate();
+      showResult(analyseLatency(rawLogsText));
+    };
+    worker.postMessage(rawLogsText);
+  }, [showResult]);
 
   // Pre-seed search term & auto-load logs from localStorage (or Workspace Session if enabled)
   useEffect(() => {
@@ -1426,7 +1070,7 @@ export default function LatencyDashboard() {
                         <div className="space-y-2 max-h-48 overflow-y-auto px-3.5 pb-3.5">
                           {pastedText.split('\n').filter(l => l.includes('8=FIX')).slice(0, 3).map((line, idx) => (
                             <div key={idx} className="p-2 rounded bg-zinc-950/40 border border-zinc-900/50">
-                              <SohVisualizer content={line} delimiter={delimiter} />
+                              <SohVisualizer content={line} delimiter={detectDelimiter(line)} />
                             </div>
                           ))}
                         </div>
