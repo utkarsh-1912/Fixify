@@ -208,10 +208,6 @@ export default function MultiAlgoStudio() {
       if (savedSymbols) {
         setSymbols(JSON.parse(savedSymbols));
       }
-      const savedTrades = localStorage.getItem('fixify-algo-trades');
-      if (savedTrades) {
-        setPaperTrades(JSON.parse(savedTrades));
-      }
     } catch (e) {
       console.warn("Failed to restore state from local storage", e);
     }

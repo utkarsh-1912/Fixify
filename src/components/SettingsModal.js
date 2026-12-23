@@ -11,6 +11,7 @@ import {
   Upload,
   Trash2
 } from 'lucide-react';
+import { clearSharedLog } from '@/lib/sharedLog';
 
 // Applies settings directly to document.body and documentElement
 export function applyGlobalSettings(settings) {
@@ -142,7 +143,7 @@ export default function SettingsModal({ isOpen, onClose }) {
     reader.readAsText(file);
   };
 
-  const handleClearCache = () => {
+  const handleClearCache = async () => {
     if (confirm("Are you sure you want to clear all cached workspace data? This will delete all your settings, custom dialects, log inputs, correlation chains, tasks, and drawings.")) {
       const keysToRemove = [];
       for (let i = 0; i < localStorage.length; i++) {
@@ -152,6 +153,7 @@ export default function SettingsModal({ isOpen, onClose }) {
         }
       }
       keysToRemove.forEach(k => localStorage.removeItem(k));
+      await clearSharedLog(); // the full copies of large logs
       alert("Workspace cache cleared successfully. Reloading...");
       window.location.reload();
     }

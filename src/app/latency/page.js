@@ -23,8 +23,10 @@ import {
   Sparkles
 } from "lucide-react";
 import SohVisualizer from "@/components/SohVisualizer";
-import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
-import { analyseLatency } from "@/lib/latencyEngine";
+import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
+import { loadPastedLog, loadSharedLog } from "@/lib/sharedLog";
+import LogTextarea from "@/components/LogTextarea";
+import { analyseLatency, rangeOf, sampleExtremes } from "@/lib/latencyEngine";
 
 const SAMPLE_LATENCY_LOGS = `8=FIX.4.4|9=112|35=D|49=CLIENT_DESK|56=BROKER_GATEWAY|34=1001|52=20260613-12:00:00.100120|11=ORD_9901|55=AAPL|54=1|60=20260613-12:00:00.102340|38=500|44=175.50|10=220|
 8=FIX.4.4|9=145|35=8|49=BROKER_GATEWAY|56=CLIENT_DESK|34=2001|52=20260613-12:00:00.106550|37=EX_019|11=ORD_9901|17=EXEC_01|20=0|150=0|39=0|55=AAPL|54=1|38=500|60=20260613-12:00:00.104210|10=185|
@@ -123,29 +125,26 @@ export default function LatencyDashboard() {
 
   // Pre-seed search term & auto-load logs from localStorage (or Workspace Session if enabled)
   useEffect(() => {
-    try {
+    let active = true;
+    const load = (text) => {
+      if (!active || !text?.trim()) return false;
+      setPastedText(text);
+      setInputMode("paste");
+      processLatencyLogs(text);
+      return true;
+    };
+    (async () => {
       const seed = localStorage.getItem("fixify_investigate_clordid");
       if (seed) {
         setSearchTerm(seed);
         localStorage.removeItem("fixify_investigate_clordid");
-        const logs = localStorage.getItem("fixify-logs-pastedText");
-        if (logs && logs.trim()) {
-          setPastedText(logs);
-          setInputMode("paste");
-          processLatencyLogs(logs);
-          return;
-        }
+        if (load((await loadPastedLog()).text)) return;
       }
-
-      if (isWorkspaceSharingEnabled()) {
-        const session = getWorkspaceSession();
-        if (session && session.rawText && session.rawText.trim()) {
-          setPastedText(session.rawText);
-          setInputMode("paste");
-          processLatencyLogs(session.rawText);
-        }
-      }
-    } catch (e) {}
+      if (isWorkspaceSharingEnabled()) load((await loadWorkspaceSession())?.rawText);
+    })();
+    return () => {
+      active = false;
+    };
   }, [processLatencyLogs]);
 
   // CSV Report Downloader
@@ -223,24 +222,8 @@ export default function LatencyDashboard() {
     processLatencyLogs(SAMPLE_LATENCY_LOGS);
   };
 
-  const handleQuickLoad = () => {
-    let workspaceLogs = "";
-    if (typeof window !== "undefined") {
-      const pasted = localStorage.getItem("fixify-logs-pastedText");
-      if (pasted && pasted.trim()) {
-        workspaceLogs = pasted;
-      } else {
-        const filesJson = localStorage.getItem("fixify-logs-files");
-        if (filesJson) {
-          try {
-            const files = JSON.parse(filesJson);
-            if (Array.isArray(files) && files.length > 0) {
-              workspaceLogs = files.map(f => f.content || "").join("\n");
-            }
-          } catch (e) {}
-        }
-      }
-    }
+  const handleQuickLoad = async () => {
+    const { text: workspaceLogs } = await loadSharedLog();
     if (workspaceLogs && workspaceLogs.trim()) {
       setPastedText(workspaceLogs);
       setInputMode("paste");
@@ -302,8 +285,7 @@ export default function LatencyDashboard() {
       : dataPoints.map(d => d.rttMicroseconds);
 
     // Calculate timeline stats (Min, Max) based on displayed range
-    const maxVal = displayValues.length > 0 ? Math.max(...displayValues) : 0;
-    const minVal = displayValues.length > 0 ? Math.min(...displayValues) : 0;
+    const { max: maxVal, min: minVal } = rangeOf(displayValues);
 
     // Automatically determine if logarithmic scale is needed to prevent peak squashing (evaluated using limitMax)
     const useLogScale = (limitMax / median) > 10 && limitMax > 10000;
@@ -318,13 +300,14 @@ export default function LatencyDashboard() {
       return val;
     };
 
-    const values = displayValues.map(v => transformValue(Math.min(v, limitMax)));
     const maxValue = transformValue(limitMax);
     const minValue = 0; // standard floor for RTT/latency
     const valueRange = (maxValue - minValue) || 1;
 
     // Build SVG coordinates
-    const coordinates = dataPoints.map((dp, idx) => {
+    // Thousands of points share each pixel column on a large log, so draw only the extremes of each.
+    const coordinates = sampleExtremes(displayValues, 2000).map((idx) => {
+      const dp = dataPoints[idx];
       const rawVal = activeTab === "hop" ? dp.hopLatency : dp.rttMicroseconds;
       const isOutlier = rawVal > limitMax;
       const val = transformValue(Math.min(rawVal, limitMax));
@@ -901,7 +884,7 @@ export default function LatencyDashboard() {
     : rttPairs;
 
   const rawValues = allDataPoints.map(d => activeTab === "hop" ? d.hopLatency : d.rttMicroseconds);
-  const absoluteMax = rawValues.length > 0 ? Math.max(...rawValues) : 1000;
+  const absoluteMax = rawValues.length > 0 ? rangeOf(rawValues).max : 1000;
   const sortedValues = [...rawValues].sort((a, b) => a - b);
   const sortedAllValues = [...rawValues].sort((a, b) => a - b); // sorted values of active selection
   const median = sortedValues.length > 0 ? sortedValues[Math.floor(sortedValues.length / 2)] : 1;
@@ -1040,7 +1023,7 @@ export default function LatencyDashboard() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <textarea
+                  <LogTextarea
                     value={pastedText}
                     onChange={(e) => setPastedText(e.target.value)}
                     placeholder="Paste FIX logs with tag 52 (SendingTime) and tag 60 (TransactTime) here..."

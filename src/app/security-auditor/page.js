@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useDropzone } from 'react-dropzone';
 import {
   ShieldAlert,
@@ -32,8 +32,11 @@ import {
   Download
 } from 'lucide-react';
 import { validateFIXMessage } from '@/lib/fixParser';
+import { loadSharedLog } from '@/lib/sharedLog';
+import LogTextarea from '@/components/LogTextarea';
+import RowPager from '@/components/RowPager';
 import SohVisualizer from '@/components/SohVisualizer';
-import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
+import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
 
 // ─── Audit Rule Definitions ──────────────────────────────────────────────────
 const AUDIT_RULES = [
@@ -107,8 +110,8 @@ function runAuditEngine(logText, activeRules, enfEx = false, exVenue = 'cme') {
     const trimmedLine = line.trim();
     if (!trimmedLine) return;
 
-    const parsed = validateFIXMessage(trimmedLine);
-    if (!parsed || !parsed.tagList || parsed.tagList.length === 0) return;
+    const parsed = validateFIXMessage(trimmedLine, undefined, { light: true });
+    if (!parsed || Object.keys(parsed.tags).length === 0) return;
 
     const tagMap = parsed.tags;
     const msgType = tagMap['35'] || 'Unknown';
@@ -477,7 +480,6 @@ function runAuditEngine(logText, activeRules, enfEx = false, exVenue = 'cme') {
       seqNum: seqNumStr,
       timeStr,
       raw: trimmedLine,
-      tagList: parsed.tagList,
       findings: currentMsgFindings,
     });
   });
@@ -748,18 +750,17 @@ export default function SecurityAuditorPage() {
     setEnforceExchange(cachedEnforce);
     setExchangeVenue(cachedVenue);
 
-    let logsToRun = cached || '';
-    if (isWorkspaceSharingEnabled()) {
-      const session = getWorkspaceSession();
-      if (session && session.rawText) {
-        logsToRun = session.rawText;
-      }
-    }
-
-    if (logsToRun) {
+    let active = true;
+    (async () => {
+      const session = isWorkspaceSharingEnabled() ? await loadWorkspaceSession() : null;
+      const logsToRun = session?.rawText || cached;
+      if (!active || !logsToRun) return;
       setRawLogs(logsToRun);
       triggerAudit(logsToRun, activeRules, cachedEnforce, cachedVenue);
-    }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Re-run audit when rules or exchange settings change (if logs are present)
@@ -800,24 +801,8 @@ export default function SecurityAuditorPage() {
     triggerAudit(DEMO_LOGS, activeRules, enforceExchange, exchangeVenue);
   };
 
-  const handleQuickLoad = () => {
-    let workspaceLogs = "";
-    if (typeof window !== "undefined") {
-      const pasted = localStorage.getItem("fixify-logs-pastedText");
-      if (pasted && pasted.trim()) {
-        workspaceLogs = pasted;
-      } else {
-        const filesJson = localStorage.getItem("fixify-logs-files");
-        if (filesJson) {
-          try {
-            const files = JSON.parse(filesJson);
-            if (Array.isArray(files) && files.length > 0) {
-              workspaceLogs = files.map(f => f.content || "").join("\n");
-            }
-          } catch (e) {}
-        }
-      }
-    }
+  const handleQuickLoad = async () => {
+    const { text: workspaceLogs } = await loadSharedLog();
     if (workspaceLogs && workspaceLogs.trim()) {
       setRawLogs(workspaceLogs);
       setFileName('');
@@ -905,6 +890,8 @@ export default function SecurityAuditorPage() {
   });
 
   const selectedMsg = selectedMsgIndex !== null ? auditedMessages[selectedMsgIndex] : null;
+  const selectedTags = useMemo(() => (selectedMsg && validateFIXMessage(selectedMsg.raw)?.tagList) || [], [selectedMsg]);
+  const messageIndex = useMemo(() => new Map(auditedMessages.map((m, i) => [m, i])), [auditedMessages]);
 
   // ── TABS ──────────────────────────────────────────────────────────────────
   const TABS = [
@@ -996,7 +983,7 @@ export default function SecurityAuditorPage() {
             )}
           </div>
         ) : (
-          <textarea
+          <LogTextarea
             value={rawLogs}
             onChange={e => setRawLogs(e.target.value)}
             placeholder={"Paste SOH-delimited FIX logs here…\ne.g. 8=FIX.4.4|9=128|35=A|34=1|…"}
@@ -1331,7 +1318,7 @@ export default function SecurityAuditorPage() {
                             </tr>
                           </thead>
                           <tbody>
-                            {filteredFindings.map(v => (
+                            <RowPager items={filteredFindings} pageSize={200} colSpan={4}>{v => (
                               <tr
                                 key={v.id}
                                 className="transition-colors"
@@ -1357,7 +1344,7 @@ export default function SecurityAuditorPage() {
                                   </div>
                                 </td>
                               </tr>
-                            ))}
+                            )}</RowPager>
                           </tbody>
                         </table>
                       </div>
@@ -1387,8 +1374,8 @@ export default function SecurityAuditorPage() {
                         </div>
                       </div>
                       <div className="flex-1 overflow-y-auto p-1.5 space-y-1 pr-1">
-                        {filteredMessages.map((msg, idx) => {
-                          const origIdx = auditedMessages.indexOf(msg);
+                        <RowPager items={filteredMessages} pageSize={200}>{(msg) => {
+                          const origIdx = messageIndex.get(msg);
                           const isSelected = selectedMsgIndex === origIdx;
                           const hasThreats = msg.findings.length > 0;
                           return (
@@ -1417,7 +1404,7 @@ export default function SecurityAuditorPage() {
                               </div>
                             </button>
                           );
-                        })}
+                        }}</RowPager>
                       </div>
                     </div>
 
@@ -1442,7 +1429,7 @@ export default function SecurityAuditorPage() {
                             )}
                           </div>
                           <div className="flex-1 overflow-y-auto p-3 space-y-1.5 pr-1">
-                            {selectedMsg.tagList.map((tagItem, i) => {
+                            {selectedTags.map((tagItem, i) => {
                               const warning = selectedMsg.findings.find(f => f.tag === String(tagItem.tag));
                               return (
                                 <div

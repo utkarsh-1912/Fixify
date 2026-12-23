@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { analyseLatency, detectDelimiter, parseTimestampMicros } from '@/lib/latencyEngine';
+import { analyseLatency, detectDelimiter, parseTimestampMicros, sampleExtremes } from '@/lib/latencyEngine';
 
 const order = (id, send, extra = '') => `8=FIX.4.4|35=D|34=1|49=BANKA|56=BROKER|52=20260613-12:00:${send}|11=${id}|55=AAPL|60=20260613-12:00:00.102340|${extra}10=220|`;
 const report = (id, send) => `8=FIX.4.4|35=8|34=2|49=BROKER|56=BANKA|52=20260613-12:00:${send}|11=${id}|55=AAPL|10=185|`;
@@ -31,6 +31,16 @@ describe('latency engine', () => {
     const { stats } = analyseLatency(Array(150_000).fill('35=D|52=10:00:00.000001|60=10:00:00.000003|').join('\n'));
     expect(stats).toMatchObject({ totalMessages: 150_000, maxHopLatency: 2, minHopLatency: 2 });
   }, 30_000);
+
+  it('thins a chart without losing its peaks', () => {
+    const values = Array.from({ length: 100_000 }, () => 5);
+    values[54_321] = 999;
+    values[12_345] = 1;
+    const picked = sampleExtremes(values, 2000);
+    expect(picked.length).toBeLessThanOrEqual(2002);
+    expect(picked).toEqual(expect.arrayContaining([0, 12_345, 54_321, 99_999]));
+    expect(sampleExtremes([1, 2, 3], 2000)).toEqual([0, 1, 2]);
+  });
 
   it('returns zeros for empty input and null for bad timestamps', () => {
     expect(analyseLatency('').stats).toMatchObject({ totalMessages: 0, maxHopLatency: 0, avgRtt: 0 });

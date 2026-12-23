@@ -21,20 +21,20 @@ for (const [name, delimiter] of [['pipe', '|'], ['SOH', '\x01']]) {
   });
 }
 
-test('log tools warn when the saved log is incomplete, and only then', async ({ page }) => {
-  const save = (contentTruncated) =>
-    page.evaluate((cut) => localStorage.setItem('fixify-logs-files', JSON.stringify([{ name: 'big.log', content: '8=FIX', contentTruncated: cut }])), contentTruncated);
-  await page.goto('/about');
-  await save(true);
-  for (const route of ['/latency', '/security-auditor', '/correlation', '/flowchart', '/missing-fills', '/log-sanitizer']) {
+for (const route of ['/latency', '/security-auditor', '/correlation', '/missing-fills', '/log-sanitizer']) {
+  test(`${route} warns when the saved log is incomplete, and only then`, async ({ page }) => {
+    const save = (contentTruncated) =>
+      page.evaluate((cut) => localStorage.setItem('fixify-logs-files', JSON.stringify([{ name: 'big.log', content: '8=FIX', contentTruncated: cut }])), contentTruncated);
+    await page.goto('/about');
+    await save(true);
     await page.goto(route);
     await expect(page.getByText('Saved log is incomplete.')).toBeVisible();
-  }
-  await save(false);
-  await page.reload();
-  await page.waitForTimeout(500);
-  await expect(page.getByText('Saved log is incomplete.')).toHaveCount(0);
-});
+    await save(false);
+    await page.reload();
+    await page.waitForTimeout(500);
+    await expect(page.getByText('Saved log is incomplete.')).toHaveCount(0);
+  });
+}
 
 test('flowchart opens cleanly with a saved log and offers to load it', async ({ page }) => {
   // Regression: storage was read while rendering, so the server and client HTML differed.
@@ -42,7 +42,8 @@ test('flowchart opens cleanly with a saved log and offers to load it', async ({ 
   const devtools = await page.context().newCDPSession(page);
   await devtools.send('Emulation.setCPUThrottlingRate', { rate: 6 });
   await page.goto('/flowchart');
-  await expect(page.getByText('Load active logs (2 lines)')).toBeVisible();
+  await page.getByText('Load active logs (2 lines)').click();
+  await expect(page.locator('.react-flow__node')).toHaveCount(2); // regression: every import threw
 });
 
 test('compare shows the fields that differ', async ({ page }) => {

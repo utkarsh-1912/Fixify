@@ -15,6 +15,8 @@ const eslintConfig = [
     rules: {
       // Purely cosmetic (quotes in JSX text); not worth blocking CI on.
       "react/no-unescaped-entities": "off",
+      // The Next preset leaves this off, which hid calls to functions that did not exist.
+      "no-undef": "error",
     },
   },
 ];

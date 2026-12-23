@@ -27,8 +27,10 @@ import {
   RotateCcw
 } from "lucide-react";
 import { validateFIXMessage, getValueMeaning, getTagName } from "@/lib/fixParser";
+import { loadSharedLog, savePastedLog } from "@/lib/sharedLog";
+import LogTextarea from "@/components/LogTextarea";
 import SohVisualizer from "@/components/SohVisualizer";
-import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
+import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
 
 // Standard CSV/TSV Parser with double-quote handling
 function parseCSV(text) {
@@ -278,8 +280,6 @@ export default function MissingFillsPage() {
 
   const [fixRawText, setFixRawText] = useState("");
   const [fixFileName, setFixFileName] = useState("");
-  const [workspaceLogs, setWorkspaceLogs] = useState("");
-  const [workspaceLines, setWorkspaceLines] = useState(0);
   
   const [matchedResults, setMatchedResults] = useState([]);
   const [fixFillsList, setFixFillsList] = useState([]);
@@ -357,6 +357,8 @@ export default function MissingFillsPage() {
       let delimiterChar = '\x01';
       if (!cleanMsg.includes(delimiterChar) && cleanMsg.includes('|')) {
         delimiterChar = '|';
+      } else if (!cleanMsg.includes(delimiterChar) && cleanMsg.includes('^A')) {
+        delimiterChar = '^A';
       }
       
       const parts = cleanMsg.split(delimiterChar);
@@ -381,24 +383,6 @@ export default function MissingFillsPage() {
   // Load cached settings and raw data on initial mount
   useEffect(() => {
     try {
-      let logs = "";
-      const pasted = localStorage.getItem("fixify-logs-pastedText");
-      if (pasted && pasted.trim()) {
-        logs = pasted;
-      } else {
-        const filesJson = localStorage.getItem("fixify-logs-files");
-        if (filesJson) {
-          try {
-            const files = JSON.parse(filesJson);
-            if (Array.isArray(files) && files.length > 0) {
-              logs = files.map(f => f.content || "").join("\n");
-            }
-          } catch (e) {}
-        }
-      }
-      setWorkspaceLogs(logs);
-      setWorkspaceLines(logs ? logs.split("\n").filter(l => l.trim()).length : 0);
-
       const cachedBlotterRaw = localStorage.getItem("fixify_blotter_raw");
       const cachedBlotterName = localStorage.getItem("fixify_blotter_name");
       const cachedMappings = localStorage.getItem("fixify_column_mappings");
@@ -426,13 +410,14 @@ export default function MissingFillsPage() {
       if (cachedMappings) setColumnMappings(JSON.parse(cachedMappings));
       
       if (isWorkspaceSharingEnabled()) {
-        const session = getWorkspaceSession();
-        if (session && session.rawText) {
-          setFixRawText(session.rawText);
-          setFixFileName("Shared Workspace Logs");
-        } else if (cachedFixRaw) {
-          setFixRawText(cachedFixRaw);
-        }
+        loadWorkspaceSession().then((session) => {
+          if (session?.rawText) {
+            setFixRawText(session.rawText);
+            setFixFileName("Shared Workspace Logs");
+          } else if (cachedFixRaw) {
+            setFixRawText(cachedFixRaw);
+          }
+        });
       } else if (cachedFixRaw) {
         setFixRawText(cachedFixRaw);
       }
@@ -551,24 +536,8 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
     setFixInputMode("paste");
   };
 
-  const handleQuickLoad = () => {
-    let workspaceLogs = "";
-    if (typeof window !== "undefined") {
-      const pasted = localStorage.getItem("fixify-logs-pastedText");
-      if (pasted && pasted.trim()) {
-        workspaceLogs = pasted;
-      } else {
-        const filesJson = localStorage.getItem("fixify-logs-files");
-        if (filesJson) {
-          try {
-            const files = JSON.parse(filesJson);
-            if (Array.isArray(files) && files.length > 0) {
-              workspaceLogs = files.map(f => f.content || "").join("\n");
-            }
-          } catch (e) {}
-        }
-      }
-    }
+  const handleQuickLoad = async () => {
+    const { text: workspaceLogs } = await loadSharedLog();
     if (workspaceLogs && workspaceLogs.trim()) {
       setFixRawText(workspaceLogs);
       setFixFileName("Imported Main Workspace Logs");
@@ -587,6 +556,18 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
     } else {
       handleLoadDemo();
     }
+  };
+
+  // Open another tool on this order, with the log being reconciled here.
+  const investigate = async (clOrdId, route) => {
+    if (!clOrdId) return;
+    localStorage.setItem("fixify_investigate_clordid", clOrdId);
+    const logs = fixRawText || (await loadSharedLog()).text;
+    if (logs) {
+      localStorage.setItem("fixify-correlation-raw-logs", logs);
+      await savePastedLog(logs);
+    }
+    router.push(route);
   };
 
   // Reset all
@@ -671,6 +652,8 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
       let delimiterChar = '\x01';
       if (!cleanMsg.includes(delimiterChar) && cleanMsg.includes('|')) {
         delimiterChar = '|';
+      } else if (!cleanMsg.includes(delimiterChar) && cleanMsg.includes('^A')) {
+        delimiterChar = '^A';
       }
       
       const parts = cleanMsg.split(delimiterChar);
@@ -1409,7 +1392,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2 flex-1">
-                    <textarea
+                    <LogTextarea
                       value={fixRawText}
                       placeholder="Paste raw FIX messages here (one message per line, SOH or '|' delimited)..."
                       onChange={(e) => setFixRawText(e.target.value)}
@@ -1661,17 +1644,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    if (clOrdId) {
-                                      try {
-                                        localStorage.setItem("fixify_investigate_clordid", clOrdId);
-                                        const logs = fixRawText || localStorage.getItem("fixify-logs-pastedText") || "";
-                                        if (logs) {
-                                          localStorage.setItem("fixify-logs-pastedText", logs);
-                                          localStorage.setItem("fixify-correlation-raw-logs", logs);
-                                        }
-                                      } catch (err) {}
-                                      router.push("/latency");
-                                    }
+                                    investigate(clOrdId, "/latency");
                                   }}
                                   disabled={!clOrdId}
                                   className="px-2 py-0.5 rounded text-[9px] font-mono font-semibold flex items-center gap-1 border transition-all disabled:opacity-30"
@@ -1683,17 +1656,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    if (clOrdId) {
-                                      try {
-                                        localStorage.setItem("fixify_investigate_clordid", clOrdId);
-                                        const logs = fixRawText || localStorage.getItem("fixify-logs-pastedText") || "";
-                                        if (logs) {
-                                          localStorage.setItem("fixify-logs-pastedText", logs);
-                                          localStorage.setItem("fixify-correlation-raw-logs", logs);
-                                        }
-                                      } catch (err) {}
-                                      router.push("/correlation");
-                                    }
+                                    investigate(clOrdId, "/correlation");
                                   }}
                                   disabled={!clOrdId}
                                   className="px-2 py-0.5 rounded text-[9px] font-mono font-semibold flex items-center gap-1 border transition-all disabled:opacity-30"

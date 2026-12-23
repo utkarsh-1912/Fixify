@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { saveLogFiles, findTruncatedLogs, toCachedText, FILES_KEY, PASTED_KEY } from '@/lib/logCache';
+import { saveLogFiles, isShortenedEntry, isShortenedText, stripMarker, toCachedText, FILES_KEY, PASTED_KEY } from '@/lib/logCache';
 import { installSafeStorage } from '@/lib/safeStorage';
 
 // Storage with a real quota, wrapped by the app's own guard exactly as in the browser.
@@ -18,6 +18,11 @@ function makeStorage(quota = Infinity) {
 }
 const saved = (s) => JSON.parse(s.getItem(FILES_KEY));
 const line = { raw: '35=D' };
+// What a tool would be told is incomplete, judged from localStorage alone.
+const findTruncatedLogs = (s) => [
+  ...(isShortenedText(s.getItem(PASTED_KEY), s) ? ['pasted text'] : []),
+  ...(s.getItem(FILES_KEY)?.startsWith('[') ? saved(s).filter(isShortenedEntry).map((f) => f.name) : []),
+];
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -35,6 +40,20 @@ describe('log cache', () => {
     expect(saveLogFiles(s, [{ name: 'big.log', content: 'x'.repeat(900_000), parsedLines: [line] }], '|')).toBe('compact');
     expect(saved(s)[0].parsedLines).toEqual([]);
     expect(findTruncatedLogs(s)).toEqual(['big.log']);
+  });
+
+  it('keeps the names when many files leave no room for content', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const s = makeStorage(5_000);
+    const files = ['a', 'b', 'c'].map((name) => ({ name, content: 'x'.repeat(600_000) }));
+    expect(saveLogFiles(s, files, '|')).toBe('compact');
+    expect(findTruncatedLogs(s)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('strips exactly the notice it added', () => {
+    const text = 'x'.repeat(1_000_001);
+    expect(stripMarker(toCachedText(text))).toBe(text.slice(0, 1_000_000));
+    expect(stripMarker('35=D')).toBe('35=D');
   });
 
   it('reports none when even the short copy does not fit', () => {

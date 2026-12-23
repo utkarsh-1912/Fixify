@@ -1,5 +1,7 @@
 'use client';
 
+import { loadPastedLog, savePastedLog } from './sharedLog';
+
 export const WORKSPACE_SHARING_KEY = 'fixify_workspace_sharing_enabled';
 export const WORKSPACE_SESSION_KEY = 'fixify_workspace_session';
 
@@ -26,6 +28,14 @@ export function getWorkspaceSession() {
   }
 }
 
+/** The session with its full text where that is available. */
+export async function loadWorkspaceSession() {
+  const session = getWorkspaceSession();
+  if (!session?.truncated) return session;
+  const { text } = await loadPastedLog();
+  return text.startsWith(session.rawText) ? { ...session, rawText: text } : session;
+}
+
 export function setWorkspaceSession(sessionData) {
   if (typeof window === 'undefined') return;
   if (!isWorkspaceSharingEnabled()) return;
@@ -50,8 +60,9 @@ export function setWorkspaceSession(sessionData) {
     };
     localStorage.setItem(WORKSPACE_SESSION_KEY, JSON.stringify(payload));
     // Also update legacy key for backward compatibility if present
-    localStorage.setItem('fixify-logs-pastedText', raw);
-    window.dispatchEvent(new CustomEvent('fixify-workspace-update', { detail: payload }));
+    const full = sessionData.rawText || '';
+    savePastedLog(full);
+    window.dispatchEvent(new CustomEvent('fixify-workspace-update', { detail: { ...payload, rawText: full } }));
   } catch (e) {
     console.warn('Failed to save workspace session:', e);
   }

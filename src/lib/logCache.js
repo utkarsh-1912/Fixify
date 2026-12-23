@@ -49,30 +49,25 @@ export function saveLogFiles(storage, files, delimiter) {
     tryWrite(storage, FILES_KEY, JSON.stringify(files.map((f) => toEntry(f, delimiter, chars, lines))));
   if (attempt(MAX_CONTENT_CHARS, MAX_PARSED_LINES)) return 'full';
   if (attempt(COMPACT_CONTENT_CHARS, 0)) return 'compact';
+  // Many files at once: keep at least the names, which is what the full copies are looked up by.
+  if (attempt(0, 0)) return 'compact';
   return 'none';
 }
 
-const readJson = (storage, key) => {
-  try {
-    return JSON.parse(storage.getItem(key));
-  } catch {
-    return null;
-  }
-};
+/** The stored text without the notice that a shortened copy ends with. */
+export const stripMarker = (text) => (text || '').replace(/\n\n\.\.\. \[[^\]]* Truncated in Local Cache to Save Storage Space\]\s*$/, '');
 
-/** Names of the cached logs that are only partly stored; empty when everything is complete. */
-export function findTruncatedLogs(storage) {
-  const names = [];
-  const pasted = storage.getItem(PASTED_KEY);
-  if (pasted) {
-    const session = readJson(storage, SESSION_KEY);
-    if (endsWithMarker(pasted, TEXT_MARKER) || (session?.truncated && session.rawText === pasted)) names.push('pasted text');
+export const isShortenedEntry = (file) => !!file && (!!file.contentTruncated || endsWithMarker(file.content, FILE_MARKER));
+
+/** Pass storage to also recognise text shortened by an older version of workspace sharing, which left no marker. */
+export function isShortenedText(text, storage) {
+  if (!text) return false;
+  if (endsWithMarker(text, TEXT_MARKER)) return true;
+  if (!storage) return false;
+  try {
+    const session = JSON.parse(storage.getItem(SESSION_KEY));
+    return !!session?.truncated && session.rawText === text;
+  } catch {
+    return false;
   }
-  const files = readJson(storage, FILES_KEY);
-  if (Array.isArray(files)) {
-    for (const f of files) {
-      if (f && (f.contentTruncated || endsWithMarker(f.content, FILE_MARKER))) names.push(f.name || 'unnamed file');
-    }
-  }
-  return names;
 }

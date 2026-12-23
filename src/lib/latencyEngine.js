@@ -39,6 +39,25 @@ export function detectDelimiter(text) {
   return !text.includes('|') && text.includes('^A') ? 'SOH' : '|';
 }
 
+/** Indices of at most about maxPoints values, keeping the lowest and highest of each stretch. */
+export function sampleExtremes(values, maxPoints) {
+  if (values.length <= maxPoints) return values.map((_, i) => i);
+  const picked = new Set([0, values.length - 1]);
+  const buckets = Math.floor(maxPoints / 2);
+  for (let b = 0; b < buckets; b++) {
+    const start = Math.floor((b * values.length) / buckets);
+    const end = Math.floor(((b + 1) * values.length) / buckets);
+    let low = start;
+    let high = start;
+    for (let i = start; i < end; i++) {
+      if (values[i] < values[low]) low = i;
+      if (values[i] > values[high]) high = i;
+    }
+    picked.add(low).add(high);
+  }
+  return [...picked].sort((a, b) => a - b);
+}
+
 function summarise(values) {
   let sum = 0;
   let min = Infinity;
@@ -51,6 +70,8 @@ function summarise(values) {
   }
   return values.length ? { count: values.length, avg: Math.round(sum / values.length), min, max } : { count: 0, avg: 0, min: 0, max: 0 };
 }
+
+export const rangeOf = summarise;
 
 export function analyseLatency(text) {
   const delimiter = detectDelimiter(text);

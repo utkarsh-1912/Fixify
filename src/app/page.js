@@ -37,8 +37,10 @@ import {
 import TagDetailsModal from "@/components/TagDetailsModal";
 import ErrorAnalyticsModal from "@/components/ErrorAnalyticsModal";
 import SohVisualizer from "@/components/SohVisualizer";
-import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
-import { PASTED_KEY, saveLogFiles, toCachedText } from "@/lib/logCache";
+import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
+import { clearSharedLog, loadLogFiles, loadPastedLog, saveFilesLog, savePastedLog } from "@/lib/sharedLog";
+import LogTextarea from "@/components/LogTextarea";
+import RowPager from "@/components/RowPager";
 
 function evaluateFQL(lineContent, query, delimiter = "|") {
   if (!query || !query.trim()) return true;
@@ -98,6 +100,8 @@ export default function LogsProcessorPage() {
   const [sortOrder, setSortOrder] = useState('asc');
   const [delimiter, setDelimiter] = useState('|');
   const [isProcessing, setIsProcessing] = useState(false);
+  // True while the full copy of a large log is read back; processing before that would use the shortened copy.
+  const [isRestoring, setIsRestoring] = useState(false);
   const [parsingProgress, setParsingProgress] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
   const [inputMode, setInputMode] = useState('file');
@@ -265,10 +269,12 @@ export default function LogsProcessorPage() {
     if (savedMode) setInputMode(savedMode || 'file');
     const savedSearch = localStorage.getItem('fixify-logs-searchTerm');
     if (savedSearch) setSearchTerm(savedSearch || '');
+    const restores = [];
     const savedText = localStorage.getItem('fixify-logs-pastedText');
     if (savedText && savedText.trim()) {
       setPastedText(savedText);
       hasLocalData = true;
+      restores.push(loadPastedLog().then(({ text }) => setPastedText((current) => (current === savedText ? text : current))));
     }
 
     try {
@@ -281,25 +287,37 @@ export default function LogsProcessorPage() {
           hasLocalData = true;
           const hydrated = parsed.map(file => ({
             ...file,
+            // A cut list is only a preview: without this, Process would reuse it instead of parsing the whole file.
+            parsedDelimiter: file.isTruncatedInCache ? undefined : file.parsedDelimiter,
             parsedLines: (file.parsedLines || []).map(line => ({
               ...line,
               timestampObj: line.timestampObj ? new Date(line.timestampObj) : new Date()
             }))
           }));
           setFiles(hydrated);
+          restores.push(loadLogFiles().then(({ files: full }) => {
+            setFiles((current) => current.map((f) => {
+              const match = full.find((x) => x.name === f.name && !x.contentTruncated);
+              return f.contentTruncated && match ? { ...f, content: match.content, contentTruncated: false } : f;
+            }));
+          }));
         }
       }
     } catch (e) {
       console.error("Failed to parse saved Logs Processor state", e);
     }
+    if (restores.length > 0) {
+      setIsRestoring(true);
+      Promise.allSettled(restores).then(() => setIsRestoring(false));
+    }
 
     // Restore workspace session if local cache is empty or if workspace context sharing is active
     if (!hasLocalData || isWorkspaceSharingEnabled()) {
-      const session = getWorkspaceSession();
-      if (session && session.rawText && session.rawText.trim()) {
+      loadWorkspaceSession().then((session) => {
+        if (!session?.rawText?.trim()) return;
         setPastedText(session.rawText);
         setInputMode('paste');
-      }
+      });
     }
 
     setIsLoaded(true);
@@ -308,9 +326,9 @@ export default function LogsProcessorPage() {
   // Listen for cross-tool workspace updates
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const handleWsUpdate = (e) => {
+    const handleWsUpdate = async (e) => {
       if (isWorkspaceSharingEnabled()) {
-        const session = e.detail || getWorkspaceSession();
+        const session = e.detail?.rawText ? e.detail : await loadWorkspaceSession();
         if (session && session.rawText && session.rawText.trim()) {
           setPastedText(session.rawText);
           setInputMode('paste');
@@ -329,7 +347,7 @@ export default function LogsProcessorPage() {
   useEffect(() => {
     if (!isLoaded || typeof window === 'undefined') return;
     try {
-      localStorage.setItem(PASTED_KEY, toCachedText(pastedText));
+      savePastedLog(pastedText);
     } catch (e) {
       console.warn("Could not save pasted text", e);
     }
@@ -383,7 +401,7 @@ export default function LogsProcessorPage() {
   useEffect(() => {
     if (!isLoaded || typeof window === 'undefined') return;
     try {
-      saveLogFiles(localStorage, files, delimiter);
+      saveFilesLog(files, delimiter);
     } catch (e) {
       console.warn("Could not save files state", e);
     }
@@ -450,7 +468,7 @@ export default function LogsProcessorPage() {
       }
       const isLarge = file.size > 1500000;
       if (isLarge) {
-        const confirmProceed = window.confirm(`Warning: The file "${file.name}" is very large (>1.5MB). FIXify will process all messages in memory, but will truncate the saved version in browser cache storage to prevent QuotaExceeded errors. Proceed?`);
+        const confirmProceed = window.confirm(`Warning: The file "${file.name}" is very large (>1.5MB). It may take a while to process. Proceed?`);
         if (!confirmProceed) {
           fileIndex++;
           processNextFile();
@@ -502,8 +520,7 @@ export default function LogsProcessorPage() {
     setSelectedLineInfo(null);
     if (typeof window !== 'undefined') {
       try {
-        localStorage.removeItem('fixify-logs-files');
-        localStorage.removeItem('fixify-logs-pastedText');
+        clearSharedLog();
         localStorage.removeItem('fixify-logs-stats');
       } catch (e) {}
     }
@@ -630,7 +647,7 @@ export default function LogsProcessorPage() {
 
   // Auto-process files or pasted text automatically on page load/mount
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isLoaded || isRestoring) return;
     
     const hasFiles = inputMode === 'file' && files.length > 0;
     const hasPastedText = inputMode === 'paste' && pastedText.trim() !== '';
@@ -641,7 +658,7 @@ export default function LogsProcessorPage() {
     if (((hasFiles && needsFileReparse) || (hasPastedText && !isProcessed)) && !isProcessing) {
       processLogs();
     }
-  }, [isLoaded, inputMode, files, pastedText, stats.totalMessages, isProcessing, processLogs]);
+  }, [isLoaded, isRestoring, inputMode, files, pastedText, stats.totalMessages, isProcessing, processLogs]);
 
   const downloadFile = (fileObj) => {
     const content = fileObj.sortedContent || fileObj.parsedLines.map((l) => l.content).join('\n');
@@ -1892,12 +1909,12 @@ export default function LogsProcessorPage() {
           {/* Process button */}
           <button
             onClick={processLogs}
-            disabled={inputMode === "file" ? (files.length === 0 || isProcessing) : (!pastedText.trim() || isProcessing)}
+            disabled={isRestoring || isProcessing || (inputMode === "file" ? files.length === 0 : !pastedText.trim())}
             className="fx-btn-primary py-1.5 px-3"
             title="Process Logs"
           >
             <ArrowUpDown className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{isProcessing ? 'Sorting…' : 'Process'}</span>
+            <span className="hidden sm:inline">{isRestoring ? 'Loading…' : isProcessing ? 'Sorting…' : 'Process'}</span>
           </button>
         </div>
       </div>
@@ -1967,7 +1984,7 @@ export default function LogsProcessorPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            <textarea
+            <LogTextarea
               value={pastedText}
               onChange={(e) => setPastedText(e.target.value)}
               placeholder={"Paste raw FIX logs (one per line)…\ne.g. 8=FIX.4.2|9=65|35=A|...\n    8=FIX.4.2\x019=85\x0135=D|..."}
@@ -2256,7 +2273,7 @@ export default function LogsProcessorPage() {
                                 </p>
                               ) : (
                                 <div className="font-mono text-[11px] leading-relaxed max-h-96 overflow-y-auto space-y-0.5 pr-1">
-                                  {filteredLines.map((lineObj, lineIdx) => {
+                                  <RowPager items={filteredLines} pageSize={1000} focusIndex={selectedLineInfo ? filteredLines.findIndex((l) => l.id === selectedLineInfo.id) : -1}>{(lineObj, lineIdx) => {
                                     const hasErr = lineObj.validation && !lineObj.validation.isValid;
                                     const isSelected = selectedLineInfo?.id === lineObj.id;
                                     const isHighlighted = highlightedLineId === lineObj.id;
@@ -2319,7 +2336,7 @@ export default function LogsProcessorPage() {
                                         </span>
                                       </div>
                                     );
-                                  })}
+                                  }}</RowPager>
                                 </div>
                               )}
                             </div>

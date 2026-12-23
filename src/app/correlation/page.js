@@ -28,7 +28,11 @@ import {
   Sparkles,
   Download
 } from 'lucide-react';
-import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
+import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
+import { loadPastedLog, loadSharedLog } from '@/lib/sharedLog';
+import { useSharedLog } from '@/lib/useSharedLog';
+import LogTextarea from '@/components/LogTextarea';
+import RowPager from '@/components/RowPager';
 import { validateFIXMessage } from '@/lib/fixParser';
 import SohVisualizer from '@/components/SohVisualizer';
 
@@ -78,7 +82,7 @@ const parseLogs = (rawText, activeConfigs) => {
     .map((raw, index) => {
       const fixStart = raw.indexOf('8=FIX');
       const fixRaw = fixStart !== -1 ? raw.substring(fixStart) : raw;
-      const parsed = validateFIXMessage(fixRaw);
+      const parsed = validateFIXMessage(fixRaw, undefined, { light: true });
       if (!parsed) return null;
 
       const sender = parsed.tags['49'] || '';
@@ -115,7 +119,7 @@ function MessageInspectModal({ msg, onClose }) {
   if (!msg) return null;
 
   const tags = msg.parsed?.tags || {};
-  const tagList = msg.parsed?.tagList || [];
+  const tagList = validateFIXMessage(msg.raw)?.tagList || [];
 
   return (
     <div 
@@ -416,7 +420,7 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
                       No messages
                     </div>
                   ) : (
-                    filtered(search, selected?.id).map(m => (
+                    <RowPager items={filtered(search, selected?.id)} pageSize={200}>{m => (
                       <MsgRow
                         key={m.id}
                         msg={m}
@@ -424,7 +428,7 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
                         linked={linkedIds.has(m.id)}
                         onSelect={setSelected}
                       />
-                    ))
+                    )}</RowPager>
                   )}
                 </div>
                 {selected && (
@@ -784,21 +788,14 @@ export default function MultiHopCorrelationPage() {
 
   // ── localStorage persistence ──────────────────────────────────────────────
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const cachedLogs = localStorage.getItem('fixify-correlation-raw-logs') || localStorage.getItem('fixify-logs-pastedText');
+    let active = true;
+    (async () => {
     const cachedConfig = localStorage.getItem('fixify-correlation-connections-config');
     const cachedLinks = localStorage.getItem('fixify-correlation-manual-links');
-    
-    if (isWorkspaceSharingEnabled()) {
-      const session = getWorkspaceSession();
-      if (session && session.rawText) {
-        setRawLogs(session.rawText);
-      } else if (cachedLogs !== null) {
-        setRawLogs(cachedLogs);
-      }
-    } else if (cachedLogs !== null) {
-      setRawLogs(cachedLogs);
-    }
+    const session = isWorkspaceSharingEnabled() ? await loadWorkspaceSession() : null;
+    const logs = session?.rawText || localStorage.getItem('fixify-correlation-raw-logs') || (await loadPastedLog()).text;
+    if (!active) return;
+    if (logs) setRawLogs(logs);
 
     if (cachedConfig !== null) {
       try { setConnectionsConfig(JSON.parse(cachedConfig)); } catch {}
@@ -816,6 +813,10 @@ export default function MultiHopCorrelationPage() {
     } catch (e) {}
 
     setIsLoaded(true);
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -839,7 +840,7 @@ export default function MultiHopCorrelationPage() {
       if (!line.includes('8=FIX')) return;
       const fixStart = line.indexOf('8=FIX');
       const fixRaw = fixStart !== -1 ? line.substring(fixStart) : line;
-      const parsed = validateFIXMessage(fixRaw);
+      const parsed = validateFIXMessage(fixRaw, undefined, { light: true });
       if (parsed) {
         const sender = parsed.tags['49'] || '';
         const target = parsed.tags['56'] || '';
@@ -917,7 +918,7 @@ export default function MultiHopCorrelationPage() {
 
     // DSU
     const parent = {};
-    const find = (x) => { if (parent[x] === x) return x; parent[x] = find(parent[x]); return parent[x]; };
+    const find = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
     const union = (x, y) => { const rX = find(x), rY = find(y); if (rX !== rY) parent[rX] = rY; };
 
     filteredMsgs.forEach(m => { parent[m.id] = m.id; });
@@ -980,8 +981,8 @@ export default function MultiHopCorrelationPage() {
         if (hC.request && hN.request && hC.request.time !== null && hN.request.time !== null) {
           delay = hN.request.time - hC.request.time;
         } else if (hC.messages.length > 0 && hN.messages.length > 0) {
-          const tC = Math.min(...hC.messages.map(m => m.time).filter(t => t !== null));
-          const tN = Math.min(...hN.messages.map(m => m.time).filter(t => t !== null));
+          const tC = hC.messages.reduce((min, m) => (m.time !== null && m.time < min ? m.time : min), Infinity);
+          const tN = hN.messages.reduce((min, m) => (m.time !== null && m.time < min ? m.time : min), Infinity);
           if (isFinite(tC) && isFinite(tN)) delay = tN - tC;
         }
         latencies.push({ fromHop: hC.config.name, toHop: hN.config.name, delay: delay !== null ? Math.max(0, delay) : null });
@@ -993,7 +994,7 @@ export default function MultiHopCorrelationPage() {
         totalRtt = Math.max(0, hop1.execution.time - hop1.request.time);
       } else {
         const validTimes = msgs.map(m => m.time).filter(t => t !== null);
-        if (validTimes.length > 1) totalRtt = Math.max(0, Math.max(...validTimes) - Math.min(...validTimes));
+        if (validTimes.length > 1) totalRtt = validTimes.reduce((a, b) => Math.max(a, b)) - validTimes.reduce((a, b) => Math.min(a, b));
       }
 
       return {
@@ -1090,24 +1091,8 @@ export default function MultiHopCorrelationPage() {
     setManualLinks([]);
   };
 
-  const handleQuickLoad = () => {
-    let workspaceLogs = "";
-    if (typeof window !== "undefined") {
-      const pasted = localStorage.getItem("fixify-logs-pastedText");
-      if (pasted && pasted.trim()) {
-        workspaceLogs = pasted;
-      } else {
-        const filesJson = localStorage.getItem("fixify-logs-files");
-        if (filesJson) {
-          try {
-            const files = JSON.parse(filesJson);
-            if (Array.isArray(files) && files.length > 0) {
-              workspaceLogs = files.map(f => f.content || "").join("\n");
-            }
-          } catch (e) {}
-        }
-      }
-    }
+  const handleQuickLoad = async () => {
+    const { text: workspaceLogs } = await loadSharedLog();
     if (workspaceLogs && workspaceLogs.trim()) {
       setRawLogs(workspaceLogs);
       setActiveInputTab('text');
@@ -1117,6 +1102,9 @@ export default function MultiHopCorrelationPage() {
       setInspectedMessage(null);
     }
   };
+
+  const { lines: workspaceLines } = useSharedLog();
+  const rawLineCount = useMemo(() => (rawLogs ? rawLogs.split('\n').length : 0), [rawLogs]);
 
   const handleSelectChain = (c) => {
     setSelectedChainId(prev => prev === c.id ? null : c.id);
@@ -1131,25 +1119,6 @@ export default function MultiHopCorrelationPage() {
   };
 
   const renderControlsCard = () => {
-    let workspaceLogs = "";
-    if (typeof window !== "undefined") {
-      const pasted = localStorage.getItem("fixify-logs-pastedText");
-      if (pasted && pasted.trim()) {
-        workspaceLogs = pasted;
-      } else {
-        const filesJson = localStorage.getItem("fixify-logs-files");
-        if (filesJson) {
-          try {
-            const files = JSON.parse(filesJson);
-            if (Array.isArray(files) && files.length > 0) {
-              workspaceLogs = files.map(f => f.content || "").join("\n");
-            }
-          } catch (e) {}
-        }
-      }
-    }
-    const workspaceLines = workspaceLogs ? workspaceLogs.split("\n").filter(l => l.trim()).length : 0;
-
     return (
       <div className="fx-card space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
         <div className="flex items-center justify-between flex-wrap gap-2">
@@ -1177,7 +1146,7 @@ export default function MultiHopCorrelationPage() {
 
       {activeInputTab === 'text' ? (
         <div className="space-y-2">
-          <textarea
+          <LogTextarea
             value={rawLogs}
             onChange={e => setRawLogs(e.target.value)}
             placeholder="Paste raw interleaved logs here containing multiple hop FIX messages…"
@@ -1185,7 +1154,7 @@ export default function MultiHopCorrelationPage() {
             style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--foreground)', outline: 'none' }}
           />
           <div className="text-[9px] font-mono flex justify-between px-1" style={{ color: 'var(--text-muted)' }}>
-            <span>Lines: {rawLogs ? rawLogs.split('\n').length : 0}</span>
+            <span>Lines: {rawLineCount}</span>
             <span>FIX msgs: {rawLogs ? rawLogs.split('\n').filter(l => l.includes('8=FIX')).length : 0}</span>
           </div>
           {/* Paste payload preview — Eye/EyeOff toggle */}
@@ -1473,7 +1442,7 @@ export default function MultiHopCorrelationPage() {
                       </td>
                     </tr>
                   ) : (
-                    filteredChains.map(c => {
+                    <RowPager items={filteredChains} pageSize={200} colSpan={6}>{c => {
                       const isSelected = selectedChainId === c.id;
                       return (
                         <tr
@@ -1553,7 +1522,7 @@ export default function MultiHopCorrelationPage() {
                           </td>
                         </tr>
                       );
-                    })
+                    }}</RowPager>
                   )}
                 </tbody>
               </table>

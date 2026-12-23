@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { toPng } from "html-to-image";
 import { validateFIXMessage } from "@/lib/fixParser";
+import { useSharedLog } from "@/lib/useSharedLog";
 
 /* ----------------------
    Predefined Industry Scenario Logs
@@ -547,6 +548,8 @@ function FlowchartPage() {
   const [userTemplates, setUserTemplates] = useState({});
   const [isLoaded, setIsLoaded] = useState(false);
 
+  const { text: workspaceLogs, lines: workspaceLines } = useSharedLog();
+
   /* Node Label Update */
   const updateNodeLabel = useCallback((id, label) => {
     setNodes((nds) => nds.map((n) => (n.id === id ? { ...n, data: { ...n.data, label } } : n)));
@@ -923,7 +926,7 @@ function FlowchartPage() {
             alert("Format mismatch: JSON should contain { nodes: [], edges: [] }");
             return;
           }
-          const stamped = parsed.nodes.map((n) => ({ ...n, data: { ...(n.data || {}), updateLabel } }));
+          const stamped = parsed.nodes.map((n) => ({ ...n, data: { ...(n.data || {}), updateLabel: updateNodeLabel } }));
           setNodes(stamped);
           setEdges(parsed.edges);
           setActiveScenario("");
@@ -935,7 +938,7 @@ function FlowchartPage() {
       reader.readAsText(file);
       e.target.value = "";
     },
-    [setNodes, setEdges, rfInstance]
+    [setNodes, setEdges, rfInstance, updateNodeLabel]
   );
 
   /* AUTO-SEQUENCE DIAGRAM GENERATOR FROM FIX LOGS */
@@ -967,7 +970,7 @@ function FlowchartPage() {
             position,
             data: {
               label,
-              updateLabel,
+              updateLabel: updateNodeLabel,
               meta: {
                 msgType: val.msgType,
                 msgTypeName: val.msgTypeName,
@@ -1044,7 +1047,7 @@ function FlowchartPage() {
           position,
           data: {
             label,
-            updateLabel,
+            updateLabel: updateNodeLabel,
             meta: {
               msgType: val.msgType,
               msgTypeName: val.msgTypeName,
@@ -1395,24 +1398,6 @@ function FlowchartPage() {
       <div>
         <p className="fx-section-label mb-3">FIX Sequence</p>
         {(() => {
-          let workspaceLogs = "";
-          if (isLoaded) { // not during hydration: the server has no saved log, so its HTML has no button
-            const pasted = localStorage.getItem("fixify-logs-pastedText");
-            if (pasted && pasted.trim()) {
-              workspaceLogs = pasted;
-            } else {
-              const filesJson = localStorage.getItem("fixify-logs-files");
-              if (filesJson) {
-                try {
-                  const files = JSON.parse(filesJson);
-                  if (Array.isArray(files) && files.length > 0) {
-                    workspaceLogs = files.map(f => f.content || "").join("\n");
-                  }
-                } catch (e) {}
-              }
-            }
-          }
-          const workspaceLines = workspaceLogs ? workspaceLogs.split("\n").filter(l => l.trim()).length : 0;
           if (workspaceLines === 0) return null;
           return (
             <button

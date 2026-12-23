@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { findTruncatedLogs } from '@/lib/logCache';
+import { LOG_SAVED_EVENT, loadSharedLog } from '@/lib/sharedLog';
 
-// Tools that analyse the log copy saved by the main page.
-const LOG_TOOLS = ['/latency', '/security-auditor', '/correlation', '/flowchart', '/missing-fills', '/log-sanitizer'];
-const EVENTS = ['storage', 'focus', 'fixify-workspace-update'];
+// Tools that analyse the log saved by the main page. (Flowchart only ever draws its first messages.)
+const LOG_TOOLS = ['/latency', '/security-auditor', '/correlation', '/missing-fills', '/log-sanitizer'];
+const EVENTS = ['storage', 'focus', 'fixify-workspace-update', LOG_SAVED_EVENT];
 
 export default function TruncationNotice() {
   const pathname = usePathname();
@@ -15,10 +15,17 @@ export default function TruncationNotice() {
 
   useEffect(() => {
     if (!applies) return;
-    const check = () => setNames(findTruncatedLogs(localStorage));
+    let active = true;
+    const check = async () => {
+      const { incomplete } = await loadSharedLog();
+      if (active) setNames(incomplete);
+    };
     check();
     EVENTS.forEach((e) => window.addEventListener(e, check));
-    return () => EVENTS.forEach((e) => window.removeEventListener(e, check));
+    return () => {
+      active = false;
+      EVENTS.forEach((e) => window.removeEventListener(e, check));
+    };
   }, [applies, pathname]);
 
   if (!applies || names.length === 0) return null;

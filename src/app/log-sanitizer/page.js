@@ -19,7 +19,9 @@ import {
   Sparkles
 } from 'lucide-react';
 import { sanitizeLog } from '@/lib/sanitizer';
-import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
+import { loadSharedLog } from '@/lib/sharedLog';
+import LogTextarea from '@/components/LogTextarea';
+import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
 
 // Browsers choke on rendering / copying giant strings in the DOM, so large results are previewed
 // and only the download / copy actions touch the full text.
@@ -85,24 +87,8 @@ export default function LogSanitizerPage() {
     setFileName('');
   };
 
-  const handleQuickLoad = () => {
-    let workspaceLogs = "";
-    if (typeof window !== "undefined") {
-      const pasted = localStorage.getItem("fixify-logs-pastedText");
-      if (pasted && pasted.trim()) {
-        workspaceLogs = pasted;
-      } else {
-        const filesJson = localStorage.getItem("fixify-logs-files");
-        if (filesJson) {
-          try {
-            const files = JSON.parse(filesJson);
-            if (Array.isArray(files) && files.length > 0) {
-              workspaceLogs = files.map(f => f.content || "").join("\n");
-            }
-          } catch (e) {}
-        }
-      }
-    }
+  const handleQuickLoad = async () => {
+    const { text: workspaceLogs } = await loadSharedLog();
     if (workspaceLogs && workspaceLogs.trim()) {
       setInputText(workspaceLogs);
       setInputMode('paste');
@@ -136,11 +122,15 @@ export default function LogSanitizerPage() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (isWorkspaceSharingEnabled()) {
-      const session = getWorkspaceSession();
-      if (session && session.rawText) {
+      let active = true;
+      loadWorkspaceSession().then((session) => {
+        if (!active || !session?.rawText) return;
         setInputText(session.rawText);
         setInputMode('paste');
-      }
+      });
+      return () => {
+        active = false;
+      };
     }
   }, []);
 
@@ -290,7 +280,7 @@ export default function LogSanitizerPage() {
             </label>
           )
         ) : (
-          <textarea
+          <LogTextarea
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="Paste raw FIX logs here..."
