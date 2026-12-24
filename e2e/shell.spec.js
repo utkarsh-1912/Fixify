@@ -6,14 +6,18 @@ const B = '8=FIX.4.4|35=D|11=A1|17=E1|54=2|38=100|58=note|10=000|';
 test.describe('navigation', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('main tools are one click away in a single bar', async ({ page }) => {
+  test('grouped menu opens a tool and closes, with no second bar', async ({ page }) => {
     await page.goto('/');
-    const bar = page.getByRole('navigation', { name: 'Tools' });
-    await expect(page.getByRole('navigation')).toHaveCount(1);
-    await expect(bar.getByRole('link')).toHaveText(['Logs', 'Compare', 'XML', 'Chat', 'FIXi AI', 'Flow', 'Latency', 'Fills', 'Tasks', 'Code']);
-    await bar.getByRole('link', { name: 'Latency' }).click();
+    const menu = page.getByRole('navigation', { name: 'Tools' });
+    await menu.getByRole('button', { name: 'Investigate' }).click();
+    await menu.getByRole('link', { name: /Latency/ }).click();
     await expect(page).toHaveURL(/\/latency$/);
-    await expect(bar.getByRole('link', { name: 'Latency' })).toHaveAttribute('aria-current', 'page');
+    await expect(menu.getByRole('link')).toHaveCount(0);
+    await expect(page.getByRole('navigation')).toHaveCount(1);
+    await menu.getByRole('button', { name: 'Investigate' }).click();
+    await expect(menu.getByRole('link', { name: /Latency/ })).toHaveAttribute('aria-current', 'page');
+    await page.keyboard.press('Escape');
+    await expect(menu.getByRole('link')).toHaveCount(0);
   });
 
   test('Ctrl+K finds a tool and Enter opens it', async ({ page }) => {

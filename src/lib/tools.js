@@ -3,7 +3,7 @@ import {
   LineChart, MessageSquare, Network, PenTool, Radio, ScanEyeIcon, ShieldAlert, Shredder, Terminal, UserCog, Waypoints,
 } from 'lucide-react';
 
-// Every tool, grouped by the task it belongs to. The bar, the mobile menu, search and page
+// Every tool, grouped by the task it belongs to. The menus, search and page
 // titles all read this list, so a new tool needs one entry here.
 export const TOOL_GROUPS = [
   {
@@ -58,14 +58,14 @@ export const TOOL_GROUPS = [
 
 export const TOOLS = TOOL_GROUPS.flatMap((g) => g.tools);
 
-// The one-click links in the bar, in order. Every other tool is in the search (Ctrl+K) and the mobile menu.
-export const BAR_TOOLS = ['/', '/compare', '/xml', '/chat', '/interpreter', '/flowchart', '/latency', '/missing-fills', '/tasks', '/coderunner'].map((href) =>
-  TOOLS.find((t) => t.href === href)
-);
-
 /** The tool a path belongs to, including pages below it such as /chat/my-room. */
 export const findTool = (pathname) =>
   TOOLS.find((t) => t.href === pathname) || TOOLS.find((t) => t.href !== '/' && pathname.startsWith(`${t.href}/`));
+
+export const findGroup = (pathname) => {
+  const tool = findTool(pathname);
+  return tool && TOOL_GROUPS.find((g) => g.tools.includes(tool));
+};
 
 // Tools that analyse the log saved by the main page. (Flowchart only ever draws its first messages.)
 export const LOG_TOOLS = ['/latency', '/security-auditor', '/correlation', '/missing-fills', '/log-sanitizer'];
