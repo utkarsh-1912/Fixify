@@ -9,6 +9,8 @@ import {
   XMarkIcon,
   PencilIcon,
 } from "@heroicons/react/24/outline";
+import { PenTool } from 'lucide-react';
+import PageTitle from '@/components/PageTitle';
 
 export default function WhiteboardPage() {
   const canvasRef = useRef(null);
@@ -265,7 +267,7 @@ export default function WhiteboardPage() {
     <div className="min-h-screen bg-[var(--background)] p-6 flex flex-col gap-4 relative transition-colors duration-200">
       {/* Header */}
       <div className="flex justify-between items-center mb-2 border-b border-zinc-850 pb-4">
-        <h1 className="text-2xl font-extrabold text-[var(--foreground)]">Whiteboard</h1>
+        <PageTitle icon={PenTool} title="Whiteboard" />
         <button
           onClick={toggleFullscreen}
           className="flex items-center gap-1.5 px-4 py-2 bg-zinc-850 hover:bg-zinc-800 text-zinc-300 font-semibold rounded-lg shadow text-xs font-mono transition-colors"
