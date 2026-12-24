@@ -41,6 +41,9 @@ import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } 
 import { clearSharedLog, loadLogFiles, loadPastedLog, saveFilesLog, savePastedLog } from "@/lib/sharedLog";
 import LogTextarea from "@/components/LogTextarea";
 import RowPager from "@/components/RowPager";
+import Overlay from '@/components/Overlay';
+import { FileCog } from 'lucide-react';
+import PageTitle from '@/components/PageTitle';
 
 function evaluateFQL(lineContent, query, delimiter = "|") {
   if (!query || !query.trim()) return true;
@@ -2089,14 +2092,7 @@ export default function LogsProcessorPage() {
 
       {/* Page Header */}
       <div className={`fx-page-header flex flex-col md:flex-row md:items-start justify-between gap-4 ${!isProcessed ? 'max-w-2xl mx-auto' : ''}`}>
-        <div className={`space-y-1.5 ${!isProcessed ? 'text-center md:text-left w-full' : ''}`}>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--foreground)' }}>
-            FIX Logs Processor
-          </h1>
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Upload session logs and sort chronologically by order flow priority using the FIX protocol standard.
-          </p>
-        </div>
+        <PageTitle icon={FileCog} title="FIX Logs Processor" description="Upload session logs and sort chronologically by order flow priority using the FIX protocol standard." />
         {files.length > 0 && (
           <div className="flex items-center gap-2 shrink-0">
             <button onClick={clearAll} className="fx-btn-secondary">
@@ -2715,10 +2711,7 @@ export default function LogsProcessorPage() {
 function ClOrdIdChainModal({ isOpen, onClose, chain: sessionsData }) {
   if (!isOpen) return null;
   return (
-    <div 
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 select-text animate-fade-in"
-      onClick={onClose}
-    >
+    <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text animate-fade-in">
       <div 
         className="w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl border flex flex-col max-h-[80vh]"
         style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
@@ -2868,6 +2861,6 @@ function ClOrdIdChainModal({ isOpen, onClose, chain: sessionsData }) {
           )}
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
