@@ -12,21 +12,20 @@ import {
   Wifi,
   WifiOff,
   Sparkles,
-  HelpCircle,
   ChevronRight,
   X,
   User,
   Bot,
   Zap,
   CloudLightning,
-  Globe2
-} from "lucide-react";
+  Globe2,
+} from 'lucide-react';
 import { validateFIXMessage } from "@/lib/fixParser";
 import TagDetailsModal from "@/components/TagDetailsModal";
 import SohVisualizer from "@/components/SohVisualizer";
 import { getWorkspaceSession } from "@/lib/workspaceSession";
 import Overlay from '@/components/Overlay';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
 
 export default function InterpreterPage() {
   const [messages, setMessages] = useState([
@@ -281,13 +280,13 @@ export default function InterpreterPage() {
           elements.push(
             isFix ? (
               <div key={`codeblock-${i}`} className="my-2 p-3.5 rounded-xl border select-all" style={{ background: 'var(--background)', borderColor: 'var(--border)' }}>
-                <div className="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-2 font-mono">FIX Message (SOH Visualizer)</div>
+                <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-2 font-mono">FIX Message (SOH Visualizer)</div>
                 <SohVisualizer content={codeText} />
               </div>
             ) : (
               <pre
                 key={`codeblock-${i}`}
-                className="p-3 rounded-xl font-mono text-[11px] leading-relaxed my-2 overflow-x-auto select-all cursor-pointer hover:bg-zinc-800/20"
+                className="p-3 rounded-xl font-mono text-xs leading-relaxed my-2 overflow-x-auto select-all cursor-pointer hover:bg-[var(--card-hover)]"
                 style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--primary)' }}
                 title="Click to copy raw code"
                 onClick={() => {
@@ -360,7 +359,7 @@ export default function InterpreterPage() {
           parts.push(
             <code
               key={`code-${i}-${partIdx}`}
-              className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold"
+              className="px-1.5 py-0.5 rounded text-xs font-mono font-bold"
               style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--primary)' }}
             >
               {matchText.slice(1, -1)}
@@ -368,7 +367,7 @@ export default function InterpreterPage() {
           );
         } else if (matchText.startsWith("*") && matchText.endsWith("*")) {
           parts.push(
-            <em key={`italic-${i}-${partIdx}`} className="italic text-zinc-400 font-medium">
+            <em key={`italic-${i}-${partIdx}`} className="italic text-[var(--text-muted)] font-medium">
               {renderTextWithGradients(matchText.slice(1, -1), `italic-${i}-${partIdx}`)}
             </em>
           );
@@ -390,7 +389,7 @@ export default function InterpreterPage() {
       } else if (isBullet) {
         elements.push(
           <div key={key} className="flex items-start gap-1.5 pl-2.5 my-1.5">
-            <span style={{ color: 'var(--primary)' }} className="select-none mt-1 text-[10px]">•</span>
+            <span style={{ color: 'var(--primary)' }} className="select-none mt-1 text-xs">•</span>
             <span className="flex-1 leading-relaxed text-xs">{parts}</span>
           </div>
         );
@@ -408,7 +407,7 @@ export default function InterpreterPage() {
       elements.push(
         <pre
           key="codeblock-unclosed"
-          className="p-3 rounded-xl font-mono text-[11px] leading-relaxed my-2 overflow-x-auto select-all cursor-pointer hover:bg-zinc-800/20"
+          className="p-3 rounded-xl font-mono text-xs leading-relaxed my-2 overflow-x-auto select-all cursor-pointer hover:bg-[var(--card-hover)]"
           style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--primary)' }}
           title="Click to copy raw code"
           onClick={() => {
@@ -523,12 +522,11 @@ export default function InterpreterPage() {
 
   return (
     <div
-      className="flex flex-col gap-1.5 relative"
+      className="flex flex-col gap-4 relative"
       style={{ height: 'calc(100dvh - 110px)' }}
     >
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 shrink-0">
-        <PageTitle icon={Brain} title="FIXi Interpreter" description="AI-powered FIX protocol diagnostics engine and dictionary lookup." />
+      <PageHeader icon={Brain} title="FIXi Interpreter" description="AI-powered FIX protocol diagnostics engine and dictionary lookup." >
 
         {/* Status bar */}
         <div
@@ -539,7 +537,7 @@ export default function InterpreterPage() {
             {hfConnected ? (
               <Wifi className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
             ) : (
-              <WifiOff className="h-3.5 w-3.5 text-red-400" />
+              <WifiOff className="h-3.5 w-3.5 text-bad" />
             )}
             <span style={{ color: hfConnected ? 'var(--primary)' : '#f87171' }}>
               AI: {hfConnected ? 'Online' : 'Offline'}
@@ -548,13 +546,13 @@ export default function InterpreterPage() {
           <span style={{ color: 'var(--border)' }}>|</span>
           <button
             onClick={handleNewChat}
-            className="flex items-center gap-1 hover:text-[var(--foreground)] text-zinc-400 transition-colors"
+            className="flex items-center gap-1 hover:text-[var(--foreground)] text-[var(--text-muted)] transition-colors"
           >
             <PlusCircle className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
             <span>Clear Chat</span>
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Main chat window container */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 items-stretch">
@@ -563,14 +561,14 @@ export default function InterpreterPage() {
         <div className="flex-1 flex flex-col min-h-0 space-y-2">
           {/* Market Hours Synced Context Banner */}
           {marketContext && (
-            <div className="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-mono bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+            <div className="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-mono bg-ok/10 border border-ok/20 text-ok">
               <div className="flex items-center gap-2 truncate">
-                <Globe2 className="h-4 w-4 shrink-0 text-emerald-400 animate-pulse" />
+                <Globe2 className="h-4 w-4 shrink-0 text-ok animate-pulse" />
                 <span className="truncate">Market Session Context Synced</span>
               </div>
               <button
                 onClick={() => setInput("Explain current global market hours impact on FIX order routing and execution latency")}
-                className="text-[10px] uppercase tracking-wider font-bold underline hover:text-emerald-300 ml-2 shrink-0"
+                className="text-xs uppercase tracking-wider font-bold underline hover:text-ok ml-2 shrink-0"
               >
                 Analyze Market Impact
               </button>
@@ -578,7 +576,7 @@ export default function InterpreterPage() {
           )}
 
           <div
-            className="flex-1 overflow-y-auto p-4 space-y-4 rounded-2xl min-h-0"
+            className="flex-1 overflow-y-auto p-4 space-y-4 rounded-xl min-h-0"
             style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
           >
             {messages.map((msg, idx) => {
@@ -616,7 +614,7 @@ export default function InterpreterPage() {
                     {isUser ? (
                       (/^8=FIX\./i.test(msg.text.trim()) || msg.text.includes('\x01') || msg.text.includes('\u0001') || (msg.text.includes('|') && msg.text.includes('8=FIX'))) ? (
                         <div className="space-y-1.5 select-all">
-                          <div className="text-[9px] font-bold text-indigo-400 uppercase tracking-wider mb-1 font-mono">Pasted FIX Message:</div>
+                          <div className="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1 font-mono">Pasted FIX Message:</div>
                           <SohVisualizer content={msg.text} />
                         </div>
                       ) : (
@@ -625,7 +623,7 @@ export default function InterpreterPage() {
                         </p>
                       )
                     ) : (
-                      <div className="font-mono text-zinc-300 space-y-1 break-all">
+                      <div className="font-mono text-[var(--foreground)] space-y-1 break-all">
                         {formatBotResponse(msg.text)}
                       </div>
                     )}                    {/* Validation Card (rendered ONLY in bot response if present) */}
@@ -648,7 +646,7 @@ export default function InterpreterPage() {
                         </div>
 
                         {msg.validation.errors.length > 0 ? (
-                          <div className="space-y-1" style={{ color: '#f87171' }}>
+                          <div className="space-y-1" style={{ color: 'var(--bad)' }}>
                             {msg.validation.errors.map((err, i) => (
                               <div key={i} className="flex items-start gap-1.5">
                                 <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
@@ -686,7 +684,7 @@ export default function InterpreterPage() {
                                   setActiveVersion(tag8Row ? tag8Row[1] : "FIX.4.4");
                                 }}
                                 style={{ borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
-                                className="hover:bg-zinc-800/10 dark:hover:bg-zinc-800/50"
+                                className="hover:bg-[var(--card-hover)] "
                               >
                                 <td className="py-2 px-3 font-bold" style={{ color: 'var(--primary)' }}>{tag}</td>
                                 <td className="py-2 px-3" style={{ color: 'var(--text-muted)' }}>{tagName}</td>
@@ -745,18 +743,18 @@ export default function InterpreterPage() {
               }}
             >
               <div
-                className="p-5 rounded-2xl lg:rounded-none border lg:border-none flex-1 space-y-4 overflow-y-auto"
+                className="p-5 rounded-xl lg:rounded-none border lg:border-none flex-1 space-y-4 overflow-y-auto"
                 style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
               >
-                <div className="flex items-center justify-between pb-2 border-b border-zinc-900">
-                  <div className="flex items-center gap-2 text-xs font-bold font-mono uppercase tracking-wider text-zinc-400">
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+                  <div className="flex items-center gap-2 text-xs font-bold font-mono uppercase tracking-wider text-[var(--text-muted)]">
                     <Sparkles className="h-4 w-4 text-[var(--primary)]" />
                     <span>Prompt Assistant</span>
                   </div>
                   <button 
                     type="button" 
                     onClick={() => setShowSidebar(false)}
-                    className="text-zinc-500 hover:text-zinc-200 transition-colors p-0.5 rounded-lg"
+                    className="text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors p-0.5 rounded-lg"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -764,17 +762,17 @@ export default function InterpreterPage() {
 
                 {/* Recommendation Engine Algorithm Selector */}
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 font-mono">Engine Algorithm:</span>
-                  <div className="flex items-center gap-1 bg-zinc-950/40 p-1 rounded-lg border border-zinc-800" style={{ borderColor: 'var(--border)' }}>
+                  <span className="fx-section-label">Engine Algorithm:</span>
+                  <div className="flex items-center gap-1 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)]" style={{ borderColor: 'var(--border)' }}>
                     {['history', 'markets', 'dialect', 'flow'].map((algo) => (
                       <button
                         key={algo}
                         type="button"
                         onClick={() => setSuggestionAlgo(algo)}
-                        className={`flex-1 py-1 text-[9px] font-mono font-bold uppercase rounded transition-all ${
+                        className={`flex-1 py-1 text-xs font-mono font-bold uppercase rounded transition-all ${
                           suggestionAlgo === algo 
-                            ? 'bg-[var(--primary)] text-zinc-950 font-extrabold shadow-sm' 
-                            : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/20'
+                            ? 'bg-[var(--primary)] text-[var(--background)] font-extrabold shadow-sm' 
+                            : 'text-[var(--text-muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]'
                         }`}
                       >
                         {algo}
@@ -783,7 +781,7 @@ export default function InterpreterPage() {
                   </div>
                 </div>
 
-                <p className="text-[10px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                   Recommended diagnostic lookups computed dynamically based on the active engine selection:
                 </p>
 
@@ -808,7 +806,7 @@ export default function InterpreterPage() {
                         e.currentTarget.style.background = 'var(--background)';
                       }}
                     >
-                      <span className="text-zinc-350 leading-relaxed">{s.label}</span>
+                      <span className="text-[var(--foreground)] leading-relaxed">{s.label}</span>
                       <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-40 group-hover:opacity-100 transition-opacity mt-0.5" style={{ color: 'var(--primary)' }} />
                     </button>
                   ))}
@@ -822,7 +820,7 @@ export default function InterpreterPage() {
       {/* Input bar */}
       <form
         onSubmit={handleSubmit}
-        className="flex gap-2 items-center p-2 rounded-2xl shrink-0"
+        className="flex gap-2 items-center p-2 rounded-xl shrink-0"
         style={{ 
           background: 'var(--card)', 
           border: '1px solid var(--border)',
@@ -833,8 +831,8 @@ export default function InterpreterPage() {
           onClick={() => setShowSidebar(!showSidebar)}
           className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono transition-all border shrink-0 ${
             showSidebar
-              ? 'bg-[var(--primary)] border-[var(--primary-border)] text-zinc-950 font-bold shadow-md'
-              : 'hover:bg-zinc-850 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+              ? 'bg-[var(--primary)] border-[var(--primary-border)] text-[var(--background)] font-bold shadow-md'
+              : 'hover:bg-[var(--card-hover)] border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)]'
           }`}
           style={{
             borderColor: showSidebar ? 'transparent' : 'var(--border)',
@@ -888,7 +886,7 @@ export default function InterpreterPage() {
       {modelDetails && (
         <Overlay onClose={() => setModelDetails(null)} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text">
           <div 
-            className="relative w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
+            className="relative w-full max-w-md rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
             style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
           >
@@ -898,7 +896,7 @@ export default function InterpreterPage() {
               style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
             >
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl border flex items-center justify-center shrink-0 shadow-sm overflow-hidden bg-zinc-950/20" style={{ borderColor: 'var(--border)' }}>
+                <div className="h-10 w-10 rounded-xl border flex items-center justify-center shrink-0 shadow-sm overflow-hidden bg-[var(--background)]" style={{ borderColor: 'var(--border)' }}>
                   <img 
                     src={modelDetails === 'aura' ? "/aura_logo_icon.png" : "/gemini_logo.jpeg"} 
                     alt={modelDetails === 'aura' ? "AURA Logo" : "Gemini Logo"} 
@@ -909,14 +907,14 @@ export default function InterpreterPage() {
                   <h3 className={`text-sm font-extrabold bg-gradient-to-r bg-clip-text text-transparent font-sans ${modelDetails === 'aura' ? 'from-indigo-400 via-purple-400 to-pink-400' : 'from-blue-400 via-cyan-400 to-teal-400'}`}>
                     {modelDetails === 'aura' ? "AURA" : "Gemini 2.5 Flash"}
                   </h3>
-                  <p className="text-[10px] leading-none" style={{ color: 'var(--text-muted)' }}>
+                  <p className="text-xs leading-none" style={{ color: 'var(--text-muted)' }}>
                     {modelDetails === 'aura' ? "AUgmented Response Agent (Offline)" : "Google LLM Assistant (Online)"}
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setModelDetails(null)}
-                className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-zinc-800/10 dark:hover:bg-zinc-800/50 mt-1"
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)]  mt-1"
                 style={{ color: 'var(--text-muted)' }}
               >
                 <X className="h-4 w-4" />
@@ -929,14 +927,14 @@ export default function InterpreterPage() {
                 <div className="space-y-4">
                   <div className="space-y-1">
                     <h4 className="text-xs font-semibold" style={{ color: 'var(--foreground)' }}>Role & Architecture</h4>
-                    <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                       AURA is your built-in local offline intelligence assistant. It runs 100% client-side inside your browser, ensuring total privacy and immediate response times.
                     </p>
                   </div>
 
                   <div className="space-y-1">
                     <h4 className="text-xs font-semibold" style={{ color: 'var(--foreground)' }}>Capabilities</h4>
-                    <ul className="list-disc pl-4 text-[11px] space-y-1.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    <ul className="list-disc pl-4 text-xs space-y-1.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                       <li><strong>Specs Dictionary</strong>: Dynamically maps message schemas, fields, and types for FIX 4.0, 4.2, 4.4, 5.0, and FIXT 1.1 protocol specifications.</li>
                       <li><strong>Flow Rulebooks</strong>: Pre-compiled validation constraints for key administrative and execution flows (Logon, Cancel, Replace, New Order).</li>
                       <li><strong>Reject Diagnostics</strong>: Standard session rejection code lookups (Tags 373 & 103).</li>
@@ -944,10 +942,10 @@ export default function InterpreterPage() {
                   </div>
 
                   <div className="rounded-lg p-2.5 border" style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)' }}>
-                    <p className="text-[10px] font-semibold flex items-center gap-1.5 text-amber-500">
+                    <p className="text-xs font-semibold flex items-center gap-1.5 text-warn">
                       <Zap className="h-3.5 w-3.5" /> Client-Side Offline Priority
                     </p>
-                    <p className="text-[9px] mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                       No network requests are ever sent. Your data never leaves your machine.
                     </p>
                   </div>
@@ -956,24 +954,24 @@ export default function InterpreterPage() {
                 <div className="space-y-4">
                   <div className="space-y-1">
                     <h4 className="text-xs font-semibold" style={{ color: 'var(--foreground)' }}>Role & Architecture</h4>
-                    <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                       Gemini 2.5 Flash is Google&apos;s high-speed multimodal reasoning model. It operates online, parsing large text streams to diagnose complex, multi-layered log traces.
                     </p>
                   </div>
 
                   <div className="space-y-1">
                     <h4 className="text-xs font-semibold" style={{ color: 'var(--foreground)' }}>Capabilities</h4>
-                    <ul className="list-disc pl-4 text-[11px] space-y-1.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    <ul className="list-disc pl-4 text-xs space-y-1.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                       <li><strong>Natural Reasoning</strong>: Understands conversational queries, custom log files, and unstructured integration questions.</li>
                       <li><strong>Deep Conformance Audits</strong>: Explains advanced transaction flows, gaps in session logs, and custom dialect variations.</li>
                     </ul>
                   </div>
 
                   <div className="rounded-lg p-2.5 border" style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)' }}>
-                    <p className="text-[10px] font-semibold flex items-center gap-1.5 text-cyan-400">
+                    <p className="text-xs font-semibold flex items-center gap-1.5 text-cyan-400">
                       <CloudLightning className="h-3.5 w-3.5" /> API Key Integration Required
                     </p>
-                    <p className="text-[9px] mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                       Requires a valid Gemini API key saved in settings or provided via request header.
                     </p>
                   </div>
@@ -988,7 +986,7 @@ export default function InterpreterPage() {
             >
               <button 
                 onClick={() => setModelDetails(null)}
-                className="fx-btn-secondary py-1.5 px-4 text-xs font-sans font-bold"
+                className="fx-btn-secondary font-sans font-bold"
               >
                 Close
               </button>
