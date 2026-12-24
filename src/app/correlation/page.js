@@ -1,21 +1,16 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { 
-  Network, 
-  Upload, 
-  Trash2, 
-  Clock, 
-  RefreshCw, 
-  Activity, 
+import {
+  Network,
+  Clock,
+  RefreshCw,
+  Activity,
   Eye,
-  X, 
-  ArrowUp, 
-  ArrowDown, 
-  Info, 
-  AlertTriangle, 
-  ClipboardList,
-  UploadCloud,
+  X,
+  ArrowUp,
+  ArrowDown,
+  Info,
   ChevronDown,
   ChevronRight,
   Link2,
@@ -25,18 +20,17 @@ import {
   Search,
   Tag,
   Layers,
-  Sparkles,
-  Download
+  Download,
 } from 'lucide-react';
 import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
-import { loadPastedLog, loadSharedLog } from '@/lib/sharedLog';
-import { useSharedLog } from '@/lib/useSharedLog';
+import { loadPastedLog } from '@/lib/sharedLog';
+import LogSource from '@/components/LogSource';
 import LogTextarea from '@/components/LogTextarea';
 import RowPager from '@/components/RowPager';
 import { validateFIXMessage } from '@/lib/fixParser';
 import SohVisualizer from '@/components/SohVisualizer';
 import Overlay from '@/components/Overlay';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
 
 const DEFAULT_LOGS = 
 `// Hop 1: Inbound Client Gateway (CLIENT_ABC <-> GW_LAYER)
@@ -126,7 +120,7 @@ function MessageInspectModal({ msg, onClose }) {
   return (
     <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text animate-fade-in">
       <div
-        className="relative w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-lg rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
         style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
       >
@@ -140,17 +134,17 @@ function MessageInspectModal({ msg, onClose }) {
               <Tag className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
             </div>
             <div>
-              <span className="text-[11px] font-bold font-mono block" style={{ color: 'var(--foreground)' }}>
+              <span className="text-xs font-bold font-mono block" style={{ color: 'var(--foreground)' }}>
                 {msg.msgTypeName} <span style={{ color: 'var(--text-muted)' }}>({msg.msgType})</span>
               </span>
-              <span className="text-[9px] font-mono" style={{ color: 'var(--text-muted)' }}>
+              <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
                 {msg.sender} → {msg.target}
               </span>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-zinc-800/10 dark:hover:bg-zinc-800/50"
+            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] "
             style={{ color: 'var(--text-muted)' }}
           >
             <X className="h-4 w-4" />
@@ -164,7 +158,7 @@ function MessageInspectModal({ msg, onClose }) {
           <div>
             <span className="fx-section-label block mb-2">Key Identifiers</span>
             <div
-              className="grid grid-cols-2 gap-2.5 p-3 rounded-xl border text-[9px] font-mono"
+              className="grid grid-cols-2 gap-2.5 p-3 rounded-xl border text-xs font-mono"
               style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
             >
               {[
@@ -212,7 +206,7 @@ function MessageInspectModal({ msg, onClose }) {
                           borderBottom: '1px solid var(--border-subtle)',
                           background: isCrucial ? 'var(--primary-faint)' : 'transparent',
                         }}
-                        className="hover:bg-zinc-800/10 dark:hover:bg-zinc-800/50"
+                        className="hover:bg-[var(--card-hover)] "
                       >
                         <td
                           className="py-2 px-3 font-bold"
@@ -258,7 +252,7 @@ function MessageInspectModal({ msg, onClose }) {
             </button>
             {showPayload && (
               <div
-                className="p-3 rounded-xl border text-[10px] font-mono break-all max-h-48 overflow-y-auto scrollbar-thin"
+                className="p-3 rounded-xl border text-xs font-mono break-all max-h-48 overflow-y-auto scrollbar-thin"
                 style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
               >
                 <SohVisualizer content={msg.raw} />
@@ -317,16 +311,16 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
       }}
     >
       <span
-        className="px-1.5 py-0.5 rounded text-[7px] font-mono font-bold shrink-0 mt-0.5"
+        className="px-1.5 py-0.5 rounded text-xs font-mono font-bold shrink-0 mt-0.5"
         style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--primary)' }}
       >
         {msg.msgType}
       </span>
       <div className="min-w-0">
-        <div className="text-[9px] font-mono font-bold truncate" style={{ color: 'var(--foreground)' }}>
+        <div className="text-xs font-mono font-bold truncate" style={{ color: 'var(--foreground)' }}>
           {msg.clOrdID || msg.orderID || msg.execID || msg.sender}
         </div>
-        <div className="text-[8px] font-mono truncate" style={{ color: 'var(--text-muted)' }}>
+        <div className="text-xs font-mono truncate" style={{ color: 'var(--text-muted)' }}>
           {msg.sender} → {msg.target}{linked ? ' · linked' : ''}
         </div>
       </div>
@@ -337,7 +331,7 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
   return (
     <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text animate-fade-in">
       <div
-        className="relative w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-2xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
         style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
       >
@@ -351,15 +345,15 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
               <Link2 className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
             </div>
             <div>
-              <span className="text-[11px] font-bold block" style={{ color: 'var(--foreground)' }}>Manual Order Linking</span>
-              <span className="text-[9px] font-mono" style={{ color: 'var(--text-muted)' }}>
+              <span className="text-xs font-bold block" style={{ color: 'var(--foreground)' }}>Manual Order Linking</span>
+              <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
                 Select two messages from any session to force-link them into a chain
               </span>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-zinc-800/10 dark:hover:bg-zinc-800/50"
+            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] "
             style={{ color: 'var(--text-muted)' }}
           >
             <X className="h-4 w-4" />
@@ -369,12 +363,12 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
         <div className="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-thin">
           {/* Link field selector */}
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold font-mono" style={{ color: 'var(--text-muted)' }}>Link via:</span>
+            <span className="text-xs font-bold font-mono" style={{ color: 'var(--text-muted)' }}>Link via:</span>
             {['clOrdID', 'orderID', 'execID'].map(f => (
               <button
                 key={f}
                 onClick={() => setLinkField(f)}
-                className="px-2.5 py-1 rounded-lg text-[9px] font-mono font-bold transition-all"
+                className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all"
                 style={{
                   background: linkField === f ? 'var(--primary-faint)' : 'var(--background)',
                   border: `1px solid ${linkField === f ? 'var(--primary-border)' : 'var(--border)'}`,
@@ -403,7 +397,7 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     placeholder="Filter messages…"
-                    className="flex-1 bg-transparent text-[9px] font-mono outline-none"
+                    className="flex-1 bg-transparent text-xs font-mono outline-none"
                     style={{ color: 'var(--foreground)' }}
                   />
                 </div>
@@ -412,7 +406,7 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
                   style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
                 >
                   {filtered(search, selected?.id).length === 0 ? (
-                    <div className="text-[9px] italic font-mono text-center py-4" style={{ color: 'var(--text-muted)' }}>
+                    <div className="text-xs italic font-mono text-center py-4" style={{ color: 'var(--text-muted)' }}>
                       No messages
                     </div>
                   ) : (
@@ -429,7 +423,7 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
                 </div>
                 {selected && (
                   <div
-                    className="px-2.5 py-1.5 rounded-lg border text-[9px] font-mono"
+                    className="px-2.5 py-1.5 rounded-lg border text-xs font-mono"
                     style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)', color: 'var(--primary)' }}
                   >
                     ✓ {selected.msgTypeName} — {selected.clOrdID || selected.orderID || selected.sender}
@@ -443,7 +437,7 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
           <button
             onClick={handleAdd}
             disabled={!selectedA || !selectedB || selectedA.id === selectedB.id}
-            className="w-full py-2 rounded-xl text-[10px] font-bold font-mono transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full py-2 rounded-xl text-xs font-bold font-mono transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
             style={{
               background: 'var(--primary-faint)',
               border: '1px solid var(--primary-border)',
@@ -469,20 +463,20 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
                       style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
                     >
                       <Link2 className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
-                      <span className="flex-1 text-[9px] font-mono truncate" style={{ color: 'var(--foreground)' }}>
+                      <span className="flex-1 text-xs font-mono truncate" style={{ color: 'var(--foreground)' }}>
                         {mA ? `${mA.msgTypeName} (${mA.clOrdID || mA.orderID || mA.sender})` : link.idA}
                         <span style={{ color: 'var(--text-muted)' }}> ↔ </span>
                         {mB ? `${mB.msgTypeName} (${mB.clOrdID || mB.orderID || mB.sender})` : link.idB}
                       </span>
                       <span
-                        className="text-[7px] font-mono px-1 rounded"
+                        className="text-xs font-mono px-1 rounded"
                         style={{ background: 'var(--primary-faint)', color: 'var(--primary)' }}
                       >
                         via {link.field}
                       </span>
                       <button
                         onClick={() => onRemoveLink(i)}
-                        className="shrink-0 p-0.5 rounded hover:bg-red-950/30 transition-all"
+                        className="shrink-0 p-0.5 rounded hover:bg-bad/10 transition-all"
                         style={{ color: 'var(--text-muted)' }}
                       >
                         <Unlink className="h-3 w-3" />
@@ -525,10 +519,10 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
               <Layers className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
             </div>
             <div className="min-w-0">
-              <span className="text-[11px] font-bold block truncate" style={{ color: 'var(--foreground)' }}>
+              <span className="text-xs font-bold block truncate" style={{ color: 'var(--foreground)' }}>
                 Sequence Topology Trace
               </span>
-              <span className="text-[9px] font-mono truncate block" style={{ color: 'var(--text-muted)' }}>
+              <span className="text-xs font-mono truncate block" style={{ color: 'var(--text-muted)' }}>
                 {chain.clOrdID} · {chain.symbol}
               </span>
             </div>
@@ -553,7 +547,7 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
                 a.click();
                 URL.revokeObjectURL(url);
               }}
-              className="p-1.5 rounded-lg hover:bg-zinc-800/40 text-[10px] font-semibold flex items-center gap-1 border"
+              className="p-1.5 rounded-lg hover:bg-[var(--card-hover)] text-xs font-semibold flex items-center gap-1 border"
               style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}
               title="Export Trace Report"
             >
@@ -561,7 +555,7 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-zinc-800/40"
+              className="p-1.5 rounded-lg hover:bg-[var(--card-hover)]"
               style={{ color: 'var(--text-muted)' }}
             >
               <X className="h-4 w-4" />
@@ -576,17 +570,17 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
         >
           <div className="flex items-center gap-1.5">
             <Clock className="h-3 w-3" style={{ color: 'var(--text-muted)' }} />
-            <span className="text-[9px] font-mono" style={{ color: 'var(--text-muted)' }}>
+            <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
               RTT:{' '}
               <span style={{ color: chain.totalRtt !== null ? 'var(--primary)' : 'var(--text-faint)' }}>
                 {chain.totalRtt !== null ? `${chain.totalRtt} ms` : 'N/A'}
               </span>
             </span>
           </div>
-          <div className="w-px h-3 bg-zinc-700" />
+          <div className="w-px h-3 bg-[var(--border)]" />
           <div className="flex items-center gap-1.5">
             <Activity className="h-3 w-3" style={{ color: 'var(--text-muted)' }} />
-            <span className="text-[9px] font-mono" style={{ color: 'var(--text-muted)' }}>
+            <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
               {chain.messages.length} msg{chain.messages.length !== 1 ? 's' : ''}
             </span>
           </div>
@@ -626,10 +620,10 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
                   {idx > 0 && (
                     <div className="absolute -left-[26px] -top-5 h-5 flex items-center">
                       <div
-                        className="px-1.5 py-0.5 rounded text-[7px] font-mono font-bold border shadow-sm"
+                        className="px-1.5 py-0.5 rounded text-xs font-mono font-bold border shadow-sm"
                         style={{
-                          background: delay === null ? 'var(--background)' : delay > 8 ? 'rgba(239,68,68,0.1)' : 'var(--background)',
-                          borderColor: delay === null ? 'var(--border)' : delay > 8 ? 'rgba(239,68,68,0.3)' : 'var(--border)',
+                          background: delay === null ? 'var(--background)' : delay > 8 ? 'color-mix(in srgb, var(--bad) 10%, transparent)' : 'var(--background)',
+                          borderColor: delay === null ? 'var(--border)' : delay > 8 ? 'color-mix(in srgb, var(--bad) 30%, transparent)' : 'var(--border)',
                           color: delay === null ? 'var(--text-muted)' : delay > 8 ? '#f87171' : 'var(--primary)'
                         }}
                       >
@@ -650,17 +644,17 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
                   >
                     <div className="flex justify-between items-start mb-2">
                       <div>
-                        <span className="text-[10px] font-bold font-mono block" style={{ color: 'var(--foreground)' }}>
+                        <span className="text-xs font-bold font-mono block" style={{ color: 'var(--foreground)' }}>
                           {ht.config.name}
                         </span>
-                        <span className="text-[8px] font-mono" style={{ color: 'var(--text-muted)' }}>
+                        <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
                           {ht.config.key}
                         </span>
                       </div>
                       {isMissing ? (
-                        <span className="badge-warn text-[7px]">Missing</span>
+                        <span className="badge-warn text-xs">Missing</span>
                       ) : (
-                        <span className="badge-success text-[7px]">Synced</span>
+                        <span className="badge-success text-xs">Synced</span>
                       )}
                     </div>
 
@@ -681,23 +675,23 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
                               >
                                 <div className="flex items-center gap-2 min-w-0">
                                   <span
-                                    className={`px-1.5 py-0.5 rounded text-[7px] font-mono font-bold shrink-0 ${
+                                    className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold shrink-0 ${
                                       m.msgType === 'D'
                                         ? 'bg-blue-950/40 text-blue-400 border border-blue-900/20'
                                         : m.msgType === '8'
                                         ? 'badge-success'
-                                        : 'bg-zinc-900 text-zinc-400 border border-zinc-800'
+                                        : 'bg-[var(--card)] text-[var(--text-muted)] border border-[var(--border)]'
                                     }`}
                                   >
                                     {m.msgTypeName} ({m.msgType})
                                   </span>
-                                  <span className="text-[8px] font-mono truncate" style={{ color: 'var(--foreground)' }}>
+                                  <span className="text-xs font-mono truncate" style={{ color: 'var(--foreground)' }}>
                                     {m.clOrdID ? `ClOrdID: ${m.clOrdID}` : m.orderID ? `OrdID: ${m.orderID}` : m.sender}
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-1.5 shrink-0">
                                   {m.time && (
-                                    <span className="text-[7px] font-mono hidden sm:flex items-center gap-0.5" style={{ color: 'var(--text-muted)' }}>
+                                    <span className="text-xs font-mono hidden sm:flex items-center gap-0.5" style={{ color: 'var(--text-muted)' }}>
                                       <Clock className="h-2.5 w-2.5" />
                                       {m.parsed.tags['52']?.split('-')[1] || m.parsed.tags['52']}
                                     </span>
@@ -714,7 +708,7 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
                                 return (
                                   <div 
                                     key={lIdx} 
-                                    className="ml-3 px-2 py-0.5 rounded text-[8px] font-mono flex items-center gap-1 border"
+                                    className="ml-3 px-2 py-0.5 rounded text-xs font-mono flex items-center gap-1 border"
                                     style={{
                                       background: 'var(--primary-faint)',
                                       borderColor: 'var(--primary-border)',
@@ -736,7 +730,7 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
 
                     {/* Missing hop prompt */}
                     {isMissing && (
-                      <div className="mt-2 text-[8px] font-mono italic" style={{ color: 'var(--text-muted)' }}>
+                      <div className="mt-2 text-xs font-mono italic" style={{ color: 'var(--text-muted)' }}>
                         No matching messages found for this session. Use Manual Link to connect related messages.
                       </div>
                     )}
@@ -753,7 +747,7 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
           style={{ borderColor: 'var(--border)', background: 'var(--background)' }}
         >
           <Info className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-          <span className="text-[8px] font-mono" style={{ color: 'var(--text-muted)' }}>
+          <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
             Click any message row to inspect its tags and raw payload.
           </span>
         </div>
@@ -766,7 +760,7 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
 export default function MultiHopCorrelationPage() {
   const [rawLogs, setRawLogs] = useState('');
   const [connectionsConfig, setConnectionsConfig] = useState([]);
-  const [activeInputTab, setActiveInputTab] = useState('upload');
+  const [sourceName, setSourceName] = useState('');
   const [activeTab, setActiveTab] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedChainId, setSelectedChainId] = useState(null);
@@ -774,9 +768,7 @@ export default function MultiHopCorrelationPage() {
   const [inspectedMessage, setInspectedMessage] = useState(null); // message obj for modal
   const [showManualLink, setShowManualLink] = useState(false);
   const [manualLinks, setManualLinks] = useState([]); // [{idA, idB, field}]
-  const [showPayload, setShowPayload] = useState(false); // input paste preview
 
-  const fileInputRef = useRef(null);
 
   // ── localStorage persistence ──────────────────────────────────────────────
   useEffect(() => {
@@ -1058,21 +1050,11 @@ export default function MultiHopCorrelationPage() {
     });
   };
 
-  const handleFileUpload = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => { setRawLogs(ev.target.result); setActiveInputTab('text'); };
-    reader.readAsText(file);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => { setRawLogs(ev.target.result); setActiveInputTab('text'); };
-    reader.readAsText(file);
+  const handleLoad = (text, name) => {
+    setRawLogs(text);
+    setSourceName(name);
+    setSelectedChainId(null);
+    setInspectedMessage(null);
   };
 
   const handleClearAll = () => {
@@ -1083,20 +1065,7 @@ export default function MultiHopCorrelationPage() {
     setManualLinks([]);
   };
 
-  const handleQuickLoad = async () => {
-    const { text: workspaceLogs } = await loadSharedLog();
-    if (workspaceLogs && workspaceLogs.trim()) {
-      setRawLogs(workspaceLogs);
-      setActiveInputTab('text');
-    } else {
-      setRawLogs(DEFAULT_LOGS);
-      setSelectedChainId(null);
-      setInspectedMessage(null);
-    }
-  };
-
-  const { lines: workspaceLines } = useSharedLog();
-  const rawLineCount = useMemo(() => (rawLogs ? rawLogs.split('\n').length : 0), [rawLogs]);
+  const fixLineCount = useMemo(() => rawLogs.split('\n').filter((l) => l.includes('8=FIX')).length, [rawLogs]);
 
   const handleSelectChain = (c) => {
     setSelectedChainId(prev => prev === c.id ? null : c.id);
@@ -1110,112 +1079,24 @@ export default function MultiHopCorrelationPage() {
     setManualLinks(prev => prev.filter((_, i) => i !== index));
   };
 
-  const renderControlsCard = () => {
-    return (
-      <div className="fx-card space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="fx-tab-group">
-            <button onClick={() => setActiveInputTab('upload')} className={`fx-tab ${activeInputTab === 'upload' ? 'active' : ''}`}>
-              <UploadCloud className="h-3.5 w-3.5" /><span className="hidden sm:inline">File</span>
-            </button>
-            <button onClick={() => setActiveInputTab('text')} className={`fx-tab ${activeInputTab === 'text' ? 'active' : ''}`}>
-              <ClipboardList className="h-3.5 w-3.5" /><span className="hidden sm:inline">Paste</span>
-            </button>
-          </div>
-          <div className="flex items-center gap-3">
-            {!rawLogs.trim() && (
-              <button
-                onClick={handleQuickLoad}
-                className="fx-btn-primary py-1 px-2.5 text-[10px] flex items-center gap-1 cursor-pointer"
-                title="Quick load workspace logs or demo logs"
-              >
-                <Sparkles className="h-3.5 w-3.5 animate-pulse" />
-                <span>Quick Load</span>
-              </button>
-            )}
-        </div>
-      </div>
-
-      {activeInputTab === 'text' ? (
-        <div className="space-y-2">
-          <LogTextarea
-            value={rawLogs}
-            onChange={e => setRawLogs(e.target.value)}
-            placeholder="Paste raw interleaved logs here containing multiple hop FIX messages…"
-            className="fx-input w-full min-h-[200px] text-xs resize-y"
-            style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--foreground)', outline: 'none' }}
-          />
-          <div className="text-[9px] font-mono flex justify-between px-1" style={{ color: 'var(--text-muted)' }}>
-            <span>Lines: {rawLineCount}</span>
-            <span>FIX msgs: {rawLogs ? rawLogs.split('\n').filter(l => l.includes('8=FIX')).length : 0}</span>
-          </div>
-          {/* Paste payload preview — Eye/EyeOff toggle */}
-          {rawLogs.trim() && (
-            <div
-              className="rounded-xl border text-[11px] font-mono"
-              style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-            >
-              <button
-                className="flex items-center gap-1.5 w-full text-left px-3.5 py-2.5"
-                onClick={() => setShowPayload(p => !p)}
-              >
-                {showPayload
-                  ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
-                  : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                }
-                <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
-                  Raw Payload Preview (First 3 lines)
-                </span>
-              </button>
-              {showPayload && (
-                <div className="space-y-2 max-h-48 overflow-y-auto px-3.5 pb-3.5">
-                  {rawLogs.split('\n').filter(l => l.includes('8=FIX')).slice(0, 3).map((line, idx) => (
-                    <div key={idx} className="p-2 rounded bg-zinc-950/40 border border-zinc-900/50">
-                      <SohVisualizer content={line} />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      ) : (
-        <div
-          onDragOver={e => e.preventDefault()}
-          onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
-          className="border border-dashed rounded-lg p-8 flex flex-col items-center justify-center cursor-pointer text-center transition-colors"
-          style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-        >
-          <Upload className="h-6 w-6 mb-2 animate-pulse" style={{ color: 'var(--primary)' }} />
-          <span className="text-xs font-semibold">Drag & drop log file here</span>
-          <span className="text-[10px] mt-1" style={{ color: 'var(--text-muted)' }}>Accepts .log, .txt, .csv</span>
-          <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".log,.txt,.csv,.logx" className="hidden" />
-        </div>
-      )}
-    </div>
-  );
-};
-
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-6 max-w-7xl mx-auto px-4 py-6">
+    <div className="space-y-6">
 
       {/* Header */}
-      <div className={`flex flex-col sm:flex-row sm:items-start justify-between gap-4 shrink-0 ${!rawLogs.trim() ? 'max-w-2xl mx-auto w-full' : ''}`}>
-        <PageTitle icon={Network} title="Multi-Hop Correlation Tracker" description="Load logs, auto-discover sessions, trace individual transaction journeys across hops, and manually link unmatched orders." />
+      <PageHeader icon={Network} title="Multi-Hop Correlation Tracker" description="Load logs, auto-discover sessions, trace individual transaction journeys across hops, and manually link unmatched orders." >
         <div className="flex gap-2 flex-wrap">
           {rawLogs.trim().length > 0 && (
             <button
               onClick={() => setShowManualLink(true)}
-              className="fx-btn-secondary py-1.5 px-3 text-xs font-semibold flex items-center gap-1.5"
+              className="fx-btn-secondary"
               style={{ color: manualLinks.length > 0 ? 'var(--primary)' : undefined }}
             >
               <Link2 className="h-3.5 w-3.5" />
               Manual Link
               {manualLinks.length > 0 && (
                 <span
-                  className="ml-0.5 px-1.5 py-0.5 rounded-full text-[8px] font-bold"
+                  className="ml-0.5 px-1.5 py-0.5 rounded-full text-xs font-bold"
                   style={{ background: 'var(--primary-faint)', color: 'var(--primary)' }}
                 >
                   {manualLinks.length}
@@ -1227,32 +1108,35 @@ export default function MultiHopCorrelationPage() {
           {rawLogs.trim().length > 0 && (
             <button
               onClick={handleClearAll}
-              className="fx-btn-secondary py-1.5 px-3 text-xs font-semibold"
+              className="fx-btn-secondary"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Reset
             </button>
           )}
         </div>
-      </div>
+      </PageHeader>
 
       {/* Main Workspace */}
-      {!rawLogs.trim() ? (
-        <div className="max-w-2xl mx-auto w-full animate-in fade-in duration-300">
-          {renderControlsCard()}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-in fade-in duration-300">
-          {/* Left: Input + Config (5/12) */}
-          <div className="lg:col-span-5 space-y-4">
-            {renderControlsCard()}
+      <LogSource
+        log={rawLogs.trim() ? { text: rawLogs, name: sourceName || 'Loaded log' } : null}
+        detail={`${fixLineCount.toLocaleString('en-US')} FIX messages`}
+        onLoad={handleLoad}
+        sample={DEFAULT_LOGS}
+        action="Trace orders"
+        placeholder="Paste one log holding the messages of every hop…"
+        extensions={['.log', '.txt', '.fix', '.csv', '.logx']}
+      />
 
+      {rawLogs.trim() && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-in fade-in duration-300">
+          <div className="lg:col-span-5 space-y-4">
           {/* Session & Hop Configurator */}
           <div className="fx-card p-4 space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: 'var(--border)' }}>
               <div>
                 <span className="fx-section-label" style={{ color: 'var(--primary)' }}>Session & Hops Configurator</span>
-                <span className="text-[9px] block mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                <span className="text-xs block mt-0.5" style={{ color: 'var(--text-muted)' }}>
                   Customize tracking filters, labels, and path sequence.
                 </span>
               </div>
@@ -1265,12 +1149,12 @@ export default function MultiHopCorrelationPage() {
             </div>
 
             {connectionsConfig.length === 0 ? (
-              <div className="py-6 text-center font-mono text-[10px] italic" style={{ color: 'var(--text-muted)' }}>
+              <div className="py-6 text-center font-mono text-xs italic" style={{ color: 'var(--text-muted)' }}>
                 No sessions discovered yet. Input logs above to scan.
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="hidden sm:grid text-[9px] font-bold uppercase tracking-wider font-mono grid-cols-12 gap-2 px-1" style={{ color: 'var(--text-muted)' }}>
+                <div className="hidden sm:grid text-xs font-bold uppercase tracking-wider font-mono grid-cols-12 gap-2 px-1" style={{ color: 'var(--text-muted)' }}>
                   <div className="col-span-1">On</div>
                   <div className="col-span-5">Session</div>
                   <div className="col-span-4">Hop Label</div>
@@ -1293,7 +1177,7 @@ export default function MultiHopCorrelationPage() {
                             style={{ accentColor: 'var(--primary)' }}
                           />
                         </div>
-                        <div className="flex-1 sm:col-span-5 font-mono text-[9px] truncate font-semibold sm:font-normal" style={{ color: 'var(--foreground)' }} title={cfg.key}>
+                        <div className="flex-1 sm:col-span-5 font-mono text-xs truncate font-semibold sm:font-normal" style={{ color: 'var(--foreground)' }} title={cfg.key}>
                           {cfg.sender} ➔ {cfg.target}
                         </div>
                       </div>
@@ -1305,7 +1189,7 @@ export default function MultiHopCorrelationPage() {
                             value={cfg.name}
                             disabled={!cfg.enabled}
                             onChange={e => handleHopNameChange(idx, e.target.value)}
-                            className="fx-input w-full px-1.5 py-0.5 text-[9px]"
+                            className="fx-input w-full px-1.5 py-0.5 text-xs"
                             style={{ background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--foreground)' }}
                           />
                         </div>
@@ -1350,7 +1234,7 @@ export default function MultiHopCorrelationPage() {
                   </span>
                   {correlationChains.length > 0 && (
                     <span
-                      className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold"
+                      className="px-2 py-0.5 rounded-full text-xs font-mono font-bold"
                       style={{ background: 'var(--primary-faint)', color: 'var(--primary)', border: '1px solid var(--primary-border)' }}
                     >
                       {filteredChains.length} / {correlationChains.length}
@@ -1363,13 +1247,13 @@ export default function MultiHopCorrelationPage() {
               <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
                 {/* Search */}
                 <div className="relative flex-1 min-w-[140px] max-w-xs">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-zinc-500 pointer-events-none" />
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[var(--text-muted)] pointer-events-none" />
                   <input
                     type="text"
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
                     placeholder="Search ClOrdID or Symbol…"
-                    className="w-full pl-7 pr-7 py-1.5 rounded-lg text-[10px] font-mono outline-none border transition-colors"
+                    className="w-full pl-7 pr-7 py-1.5 rounded-lg text-xs font-mono outline-none border transition-colors"
                     style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
                   />
                   {searchTerm && (
@@ -1377,7 +1261,7 @@ export default function MultiHopCorrelationPage() {
                       onClick={() => setSearchTerm('')}
                       className="absolute right-2 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100 transition-opacity"
                     >
-                      <X className="h-3 w-3 text-zinc-400" />
+                      <X className="h-3 w-3 text-[var(--text-muted)]" />
                     </button>
                   )}
                 </div>
@@ -1405,18 +1289,18 @@ export default function MultiHopCorrelationPage() {
                     className="border-b sticky top-0 z-10"
                     style={{ borderColor: 'var(--border)', background: 'var(--background)' }}
                   >
-                    <th className="py-2.5 pl-5 pr-3 text-[9px] font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Base ClOrdID</th>
-                    <th className="py-2.5 px-3 text-[9px] font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Symbol</th>
-                    <th className="py-2.5 px-3 text-[9px] font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Hop Delays</th>
-                    <th className="py-2.5 px-3 text-[9px] font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Total RTT</th>
-                    <th className="py-2.5 px-3 text-[9px] font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Status</th>
-                    <th className="py-2.5 pl-3 pr-5 text-[9px] font-bold uppercase tracking-widest text-right" style={{ color: 'var(--text-muted)' }}>Trace</th>
+                    <th className="py-2.5 pl-5 pr-3 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Base ClOrdID</th>
+                    <th className="py-2.5 px-3 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Symbol</th>
+                    <th className="py-2.5 px-3 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Hop Delays</th>
+                    <th className="py-2.5 px-3 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Total RTT</th>
+                    <th className="py-2.5 px-3 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Status</th>
+                    <th className="py-2.5 pl-3 pr-5 text-xs font-bold uppercase tracking-widest text-right" style={{ color: 'var(--text-muted)' }}>Trace</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredChains.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-14 text-center text-[11px] font-mono italic" style={{ color: 'var(--text-muted)' }}>
+                      <td colSpan={6} className="py-14 text-center text-xs font-mono italic" style={{ color: 'var(--text-muted)' }}>
                         {rawLogs ? 'No chains matched current filters.' : 'Load or paste logs above to start correlation.'}
                       </td>
                     </tr>
@@ -1435,12 +1319,12 @@ export default function MultiHopCorrelationPage() {
                           }}
                         >
                           {/* ClOrdID */}
-                          <td className="py-3 pl-4 pr-3 font-mono text-[10px] font-semibold group-hover:text-[var(--primary)] transition-colors" style={{ color: 'var(--foreground)' }}>
+                          <td className="py-3 pl-4 pr-3 font-mono text-xs font-semibold group-hover:text-[var(--primary)] transition-colors" style={{ color: 'var(--foreground)' }}>
                             {c.clOrdID}
                           </td>
                           {/* Symbol */}
-                          <td className="py-3 px-3 text-[10px] font-mono">
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold" style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--foreground)' }}>
+                          <td className="py-3 px-3 text-xs font-mono">
+                            <span className="px-1.5 py-0.5 rounded text-xs font-bold" style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--foreground)' }}>
                               {c.symbol}
                             </span>
                           </td>
@@ -1448,12 +1332,12 @@ export default function MultiHopCorrelationPage() {
                           <td className="py-3 px-3">
                             <div className="flex items-center gap-1 flex-wrap">
                               {c.latencies.length === 0
-                                ? <span className="text-[9px] font-mono" style={{ color: 'var(--text-muted)' }}>—</span>
+                                ? <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>—</span>
                                 : c.latencies.map((l, i) => (
                                   <span
                                     key={i}
                                     title={`${l.fromHop} → ${l.toHop}`}
-                                    className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold ${l.delay !== null && l.delay > 8 ? 'badge-danger' : ''}`}
+                                    className={`px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${l.delay !== null && l.delay > 8 ? 'badge-danger' : ''}`}
                                     style={l.delay === null
                                       ? { color: 'var(--text-muted)' }
                                       : l.delay <= 8
@@ -1468,7 +1352,7 @@ export default function MultiHopCorrelationPage() {
                             </div>
                           </td>
                           {/* RTT */}
-                          <td className="py-3 px-3 text-[10px] font-mono font-semibold">
+                          <td className="py-3 px-3 text-xs font-mono font-semibold">
                             {c.totalRtt !== null
                               ? <span style={{ color: 'var(--primary)' }}>{c.totalRtt} ms</span>
                               : <span style={{ color: 'var(--text-muted)' }}>—</span>
@@ -1488,7 +1372,7 @@ export default function MultiHopCorrelationPage() {
                             <button
                               onClick={e => { e.stopPropagation(); handleSelectChain(c); }}
                               title="Open trace sidebar"
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[9px] font-mono font-semibold transition-all"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-mono font-semibold transition-all"
                               style={{
                                 background: isSelected ? 'var(--primary-faint)' : 'var(--background)',
                                 border: `1px solid ${isSelected ? 'var(--primary-border)' : 'var(--border)'}`,
@@ -1514,7 +1398,7 @@ export default function MultiHopCorrelationPage() {
                 style={{ borderColor: 'var(--border)', background: 'var(--background)' }}
               >
                 <Info className="h-3 w-3 mt-0.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                <p className="text-[9px] font-mono leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs font-mono leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                   Click a row or <strong className="font-semibold">Trace</strong> to open the sidebar and inspect hop-by-hop messages.
                   {manualLinks.length === 0 && ' If orders are unlinked, use the Manual Link button.'}
                 </p>
