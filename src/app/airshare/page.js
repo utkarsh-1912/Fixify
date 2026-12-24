@@ -2,7 +2,6 @@
 
 import { previewMimeFor } from "@/lib/safeFile";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useDropzone } from "react-dropzone";
 import {
   Shredder,
   UploadCloud,
@@ -16,7 +15,6 @@ import {
   Image,
   ArrowRightLeftIcon,
   RefreshCw,
-  Sparkles,
   ArrowRight,
   ArrowLeft,
   ShieldCheck,
@@ -31,7 +29,6 @@ import {
   Send,
   Sliders,
   CheckCircle2,
-  Lock,
   Loader2,
   Info,
   Play,
@@ -39,12 +36,14 @@ import {
   ExternalLink,
   Video,
   Archive,
-  RotateCw
-} from "lucide-react";
+  RotateCw,
+} from 'lucide-react';
 import { validateFIXMessage } from "@/lib/fixParser";
 import { shareToFixDrop, fetchFixDropRoom, fetchWebRTCSignals, sendWebRTCSignal } from "@/lib/fixDropService";
 import Overlay from '@/components/Overlay';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
+import DropArea from '@/components/DropArea';
+import SourceBox from '@/components/SourceBox';
 
 
 
@@ -108,6 +107,12 @@ function getFileMimeType(filename) {
     default: return "application/octet-stream";
   }
 }
+
+const MAX_SHARE_BYTES = 1024 * 1024 * 1024;
+const SHARE_TYPES = [
+  '.txt', '.log', '.fix', '.xml', '.json', '.csv', '.pcap', '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
+  '.png', '.jpg', '.jpeg', '.svg', '.mp4', '.zip', '.rar', '.7z',
+];
 
 export default function AirSharePage() {
   const [stage, setStage] = useState(1);
@@ -677,6 +682,8 @@ export default function AirSharePage() {
   };
 
   const onDrop = useCallback((acceptedFiles) => {
+    const tooBig = acceptedFiles.find((file) => file.size > MAX_SHARE_BYTES);
+    if (tooBig) throw new Error(`"${tooBig.name}" is larger than 1 GB.`);
     acceptedFiles.forEach((file) => {
       const fileId = "file_" + Date.now().toString() + "_" + Math.random().toString(36).substring(2, 9) + "_" + Math.floor(Math.random() * 10000);
       stagedFileObjects.current[fileId] = file;
@@ -715,38 +722,6 @@ export default function AirSharePage() {
       }
     });
   }, []);
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    maxSize: 1024 * 1024 * 1024, // 1 GB max file size limit
-    onDropRejected: (fileRejections) => {
-      fileRejections.forEach((rejection) => {
-        const tooLarge = rejection.errors.some((e) => e.code === "file-too-large");
-        if (tooLarge) {
-          alert(`File "${rejection.file.name}" exceeds the 1 GB file size limit.`);
-        } else {
-          alert(`File "${rejection.file.name}" was rejected. Please select valid documents or FIX log files.`);
-        }
-      });
-    },
-    accept: {
-      "application/pdf": [".pdf"],
-      "application/msword": [".doc"],
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
-      "application/vnd.ms-excel": [".xls"],
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
-      "text/csv": [".csv"],
-      "application/vnd.ms-powerpoint": [".ppt"],
-      "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"],
-      "text/plain": [".txt", ".log", ".fix"],
-      "text/xml": [".xml"],
-      "application/json": [".json"],
-      "application/octet-stream": [".pcap"],
-      "image/png": [".png"],
-      "image/jpeg": [".jpg", ".jpeg"],
-      "image/svg+xml": [".svg"]
-    }
-  });
 
   const sanitizeText = (text) => {
     return text
@@ -969,11 +944,10 @@ export default function AirSharePage() {
   };
 
   return (
-    <div className="fx-page space-y-6 max-w-5xl mx-auto">
+    <div className="space-y-6">
 
       {/* Header Banner matching Fixify global design system */}
-      <div className="fx-page-header flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <PageTitle icon={Shredder} title="FixDrop Instant Transfer" description="Instant cross-device file & log sharing for FIX logs, PDF, Word, Excel, Images, Video & ZIP archives." onInfo={() => setInfoModalOpen(true)} />
+      <PageHeader icon={Shredder} title="FixDrop Instant Transfer" description="Instant cross-device file & log sharing for FIX logs, PDF, Word, Excel, Images, Video & ZIP archives." onInfo={() => setInfoModalOpen(true)} >
 
         {/* Top Right Controls: Sync Stream -> Reset -> Separator -> QR -> Separator -> Room PIN */}
         <div className="flex items-center gap-2.5 p-2.5 rounded-xl border" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
@@ -1029,35 +1003,15 @@ export default function AirSharePage() {
             </button>
           </div>
         </div>
-      </div>
+      </PageHeader>
 
       {/* STAGE 1: INPUT PAYLOAD (EXACT CARD ARCHITECTURE FROM /latency) */}
       {stage === 1 && (
-        <div className="max-w-3xl mx-auto space-y-6">
-          <div
-            className="rounded-xl overflow-hidden animate-fade-in"
-            style={{ border: "1px solid var(--border)", background: "var(--card)" }}
-          >
-            {/* Top Card Navigation Bar matching /latency */}
-            <div
-              className="px-5 py-3.5 flex items-center justify-between"
-              style={{ borderBottom: "1px solid var(--border)", background: "var(--background)" }}
-            >
-              <div className="fx-tab-group">
-                <button
-                  className={`fx-tab${inputMode === "file" ? " active" : ""}`}
-                  onClick={() => setInputMode("file")}
-                >
-                  <UploadCloud className="h-3.5 w-3.5" /> <span className="hidden sm:inline">File</span>
-                </button>
-                <button
-                  className={`fx-tab${inputMode === "paste" ? " active" : ""}`}
-                  onClick={() => setInputMode("paste")}
-                >
-                  <FileText className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Paste logs</span>
-                </button>
-              </div>
-
+          <SourceBox
+            label="Payload"
+            mode={inputMode}
+            onMode={setInputMode}
+            actions={
               <button
                 onClick={async () => {
                 const res = await fetchFixDropRoom(pinCode);
@@ -1068,38 +1022,25 @@ export default function AirSharePage() {
                   alert(`No active items found in room #${pinCode}. Ensure another device has uploaded to it first.`);
                 }
               }}
-                className="fx-btn-primary py-1 px-3 text-[10px] flex items-center gap-1.5 cursor-pointer"
+                className="fx-btn-secondary"
                 title="Join Room & Load Active Items from Another Device"
               >
                 <ArrowRightLeftIcon className="h-3.5 w-3.5 animate-pulse" />
-                <span className="hidden sm:inline">Join Room</span>
+                <span>Join Room</span>
               </button>
-            </div>
+            }
+          >
 
-            {/* Inner Dropzone / Paste Area matching /latency */}
-            <div className="p-6">
               {inputMode === "file" ? (
                 <div className="space-y-4">
-                  <div
-                    {...getRootProps()}
-                    className="border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all"
-                    style={{
-                      borderColor: isDragActive ? "var(--primary)" : "var(--border)",
-                      background: isDragActive ? "var(--primary-faint)" : "var(--background)"
-                    }}
-                  >
-                    <input {...getInputProps()} />
-                    <UploadCloud
-                      className="h-10 w-10 mx-auto mb-3"
-                      style={{ color: isDragActive ? "var(--primary)" : "var(--text-muted)" }}
-                    />
-                    <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                      Drag & drop trading session logs, files & media
-                    </p>
-                    <p className="text-xs text-[var(--text-muted)] mt-1">
-                      Supports FIX Logs (.fix, .log, .txt) · Documents (.pdf, .docx) · Sheets (.xlsx, .csv) · Media (.mp4, .png, .jpg) · Archives (.zip, .rar, .7z) · Captures (.pcap)
-                    </p>
-                  </div>
+                  <DropArea
+                    label="Files to share"
+                    title="Drop files here, or click to choose them"
+                    hint="FIX logs, documents, sheets, images, video, archives and captures, up to 1 GB each"
+                    extensions={SHARE_TYPES}
+                    multiple
+                    onFiles={onDrop}
+                  />
 
                   {/* Staged Files List */}
                   {stagedFiles.length > 0 && (
@@ -1109,7 +1050,7 @@ export default function AirSharePage() {
                         {stagedFiles.map((file, idx) => (
                           <div key={file.id} className="p-3 rounded-xl border flex items-center justify-between gap-3" style={{ background: "var(--background)", borderColor: "var(--border)" }}>
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border shrink-0" style={{ background: "var(--primary-faint)", borderColor: "var(--primary-border)", color: "var(--primary)" }}>
+                              <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded border shrink-0" style={{ background: "var(--primary-faint)", borderColor: "var(--primary-border)", color: "var(--primary)" }}>
                                 {file.meta.label}
                               </span>
                               <span className="text-xs font-semibold truncate" style={{ color: "var(--foreground)" }}>{file.name}</span>
@@ -1144,29 +1085,20 @@ export default function AirSharePage() {
                   />
                 </div>
               )}
-            </div>
-
-            {/* Bottom Card Action Footer */}
-            <div
-              className="px-5 py-3.5 flex items-center justify-end"
-              style={{ borderTop: "1px solid var(--border)", background: "var(--background)" }}
-            >
               <button
                 onClick={() => setStage(2)}
                 disabled={(inputMode === "file" && stagedFiles.length === 0) || (inputMode === "paste" && !payloadText.trim())}
-                className="fx-btn-primary py-2 px-6 text-xs flex items-center gap-2 disabled:opacity-40 cursor-pointer"
+                className="fx-btn-primary"
               >
-                <span className="hidden sm:inline">Next: Process Payload</span>
+                <span>Next: Process Payload</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
-            </div>
-          </div>
-        </div>
+          </SourceBox>
       )}
 
       {/* STAGE 2: PROCESS & REVIEW */}
       {stage === 2 && (
-        <div className="p-6 rounded-2xl border space-y-6 animate-fadeIn" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+        <div className="p-6 rounded-xl border space-y-6 animate-fadeIn" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
           <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--border)" }}>
             <h2 className="text-sm font-bold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
               <Sliders className="h-4 w-4" style={{ color: "var(--primary)" }} />
@@ -1184,7 +1116,7 @@ export default function AirSharePage() {
                 <div className="text-xs font-bold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
                   <ShieldCheck className="h-4 w-4" style={{ color: "var(--primary)" }} /> Auto-Sanitize Sensitive PII & Account Keys
                 </div>
-                <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>Automatically masks FIX tags 1 (Account), 50 (SenderSubID), and 57 (TargetSubID).</p>
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>Automatically masks FIX tags 1 (Account), 50 (SenderSubID), and 57 (TargetSubID).</p>
               </div>
               <input
                 type="checkbox"
@@ -1217,7 +1149,7 @@ export default function AirSharePage() {
             <button
               onClick={processAndBroadcast}
               disabled={isBroadcasting}
-              className="fx-btn-primary py-2 px-6 text-xs flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="fx-btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isBroadcasting ? (
                 <>
@@ -1257,23 +1189,23 @@ export default function AirSharePage() {
               {selectedItemIds.length > 0 && (
                 <button
                   onClick={handleDownloadBatchZip}
-                  className="fx-btn-primary py-1 px-3 text-xs flex items-center gap-1.5 cursor-pointer animate-fadeIn"
+                  className="fx-btn-primary animate-fadeIn"
                   style={{ background: "#10b981", borderColor: "#10b981" }}
                 >
                   <Download className="h-3.5 w-3.5" /> <span>Download ZIP ({selectedItemIds.length})</span>
                 </button>
               )}
-              <button onClick={() => setShowAddModal(true)} className="fx-btn-primary py-1 px-3 text-xs flex items-center gap-1.5 cursor-pointer">
+              <button onClick={() => setShowAddModal(true)} className="fx-btn-primary">
                 <Plus className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Share New Item</span>
               </button>
             </div>
           </div>
 
           {sharedItems.length === 0 ? (
-            <div className="p-12 rounded-2xl border text-center space-y-3" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+            <div className="p-12 rounded-xl border text-center space-y-3" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
               <Shredder className="h-8 w-8 mx-auto" style={{ color: "var(--text-muted)" }} />
               <h3 className="text-xs font-bold" style={{ color: "var(--foreground)" }}>Room Stream Empty</h3>
-              <button onClick={() => setShowAddModal(true)} className="fx-btn-primary py-1.5 px-4 text-xs cursor-pointer">
+              <button onClick={() => setShowAddModal(true)} className="fx-btn-primary">
                 Share New Item
               </button>
             </div>
@@ -1282,15 +1214,15 @@ export default function AirSharePage() {
               {bundledItems.map((bundle) => (
                 <div
                   key={bundle.id}
-                  className="p-4 rounded-2xl border space-y-3 transition-all animate-fadeIn"
+                  className="p-4 rounded-xl border space-y-3 transition-all animate-fadeIn"
                   style={{ background: "var(--card)", borderColor: "var(--border)" }}
                 >
                   {/* Bundle Header */}
                   <div className="flex items-center justify-between text-xs pb-2 border-b" style={{ borderColor: "var(--border)" }}>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-[13px]" style={{ color: "var(--foreground)" }}>{bundle.sender}</span>
-                      <span className="text-[10px] font-mono" style={{ color: "var(--text-muted)" }}>{bundle.timestamp}</span>
-                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full" style={{ background: "var(--background)", color: "var(--text-muted)", border: "1px solid var(--border)" }}>
+                      <span className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>{bundle.timestamp}</span>
+                      <span className="text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: "var(--background)", color: "var(--text-muted)", border: "1px solid var(--border)" }}>
                         {bundle.items.length} {bundle.items.length === 1 ? "item" : "items"}
                       </span>
                     </div>
@@ -1341,7 +1273,7 @@ export default function AirSharePage() {
                                 {item.type === "file" ? item.name : (item.content.slice(0, 50) + (item.content.length > 50 ? "..." : ""))}
                               </span>
                               {item.type === "file" && (
-                                <span className="text-[10px] font-mono flex-shrink-0" style={{ color: "var(--text-muted)" }}>
+                                <span className="text-xs font-mono flex-shrink-0" style={{ color: "var(--text-muted)" }}>
                                   ({item.size})
                                 </span>
                               )}
@@ -1349,17 +1281,17 @@ export default function AirSharePage() {
 
                             <div className="flex items-center gap-1.5 flex-wrap">
                               {item.isFix && (
-                                <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border" style={{ background: "var(--primary-faint)", borderColor: "var(--primary-border)", color: "var(--primary)" }}>
+                                <span className="text-xs font-mono font-bold px-1.5 py-0.2 rounded border" style={{ background: "var(--primary-faint)", borderColor: "var(--primary-border)", color: "var(--primary)" }}>
                                   {item.msgType || "FIX"}
                                 </span>
                               )}
                               {item.type === "file" && item.meta && (
-                                <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border" style={{ background: "var(--primary-faint)", borderColor: "var(--primary-border)", color: "var(--primary)" }}>
+                                <span className="text-xs font-mono font-bold px-1.5 py-0.2 rounded border" style={{ background: "var(--primary-faint)", borderColor: "var(--primary-border)", color: "var(--primary)" }}>
                                   {item.meta.label}
                                 </span>
                               )}
                               {item.isP2P && (
-                                <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border" style={{ background: "rgba(16, 185, 129, 0.1)", borderColor: "rgba(16, 185, 129, 0.3)", color: "#10b981" }}>
+                                <span className="text-xs font-mono font-bold px-1.5 py-0.2 rounded border" style={{ background: "color-mix(in srgb, var(--ok) 10%, transparent)", borderColor: "color-mix(in srgb, var(--ok) 30%, transparent)", color: "#10b981" }}>
                                   WebRTC P2P
                                 </span>
                               )}
@@ -1370,22 +1302,22 @@ export default function AirSharePage() {
                         {/* Actions Bar (Row on Desktop, Clean Bottom Section on Mobile) */}
                         <div className="flex items-center justify-between md:justify-end gap-2 flex-wrap flex-shrink-0 pt-2 md:pt-0 border-t md:border-t-0" style={{ borderColor: "var(--border)" }}>
                           {p2pTransfer && (p2pTransfer.itemId === item.id || p2pTransfer.itemId === item.fileId) && (
-                            <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg border text-[10px] font-mono w-full md:w-auto justify-between animate-fadeIn" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+                            <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg border text-xs font-mono w-full md:w-auto justify-between animate-fadeIn" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
                               <span className="flex items-center gap-1.5">
                                 {p2pTransfer.status === "connecting" || p2pTransfer.status === "handshaking" ? (
                                   <>
                                     <span className="relative flex h-2 w-2">
-                                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-ok opacity-75"></span>
+                                      <span className="relative inline-flex rounded-full h-2 w-2 bg-ok"></span>
                                     </span>
-                                    <span className="font-semibold uppercase tracking-wider text-[9px]" style={{ color: "var(--primary)" }}>
+                                    <span className="font-semibold uppercase tracking-wider text-xs" style={{ color: "var(--primary)" }}>
                                       {p2pTransfer.status === "connecting" ? "Connecting..." : "Handshaking..."}
                                     </span>
                                   </>
                                 ) : p2pTransfer.status === "completed" ? (
                                   <>
-                                    <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-                                    <span className="font-semibold text-emerald-500 text-[9px]">100% Complete</span>
+                                    <CheckCircle2 className="h-3 w-3 text-ok" />
+                                    <span className="font-semibold text-ok text-xs">100% Complete</span>
                                   </>
                                 ) : (
                                   <>
@@ -1407,7 +1339,7 @@ export default function AirSharePage() {
                                     if (typeof window !== "undefined") localStorage.setItem("fixify-compare-msg1", item.content);
                                     window.location.href = "/compare";
                                   }}
-                                  className="px-2 py-1 rounded-lg transition-all border flex items-center gap-1 text-[10px] font-semibold cursor-pointer"
+                                  className="px-2 py-1 rounded-lg transition-all border flex items-center gap-1 text-xs font-semibold cursor-pointer"
                                   style={{ background: "var(--primary-faint)", borderColor: "var(--primary-border)", color: "var(--primary)" }}
                                 >
                                   <GitCompare className="h-3 w-3" /> <span>Compare</span>
@@ -1416,7 +1348,7 @@ export default function AirSharePage() {
                                   onClick={() => {
                                     window.location.href = `/interpreter?q=${encodeURIComponent("Explain this FIX log message in detail: " + item.content)}`;
                                   }}
-                                  className="px-2 py-1 rounded-lg transition-all border flex items-center gap-1 text-[10px] font-semibold cursor-pointer"
+                                  className="px-2 py-1 rounded-lg transition-all border flex items-center gap-1 text-xs font-semibold cursor-pointer"
                                   style={{ background: "var(--primary-faint)", borderColor: "var(--primary-border)", color: "var(--primary)" }}
                                 >
                                   <Brain className="h-3 w-3" /> <span>FIXi AI</span>
@@ -1438,7 +1370,7 @@ export default function AirSharePage() {
                                 <button
                                   onClick={() => handleOpenFile(item)}
                                   className="px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1 text-xs font-semibold cursor-pointer"
-                                  style={{ background: "rgba(16, 185, 129, 0.1)", borderColor: "rgba(16, 185, 129, 0.3)", color: "#10b981" }}
+                                  style={{ background: "color-mix(in srgb, var(--ok) 10%, transparent)", borderColor: "color-mix(in srgb, var(--ok) 30%, transparent)", color: "#10b981" }}
                                   title="Open and view file preview"
                                 >
                                   <ExternalLink className="h-3.5 w-3.5" /> <span>Open</span>
@@ -1475,7 +1407,7 @@ export default function AirSharePage() {
                             {(!item.senderId || item.senderId === myPeerId.current) && (
                               <button
                                 onClick={() => handleDeleteItem(item.id)}
-                                className="p-1.5 rounded-lg transition-all cursor-pointer hover:text-red-500 border md:border-0"
+                                className="p-1.5 rounded-lg transition-all cursor-pointer hover:text-bad border md:border-0"
                                 style={{ color: "var(--text-muted)", borderColor: "var(--border)" }}
                                 title="Delete Payload"
                               >
@@ -1506,7 +1438,7 @@ export default function AirSharePage() {
       {infoModalOpen && (
         <Overlay onClose={() => setInfoModalOpen(false)} className="bg-black/50 backdrop-blur-sm animate-fade-in">
           <div
-            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg p-6 rounded-2xl border shadow-2xl z-50 flex flex-col max-h-[85vh] animate-scale-up"
+            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg p-6 rounded-xl border shadow-2xl z-50 flex flex-col max-h-[85vh] animate-scale-up"
             style={{ background: "var(--card)", borderColor: "var(--border)" }}
           >
             <div className="flex items-center justify-between border-b pb-3 mb-4" style={{ borderColor: "var(--border)" }}>
@@ -1526,14 +1458,14 @@ export default function AirSharePage() {
             <div className="overflow-y-auto space-y-4 text-xs leading-relaxed fx-custom-scroll">
               <div className="space-y-2">
                 <p className="font-bold" style={{ color: "var(--foreground)" }}>What is FixDrop Instant Transfer?</p>
-                <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
                   FixDrop is a local-first, zero-server cross-device payload and file sharing engine. It enables trading desks, QA engineers, and market integration teams to share raw FIX log lines, Word (.docx), PDF (.pdf), Excel (.xlsx), Media (.mp4, .png), ZIP archives (.zip, .rar), and PCAP captures instantly between laptops, workstations, tablets, and phones over Wi-Fi and WebRTC P2P.
                 </p>
               </div>
 
               <div className="space-y-2">
                 <p className="font-bold" style={{ color: "var(--foreground)" }}>How to use FixDrop in 3 Steps:</p>
-                <ul className="list-disc pl-4 space-y-1.5 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                <ul className="list-disc pl-4 space-y-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
                   <li><strong>Stage 1 (Input Payload):</strong> Drop files or paste raw FIX logs into the dropzone. Supports FIX logs, documents, spreadsheets, videos, images, and ZIP archives.</li>
                   <li><strong>Stage 2 (Process &amp; Sanitize):</strong> Review your queued payload. Optionally enable <em>Auto-Sanitize PII</em> to mask sensitive accounts (Tag 1), SenderSubIDs (Tag 50), and TargetSubIDs (Tag 57).</li>
                   <li><strong>Stage 3 (Active Room Stream):</strong> Broadcast to your room stream. Connected peers in room <code>#{pinCode}</code> automatically receive the broadcast. Click <em>"Download ZIP"</em> to package selected files into a single batch archive.</li>
@@ -1542,7 +1474,7 @@ export default function AirSharePage() {
 
               <div className="space-y-2">
                 <p className="font-bold" style={{ color: "var(--foreground)" }}>Room Controls &amp; Stream Sync:</p>
-                <ul className="list-disc pl-4 space-y-1.5 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                <ul className="list-disc pl-4 space-y-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
                   <li><strong>Room PIN Refresh:</strong> Click the refresh icon beside <code>Room: #{pinCode}</code> or in the top control bar to generate a brand new room PIN.</li>
                   <li><strong>Stream Sync:</strong> Click the refresh icon beside <em>Active Payload Stream</em> to fetch newly added files without changing your room PIN.</li>
                   <li><strong>Mobile Camera QR Scan:</strong> Scan the QR code with any mobile device camera to join room <code>#{pinCode}</code> instantly.</li>
@@ -1554,7 +1486,7 @@ export default function AirSharePage() {
       )}
       {showQrModal && (
         <Overlay onClose={() => setShowQrModal(false)} className="flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm p-6 rounded-2xl border shadow-2xl space-y-4 text-center" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm p-6 rounded-xl border shadow-2xl space-y-4 text-center" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
             <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--border)" }}>
               <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
                 <QrCode className="h-4 w-4" style={{ color: "var(--primary)" }} /> Mobile Camera QR Scan
@@ -1569,7 +1501,7 @@ export default function AirSharePage() {
               {qrSvgString ? (
                 <div dangerouslySetInnerHTML={{ __html: qrSvgString }} className="w-44 h-44 flex items-center justify-center bg-white rounded-xl overflow-hidden" />
               ) : (
-                <div className="w-44 h-44 flex items-center justify-center bg-white rounded-xl border text-[10px] text-zinc-400">
+                <div className="w-44 h-44 flex items-center justify-center bg-white rounded-xl border text-xs text-[var(--text-muted)]">
                   Generating QR...
                 </div>
               )}
@@ -1577,7 +1509,7 @@ export default function AirSharePage() {
 
             <div className="space-y-2">
               <div className="text-xs font-mono font-bold" style={{ color: "var(--primary)" }}>PIN: #{pinCode}</div>
-              <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>Scan with any phone camera to open AirShare room #{pinCode}.</p>
+              <p className="text-xs" style={{ color: "var(--text-muted)" }}>Scan with any phone camera to open AirShare room #{pinCode}.</p>
               <button
                 onClick={handleCopyLink}
                 className="w-full py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
@@ -1592,7 +1524,7 @@ export default function AirSharePage() {
       )}
       {p2pTransfer && (
         <div
-          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 sm:w-80 z-50 p-3.5 sm:p-4 rounded-2xl border shadow-2xl space-y-2.5 animate-fadeIn max-w-md mx-auto sm:mx-0 backdrop-blur-md"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 sm:w-80 z-50 p-3.5 sm:p-4 rounded-xl border shadow-2xl space-y-2.5 animate-fadeIn max-w-md mx-auto sm:mx-0 backdrop-blur-md"
           style={{ background: "var(--card)", borderColor: "var(--border)" }}
         >
           {/* Toaster Header with X Close Button */}
@@ -1600,8 +1532,8 @@ export default function AirSharePage() {
             <h4 className="text-xs font-bold flex items-center gap-1.5" style={{ color: "var(--foreground)" }}>
               {p2pTransfer.status === "connecting" || p2pTransfer.status === "handshaking" ? (
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-ok opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-ok"></span>
                 </span>
               ) : p2pTransfer.mode === "send" ? (
                 <UploadCloud className="h-3.5 w-3.5" style={{ color: "var(--primary)" }} />
@@ -1630,10 +1562,10 @@ export default function AirSharePage() {
 
           {/* Filename & Progress */}
           <div className="flex items-center justify-between text-xs gap-2">
-            <span className="truncate font-semibold text-[11px]" style={{ color: "var(--foreground)" }}>
+            <span className="truncate font-semibold text-xs" style={{ color: "var(--foreground)" }}>
               {p2pTransfer.fileName}
             </span>
-            <span className="text-[11px] font-mono font-bold flex-shrink-0" style={{ color: "var(--primary)" }}>
+            <span className="text-xs font-mono font-bold flex-shrink-0" style={{ color: "var(--primary)" }}>
               {p2pTransfer.progress}%
             </span>
           </div>
@@ -1647,29 +1579,29 @@ export default function AirSharePage() {
           </div>
 
           {/* Useful Metadata Bar */}
-          <div className="flex items-center justify-between text-[10px]" style={{ color: "var(--text-muted)" }}>
+          <div className="flex items-center justify-between text-xs" style={{ color: "var(--text-muted)" }}>
             <span>
               {p2pTransfer.size}
               {p2pTransfer.speed && p2pTransfer.status === "transferring" && ` • ${p2pTransfer.speed} (${p2pTransfer.eta})`}
             </span>
             <span
-              className="font-mono font-bold px-1.5 py-0.2 rounded border uppercase text-[9px]"
+              className="font-mono font-bold px-1.5 py-0.2 rounded border uppercase text-xs"
               style={{
                 background:
                   p2pTransfer.status === "completed"
-                    ? "rgba(16, 185, 129, 0.1)"
+                    ? "color-mix(in srgb, var(--ok) 10%, transparent)"
                     : p2pTransfer.status === "failed"
-                    ? "rgba(239, 68, 68, 0.1)"
+                    ? "color-mix(in srgb, var(--bad) 10%, transparent)"
                     : p2pTransfer.status === "paused"
-                    ? "rgba(245, 158, 11, 0.1)"
+                    ? "color-mix(in srgb, var(--warn) 10%, transparent)"
                     : "var(--primary-faint)",
                 borderColor:
                   p2pTransfer.status === "completed"
-                    ? "rgba(16, 185, 129, 0.3)"
+                    ? "color-mix(in srgb, var(--ok) 30%, transparent)"
                     : p2pTransfer.status === "failed"
-                    ? "rgba(239, 68, 68, 0.3)"
+                    ? "color-mix(in srgb, var(--bad) 30%, transparent)"
                     : p2pTransfer.status === "paused"
-                    ? "rgba(245, 158, 11, 0.3)"
+                    ? "color-mix(in srgb, var(--warn) 30%, transparent)"
                     : "var(--primary-border)",
                 color:
                   p2pTransfer.status === "completed"
@@ -1689,7 +1621,7 @@ export default function AirSharePage() {
           {(p2pTransfer.status === "transferring" || p2pTransfer.status === "paused") && (
             <button
               onClick={toggleP2PPause}
-              className="w-full py-1.5 rounded-xl border text-[10px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all mt-1"
+              className="w-full py-1.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all mt-1"
               style={{
                 background: p2pTransfer.status === "paused" ? "var(--primary-faint)" : "var(--background)",
                 borderColor: "var(--border)",
@@ -1706,7 +1638,7 @@ export default function AirSharePage() {
       {showAddModal && (
         <Overlay onClose={() => setShowAddModal(false)} dismissable={false} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
           <div
-            className="w-full max-w-2xl bg-card border rounded-2xl p-6 shadow-2xl space-y-4 animate-scaleUp max-h-[90vh] overflow-y-auto fx-custom-scroll"
+            className="w-full max-w-2xl bg-card border rounded-xl p-6 shadow-2xl space-y-4 animate-scaleUp max-h-[90vh] overflow-y-auto fx-custom-scroll"
             style={{ background: "var(--card)", borderColor: "var(--border)" }}
           >
             {/* Modal Header */}
@@ -1776,7 +1708,7 @@ export default function AirSharePage() {
                     />
                     <span>Sanitize Sensitive Tags (Tag 55, Tag 554, API keys)</span>
                   </label>
-                  <span className="font-mono text-[10px]" style={{ color: "var(--text-muted)" }}>
+                  <span className="font-mono text-xs" style={{ color: "var(--text-muted)" }}>
                     {payloadText.length} chars
                   </span>
                 </div>
@@ -1786,22 +1718,7 @@ export default function AirSharePage() {
             {/* Drop Files Mode */}
             {inputMode === "file" && (
               <div className="space-y-3">
-                <div
-                  {...getRootProps()}
-                  className={`p-8 rounded-2xl border-2 border-dashed text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-2 ${
-                    isDragActive ? "border-primary bg-primary/5" : ""
-                  }`}
-                  style={{ borderColor: isDragActive ? "var(--primary)" : "var(--border)", background: "var(--background)" }}
-                >
-                  <input {...getInputProps()} />
-                  <UploadCloud className="h-8 w-8 animate-bounce" style={{ color: "var(--primary)" }} />
-                  <p className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>
-                    Drag & drop files here, or <span style={{ color: "var(--primary)" }}>browse</span>
-                  </p>
-                  <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>
-                    Supports logs, PCAP, CSV, XML, images, PDFs & large files up to 1GB
-                  </p>
-                </div>
+                <DropArea label="More files to share" title="Drop more files here, or click to choose them" extensions={SHARE_TYPES} multiple className="min-h-32" onFiles={onDrop} />
 
                 {/* Staged Files List */}
                 {stagedFiles.length > 0 && (
@@ -1815,11 +1732,11 @@ export default function AirSharePage() {
                         <div className="flex items-center gap-2 min-w-0">
                           <FileCheck className="h-4 w-4 flex-shrink-0" style={{ color: "var(--primary)" }} />
                           <span className="truncate font-semibold" style={{ color: "var(--foreground)" }}>{file.name}</span>
-                          <span className="text-[10px] font-mono flex-shrink-0" style={{ color: "var(--text-muted)" }}>({file.size})</span>
+                          <span className="text-xs font-mono flex-shrink-0" style={{ color: "var(--text-muted)" }}>({file.size})</span>
                         </div>
                         <button
                           onClick={() => setStagedFiles((prev) => prev.filter((f) => f.id !== file.id))}
-                          className="p-1 rounded-lg hover:text-red-500 cursor-pointer"
+                          className="p-1 rounded-lg hover:text-bad cursor-pointer"
                           style={{ color: "var(--text-muted)" }}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1843,7 +1760,7 @@ export default function AirSharePage() {
               <button
                 onClick={processAndBroadcast}
                 disabled={isBroadcasting || (inputMode === "paste" && !payloadText.trim()) || (inputMode === "file" && stagedFiles.length === 0)}
-                className="fx-btn-primary py-2 px-6 text-xs flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="fx-btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isBroadcasting ? (
                   <>
