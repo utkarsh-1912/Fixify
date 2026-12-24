@@ -41,6 +41,8 @@ import {
   runParameterSweep 
 } from '@/lib/portfolioEngine';
 import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
 
 // Default list of symbols to scanner
 const DEFAULT_SYMBOLS = ['AAPL', 'MSFT', 'TSLA', 'NVDA', 'BTC-USD'];
@@ -703,27 +705,7 @@ export default function MultiAlgoStudio() {
 
       {/* Header */}
       <div className="fx-page-header flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2.5" style={{ color: 'var(--foreground)' }}>
-            <div
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}
-            >
-              <LineChart className="h-4.5 w-4.5 sm:h-5 sm:w-5" style={{ color: 'var(--primary)' }} />
-            </div>
-            <span>Multi-Algo Trade Studio</span>
-            <button
-              onClick={() => setInfoModalOpen(true)}
-              className="text-[var(--text-muted)] hover:text-[var(--primary)] transition-all cursor-pointer"
-              title="View help & usage guide"
-            >
-              <Info className="h-4 w-4" />
-            </button>
-          </h1>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)]">
-            Scan markets with SMA cross, RSI, MACD, and Bollinger strategies concurrently. Execute simulated trades and track performance.
-          </p>
-        </div>
+        <PageTitle icon={LineChart} title="Multi-Algo Trade Studio" description="Scan markets with SMA cross, RSI, MACD, and Bollinger strategies concurrently. Execute simulated trades and track performance." onInfo={() => setInfoModalOpen(true)} />
 
         <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
           <select
@@ -1812,7 +1794,7 @@ export default function MultiAlgoStudio() {
 
       {/* ── FIX Trade Assistant Modal ── */}
       {tradeAssistantOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+        <Overlay onClose={() => setTradeAssistantOpen(false)} dismissable={false} className="flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
           <div
             className="w-full max-w-2xl rounded-3xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             style={{ background: 'var(--card)', borderColor: 'var(--primary-border)' }}
@@ -1964,12 +1946,12 @@ export default function MultiAlgoStudio() {
             </div>
 
           </div>
-        </div>
+        </Overlay>
       )}
 
       {/* Info Help Modal Guide */}
       {infoModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+        <Overlay onClose={() => setInfoModalOpen(false)} dismissable={false} className="flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div
             className="w-full max-w-2xl rounded-2xl border p-6 space-y-4 shadow-xl flex flex-col max-h-[90vh] overflow-y-auto"
             style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
@@ -2042,7 +2024,7 @@ export default function MultiAlgoStudio() {
               </button>
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
 
     </div>
