@@ -30,6 +30,8 @@ import { getTagName, getValueMeaning, validateFIXMessage } from '@/lib/fixParser
 import { hexToBytes, bytesToHex, decodeSBE, decodeFAST, decodeAsciiFix, encodeSBE, encodeFAST, encodeAsciiFix } from '@/lib/binaryCodec';
 import { PRESETS } from '@/lib/binaryPresets';
 import { buildFixMessage, SOH } from '@/lib/fixWire';
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
 
 // A decoder handles one framed message; anything bigger is truncated so the browser never has to
 // hold millions of bytes in React state / DOM. The hex dump is paged for the same reason.
@@ -319,25 +321,7 @@ export default function BinaryDecoderPage() {
       
       {/* Page Header */}
       <div className={`fx-page-header flex flex-col md:flex-row md:items-start justify-between gap-4 ${!isDecoded ? 'max-w-2xl mx-auto' : ''}`}>
-        <div className={`space-y-1.5 select-text ${!isDecoded ? 'text-center md:text-left w-full' : ''}`}>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center justify-center md:justify-start gap-2.5" style={{ color: 'var(--foreground)' }}>
-            <div
-              className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}
-            >
-              <Cpu className="h-5 w-5" style={{ color: 'var(--primary)' }} />
-            </div>
-            <span>Binary Decoder</span>
-            <Info
-              onClick={() => setInfoModalOpen(true)}
-              className="h-4 w-4 text-[var(--text-muted)] hover:text-[var(--primary)] transition-all cursor-pointer ml-1.5"
-              title="View help & usage guide"
-            />
-          </h1>
-          <p className="text-sm text-[var(--text-muted)]">
-            Professional high-frequency trading diagnostic sandbox. Decode, modify, and re-compile binary market data frames dynamically.
-          </p>
-        </div>
+        <PageTitle icon={Cpu} title="Binary Decoder" description="Professional high-frequency trading diagnostic sandbox. Decode, modify, and re-compile binary market data frames dynamically." onInfo={() => setInfoModalOpen(true)} />
 
         {/* Coupled stats and preset selectors in header - no separate stats dashboard or success sections */}
         {isDecoded && (
@@ -1119,11 +1103,7 @@ export default function BinaryDecoderPage() {
 
       {/* Usage & Help Modal overlay */}
       {infoModalOpen && (
-        <>
-          <div
-            className="fixed inset-0 backdrop-blur-sm z-50 animate-in fade-in duration-200"
-            onClick={() => setInfoModalOpen(false)}
-          />
+        <Overlay onClose={() => setInfoModalOpen(false)} className="backdrop-blur-sm animate-in fade-in duration-200">
           <div
             className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg z-50 p-6 rounded-2xl border shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh] overflow-hidden"
             style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
@@ -1169,16 +1149,12 @@ export default function BinaryDecoderPage() {
               </div>
             </div>
           </div>
-        </>
+        </Overlay>
       )}
 
       {/* Detailed Payload Statistics Modal overlay */}
       {statsModalOpen && (
-        <>
-          <div
-            className="fixed inset-0 backdrop-blur-sm z-50 animate-in fade-in duration-200"
-            onClick={() => setStatsModalOpen(false)}
-          />
+        <Overlay onClose={() => setStatsModalOpen(false)} className="backdrop-blur-sm animate-in fade-in duration-200">
           <div
             className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg z-50 p-6 rounded-2xl border shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh] overflow-hidden"
             style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
@@ -1236,7 +1212,7 @@ export default function BinaryDecoderPage() {
               </div>
             </div>
           </div>
-        </>
+        </Overlay>
       )}
 
     </div>
