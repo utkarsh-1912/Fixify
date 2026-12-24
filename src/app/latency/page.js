@@ -15,11 +15,8 @@ import {
   Download,
   Maximize2,
   X,
-  ChevronLeft,
   ChevronRight,
   ChevronDown,
-  ChevronsLeft,
-  ChevronsRight,
   Sparkles
 } from "lucide-react";
 import SohVisualizer from "@/components/SohVisualizer";
@@ -27,6 +24,9 @@ import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } 
 import { loadPastedLog, loadSharedLog } from "@/lib/sharedLog";
 import LogTextarea from "@/components/LogTextarea";
 import { analyseLatency, rangeOf, sampleExtremes } from "@/lib/latencyEngine";
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
+import Pager from '@/components/Pager';
 
 const SAMPLE_LATENCY_LOGS = `8=FIX.4.4|9=112|35=D|49=CLIENT_DESK|56=BROKER_GATEWAY|34=1001|52=20260613-12:00:00.100120|11=ORD_9901|55=AAPL|54=1|60=20260613-12:00:00.102340|38=500|44=175.50|10=220|
 8=FIX.4.4|9=145|35=8|49=BROKER_GATEWAY|56=CLIENT_DESK|34=2001|52=20260613-12:00:00.106550|37=EX_019|11=ORD_9901|17=EXEC_01|20=0|150=0|39=0|55=AAPL|54=1|38=500|60=20260613-12:00:00.104210|10=185|
@@ -937,20 +937,7 @@ export default function LatencyDashboard() {
     <div className="space-y-8 max-w-screen-2xl mx-auto">
       {/* Page Header */}
       <div className={`fx-page-header flex flex-col md:flex-row md:items-start justify-between gap-4 ${!isProcessed ? 'max-w-2xl mx-auto' : ''}`}>
-        <div className={`space-y-1.5 ${!isProcessed ? 'text-center md:text-left w-full' : ''}`}>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center justify-center md:justify-start gap-2.5" style={{ color: "var(--foreground)" }}>
-            <div
-              className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: "var(--primary-faint)", border: "1px solid var(--primary-border)" }}
-            >
-              <Activity className="h-5 w-5" style={{ color: "var(--primary)" }} />
-            </div>
-            <span>Latency Hop Dashboard</span>
-          </h1>
-          <p className="text-sm text-[var(--text-muted)]">
-            Analyze time-offsets between SendingTime (tag 52) and TransactTime (tag 60) for network hops, and track round-trip time (RTT) trends.
-          </p>
-        </div>
+        <PageTitle icon={Activity} title="Latency Hop Dashboard" description="Analyze time-offsets between SendingTime (tag 52) and TransactTime (tag 60) for network hops, and track round-trip time (RTT) trends." />
 
         {isProcessed && (
           <div className="flex items-center gap-2 shrink-0">
@@ -1374,94 +1361,9 @@ export default function LatencyDashboard() {
               </table>
             </div>
 
-            {/* Pagination Controls */}
             {totalItems > 0 && (
-              <div 
-                className="px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 border-t"
-                style={{ borderColor: "var(--border)", background: "var(--background)" }}
-              >
-                <div className="text-xs font-mono text-[var(--text-muted)]">
-                  Showing {pageSize === "all" ? (totalItems > 0 ? 1 : 0) : Math.min(totalItems, (currentPage - 1) * effectivePageSize + 1)} to {pageSize === "all" ? totalItems : Math.min(totalItems, currentPage * effectivePageSize)} of {totalItems} entries
-                </div>
-                
-                <div className="flex items-center gap-4 flex-wrap">
-                  {/* Page Size Select */}
-                  <div className="flex items-center gap-1.5 text-xs font-mono">
-                    <span style={{ color: "var(--text-muted)" }}>Show:</span>
-                    <select
-                      value={pageSize}
-                      onChange={(e) => {
-                        setPageSize(e.target.value === "all" ? "all" : Number(e.target.value));
-                        setCurrentPage(1);
-                      }}
-                      className="px-2 py-1 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 outline-none focus:border-[var(--primary)] text-xs font-mono cursor-pointer"
-                    >
-                      {[10, 25, 50, 100].map(sz => (
-                        <option key={sz} value={sz}>{sz}</option>
-                      ))}
-                      <option value="all">All ({totalItems})</option>
-                    </select>
-                  </div>
-
-                  {/* Page Navigation buttons */}
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => setCurrentPage(1)}
-                      disabled={currentPage === 1}
-                      className="p-1 rounded transition-all flex items-center justify-center animate-fade-in border disabled:opacity-30 hover:bg-zinc-800/10 dark:hover:bg-zinc-800/40"
-                      style={{
-                        background: 'var(--card)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--foreground)'
-                      }}
-                      title="First Page"
-                    >
-                      <ChevronsLeft className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                      disabled={currentPage === 1}
-                      className="p-1 rounded transition-all flex items-center justify-center animate-fade-in border disabled:opacity-30 hover:bg-zinc-800/10 dark:hover:bg-zinc-800/40"
-                      style={{
-                        background: 'var(--card)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--foreground)'
-                      }}
-                      title="Previous Page"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="text-xs font-mono px-1 select-none font-bold" style={{ color: 'var(--text-muted)' }}>
-                      Page {currentPage} of {totalPages}
-                    </span>
-                    <button
-                      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                      disabled={currentPage === totalPages}
-                      className="p-1 rounded transition-all flex items-center justify-center animate-fade-in border disabled:opacity-30 hover:bg-zinc-800/10 dark:hover:bg-zinc-800/40"
-                      style={{
-                        background: 'var(--card)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--foreground)'
-                      }}
-                      title="Next Page"
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      onClick={() => setCurrentPage(totalPages)}
-                      disabled={currentPage === totalPages}
-                      className="p-1 rounded transition-all flex items-center justify-center animate-fade-in border disabled:opacity-30 hover:bg-zinc-800/10 dark:hover:bg-zinc-800/40"
-                      style={{
-                        background: 'var(--card)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--foreground)'
-                      }}
-                      title="Last Page"
-                    >
-                      <ChevronsRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
+              <div className="border-t border-[var(--border)] bg-[var(--background)] px-5 pb-3.5">
+                <Pager page={currentPage} pageCount={totalPages} total={totalItems} noun="entries" pageSize={pageSize} sizes={[10, 25, 50, 100]} onPage={setCurrentPage} onPageSize={(size) => { setPageSize(size); setCurrentPage(1); }} />
               </div>
             )}
           </div>
@@ -1470,10 +1372,7 @@ export default function LatencyDashboard() {
 
       {/* Expanded Chart Modal */}
       {expandedChart && (
-        <div 
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 select-text animate-fade-in"
-          onClick={() => setExpandedChart(null)}
-        >
+        <Overlay onClose={() => setExpandedChart(null)} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text animate-fade-in">
           <div 
             className="w-full max-w-4xl rounded-2xl overflow-hidden shadow-2xl border flex flex-col"
             style={{ 
@@ -1542,7 +1441,7 @@ export default function LatencyDashboard() {
               )}
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
     </div>
   );
