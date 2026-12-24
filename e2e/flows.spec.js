@@ -59,6 +59,7 @@ test('sanitizer removes party names from its output', async ({ page }) => {
   await page.goto('/log-sanitizer');
   await page.getByRole('button', { name: /paste/i }).first().click();
   await page.getByPlaceholder('Paste raw FIX logs here...').fill(tradeLog());
+  await page.getByRole('button', { name: 'Use this log' }).click();
   const maskParties = page.locator('label', { hasText: 'Mask Session CompIDs' }).getByRole('checkbox');
   await maskParties.check();
   await page.getByRole('button', { name: 'Sanitize Raw Logs' }).click();

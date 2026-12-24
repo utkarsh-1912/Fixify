@@ -52,20 +52,22 @@ test('a large log loaded once is analysed in full by every tool', async ({ page 
 
   await timed('security auditor', async () => {
     await page.goto('/security-auditor');
-    await page.getByRole('button', { name: /Quick Load/ }).click();
+    await page.getByRole('button', { name: 'Use loaded log' }).click();
     await page.getByRole('button', { name: /Inspector/ }).click(wait);
     await expect(page.getByText(`1 to 200 of ${total}`)).toBeVisible(wait);
   });
 
   await timed('correlation', async () => {
     await page.goto('/correlation');
-    await page.getByRole('button', { name: /Quick Load/ }).click();
+    await page.getByRole('button', { name: 'Use loaded log' }).click();
     await expect(page.getByText(`1 to 200 of ${(LINES / 2).toLocaleString('en-US')}`)).toBeVisible(wait);
   });
 
   await timed('missing fills', async () => {
     await page.goto('/missing-fills');
-    await page.getByRole('button', { name: /Quick Load/ }).click();
+    await page.getByRole('button', { name: 'Load sample' }).click(); // for its blotter
+    await page.getByRole('region', { name: 'FIX log' }).getByRole('button', { name: 'Change' }).click();
+    await page.getByRole('button', { name: 'Use loaded log' }).click();
     await page.getByRole('button', { name: /Analyze|Reconcile|Run/ }).first().click(wait);
     await expect(page.getByText(`(${(LINES / 2).toLocaleString('en-US')} results)`)).toBeVisible(wait); // every execution report
     // Handing the log to another tool passes all of it on.
@@ -76,7 +78,7 @@ test('a large log loaded once is analysed in full by every tool', async ({ page 
 
   await timed('sanitizer', async () => {
     await page.goto('/log-sanitizer');
-    await page.getByRole('button', { name: /Quick Load/ }).click();
+    await page.getByRole('button', { name: 'Use loaded log' }).click();
     await page.getByRole('button', { name: 'Sanitize Raw Logs' }).click();
     await expect(page.getByText('Sanitized Log Stream')).toBeVisible(wait);
     await expect(page.getByText(String(LINES), { exact: true }).or(page.getByText(total, { exact: true })).first()).toBeVisible(wait);
