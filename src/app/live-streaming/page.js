@@ -1,26 +1,21 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Radio, 
-  Play, 
-  Square, 
-  Pause, 
-  ShieldAlert, 
-  Activity, 
-  Wifi, 
-  WifiOff, 
-  ChevronRight, 
+import {
+  Radio,
+  Play,
+  Square,
+  Pause,
+  ShieldAlert,
+  Activity,
+  ChevronRight,
   ChevronDown,
-  Eye,
-  Info, 
   RotateCcw,
-  Sliders,
   Settings,
   X,
   Maximize2,
   AlertCircle,
-  FileText
+  FileText,
 } from 'lucide-react';
 import { validateFIXMessage } from '@/lib/fixParser';
 import {
@@ -31,7 +26,7 @@ import {
 const EMPTY_STATS = { receivedCount: 0, gapDetections: 0, avgLatency: 0, p95: 0, p99: 0 };
 import SohVisualizer from "@/components/SohVisualizer";
 import Overlay from '@/components/Overlay';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
 
 export default function LiveStreamingPage() {
   const [isRunning, setIsRunning] = useState(false);
@@ -412,37 +407,36 @@ export default function LiveStreamingPage() {
   return (
     <div className="space-y-6 relative">
       {/* Header with Connection Status */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
-        <PageTitle icon={Radio} title="Live Session Socket Feed Simulator" description="Monitor dynamic real-time simulated FIX session traffic and observe processing sequence gaps." extra={<div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[10px] font-mono font-bold ml-1.5 transition-all uppercase tracking-wider"
+      <PageHeader icon={Radio} title="Live Session Socket Feed Simulator" description="Monitor dynamic real-time simulated FIX session traffic and observe processing sequence gaps." extra={<div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-mono font-bold ml-1.5 transition-all uppercase tracking-wider"
               style={{
-                borderColor: sessionState === "ESTABLISHED" ? 'rgba(34, 197, 94, 0.3)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'rgba(234, 179, 8, 0.3)' : 'var(--border)',
-                background: sessionState === "ESTABLISHED" ? 'rgba(34, 197, 94, 0.08)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'rgba(234, 179, 8, 0.08)' : 'var(--background)',
+                borderColor: sessionState === "ESTABLISHED" ? 'color-mix(in srgb, var(--ok) 30%, transparent)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'color-mix(in srgb, var(--warn) 30%, transparent)' : 'var(--border)',
+                background: sessionState === "ESTABLISHED" ? 'color-mix(in srgb, var(--ok) 8%, transparent)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'color-mix(in srgb, var(--warn) 8%, transparent)' : 'var(--background)',
                 color: sessionState === "ESTABLISHED" ? '#22c55e' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? '#eab308' : sessionState === "INACTIVE_TIMEOUT" ? '#ef4444' : 'var(--text-muted)'
               }}
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${sessionState === "ESTABLISHED" ? 'bg-green-500 animate-pulse' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'bg-yellow-500 animate-pulse' : sessionState === "INACTIVE_TIMEOUT" ? 'bg-red-500 animate-ping' : 'bg-zinc-600'}`} />
+              <span className={`h-1.5 w-1.5 rounded-full ${sessionState === "ESTABLISHED" ? 'bg-ok animate-pulse' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'bg-warn animate-pulse' : sessionState === "INACTIVE_TIMEOUT" ? 'bg-bad animate-ping' : 'bg-[var(--border)]'}`} />
               {sessionState === "INACTIVE_TIMEOUT" ? "STOPPED (TIMEOUT)" : sessionState}
-            </div>} />
-      </div>      <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
+            </div>} >
+      </PageHeader>      <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
         
         {/* Left Side Control Panels: Settings & Alerts */}
         <div className="lg:col-span-1 space-y-5 h-fit">
           {/* Connection Control Console */}
           <div
-            className="p-5 rounded-2xl border space-y-4"
+            className="p-5 rounded-xl border space-y-4"
             style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
           >
             {/* Connection Mode Toggle */}
             <div className="space-y-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono block">Connection Mode:</span>
-              <div className="grid grid-cols-2 gap-1 bg-zinc-950 p-1 rounded-lg border border-zinc-800">
+              <span className="fx-section-label block">Connection Mode:</span>
+              <div className="grid grid-cols-2 gap-1 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)]">
                 <button
                   disabled={isRunning}
                   onClick={() => setConnectionMode("simulated")}
-                  className={`py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer ${
+                  className={`py-1 text-xs font-mono font-bold rounded-md transition-all cursor-pointer ${
                     connectionMode === "simulated" 
-                      ? "bg-[var(--primary)] text-zinc-950 font-bold" 
-                      : "text-zinc-400 hover:text-zinc-200"
+                      ? "bg-[var(--primary)] text-[var(--background)] font-bold" 
+                      : "text-[var(--text-muted)] hover:text-[var(--foreground)]"
                   }`}
                 >
                   Simulation
@@ -450,10 +444,10 @@ export default function LiveStreamingPage() {
                 <button
                   disabled={isRunning}
                   onClick={() => setConnectionMode("websocket")}
-                  className={`py-1 text-[10px] font-mono font-bold rounded-md transition-all cursor-pointer ${
+                  className={`py-1 text-xs font-mono font-bold rounded-md transition-all cursor-pointer ${
                     connectionMode === "websocket" 
-                      ? "bg-[var(--primary)] text-zinc-950 font-bold" 
-                      : "text-zinc-400 hover:text-zinc-200"
+                      ? "bg-[var(--primary)] text-[var(--background)] font-bold" 
+                      : "text-[var(--text-muted)] hover:text-[var(--foreground)]"
                   }`}
                 >
                   WebSocket
@@ -464,12 +458,12 @@ export default function LiveStreamingPage() {
             {connectionMode === "simulated" ? (
               /* Presets Profile Selector */
               <div className="space-y-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono block">Session Profile:</span>
+                <span className="fx-section-label block">Session Profile:</span>
                 <select
                   value={profile}
                   onChange={(e) => setProfile(e.target.value)}
                   disabled={isRunning}
-                  className="w-full text-xs font-mono bg-zinc-950 border border-zinc-800 rounded-lg p-2 outline-none focus:border-zinc-700 text-zinc-350"
+                  className="w-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 outline-none focus:border-[var(--primary)] text-[var(--foreground)]"
                 >
                   <option value="order-gateway">Order Routing (Balanced)</option>
                   <option value="market-data">Market Data Feed (Fast)</option>
@@ -479,13 +473,13 @@ export default function LiveStreamingPage() {
             ) : (
               /* WebSocket Connection Config */
               <div className="space-y-2 animate-fade-in">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono block">WebSocket URL:</span>
+                <span className="fx-section-label block">WebSocket URL:</span>
                 <input
                   type="text"
                   value={wsUrl}
                   onChange={(e) => setWsUrl(e.target.value)}
                   disabled={isRunning}
-                  className="w-full text-xs font-mono bg-zinc-950 border border-zinc-800 rounded-lg p-2 outline-none focus:border-zinc-750 text-zinc-300"
+                  className="w-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 outline-none focus:border-[var(--primary)] text-[var(--foreground)]"
                   placeholder="ws://localhost:8080"
                 />
               </div>
@@ -509,7 +503,7 @@ export default function LiveStreamingPage() {
                   </button>
                   <button
                     onClick={stopFeed}
-                    className="fx-btn-secondary flex-1 justify-center py-2 border-red-900/30 text-red-400 bg-red-950/10 hover:bg-red-950/20 text-xs font-semibold"
+                    className="fx-btn-secondary flex-1 justify-center py-2 border-bad/30 text-bad bg-bad/10 hover:bg-bad/10 text-xs font-semibold"
                   >
                     <Square className="h-4 w-4" /> Stop
                   </button>
@@ -517,7 +511,7 @@ export default function LiveStreamingPage() {
               )}
               <button
                 onClick={handleReset}
-                className="fx-btn-secondary w-full justify-center py-2 border-zinc-800 text-zinc-400 hover:text-zinc-200 text-xs font-semibold"
+                className="fx-btn-secondary w-full justify-center py-2 border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] text-xs font-semibold"
               >
                 <RotateCcw className="h-4 w-4" /> Reset Session
               </button>
@@ -525,61 +519,61 @@ export default function LiveStreamingPage() {
 
             {/* Stats Summary */}
             <div className="space-y-3 pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block font-mono">Telemetry Data:</span>
-              <div className="space-y-1.5 text-xs font-mono text-zinc-400">
-                <div className="flex justify-between"><span>Received count:</span> <span className="font-bold text-zinc-200">{stats.receivedCount}</span></div>
-                <div className="flex justify-between"><span>Sequence gaps:</span> <span className="font-bold text-red-400">{stats.gapDetections}</span></div>
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block font-mono">Telemetry Data:</span>
+              <div className="space-y-1.5 text-xs font-mono text-[var(--text-muted)]">
+                <div className="flex justify-between"><span>Received count:</span> <span className="font-bold text-[var(--foreground)]">{stats.receivedCount}</span></div>
+                <div className="flex justify-between"><span>Sequence gaps:</span> <span className="font-bold text-bad">{stats.gapDetections}</span></div>
                 <div className="flex justify-between"><span>Avg latency:</span> <span className="font-bold text-[var(--primary)]">{stats.avgLatency} ms</span></div>
-                <div className="flex justify-between"><span>p95 / p99 latency:</span> <span className="font-bold text-zinc-200">{stats.p95} / {stats.p99} ms</span></div>
+                <div className="flex justify-between"><span>p95 / p99 latency:</span> <span className="font-bold text-[var(--foreground)]">{stats.p95} / {stats.p99} ms</span></div>
               </div>
             </div>
           </div>
 
           {/* Alert Rules Engine Card */}
           <div
-            className="p-5 rounded-2xl border space-y-4"
+            className="p-5 rounded-xl border space-y-4"
             style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
           >
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block font-mono">Alert Rules Engine:</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block font-mono">Alert Rules Engine:</span>
             
             {/* Latency Threshold */}
             <div className="space-y-2">
-              <label className="text-[9px] font-bold text-zinc-400 font-mono block">Latency Threshold (ms):</label>
+              <label className="text-xs font-bold text-[var(--text-muted)] font-mono block">Latency Threshold (ms):</label>
               <input
                 type="number"
                 value={latencyThreshold}
                 onChange={(e) => setLatencyThreshold(e.target.value)}
-                className="w-full text-xs font-mono bg-zinc-950 border border-zinc-800 rounded-lg p-2 outline-none focus:border-zinc-750 text-zinc-300"
+                className="w-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 outline-none focus:border-[var(--primary)] text-[var(--foreground)]"
                 placeholder="e.g. 25"
               />
             </div>
 
             {/* Regex Pattern Match */}
             <div className="space-y-2">
-              <label className="text-[9px] font-bold text-zinc-400 font-mono block">Message Regex Pattern:</label>
+              <label className="text-xs font-bold text-[var(--text-muted)] font-mono block">Message Regex Pattern:</label>
               <input
                 type="text"
                 value={regexPattern}
                 onChange={(e) => setRegexPattern(e.target.value)}
-                className="w-full text-xs font-mono bg-zinc-950 border border-zinc-800 rounded-lg p-2 outline-none focus:border-zinc-750 text-zinc-300"
+                className="w-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 outline-none focus:border-[var(--primary)] text-[var(--foreground)]"
                 placeholder="e.g. 39=8"
               />
             </div>
 
             {/* Toggles */}
-            <div className="space-y-2.5 pt-2 border-t border-zinc-900">
+            <div className="space-y-2.5 pt-2 border-t border-[var(--border)]">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-mono text-zinc-400">Audio Warning:</span>
+                <span className="text-xs font-mono text-[var(--text-muted)]">Audio Warning:</span>
                 <input
                   type="checkbox"
                   checked={isAlertSoundEnabled}
                   onChange={(e) => setIsAlertSoundEnabled(e.target.checked)}
-                  className="rounded border-zinc-800 bg-zinc-950 accent-[var(--primary)] text-[var(--primary)] focus:ring-0 cursor-pointer"
+                  className="rounded border-[var(--border)] bg-[var(--background)] accent-[var(--primary)] text-[var(--primary)] focus:ring-0 cursor-pointer"
                 />
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-mono text-zinc-400">Desktop Notifications:</span>
+                <span className="text-xs font-mono text-[var(--text-muted)]">Desktop Notifications:</span>
                 <input
                   type="checkbox"
                   checked={isAlertNotifyEnabled}
@@ -590,23 +584,23 @@ export default function LiveStreamingPage() {
                       Notification.requestPermission();
                     }
                   }}
-                  className="rounded border-zinc-800 bg-zinc-950 accent-[var(--primary)] text-[var(--primary)] focus:ring-0 cursor-pointer"
+                  className="rounded border-[var(--border)] bg-[var(--background)] accent-[var(--primary)] text-[var(--primary)] focus:ring-0 cursor-pointer"
                 />
               </div>
             </div>
 
             {/* Recent Alerts List */}
             {activeAlerts.length > 0 && (
-              <div className="space-y-2 pt-3 border-t border-zinc-900">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-red-400 block font-mono">Recent Alerts ({activeAlerts.length}):</span>
+              <div className="space-y-2 pt-3 border-t border-[var(--border)]">
+                <span className="text-xs font-bold uppercase tracking-wider text-bad block font-mono">Recent Alerts ({activeAlerts.length}):</span>
                 <div className="max-h-24 overflow-y-auto space-y-1.5 scrollbar-thin">
                   {activeAlerts.map((alert) => (
-                    <div key={alert.id} className="p-1.5 bg-red-950/10 border border-red-900/30 rounded text-[8px] font-mono text-red-300 space-y-0.5">
-                      <div className="flex justify-between text-zinc-500">
+                    <div key={alert.id} className="p-1.5 bg-bad/10 border border-bad/30 rounded text-xs font-mono text-bad space-y-0.5">
+                      <div className="flex justify-between text-[var(--text-muted)]">
                         <span>{alert.time}</span>
                         <span>Seq #{alert.seqNum}</span>
                       </div>
-                      <p className="truncate text-zinc-350">{alert.reason}</p>
+                      <p className="truncate text-[var(--foreground)]">{alert.reason}</p>
                     </div>
                   ))}
                 </div>
@@ -620,7 +614,7 @@ export default function LiveStreamingPage() {
           
           {/* Real-time latency chart */}
           <div
-            className="p-5 rounded-2xl border space-y-3 relative overflow-visible"
+            className="p-5 rounded-xl border space-y-3 relative overflow-visible"
             style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <div className="flex justify-between items-center">
@@ -629,29 +623,29 @@ export default function LiveStreamingPage() {
                 <button
                   onClick={() => setChartExpanded(true)}
                   title="Expand Chart View"
-                  className="p-1 rounded bg-zinc-950/40 border border-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors"
+                  className="p-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
                 >
                   <Maximize2 className="h-3 w-3" />
                 </button>
               </div>
-              <div className="flex items-center gap-3 text-[9px] font-mono text-zinc-500">
+              <div className="flex items-center gap-3 text-xs font-mono text-[var(--text-muted)]">
                 <div className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" /> Latency</div>
-                <div className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-red-500" /> Sequence Gap</div>
+                <div className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-bad" /> Sequence Gap</div>
               </div>
             </div>
 
             {/* Line chart timeline visualizer */}
-            <div className="h-36 bg-zinc-950/40 rounded-lg border border-zinc-900 flex items-center justify-center p-2 relative overflow-visible" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div className="h-36 bg-[var(--background)] rounded-lg border border-[var(--border)] flex items-center justify-center p-2 relative overflow-visible" style={{ borderColor: 'var(--border-subtle)' }}>
               {timelinePoints.length > 0 ? (
                 renderSVGChart(500, 110)
               ) : (
-                <span className="text-[10px] text-zinc-500 font-mono italic">Start feed to stream latency timeline...</span>
+                <span className="text-xs text-[var(--text-muted)] font-mono italic">Start feed to stream latency timeline...</span>
               )}
 
               {/* Floating Tooltip inside SVG container */}
               {hoveredPoint && (
                 <div 
-                  className="absolute z-30 p-2.5 rounded-xl border text-[9px] font-mono shadow-2xl bg-zinc-950/95 backdrop-blur-md pointer-events-none"
+                  className="absolute z-30 p-2.5 rounded-xl border text-xs font-mono shadow-2xl bg-[var(--background)] backdrop-blur-md pointer-events-none"
                   style={{
                     left: `${(hoveredPoint.x / 500) * 100}%`,
                     top: `${(hoveredPoint.y / 110) * 100 - 32}%`,
@@ -660,8 +654,8 @@ export default function LiveStreamingPage() {
                     color: 'var(--text-muted)'
                   }}
                 >
-                  <div className="font-bold text-zinc-100">Latency: <span className="text-[var(--primary)]">{hoveredPoint.latency}ms</span></div>
-                  <div>Type: <span className="text-zinc-400">{
+                  <div className="font-bold text-[var(--foreground)]">Latency: <span className="text-[var(--primary)]">{hoveredPoint.latency}ms</span></div>
+                  <div>Type: <span className="text-[var(--text-muted)]">{
                     hoveredPoint.msgType === 'A' ? 'Logon (35=A)' :
                     hoveredPoint.msgType === '0' ? 'Heartbeat (35=0)' :
                     hoveredPoint.msgType === 'D' ? 'NewOrder (35=D)' :
@@ -675,19 +669,19 @@ export default function LiveStreamingPage() {
 
           {/* Scrolling log console */}
           <div
-            className="p-5 rounded-2xl border space-y-3 flex flex-col animate-in fade-in duration-300"
+            className="p-5 rounded-xl border space-y-3 flex flex-col animate-in fade-in duration-300"
             style={{ background: 'var(--card)', borderColor: 'var(--border)', height: '42vh' }}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider font-mono text-[var(--primary)]">Live Feed Log Stream</span>
-                <span className="text-[9px] font-mono text-zinc-500 italic">({feedLogs.length} total)</span>
+                <span className="text-xs font-mono text-[var(--text-muted)] italic">({feedLogs.length} total)</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={filterMsgType}
                   onChange={e => setFilterMsgType(e.target.value)}
-                  className="px-2 py-0.5 rounded text-[10px] font-mono outline-none border"
+                  className="px-2 py-0.5 rounded text-xs font-mono outline-none border"
                   style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
                 >
                   <option value="ALL">All Types</option>
@@ -702,11 +696,11 @@ export default function LiveStreamingPage() {
                   value={filterQuery}
                   onChange={e => setFilterQuery(e.target.value)}
                   placeholder="Filter string..."
-                  className="px-2 py-0.5 rounded text-[10px] font-mono outline-none border w-28 sm:w-36"
+                  className="px-2 py-0.5 rounded text-xs font-mono outline-none border w-28 sm:w-36"
                   style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
                 />
 
-                <label className="flex items-center gap-1 text-[10px] font-mono cursor-pointer" style={{ color: 'var(--text-muted)' }}>
+                <label className="flex items-center gap-1 text-xs font-mono cursor-pointer" style={{ color: 'var(--text-muted)' }}>
                   <input
                     type="checkbox"
                     checked={filterAlertsOnly}
@@ -718,7 +712,7 @@ export default function LiveStreamingPage() {
               </div>
             </div>
             
-            <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 text-[10px] font-mono text-zinc-400 scrollbar-thin">
+            <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs font-mono text-[var(--text-muted)] scrollbar-thin">
               {feedLogs.filter(log => {
                 if (filterMsgType !== "ALL" && log.msgType !== filterMsgType) return false;
                 if (filterAlertsOnly && !log.isAlert && !log.isGap) return false;
@@ -728,7 +722,7 @@ export default function LiveStreamingPage() {
                 }
                 return true;
               }).length === 0 ? (
-                <div className="h-full flex items-center justify-center text-zinc-600 italic">
+                <div className="h-full flex items-center justify-center text-[var(--text-muted)] italic">
                   {feedLogs.length === 0 ? "Console idle. Press Start Feed to capture live network log signals." : "No messages match current filter criteria."}
                 </div>
               ) : (
@@ -744,20 +738,20 @@ export default function LiveStreamingPage() {
                   <div 
                     key={idx} 
                     onClick={() => { setSelectedLogMsg(log); setShowPayload(false); }}
-                    className={`space-y-0.5 border-b pb-1 last:border-0 hover:bg-zinc-950/30 p-1.5 rounded-lg transition-all cursor-pointer border-transparent ${log.isAlert ? 'bg-red-950/15 border-l-2 border-l-red-500' : ''}`} 
+                    className={`space-y-0.5 border-b pb-1 last:border-0 hover:bg-[var(--card-hover)] p-1.5 rounded-lg transition-all cursor-pointer border-transparent ${log.isAlert ? 'bg-bad/10 border-l-2 border-l-bad' : ''}`} 
                     style={{ borderColor: 'var(--border-subtle)' }}
                     title="Click to view message tags details modal"
                   >
-                    <div className="flex items-center justify-between text-zinc-500 text-[9px]">
+                    <div className="flex items-center justify-between text-[var(--text-muted)] text-xs">
                       <span>{log.time}</span>
                       <div className="flex gap-2">
                         {log.isAlert && (
-                          <span className="text-[8px] px-1 bg-red-950 text-red-500 border border-red-900/40 rounded font-bold uppercase tracking-wider animate-pulse flex items-center gap-0.5" title={log.alertReason}>
+                          <span className="text-xs px-1 bg-bad/10 text-bad border border-bad/30 rounded font-bold uppercase tracking-wider animate-pulse flex items-center gap-0.5" title={log.alertReason}>
                             <AlertCircle className="h-2.5 w-2.5" /> Alert Rule
                           </span>
                         )}
                         {log.isGap && (
-                          <span className="text-[8px] px-1 bg-red-950 text-red-500 border border-red-900/40 rounded font-bold uppercase tracking-wider animate-pulse flex items-center gap-0.5">
+                          <span className="text-xs px-1 bg-bad/10 text-bad border border-bad/30 rounded font-bold uppercase tracking-wider animate-pulse flex items-center gap-0.5">
                             <ShieldAlert className="h-2.5 w-2.5" /> Gap Alert
                           </span>
                         )}
@@ -766,10 +760,10 @@ export default function LiveStreamingPage() {
                       </div>
                     </div>
                     <div className="flex items-start gap-1">
-                      <ChevronRight className="h-3 w-3 shrink-0 text-zinc-600 mt-0.5" />
-                      <span className="text-zinc-200 font-semibold">{log.msgName}</span>
+                      <ChevronRight className="h-3 w-3 shrink-0 text-[var(--text-muted)] mt-0.5" />
+                      <span className="text-[var(--foreground)] font-semibold">{log.msgName}</span>
                     </div>
-                    <p className="text-[9px] text-zinc-500 break-all pl-4 truncate">{log.raw}</p>
+                    <p className="text-xs text-[var(--text-muted)] break-all pl-4 truncate">{log.raw}</p>
                   </div>
                 ))
               )}
@@ -783,24 +777,24 @@ export default function LiveStreamingPage() {
       {/* ─── MODAL 1: Message Details Inspector ────────────────────────── */}
       {selectedLogMsg && (
         <Overlay onClose={() => setSelectedLogMsg(null)} className="bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-xl rounded-2xl border flex flex-col max-h-[75vh] animate-in zoom-in-95 duration-200" style={{ background: 'var(--card)', borderColor: 'var(--border)' }} onClick={e => e.stopPropagation()}>
+          <div className="w-full max-w-xl rounded-xl border flex flex-col max-h-[75vh] animate-in zoom-in-95 duration-200" style={{ background: 'var(--card)', borderColor: 'var(--border)' }} onClick={e => e.stopPropagation()}>
             <div className="p-4 border-b flex justify-between items-center" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
                 <FileText className="h-4.5 w-4.5 text-[var(--primary)]" />
-                <h3 className="text-xs font-bold font-mono uppercase tracking-wider text-zinc-200">
+                <h3 className="text-xs font-bold font-mono uppercase tracking-wider text-[var(--foreground)]">
                   Message Details (Seq #{selectedLogMsg.seqNum})
                 </h3>
               </div>
-              <button onClick={() => setSelectedLogMsg(null)} className="p-1 rounded hover:bg-zinc-800/40 text-zinc-400 hover:text-zinc-200">
+              <button onClick={() => setSelectedLogMsg(null)} className="p-1 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
             
             <div className="p-4 space-y-4 overflow-y-auto">
-              <div className="grid grid-cols-2 gap-3 text-[11px] font-mono border-b pb-3" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
-                <div>Name: <span className="font-bold text-zinc-200">{selectedLogMsg.msgName}</span></div>
-                <div>Time: <span className="text-zinc-300">{selectedLogMsg.time}</span></div>
-                <div>MsgType: <span className="text-zinc-300">Tag 35={selectedLogMsg.msgType}</span></div>
+              <div className="grid grid-cols-2 gap-3 text-xs font-mono border-b pb-3" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+                <div>Name: <span className="font-bold text-[var(--foreground)]">{selectedLogMsg.msgName}</span></div>
+                <div>Time: <span className="text-[var(--foreground)]">{selectedLogMsg.time}</span></div>
+                <div>MsgType: <span className="text-[var(--foreground)]">Tag 35={selectedLogMsg.msgType}</span></div>
                 <div>Latency: <span className="text-[var(--primary)] font-bold">+{selectedLogMsg.latency}ms</span></div>
               </div>
 
@@ -813,34 +807,34 @@ export default function LiveStreamingPage() {
                     ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
                     : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
                   }
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-500 font-mono">Raw Payload</span>
+                  <span className="fx-section-label">Raw Payload</span>
                 </button>
                 {showPayload && (
-                  <div className="p-2.5 rounded-lg bg-zinc-950/60 border border-zinc-900 select-all overflow-y-auto max-h-36">
+                  <div className="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] select-all overflow-y-auto max-h-36">
                     <SohVisualizer content={selectedLogMsg.raw} />
                   </div>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-500 font-mono">Parsed tag-value mappings:</span>
-                <div className="border border-zinc-900 rounded-lg overflow-hidden">
-                  <div className="grid grid-cols-4 bg-zinc-950/40 p-2 text-[9px] font-mono text-zinc-500 font-bold border-b border-zinc-900">
+                <span className="fx-section-label">Parsed tag-value mappings:</span>
+                <div className="border border-[var(--border)] rounded-lg overflow-hidden">
+                  <div className="grid grid-cols-4 bg-[var(--background)] p-2 text-xs font-mono text-[var(--text-muted)] font-bold border-b border-[var(--border)]">
                     <div>Tag</div>
                     <div>Field Name</div>
                     <div>Value</div>
                     <div>Description/Meaning</div>
                   </div>
-                  <div className="divide-y divide-zinc-900 text-[10px] max-h-48 overflow-y-auto">
+                  <div className="divide-y divide-[var(--border)] text-xs max-h-48 overflow-y-auto">
                     {(() => {
                       const parsed = validateFIXMessage(selectedLogMsg.raw);
-                      if (!parsed || !parsed.tagList) return <div className="p-3 text-center text-zinc-600 italic">No tags parsed</div>;
+                      if (!parsed || !parsed.tagList) return <div className="p-3 text-center text-[var(--text-muted)] italic">No tags parsed</div>;
                       return parsed.tagList.map(tagItem => (
-                        <div key={tagItem.tag} className="grid grid-cols-4 p-2 font-mono hover:bg-zinc-900/10">
+                        <div key={tagItem.tag} className="grid grid-cols-4 p-2 font-mono hover:bg-[var(--card-hover)]">
                           <div className="font-bold text-[var(--primary)]">{tagItem.tag}</div>
-                          <div className="text-zinc-400">{tagItem.name}</div>
-                          <div className="text-zinc-300 break-all pr-1 select-all">{tagItem.val}</div>
-                          <div className="text-zinc-500 italic">{tagItem.meaning || '-'}</div>
+                          <div className="text-[var(--text-muted)]">{tagItem.name}</div>
+                          <div className="text-[var(--foreground)] break-all pr-1 select-all">{tagItem.val}</div>
+                          <div className="text-[var(--text-muted)] italic">{tagItem.meaning || '-'}</div>
                         </div>
                       ));
                     })()}
@@ -855,26 +849,26 @@ export default function LiveStreamingPage() {
       {/* ─── MODAL 2: Expanded Chart Overlay ────────────────────────── */}
       {chartExpanded && (
         <Overlay onClose={() => setChartExpanded(false)} className="bg-black/85 backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-200">
-          <div className="w-full max-w-4xl rounded-2xl border flex flex-col p-6 animate-in zoom-in-95 duration-200 space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }} onClick={e => e.stopPropagation()}>
+          <div className="w-full max-w-4xl rounded-xl border flex flex-col p-6 animate-in zoom-in-95 duration-200 space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }} onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center pb-2 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
                 <Activity className="h-4.5 w-4.5 text-[var(--primary)]" />
-                <span className="text-xs font-bold uppercase tracking-wider font-mono text-zinc-200">
+                <span className="text-xs font-bold uppercase tracking-wider font-mono text-[var(--foreground)]">
                   Latency Timeline Analysis View (Log Scale Details)
                 </span>
               </div>
-              <button onClick={() => setChartExpanded(false)} className="p-1 rounded hover:bg-zinc-800/40 text-zinc-400 hover:text-zinc-200">
+              <button onClick={() => setChartExpanded(false)} className="p-1 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]">
                 <X className="h-4.5 w-4.5" />
               </button>
             </div>
 
-            <div className="h-72 bg-zinc-950/50 rounded-xl border border-zinc-900 flex items-center justify-center p-4 relative overflow-visible">
+            <div className="h-72 bg-[var(--background)] rounded-xl border border-[var(--border)] flex items-center justify-center p-4 relative overflow-visible">
               {renderSVGChart(800, 240)}
               
               {/* Detailed floating hover tooltip in expanded modal */}
               {hoveredPoint && (
                 <div 
-                  className="absolute z-30 p-2.5 rounded-xl border text-[10px] font-mono shadow-2xl bg-zinc-950"
+                  className="absolute z-30 p-2.5 rounded-xl border text-xs font-mono shadow-2xl bg-[var(--background)]"
                   style={{
                     left: `${(hoveredPoint.x / 800) * 100}%`,
                     top: `${(hoveredPoint.y / 240) * 100 - 24}%`,
@@ -883,8 +877,8 @@ export default function LiveStreamingPage() {
                     color: 'var(--text-muted)'
                   }}
                 >
-                  <div className="font-bold text-zinc-100">Latency Value: <span className="text-[var(--primary)]">{hoveredPoint.latency}ms</span></div>
-                  <div>Message Type: <span className="text-zinc-400">{
+                  <div className="font-bold text-[var(--foreground)]">Latency Value: <span className="text-[var(--primary)]">{hoveredPoint.latency}ms</span></div>
+                  <div>Message Type: <span className="text-[var(--text-muted)]">{
                     hoveredPoint.msgType === 'A' ? 'Logon (35=A)' :
                     hoveredPoint.msgType === '0' ? 'Heartbeat (35=0)' :
                     hoveredPoint.msgType === 'D' ? 'NewOrder (35=D)' :
@@ -895,7 +889,7 @@ export default function LiveStreamingPage() {
               )}
             </div>
             
-            <div className="p-3 text-[10px] font-mono text-zinc-500 bg-zinc-950/30 rounded-lg flex justify-between">
+            <div className="p-3 text-xs font-mono text-[var(--text-muted)] bg-[var(--background)] rounded-lg flex justify-between">
               <span>Timeline displays the latency points of the last 30 socket messages.</span>
               <span>Average Session Latency: {stats.avgLatency} ms</span>
             </div>
@@ -906,22 +900,22 @@ export default function LiveStreamingPage() {
       {/* ─── MODAL 3: Overuse / Activity Stopper Safeguard Prompt ───────── */}
       {showConfirmModal && (
         <Overlay onClose={handleConfirmContinue} dismissable={false} className="bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-2xl border p-6 text-center space-y-4 animate-in zoom-in-95 duration-200" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-            <div className="h-12 w-12 rounded-full bg-amber-950/40 text-amber-500 border border-amber-900/40 flex items-center justify-center mx-auto mb-2 animate-bounce">
+          <div className="w-full max-w-sm rounded-xl border p-6 text-center space-y-4 animate-in zoom-in-95 duration-200" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+            <div className="h-12 w-12 rounded-full bg-warn/10 text-warn border border-warn/30 flex items-center justify-center mx-auto mb-2 animate-bounce">
               <AlertCircle className="h-6 w-6" />
             </div>
             
             <div className="space-y-1">
-              <h3 className="text-sm font-bold text-zinc-200 uppercase tracking-wider font-mono">
+              <h3 className="text-sm font-bold text-[var(--foreground)] uppercase tracking-wider font-mono">
                 Still Monitoring Feed?
               </h3>
-              <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
                 To prevent background CPU and memory misuse, please confirm you are still observing the simulated socket connection.
               </p>
             </div>
 
-            <div className="p-2 bg-zinc-950/40 rounded-lg border border-zinc-900 text-xs font-mono text-red-400">
-              Disconnecting automatically in <span className="font-bold text-sm text-red-500 animate-pulse">{confirmCountdown}</span> seconds
+            <div className="p-2 bg-[var(--background)] rounded-lg border border-[var(--border)] text-xs font-mono text-bad">
+              Disconnecting automatically in <span className="font-bold text-sm text-bad animate-pulse">{confirmCountdown}</span> seconds
             </div>
 
             <div className="flex gap-2.5 pt-2">
@@ -938,7 +932,7 @@ export default function LiveStreamingPage() {
                   setShowConfirmModal(false);
                   stopFeed();
                 }}
-                className="fx-btn-secondary flex-1 justify-center py-2 border-zinc-800 text-zinc-400 hover:text-zinc-200 text-xs font-semibold"
+                className="fx-btn-secondary flex-1 justify-center py-2 border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] text-xs font-semibold"
               >
                 Disconnect Feed
               </button>
