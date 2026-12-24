@@ -13,6 +13,7 @@ import fix43 from "@/data/FIX/FIX43.json";
 import fix44 from '@/data/FIX/FIX44.json';
 import fix50 from '@/data/FIX/FIX50.json';
 import fixt11 from '@/data/FIX/FIXT11.json';
+import PageTitle from '@/components/PageTitle';
 
 const DICT_VERSIONS = [
   { value: "FIX.4.0", label: "FIX 4.0", data: fix40 },
@@ -200,17 +201,7 @@ export default function FIXDictionaryPage() {
     <div className="space-y-6 max-w-screen-2xl mx-auto">
       {/* Header */}
       <div className="fx-page-header flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2.5" style={{ color: 'var(--foreground)' }}>
-            <div className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}>
-              <BookOpen className="h-5 w-5" style={{ color: 'var(--primary)' }} />
-            </div>
-            <span>FIX Dictionary Explorer</span>
-          </h1>
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Lookup tag specifications, data types, usage notes, and allowed enum values across standard & custom dialects.
-          </p>
-        </div>
+        <PageTitle icon={BookOpen} title="FIX Dictionary Explorer" description="Lookup tag specifications, data types, usage notes, and allowed enum values across standard & custom dialects." />
         <div className="flex items-center gap-2 shrink-0">
           <Link href="/custom-dialect" className="fx-btn-secondary py-2 px-4 text-xs font-semibold flex items-center gap-2 cursor-pointer">
             <Upload className="h-3.5 w-3.5" />
