@@ -2,7 +2,16 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { BookOpen, Search, ChevronRight, HelpCircle, ArrowLeft, ArrowRight, ChevronsLeft, ChevronsRight, ChevronLeft, Upload } from 'lucide-react';
+import {
+  BookOpen,
+  Search,
+  ChevronRight,
+  HelpCircle,
+  ChevronsLeft,
+  ChevronsRight,
+  ChevronLeft,
+  Upload,
+} from 'lucide-react';
 import TagDetailsModal from '@/components/TagDetailsModal';
 import { getCustomDialect } from '@/lib/dialect';
 
@@ -13,7 +22,7 @@ import fix43 from "@/data/FIX/FIX43.json";
 import fix44 from '@/data/FIX/FIX44.json';
 import fix50 from '@/data/FIX/FIX50.json';
 import fixt11 from '@/data/FIX/FIXT11.json';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
 
 const DICT_VERSIONS = [
   { value: "FIX.4.0", label: "FIX 4.0", data: fix40 },
@@ -198,17 +207,16 @@ export default function FIXDictionaryPage() {
   }, [filteredFields, currentPage, pageSize, effectivePageSize]);
 
   return (
-    <div className="space-y-6 max-w-screen-2xl mx-auto">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="fx-page-header flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <PageTitle icon={BookOpen} title="FIX Dictionary Explorer" description="Lookup tag specifications, data types, usage notes, and allowed enum values across standard & custom dialects." />
+      <PageHeader icon={BookOpen} title="FIX Dictionary Explorer" description="Lookup tag specifications, data types, usage notes, and allowed enum values across standard & custom dialects." >
         <div className="flex items-center gap-2 shrink-0">
-          <Link href="/custom-dialect" className="fx-btn-secondary py-2 px-4 text-xs font-semibold flex items-center gap-2 cursor-pointer">
+          <Link href="/custom-dialect" className="fx-btn-secondary">
             <Upload className="h-3.5 w-3.5" />
             <span>Manage Custom Dialect</span>
           </Link>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Toolbar Filter */}
       <div
@@ -218,25 +226,25 @@ export default function FIXDictionaryPage() {
         <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center">
           {/* Search */}
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
             <input
               ref={searchInputRef}
               type="text"
               placeholder="Search by Tag ID (e.g. 35, 11), Field Name (e.g. ClOrdID), or Data Type..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-zinc-950/50 border border-zinc-800 focus:border-[var(--primary)] outline-none rounded-xl text-xs font-mono text-zinc-300 transition-colors"
+              className="w-full pl-10 pr-4 py-2 bg-[var(--background)] border border-[var(--border)] focus:border-[var(--primary)] outline-none rounded-xl text-xs font-mono text-[var(--foreground)] transition-colors"
               style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
             />
           </div>
 
           {/* Version dropdown */}
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-[10px] font-bold font-mono text-zinc-500 uppercase tracking-wider shrink-0">FIX Version:</span>
+            <span className="text-xs font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider shrink-0">FIX Version:</span>
             <select
               value={selectedVersion}
               onChange={(e) => setSelectedVersion(e.target.value)}
-              className="px-3.5 py-2 border border-zinc-850 rounded-xl text-xs font-mono outline-none cursor-pointer text-zinc-350 focus:border-[var(--primary)]"
+              className="px-3.5 py-2 border border-[var(--border)] rounded-xl text-xs font-mono outline-none cursor-pointer text-[var(--foreground)] focus:border-[var(--primary)]"
               style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
             >
               {versionsList.map((v) => (
@@ -247,7 +255,7 @@ export default function FIXDictionaryPage() {
         </div>
 
         {/* Category Chips Filter */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-zinc-800/60 text-xs font-mono">
+        <div className="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-[var(--border)] text-xs font-mono">
           {[
             { id: "all", label: "All Tags" },
             { id: "header", label: "Header / Trailer" },
@@ -260,10 +268,10 @@ export default function FIXDictionaryPage() {
             <button
               key={cat.id}
               onClick={() => setCategoryFilter(cat.id)}
-              className={`px-2.5 py-1 rounded-lg transition-all text-[11px] font-semibold whitespace-nowrap border ${
+              className={`px-2.5 py-1 rounded-lg transition-all text-xs font-semibold whitespace-nowrap border ${
                 categoryFilter === cat.id
                   ? "bg-[var(--primary-faint)] text-[var(--primary)] border-[var(--primary-border)]"
-                  : "bg-zinc-900/50 text-zinc-400 border-zinc-800 hover:text-zinc-200"
+                  : "bg-[var(--card)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--foreground)]"
               }`}
             >
               {cat.label}
@@ -306,7 +314,7 @@ export default function FIXDictionaryPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-black px-2 py-0.5 rounded bg-zinc-900 text-[var(--primary)] border border-[var(--primary-border)] shadow-sm">
+                      <span className="font-mono text-sm font-black px-2 py-0.5 rounded bg-[var(--card)] text-[var(--primary)] border border-[var(--primary-border)] shadow-sm">
                         {f.tag}
                       </span>
                       <span className="font-bold text-xs truncate max-w-[130px]" style={{ color: 'var(--foreground)' }}>
@@ -315,31 +323,31 @@ export default function FIXDictionaryPage() {
                     </div>
                     <button
                       onClick={(e) => handleCopyTag(e, f.tag)}
-                      className="p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-zinc-800 text-zinc-400 hover:text-emerald-400"
+                      className="p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-ok"
                       title="Copy Tag Number"
                     >
-                      {isCopied ? <span className="text-[9px] font-mono text-emerald-400 font-bold">Copied!</span> : <span className="text-[10px] font-mono font-semibold">#{f.tag}</span>}
+                      {isCopied ? <span className="text-xs font-mono text-ok font-bold">Copied!</span> : <span className="text-xs font-mono font-semibold">#{f.tag}</span>}
                     </button>
                   </div>
 
                   <div className="flex gap-1.5 items-center flex-wrap">
-                    <span className="text-[9px] font-mono font-bold bg-zinc-900 border border-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded uppercase">
+                    <span className="text-xs font-mono font-bold bg-[var(--card)] border border-[var(--border)] text-[var(--text-muted)] px-1.5 py-0.5 rounded uppercase">
                       {f.type || "String"}
                     </span>
                     {hasEnums && (
-                      <span className="text-[9px] font-mono font-bold bg-emerald-500/10 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/20 uppercase">
+                      <span className="text-xs font-mono font-bold bg-ok/10 text-ok px-1.5 py-0.5 rounded border border-ok/20 uppercase">
                         {f.values.length} Enums
                       </span>
                     )}
                     {Number(f.tag) >= 5000 && (
-                      <span className="text-[9px] font-mono font-bold bg-purple-500/10 text-purple-400 px-1.5 py-0.5 rounded border border-purple-500/20 uppercase">
+                      <span className="text-xs font-mono font-bold bg-purple-500/10 text-purple-400 px-1.5 py-0.5 rounded border border-purple-500/20 uppercase">
                         Custom
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 mt-2 border-t border-zinc-800/40 text-[10px] font-mono text-zinc-500">
+                <div className="flex items-center justify-between pt-3 mt-2 border-t border-[var(--border)] text-xs font-mono text-[var(--text-muted)]">
                   <span>View Details & Schema</span>
                   <ChevronRight 
                     className="h-3.5 w-3.5 opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"
@@ -355,8 +363,8 @@ export default function FIXDictionaryPage() {
           className="py-16 text-center rounded-xl flex flex-col items-center justify-center gap-2 border border-dashed"
           style={{ borderColor: 'var(--border)', background: 'var(--card)' }}
         >
-          <HelpCircle className="h-8 w-8 text-zinc-500" />
-          <p className="text-sm font-semibold text-zinc-400">No tag definitions matched your query.</p>
+          <HelpCircle className="h-8 w-8 text-[var(--text-muted)]" />
+          <p className="text-sm font-semibold text-[var(--text-muted)]">No tag definitions matched your query.</p>
           <button 
             onClick={() => setSearchQuery("")} 
             className="text-xs font-mono hover:underline mt-1"
@@ -368,18 +376,18 @@ export default function FIXDictionaryPage() {
       )}
 
       {/* Bottom Pagination & Page Size Controls */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-zinc-850 text-xs font-mono text-zinc-500">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[var(--border)] text-xs font-mono text-[var(--text-muted)]">
         <div className="flex items-center gap-3">
           <span>
             Page {currentPage} of {totalPages}
           </span>
 
           {/* Page Size select moved to bottom */}
-          <div className="flex items-center gap-1.5 pl-3 border-l border-zinc-800">
+          <div className="flex items-center gap-1.5 pl-3 border-l border-[var(--border)]">
             <select
               value={pageSize}
               onChange={(e) => setPageSize(e.target.value === "all" ? "all" : Number(e.target.value))}
-              className="px-2 py-1 border border-zinc-800 rounded-lg text-xs font-mono outline-none cursor-pointer text-zinc-300 bg-zinc-900 focus:border-[var(--primary)]"
+              className="px-2 py-1 border border-[var(--border)] rounded-lg text-xs font-mono outline-none cursor-pointer text-[var(--foreground)] bg-[var(--card)] focus:border-[var(--primary)]"
             >
               <option value={30}>30</option>
               <option value={60}>60</option>
@@ -395,7 +403,7 @@ export default function FIXDictionaryPage() {
             <button
               onClick={() => setCurrentPage(1)}
               disabled={currentPage === 1}
-              className="hidden sm:inline-flex items-center justify-center p-2 rounded-lg border border-zinc-850 disabled:opacity-30 disabled:pointer-events-none hover:text-white transition-colors"
+              className="hidden sm:inline-flex items-center justify-center p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-white transition-colors"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
               title="First Page"
             >
@@ -404,7 +412,7 @@ export default function FIXDictionaryPage() {
             <button
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="p-2 rounded-lg border border-zinc-850 disabled:opacity-30 disabled:pointer-events-none hover:text-white transition-colors flex items-center justify-center"
+              className="p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-white transition-colors flex items-center justify-center"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
               title="Previous Page"
             >
@@ -419,10 +427,10 @@ export default function FIXDictionaryPage() {
                   const isGap = idx > 0 && page - arr[idx - 1] > 1;
                   return (
                     <React.Fragment key={page}>
-                      {isGap && <span className="px-1 text-zinc-650">...</span>}
+                      {isGap && <span className="px-1 text-[var(--text-muted)]">...</span>}
                       <button
                         onClick={() => setCurrentPage(page)}
-                        className={`px-2.5 py-1 rounded-md text-xs transition-all ${currentPage === page ? 'bg-[var(--primary)] text-[var(--background)] font-extrabold' : 'hover:bg-zinc-800 text-zinc-400'}`}
+                        className={`px-2.5 py-1 rounded-md text-xs transition-all ${currentPage === page ? 'bg-[var(--primary)] text-[var(--background)] font-extrabold' : 'hover:bg-[var(--card-hover)] text-[var(--text-muted)]'}`}
                       >
                         {page}
                       </button>
@@ -434,7 +442,7 @@ export default function FIXDictionaryPage() {
             <button
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="p-2 rounded-lg border border-zinc-850 disabled:opacity-30 disabled:pointer-events-none hover:text-white transition-colors flex items-center justify-center"
+              className="p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-white transition-colors flex items-center justify-center"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
               title="Next Page"
             >
@@ -443,7 +451,7 @@ export default function FIXDictionaryPage() {
             <button
               onClick={() => setCurrentPage(totalPages)}
               disabled={currentPage === totalPages}
-              className="hidden sm:inline-flex items-center justify-center p-2 rounded-lg border border-zinc-850 disabled:opacity-30 disabled:pointer-events-none hover:text-white transition-colors"
+              className="hidden sm:inline-flex items-center justify-center p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-white transition-colors"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
               title="Last Page"
             >
