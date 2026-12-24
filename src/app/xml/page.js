@@ -19,6 +19,8 @@ import {
   XCircle,
   ShieldCheck
 } from "lucide-react";
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
 
 /* ─── Helper Functions ─────────────────────────────────────────────────── */
 
@@ -547,7 +549,7 @@ export default function XMLFormatterPage() {
     border: '1px solid var(--border)',
     borderRight: 'none',
     borderRadius: '1rem 0 0 1rem',
-    height: 'calc(100vh - 240px)',
+    height: 'calc(100vh - 240px - var(--related-tools))',
     minHeight: '500px',
     display: 'flex',
     flexDirection: 'column',
@@ -566,7 +568,7 @@ export default function XMLFormatterPage() {
     background: 'var(--card)',
     border: '1px solid var(--border)',
     borderRadius: '0 1rem 1rem 0',
-    height: 'calc(100vh - 240px)',
+    height: 'calc(100vh - 240px - var(--related-tools))',
     minHeight: '500px',
     display: 'flex',
     flexDirection: 'column',
@@ -605,17 +607,7 @@ export default function XMLFormatterPage() {
 
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5 select-text">
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2.5" style={{ color: 'var(--foreground)' }}>
-            <div className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}>
-              <Braces className="h-5 w-5" style={{ color: 'var(--primary)' }} />
-            </div>
-            XML Formatter
-          </h1>
-          <p className="text-sm font-sans" style={{ color: 'var(--text-muted)' }}>
-            Beautify, validate, and minify XML message schemas.
-          </p>
-        </div>
+        <PageTitle icon={Braces} title="XML Formatter" description="Beautify, validate, and minify XML message schemas." />
 
         {/* Header Actions Tray */}
         <div className="flex items-center gap-2 self-start md:self-center shrink-0">
@@ -936,10 +928,7 @@ export default function XMLFormatterPage() {
 
       {/* Schema Audit Modal */}
       {isAuditModalOpen && (
-        <div 
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-200"
-          onClick={() => setIsAuditModalOpen(false)}
-        >
+        <Overlay onClose={() => setIsAuditModalOpen(false)} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div 
             className="relative w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200 font-sans"
             onClick={(e) => e.stopPropagation()}
@@ -1053,7 +1042,7 @@ export default function XMLFormatterPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
     </div>
   );
