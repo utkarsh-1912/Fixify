@@ -6,26 +6,14 @@ const B = '8=FIX.4.4|35=D|11=A1|17=E1|54=2|38=100|58=note|10=000|';
 test.describe('navigation', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('grouped menu opens a tool and closes', async ({ page }) => {
+  test('main tools are one click away in a single bar', async ({ page }) => {
     await page.goto('/');
-    const menu = page.getByRole('navigation', { name: 'Tools' });
-    const group = menu.getByRole('button', { name: 'Investigate' });
-    await group.click();
-    await expect(group).toHaveAttribute('aria-expanded', 'true');
-    await page.keyboard.press('Escape');
-    await expect(group).toHaveAttribute('aria-expanded', 'false');
-    await group.click();
-    await menu.getByRole('link', { name: /Latency Dashboard/ }).click();
+    const bar = page.getByRole('navigation', { name: 'Tools' });
+    await expect(page.getByRole('navigation')).toHaveCount(1);
+    await expect(bar.getByRole('link')).toHaveText(['Logs', 'Compare', 'XML', 'Chat', 'FIXi AI', 'Flow', 'Latency', 'Fills', 'Tasks', 'Code']);
+    await bar.getByRole('link', { name: 'Latency' }).click();
     await expect(page).toHaveURL(/\/latency$/);
-    await expect(group).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  test('related tools are one click away and show the loaded log', async ({ page }) => {
-    await page.addInitScript((log) => localStorage.setItem('fixify-logs-pastedText', log), `${A}\n${B}`);
-    await page.goto('/latency');
-    await expect(page.getByText('Loaded log: 2 lines')).toBeVisible();
-    await page.getByRole('navigation', { name: 'Investigate' }).getByRole('link', { name: 'Security' }).click();
-    await expect(page).toHaveURL(/\/security-auditor$/);
+    await expect(bar.getByRole('link', { name: 'Latency' })).toHaveAttribute('aria-current', 'page');
   });
 
   test('Ctrl+K finds a tool and Enter opens it', async ({ page }) => {

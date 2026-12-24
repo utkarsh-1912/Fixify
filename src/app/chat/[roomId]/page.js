@@ -1084,7 +1084,7 @@ export default function RoomChatPage({ params }) {
   return (
     <div
       className="flex max-w-screen-2xl mx-auto items-stretch relative gap-0 lg:gap-6"
-      style={{ height: "calc(100dvh - 100px - var(--related-tools))" }}
+      style={{ height: "calc(100dvh - 100px)" }}
     >
 
       {/* ── MOBILE SIDEBAR BACKDROP ── */}

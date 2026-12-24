@@ -50,12 +50,6 @@
   --ambient-glow-2: rgba(99, 102, 241, 0.03);
 
   --font-scale: 1.0;
-
-  /* Height of the related-tools row, for pages that fill the window. */
-  --related-tools: 0px;
-}
-@media (min-width: 80rem) {
-  :root { --related-tools: 2.5rem; }
 }
 
 html {

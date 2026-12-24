@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOOLS, findGroup, findTool } from '@/lib/tools';
+import { BAR_TOOLS, TOOLS, findTool } from '@/lib/tools';
 import { rankTools } from '@/lib/toolSearch';
 
 const context = { visits: {}, pathname: '/about', now: 0 };
@@ -9,7 +9,7 @@ describe('tool catalogue', () => {
     expect(new Set(TOOLS.map((t) => t.href)).size).toBe(TOOLS.length);
     expect(findTool('/chat/my-room').href).toBe('/chat');
     expect(findTool('/about')).toBeUndefined();
-    expect(findGroup('/latency').title).toBe('Investigate');
+    expect(BAR_TOOLS.every(Boolean)).toBe(true);
   });
 });
 

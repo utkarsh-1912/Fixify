@@ -31,7 +31,7 @@ All phases are implemented on `upgrade/opus`. Not done: splitting the longest pa
 | **0. Correctness** | Rows 1 to 4, and a warning for row 5 | Regression tests for each; build and lint clean |
 | **1. Safety net** | Playwright: every page loads without errors, plus the main flows, in CI | A broken page fails CI |
 | **2. Data layer** | Keep full logs in IndexedDB; move the seven log tools onto it one at a time; copy old saved data across | Every log tool analyses a 50 MB log in full |
-| **3. Shell** | Shared components, navigation grouped by task, Compare rebuilt first | Compare has every old feature and you like it |
+| **3. Shell** | Shared components, one bar with direct links to the main tools, Compare rebuilt first | Compare has every old feature and you like it |
 | **4. Pages** | Move the other pages, one commit each | No page has its own copy of shared UI |
 | **5. Deployment** | Health check, safe logging, optional shared room storage | Documented for one server and for several |
 

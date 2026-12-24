@@ -524,7 +524,7 @@ export default function InterpreterPage() {
   return (
     <div
       className="flex flex-col gap-1.5 relative"
-      style={{ height: 'calc(100dvh - 110px - var(--related-tools))' }}
+      style={{ height: 'calc(100dvh - 110px)' }}
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 shrink-0">

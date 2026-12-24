@@ -1183,7 +1183,7 @@ export default function SecurityAuditorPage() {
               style={{
                 background: 'var(--card)',
                 border: '1px solid var(--border)',
-                height: 'calc(100vh - 280px - var(--related-tools))',
+                height: 'calc(100vh - 280px)',
                 minHeight: '550px'
               }}
             >
