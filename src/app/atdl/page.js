@@ -1,16 +1,35 @@
 'use client';
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { useDropzone } from 'react-dropzone';
 import {
-  UploadCloud, FileText, Play, RotateCcw, Copy, Check,
-  ChevronRight, ChevronDown, Info, AlertTriangle,
-  CheckCircle2, Sparkles, Download, Hash, Layers,
-  Code2, UserCog, BarChart3, Trash2, Search, X, Plus, FileCode2,
+  Play,
+  RotateCcw,
+  Copy,
+  Check,
+  ChevronRight,
+  ChevronDown,
+  Info,
+  AlertTriangle,
+  CheckCircle2,
+  Sparkles,
+  Download,
+  Hash,
+  Layers,
+  Code2,
+  UserCog,
+  BarChart3,
+  Trash2,
+  Search,
+  X,
+  Plus,
+  FileCode2,
 } from 'lucide-react';
 import { getTagName, getValueMeaning } from '@/lib/fixParser';
 import Overlay from '@/components/Overlay';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
+import DropArea from '@/components/DropArea';
+import SourceBox from '@/components/SourceBox';
+import { readTextFile } from '@/lib/readTextFile';
 
 /* ─── ATDL Parser — FIXatdl 1.1 + 1.2 ─── */
 function parseEditElement(el) {
@@ -811,11 +830,11 @@ function ControlField({ control, param, value, onChange, errors, dirty, disabled
               style={{ background: `linear-gradient(to right, var(--primary) ${pct}%, var(--border) ${pct}%)` }}
             />
             <div className='flex justify-between items-center'>
-              <span className='text-[10px] font-mono' style={{ color: 'var(--text-muted)' }}>{min}</span>
+              <span className='text-xs font-mono' style={{ color: 'var(--text-muted)' }}>{min}</span>
               <span className='text-xs font-mono font-bold px-2.5 py-0.5 rounded-lg border'
                 style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)', color: 'var(--foreground)' }}
               >{disp}</span>
-              <span className='text-[10px] font-mono' style={{ color: 'var(--text-muted)' }}>{max}</span>
+              <span className='text-xs font-mono' style={{ color: 'var(--text-muted)' }}>{max}</span>
             </div>
           </div>
         );
@@ -937,7 +956,7 @@ function ControlField({ control, param, value, onChange, errors, dirty, disabled
       }
       case 'hidden':
         return (
-          <span className='text-[10px] font-mono px-2 py-1 rounded border italic'
+          <span className='text-xs font-mono px-2 py-1 rounded border italic'
             style={{ color: 'var(--text-muted)', borderColor: 'var(--border)', background: 'var(--background)' }}
           >(hidden{value ? ' — ' + value : ''})</span>
         );
@@ -983,17 +1002,17 @@ function ControlField({ control, param, value, onChange, errors, dirty, disabled
   return (
     <div className='space-y-1.5 transition-all' style={wrapStyle}>
       <div className='flex items-center gap-1.5 flex-wrap'>
-        <label className='text-[11px] font-semibold' style={{ color: 'var(--text-muted)' }}>
-          {label}{param?.required && <span className='text-red-400 ml-0.5'>*</span>}
+        <label className='text-xs font-semibold' style={{ color: 'var(--text-muted)' }}>
+          {label}{param?.required && <span className='text-bad ml-0.5'>*</span>}
         </label>
         {param?.fixTag && (
-          <span className='text-[9px] font-mono px-1.5 py-0.5 rounded'
+          <span className='text-xs font-mono px-1.5 py-0.5 rounded'
             style={{ background: 'var(--primary-faint)', color: 'var(--primary)', border: '1px solid var(--primary-border)' }}
           >Tag {param.fixTag}</span>
         )}
         {tooltipText && (
           <span
-            className='group relative cursor-help inline-flex items-center gap-1 px-1.5 py-0.5 text-[8px] font-mono font-bold tracking-wider rounded border transition-colors hover:bg-[var(--primary-faint)]'
+            className='group relative cursor-help inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-mono font-bold tracking-wider rounded border transition-colors hover:bg-[var(--primary-faint)]'
             style={{
               borderColor: 'var(--border)',
               background: 'var(--card)',
@@ -1005,7 +1024,7 @@ function ControlField({ control, param, value, onChange, errors, dirty, disabled
 
             {/* Custom Tooltip Popover Notch */}
             <div
-              className='absolute bottom-full mb-2 left-1/2 -translate-x-1/2 hidden group-hover:flex flex-col gap-1 p-2.5 rounded-lg border shadow-xl pointer-events-none min-w-[200px] max-w-[280px] z-50 text-[10px] font-sans font-normal normal-case tracking-normal'
+              className='absolute bottom-full mb-2 left-1/2 -translate-x-1/2 hidden group-hover:flex flex-col gap-1 p-2.5 rounded-lg border shadow-xl pointer-events-none min-w-[200px] max-w-[280px] z-50 text-xs font-sans font-normal normal-case tracking-normal'
               style={{
                 borderColor: 'var(--border)',
                 background: 'var(--background)',
@@ -1066,7 +1085,7 @@ function ControlField({ control, param, value, onChange, errors, dirty, disabled
                 onChange(badge.value);
                 setLocalVal(badge.value);
               }}
-              className='text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border border-zinc-800 bg-zinc-900/40 hover:bg-zinc-855/50 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-all cursor-pointer'
+              className='text-xs font-mono font-bold px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--card-hover)] hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-all cursor-pointer'
             >
               {badge.label}
             </button>
@@ -1074,7 +1093,7 @@ function ControlField({ control, param, value, onChange, errors, dirty, disabled
         </div>
       )}
       {hasError && (
-        <p className='text-[10px] text-red-400 flex items-center gap-1'>
+        <p className='text-xs text-bad flex items-center gap-1'>
           <AlertTriangle className='h-3 w-3' />{errors[control.paramRef]}
         </p>
       )}
@@ -1109,7 +1128,7 @@ function PanelGroup({ group, values, onChange, errors, dirty, depth = 0 }) {
           <div className='flex items-center gap-2'>
             {depth > 0 && <ChevronRight className='h-3 w-3' style={{ color: 'var(--primary)' }} />}
             <span className='text-xs font-bold' style={{ color: 'var(--foreground)' }}>{group.label}</span>
-            <span className='text-[9px] font-mono' style={{ color: 'var(--text-muted)' }}>
+            <span className='text-xs font-mono' style={{ color: 'var(--text-muted)' }}>
               {visibleControls.length} field{visibleControls.length !== 1 ? 's' : ''}
               {hasSubGroups ? ` · ${group.subGroups.length} sub-panel${group.subGroups.length !== 1 ? 's' : ''}` : ''}
             </span>
@@ -1158,7 +1177,7 @@ function ParameterMapTable({ parameters, values, search, setSearch }) {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder='Filter by name, tag, or type…'
-          className='w-full pl-7 pr-7 py-1 text-[10px] font-mono rounded border outline-none'
+          className='w-full pl-7 pr-7 py-1 text-xs font-mono rounded border outline-none'
           style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
         />
         {search && (
@@ -1168,7 +1187,7 @@ function ParameterMapTable({ parameters, values, search, setSearch }) {
         )}
       </div>
       <div className='overflow-y-auto' style={{ maxHeight: '250px' }}>
-        <table className='w-full text-[9px] font-mono'>
+        <table className='w-full text-xs font-mono'>
           <thead>
             <tr style={{ background: 'var(--background)', color: 'var(--text-muted)', position: 'sticky', top: 0 }}>
               <th className='px-2 py-1 text-left font-semibold'>Name</th>
@@ -1187,7 +1206,7 @@ function ParameterMapTable({ parameters, values, search, setSearch }) {
                 <tr key={i} className='hover:bg-[var(--primary-faint)] transition-colors' style={{ borderTop: '1px solid var(--border)' }}>
                   <td className='px-2 py-1 font-semibold truncate max-w-[90px]' style={{ color: 'var(--foreground)' }} title={p.name}>{p.name}</td>
                   <td className='px-2 py-1' style={{ color: 'var(--primary)' }}>{p.fixTag || '—'}</td>
-                  <td className='px-2 py-1 text-[8px] text-[var(--text-muted)]'>{shortType}</td>
+                  <td className='px-2 py-1 text-xs text-[var(--text-muted)]'>{shortType}</td>
                   <td className='px-2 py-1 max-w-[70px] truncate' style={{ color: val ? '#34d399' : 'var(--border)' }} title={val}>
                     {val || '—'}
                   </td>
@@ -1214,21 +1233,21 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
         <div className='flex items-center justify-between gap-3'>
           <div>
             <h2 className='text-sm font-semibold' style={{ color: 'var(--foreground)' }}>XML Document Explorer</h2>
-            <p className='text-[11px] text-[var(--text-muted)]'>{lineCount} lines · Review source code or structural outline</p>
+            <p className='text-xs text-[var(--text-muted)]'>{lineCount} lines · Review source code or structural outline</p>
           </div>
           <div className='flex items-center gap-2'>
             <div className='flex border border-[var(--border)] rounded overflow-hidden shrink-0'>
               <button
                 type='button'
                 onClick={() => setActiveTab('editor')}
-                className={`px-3 py-1 flex items-center gap-1.5 text-[10px] font-bold border-none cursor-pointer outline-none transition-colors ${activeTab === 'editor' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
+                className={`px-3 py-1 flex items-center gap-1.5 text-xs font-bold border-none cursor-pointer outline-none transition-colors ${activeTab === 'editor' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
               >
                 <Code2 className='h-3 w-3' /> XML Code
               </button>
               <button
                 type='button'
                 onClick={() => setActiveTab('outline')}
-                className={`px-3 py-1 flex items-center gap-1.5 text-[10px] font-bold border-none cursor-pointer outline-none transition-colors ${activeTab === 'outline' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
+                className={`px-3 py-1 flex items-center gap-1.5 text-xs font-bold border-none cursor-pointer outline-none transition-colors ${activeTab === 'outline' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
               >
                 <Layers className='h-3 w-3' /> File Outline
               </button>
@@ -1244,12 +1263,12 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
             <textarea
               value={content}
               onChange={e => onChange(e.target.value)}
-              className='w-full h-[55vh] min-h-[300px] p-3 rounded-xl text-[10px] font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] outline-none resize-none'
+              className='w-full h-[55vh] min-h-[300px] p-3 rounded-xl text-xs font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] outline-none resize-none'
               style={{ letterSpacing: '-0.01em' }}
               spellCheck={false}
             />
             <div className='flex flex-wrap items-center gap-3'>
-              <button type='button' onClick={() => onParse(content)} disabled={!content.trim()} className='fx-btn-primary py-1.5 px-3.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'>
+              <button type='button' onClick={() => onParse(content)} disabled={!content.trim()} className='fx-btn-primary disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'>
                 <Play className='h-3.5 w-3.5' /> Parse &amp; Render Changes
               </button>
             </div>
@@ -1265,17 +1284,17 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
                     <div>
                       <h3 className='text-xs font-bold text-[var(--foreground)]'>{strat.uiRep || strat.name}</h3>
                       {strat.description && (
-                        <p className='text-[10px] text-[var(--text-muted)] mt-0.5'>{strat.description}</p>
+                        <p className='text-xs text-[var(--text-muted)] mt-0.5'>{strat.description}</p>
                       )}
                     </div>
                     <div className='flex items-center gap-1.5'>
                       {strat.regions && (
-                        <span className='px-1.5 py-0.5 rounded text-[8px] font-mono border border-emerald-500/20 text-emerald-400 bg-emerald-500/5'>
+                        <span className='px-1.5 py-0.5 rounded text-xs font-mono border border-ok/20 text-ok bg-ok/5'>
                           Reg: {strat.regions}
                         </span>
                       )}
                       {strat.securityTypes && (
-                        <span className='px-1.5 py-0.5 rounded text-[8px] font-mono border border-sky-500/20 text-sky-400 bg-sky-500/5'>
+                        <span className='px-1.5 py-0.5 rounded text-xs font-mono border border-sky-500/20 text-sky-400 bg-sky-500/5'>
                           Sec: {strat.securityTypes}
                         </span>
                       )}
@@ -1284,10 +1303,10 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
 
                   {strat.subStrategies && strat.subStrategies.length > 0 && (
                     <div className='space-y-1 pl-1'>
-                      <span className='text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)]'>Sub-Strategies:</span>
+                      <span className='text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]'>Sub-Strategies:</span>
                       <div className='flex flex-wrap gap-1.5'>
                         {strat.subStrategies.map(sub => (
-                          <div key={sub.name} className='px-2 py-0.5 rounded border border-[var(--border)] text-[9px] font-mono bg-[var(--card)]' title={sub.description}>
+                          <div key={sub.name} className='px-2 py-0.5 rounded border border-[var(--border)] text-xs font-mono bg-[var(--card)]' title={sub.description}>
                             <span className='font-bold text-[var(--foreground)]'>{sub.uiRep || sub.name}</span>
                           </div>
                         ))}
@@ -1296,26 +1315,26 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
                   )}
 
                   <div className='space-y-1.5 pt-1.5'>
-                    <span className='text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)]'>Parameters Spec ({strat.parameters.length}):</span>
+                    <span className='text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]'>Parameters Spec ({strat.parameters.length}):</span>
                     <div className='grid grid-cols-1 md:grid-cols-2 gap-2'>
                       {strat.parameters.map((param, pIdx) => {
                         const hasEnums = param.enumPairs && param.enumPairs.length > 0;
                         return (
-                          <div key={pIdx} className='p-2 rounded border border-[var(--border)] bg-[var(--card)] text-[10px] font-mono space-y-1'>
+                          <div key={pIdx} className='p-2 rounded border border-[var(--border)] bg-[var(--card)] text-xs font-mono space-y-1'>
                             <div className='flex items-center justify-between gap-1.5'>
                               <span className='font-bold text-[var(--foreground)] truncate max-w-[150px]' title={param.name}>{param.name}</span>
-                              <span className='text-[9px] text-[var(--primary)] font-bold'>Tag {param.fixTag || '—'}</span>
+                              <span className='text-xs text-[var(--primary)] font-bold'>Tag {param.fixTag || '—'}</span>
                             </div>
-                            <div className='text-[9px] text-[var(--text-muted)] flex flex-wrap gap-x-2 gap-y-0.5'>
+                            <div className='text-xs text-[var(--text-muted)] flex flex-wrap gap-x-2 gap-y-0.5'>
                               <span>Type: {param.type.replace('_t', '')}</span>
                               {param.defaultValue && <span>Default: {param.defaultValue}</span>}
-                              {param.required && <span className='text-red-400 font-bold'>Required</span>}
+                              {param.required && <span className='text-bad font-bold'>Required</span>}
                             </div>
                             {param.description && (
-                              <p className='text-[9px] text-[var(--text-muted)] italic line-clamp-2 mt-0.5'>{param.description}</p>
+                              <p className='text-xs text-[var(--text-muted)] italic line-clamp-2 mt-0.5'>{param.description}</p>
                             )}
                             {hasEnums && (
-                              <div className='pt-1 border-t border-[var(--border)] mt-1 space-y-0.5 text-[8px] text-[var(--text-muted)] max-h-16 overflow-y-auto'>
+                              <div className='pt-1 border-t border-[var(--border)] mt-1 space-y-0.5 text-xs text-[var(--text-muted)] max-h-16 overflow-y-auto'>
                                 {param.enumPairs.map((e, eIdx) => (
                                   <div key={eIdx} className='flex justify-between gap-1'>
                                     <span className='text-[var(--foreground)]'>{e.uiRep || e.enumID}</span>
@@ -1338,7 +1357,7 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
         )}
 
         {errors.length > 0 && (
-          <div className='p-3 rounded-lg border text-xs font-mono space-y-1' style={{ background: 'rgba(239,68,68,0.07)', borderColor: 'rgba(239,68,68,0.3)', color: '#f87171' }}>
+          <div className='p-3 rounded-lg border text-xs font-mono space-y-1' style={{ background: 'color-mix(in srgb, var(--bad) 7%, transparent)', borderColor: 'color-mix(in srgb, var(--bad) 30%, transparent)', color: 'var(--bad)' }}>
             {errors.map((e, idx) => <p key={idx}>{e}</p>)}
           </div>
         )}
@@ -1424,20 +1443,20 @@ function ValidationTreeInspector({ rules, values }) {
 
     if (node.logicOperator) {
       return (
-        <div key={depth} className='ml-3 mt-1 font-mono text-[10px]'>
+        <div key={depth} className='ml-3 mt-1 font-mono text-xs'>
           <div className='flex items-center gap-1.5'>
             <span 
-              className='px-1 rounded text-[9px] font-bold'
+              className='px-1 rounded text-xs font-bold'
               style={{
-                background: node.passed ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                background: node.passed ? 'color-mix(in srgb, var(--ok) 10%, transparent)' : 'color-mix(in srgb, var(--bad) 10%, transparent)',
                 color: node.passed ? '#10b981' : '#f87171'
               }}
             >
               {node.logicOperator}
             </span>
-            <span className='text-zinc-500'>({node.passed ? 'PASSED' : 'FAILED'})</span>
+            <span className='text-[var(--text-muted)]'>({node.passed ? 'PASSED' : 'FAILED'})</span>
           </div>
-          <div className='border-l border-zinc-800 ml-1.5 pl-2.5 mt-0.5 space-y-1' style={{ borderColor: 'var(--border)' }}>
+          <div className='border-l border-[var(--border)] ml-1.5 pl-2.5 mt-0.5 space-y-1' style={{ borderColor: 'var(--border)' }}>
             {node.edits.map((child, i) => renderTelemetryNode(child, depth + '-' + i))}
           </div>
         </div>
@@ -1455,18 +1474,18 @@ function ValidationTreeInspector({ rules, values }) {
     }
 
     return (
-      <div key={field + '-' + operator} className='ml-3 mt-1 font-mono text-[9px] flex items-center gap-1.5'>
+      <div key={field + '-' + operator} className='ml-3 mt-1 font-mono text-xs flex items-center gap-1.5'>
         <span style={{ color: passed ? '#10b981' : '#f87171' }}>
           {passed ? '✔' : '✘'}
         </span>
         <span style={{ color: passed ? 'var(--foreground)' : '#f87171' }}>{label}</span>
-        {isSkipped && <span className='text-zinc-500 text-[8px]'>(skipped)</span>}
+        {isSkipped && <span className='text-[var(--text-muted)] text-xs'>(skipped)</span>}
       </div>
     );
   };
 
   if (!rules || rules.length === 0) {
-    return <p className='text-[10px] text-center py-6 text-zinc-500 italic'>No validation rules defined.</p>;
+    return <p className='text-xs text-center py-6 text-[var(--text-muted)] italic'>No validation rules defined.</p>;
   }
 
   return (
@@ -1479,8 +1498,8 @@ function ValidationTreeInspector({ rules, values }) {
             key={idx} 
             className='p-2 rounded-lg border text-xs transition-all'
             style={{ 
-              borderColor: telemetry.passed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-              background: telemetry.passed ? 'rgba(16, 185, 129, 0.02)' : 'rgba(239, 68, 68, 0.02)'
+              borderColor: telemetry.passed ? 'color-mix(in srgb, var(--ok) 15%, transparent)' : 'color-mix(in srgb, var(--bad) 15%, transparent)',
+              background: telemetry.passed ? 'color-mix(in srgb, var(--ok) 2%, transparent)' : 'color-mix(in srgb, var(--bad) 2%, transparent)'
             }}
           >
             <div 
@@ -1496,13 +1515,13 @@ function ValidationTreeInspector({ rules, values }) {
                 </span>
               </div>
               <ChevronDown 
-                className={`h-3.5 w-3.5 text-zinc-500 shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}`} 
+                className={`h-3.5 w-3.5 text-[var(--text-muted)] shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}`} 
               />
             </div>
 
             {isExpanded && (
-              <div className='mt-2 pt-2 border-t border-zinc-800/40'>
-                <p className='text-[8px] font-mono text-zinc-500 uppercase tracking-wider mb-1'>Logical Condition Evaluation:</p>
+              <div className='mt-2 pt-2 border-t border-[var(--border)]'>
+                <p className='text-xs font-mono text-[var(--text-muted)] uppercase tracking-wider mb-1'>Logical Condition Evaluation:</p>
                 {renderTelemetryNode(telemetry)}
               </div>
             )}
@@ -1519,60 +1538,60 @@ function TagAnalyticsView({ analytics }) {
     <div className='space-y-4 text-xs'>
       {/* Category 1: Mapped Tags */}
       <div className='space-y-1.5'>
-        <p className='text-[9px] font-mono uppercase tracking-wider font-bold text-emerald-400'>
+        <p className='text-xs font-mono uppercase tracking-wider font-bold text-ok'>
           Mapped Tags ({mapped.length})
         </p>
         {mapped.length > 0 ? (
           <div className='grid grid-cols-2 gap-1.5'>
             {mapped.map(item => (
-              <div key={item.tag} className='p-1.5 rounded border border-emerald-500/10 bg-emerald-500/5 font-mono text-[10px] flex items-center justify-between'>
-                <span className='font-bold text-emerald-400'>{item.tag}</span>
-                <span className='text-zinc-450 truncate max-w-[80px]' style={{ color: 'var(--text-muted)' }} title={item.param}>{item.param}</span>
-                <span className='text-zinc-500'>={item.value}</span>
+              <div key={item.tag} className='p-1.5 rounded border border-ok/10 bg-ok/5 font-mono text-xs flex items-center justify-between'>
+                <span className='font-bold text-ok'>{item.tag}</span>
+                <span className='text-[var(--text-muted)] truncate max-w-[80px]' style={{ color: 'var(--text-muted)' }} title={item.param}>{item.param}</span>
+                <span className='text-[var(--text-muted)]'>={item.value}</span>
               </div>
             ))}
           </div>
         ) : (
-          <p className='text-[10px] text-zinc-500 italic'>No mapped tags in message</p>
+          <p className='text-xs text-[var(--text-muted)] italic'>No mapped tags in message</p>
         )}
       </div>
 
       {/* Category 2: Inactive / Hidden Tags */}
       <div className='space-y-1.5'>
-        <p className='text-[9px] font-mono uppercase tracking-wider font-bold text-amber-400'>
+        <p className='text-xs font-mono uppercase tracking-wider font-bold text-warn'>
           Inactive / Hidden Tags ({inactive.length})
         </p>
         {inactive.length > 0 ? (
           <div className='grid grid-cols-2 gap-1.5'>
             {inactive.map(item => (
-              <div key={item.tag} className='p-1.5 rounded border border-amber-500/10 bg-amber-500/5 font-mono text-[10px] flex items-center justify-between' title='Parameter control is currently hidden or disabled due to StateRules'>
-                <span className='font-bold text-amber-400'>{item.tag}</span>
-                <span className='text-zinc-455 truncate max-w-[80px]' style={{ color: 'var(--text-muted)' }}>{item.param}</span>
-                <span className='text-zinc-500'>={item.value}</span>
+              <div key={item.tag} className='p-1.5 rounded border border-warn/10 bg-warn/5 font-mono text-xs flex items-center justify-between' title='Parameter control is currently hidden or disabled due to StateRules'>
+                <span className='font-bold text-warn'>{item.tag}</span>
+                <span className='text-[var(--text-muted)] truncate max-w-[80px]' style={{ color: 'var(--text-muted)' }}>{item.param}</span>
+                <span className='text-[var(--text-muted)]'>={item.value}</span>
               </div>
             ))}
           </div>
         ) : (
-          <p className='text-[10px] text-zinc-500 italic'>No inactive tags detected</p>
+          <p className='text-xs text-[var(--text-muted)] italic'>No inactive tags detected</p>
         )}
       </div>
 
       {/* Category 3: Unrecognized Tags */}
       <div className='space-y-1.5'>
-        <p className='text-[9px] font-mono uppercase tracking-wider font-bold text-red-400'>
+        <p className='text-xs font-mono uppercase tracking-wider font-bold text-bad'>
           Unrecognized Tags ({unrecognized.length})
         </p>
         {unrecognized.length > 0 ? (
           <div className='grid grid-cols-2 gap-1.5'>
             {unrecognized.map(item => (
-              <div key={item.tag} className='p-1.5 rounded border border-red-500/10 bg-red-500/5 font-mono text-[10px] flex items-center justify-between' title='This tag does not map to any parameter defined in the ATDL schema'>
-                <span className='font-bold text-red-400'>{item.tag}</span>
-                <span className='text-zinc-500'>={item.value}</span>
+              <div key={item.tag} className='p-1.5 rounded border border-bad/10 bg-bad/5 font-mono text-xs flex items-center justify-between' title='This tag does not map to any parameter defined in the ATDL schema'>
+                <span className='font-bold text-bad'>{item.tag}</span>
+                <span className='text-[var(--text-muted)]'>={item.value}</span>
               </div>
             ))}
           </div>
         ) : (
-          <p className='text-[10px] text-zinc-500 italic'>No unrecognized tags</p>
+          <p className='text-xs text-[var(--text-muted)] italic'>No unrecognized tags</p>
         )}
       </div>
     </div>
@@ -1774,20 +1793,6 @@ export default function ATDLRendererPage() {
   const handleFileLoaded = (content, fileName) => {
     createNewTab(fileName, content);
   };
-
-  const onDrop = useCallback((acceptedFiles) => {
-    const file = acceptedFiles[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = e => handleFileLoaded(e.target.result, file.name);
-    reader.readAsText(file);
-  }, []);
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept: { 'text/xml': ['.xml', '.atdl'], 'application/xml': ['.xml', '.atdl'] },
-    multiple: false,
-  });
 
   const handleLoadDemo = () => {
     createNewTab('demo.atdl', DEMO_ATDL);
@@ -2111,22 +2116,21 @@ export default function ATDLRendererPage() {
 
   return (
     <div style={{ background: 'var(--background)', color: 'var(--foreground)' }}>
-      <div className={`space-y-4 max-w-screen-2xl mx-auto w-full px-2 sm:px-3 md:px-4 py-4 transition-opacity duration-300 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
+      <div className={`space-y-6 transition-opacity duration-300 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
 
         {/* ── Page Header ── */}
-        <div className={`fx-page-header flex flex-col md:flex-row md:items-start justify-between gap-3 ${!isValid ? 'max-w-2xl mx-auto' : ''}`}>
-          <PageTitle icon={UserCog} title="FIXatdl Renderer" description="Parse strategy XML templates, evaluate validation rules, and generate FIX wire parameters" />
+        <PageHeader icon={UserCog} title="FIXatdl Renderer" description="Parse strategy XML templates, evaluate validation rules, and generate FIX wire parameters" >
           {isValid && (
             <div className='flex items-center gap-1.5 shrink-0'>
-              <button onClick={handleReset} className='fx-btn-secondary py-1 px-2.5 text-[10px] cursor-pointer'>
+              <button onClick={handleReset} className='fx-btn-secondary'>
                 <RotateCcw className='h-3 w-3' /> Reset
               </button>
-              <button onClick={handleClear} className='fx-btn-secondary py-1 px-2.5 text-[10px] cursor-pointer' style={{ color: '#f87171', borderColor: 'rgba(239,68,68,0.3)' }}>
+              <button onClick={handleClear} className='fx-btn-secondary' style={{ color: 'var(--bad)', borderColor: 'color-mix(in srgb, var(--bad) 30%, transparent)' }}>
                 <Trash2 className='h-3 w-3' /> Clear
               </button>
             </div>
           )}
-        </div>
+        </PageHeader>
 
         {/* Workspace Tab Bar */}
         {tabs.length > 0 && (
@@ -2150,7 +2154,7 @@ export default function ATDLRendererPage() {
                   <button
                     type='button'
                     onClick={(e) => handleTabClose(tab.id, e)}
-                    className='hover:bg-zinc-800 rounded p-0.5 text-zinc-400 hover:text-zinc-200 transition-colors bg-transparent border-none'
+                    className='hover:bg-[var(--card-hover)] rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors bg-transparent border-none'
                   >
                     <X className='h-2.5 w-2.5' />
                   </button>
@@ -2189,7 +2193,7 @@ export default function ATDLRendererPage() {
                 setLoadedFileName('');
                 setActiveTabId('');
               }}
-              className='p-1.5 rounded-lg text-xs flex items-center gap-1.5 border cursor-pointer hover:bg-zinc-800 transition-colors'
+              className='p-1.5 rounded-lg text-xs flex items-center gap-1.5 border cursor-pointer hover:bg-[var(--card-hover)] transition-colors'
               style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
               title='Open another strategy'
             >
@@ -2200,64 +2204,34 @@ export default function ATDLRendererPage() {
 
         {/* ── Input Card ── */}
         {!isValid && (
-          <div className='max-w-2xl mx-auto space-y-4'>
-            <div className='rounded-xl overflow-hidden' style={{ border: '1px solid var(--border)', background: 'var(--card)' }}>
-              {/* Tab header */}
-              <div className='px-4 py-2.5 flex items-center justify-between border-b'
-                style={{ borderColor: 'var(--border)', background: 'var(--background)' }}
-              >
-                <div className='fx-tab-group'>
-                  <button className={`fx-tab${inputMode === 'file' ? ' active' : ''}`} onClick={() => setInputMode('file')}>
-                    <UploadCloud className='h-3.5 w-3.5' />
-                    <span className='hidden sm:inline'>File</span>
-                  </button>
-                  <button className={`fx-tab${inputMode === 'paste' ? ' active' : ''}`} onClick={() => setInputMode('paste')}>
-                    <FileText className='h-3.5 w-3.5' />
-                    <span className='hidden sm:inline'>Paste</span>
-                  </button>
-                </div>
-                <button onClick={handleLoadDemo} className='fx-btn-primary py-1 px-2.5 text-[10px] cursor-pointer'>
-                  <Sparkles className='h-3 w-3' /> Load Demo
-                </button>
-              </div>
-
-              {/* Tab body */}
-              <div className='p-4'>
+          <SourceBox
+            label="Strategy"
+            mode={inputMode}
+            onMode={setInputMode}
+            actions={<button type='button' onClick={handleLoadDemo} className='fx-btn-secondary'>Load sample</button>}
+          >
                 {inputMode === 'file' ? (
-                  <div
-                    {...getRootProps()}
-                    className='border border-dashed rounded-xl p-8 text-center cursor-pointer transition-all'
-                    style={{
-                      borderColor: isDragActive ? 'var(--primary)' : 'var(--border)',
-                      background: isDragActive ? 'var(--primary-faint)' : 'var(--background)',
-                    }}
-                  >
-                    <input {...getInputProps()} />
-                    <UploadCloud
-                      className='h-8 w-8 mx-auto mb-2 transition-colors'
-                      style={{ color: isDragActive ? 'var(--primary)' : 'var(--text-muted)' }}
-                    />
-                    <p className='text-xs font-semibold' style={{ color: 'var(--foreground)' }}>
-                      {isDragActive ? 'Drop to parse…' : 'Drag & drop ATDL strategy file'}
-                    </p>
-                    <p className='text-[10px] mt-0.5' style={{ color: 'var(--text-muted)' }}>
-                      Supports .xml · .atdl · FIXatdl 1.1 &amp; 1.2
-                    </p>
-                  </div>
+                  <DropArea
+                    label='Strategy file'
+                    title='Drop a strategy here, or click to choose one'
+                    hint='FIXatdl 1.1 or 1.2 (.xml, .atdl)'
+                    extensions={['.xml', '.atdl']}
+                    onFiles={async ([file]) => handleFileLoaded(await readTextFile(file), file.name)}
+                  />
                 ) : (
                   <div className='space-y-3.5'>
                     <textarea
                       value={xmlInput}
                       onChange={e => setXmlInput(e.target.value)}
                       placeholder={'Paste FIXatdl 1.1 or 1.2 XML here…\n\n<Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core">\n  <Strategy name="VWAP" ...>'}
-                      className='w-full h-64 p-3 rounded-xl resize-none text-[10px] font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] outline-none'
+                      className='w-full h-64 p-3 rounded-xl resize-none text-xs font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] outline-none'
                       style={{ letterSpacing: '-0.01em' }}
                       spellCheck={false}
                     />
                     <button
                       onClick={() => handleParse()}
                       disabled={!xmlInput.trim()}
-                      className='w-full fx-btn-primary justify-center py-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
+                      className='fx-btn-primary'
                     >
                       <Play className='h-3.5 w-3.5' /> Parse &amp; Render
                     </button>
@@ -2265,15 +2239,13 @@ export default function ATDLRendererPage() {
                 )}
 
                 {parseErrors.length > 0 && (
-                  <div className='mt-3 border-l-4 border-red-500 pl-3 pr-3 py-1.5 rounded-r-lg text-[10px] font-mono space-y-1'
-                    style={{ background: 'rgba(239,68,68,0.07)', color: '#f87171' }}
+                  <div className='mt-3 border-l-4 border-bad pl-3 pr-3 py-1.5 rounded-r-lg text-xs font-mono space-y-1'
+                    style={{ background: 'color-mix(in srgb, var(--bad) 7%, transparent)', color: 'var(--bad)' }}
                   >
                     {parseErrors.map((e, i) => <p key={i}>{e}</p>)}
                   </div>
                 )}
-              </div>
-            </div>
-          </div>
+          </SourceBox>
         )}
 
         {/* ── Loaded file banner ── */}
@@ -2293,11 +2265,11 @@ export default function ATDLRendererPage() {
             >
               {loadedFileName || 'XML'}
             </button>
-            <span className='text-[10px]' style={{ color: 'var(--text-muted)' }}>
-              — {filteredStrategies.length} strategy{filteredStrategies.length !== 1 ? 'ies' : ''}
+            <span className='text-xs' style={{ color: 'var(--text-muted)' }}>
+              — {filteredStrategies.length} {filteredStrategies.length === 1 ? 'strategy' : 'strategies'}
             </span>
             {atdlVersion && (
-              <span className='badge-success text-[9px]'>FIXatdl {atdlVersion}</span>
+              <span className='badge-success text-xs'>FIXatdl {atdlVersion}</span>
             )}
           </div>
         )}
@@ -2326,7 +2298,7 @@ export default function ATDLRendererPage() {
                   <select
                     value={selectedRegion}
                     onChange={e => setSelectedRegion(e.target.value)}
-                    className='px-2 py-1 text-[11px] font-mono outline-none border rounded bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] cursor-pointer'
+                    className='px-2 py-1 text-xs font-mono outline-none border rounded bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] cursor-pointer'
                     aria-label='Region'
                   >
                     <option value='All'>All Regions</option>
@@ -2341,7 +2313,7 @@ export default function ATDLRendererPage() {
                   <select
                     value={selectedSecurityType}
                     onChange={e => setSelectedSecurityType(e.target.value)}
-                    className='px-2 py-1 text-[11px] font-mono outline-none border rounded bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] cursor-pointer'
+                    className='px-2 py-1 text-xs font-mono outline-none border rounded bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] cursor-pointer'
                     aria-label='Security Type'
                   >
                     <option value='All'>All Types</option>
@@ -2355,7 +2327,7 @@ export default function ATDLRendererPage() {
                 <select
                   value={activeStratIdx}
                   onChange={e => handleStrategySwitch(Number(e.target.value))}
-                  className='px-2 py-1 text-[11px] font-semibold border rounded bg-[var(--background)] border-[var(--primary-border)] text-[var(--foreground)] outline-none cursor-pointer'
+                  className='px-2 py-1 text-xs font-semibold border rounded bg-[var(--background)] border-[var(--primary-border)] text-[var(--foreground)] outline-none cursor-pointer'
                   aria-label='Select strategy'
                 >
                   {filteredStrategies.map((s, i) => (
@@ -2368,7 +2340,7 @@ export default function ATDLRendererPage() {
                   <select
                     value={selectedSubStrategy}
                     onChange={e => setSelectedSubStrategy(e.target.value)}
-                    className='px-2 py-1 text-[11px] font-mono border rounded bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] outline-none cursor-pointer'
+                    className='px-2 py-1 text-xs font-mono border rounded bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] outline-none cursor-pointer'
                     aria-label='Sub-Strategy'
                   >
                     <option value=''>Sub-Strategy: None</option>
@@ -2381,7 +2353,7 @@ export default function ATDLRendererPage() {
                 {/* Jump to panel */}
                 <div className='relative'>
                   <select
-                    className='pl-2 pr-7 py-1 text-[11px] border rounded bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] outline-none cursor-pointer appearance-none'
+                    className='pl-2 pr-7 py-1 text-xs border rounded bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] outline-none cursor-pointer appearance-none'
                     onChange={e => {
                       const el = document.getElementById('atdl-panel-' + e.target.value);
                       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2400,18 +2372,18 @@ export default function ATDLRendererPage() {
                 {/* Right: Validation feedback indicators */}
                 <div className='ml-auto flex items-center gap-2.5'>
                   {fixParts.length > 0 && errCount === 0 && (
-                    <span className='hidden sm:flex items-center gap-1 text-[9px] font-semibold px-2 py-0.5 rounded border border-emerald-500/20 text-emerald-400 bg-emerald-500/5'
+                    <span className='hidden sm:flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded border border-ok/20 text-ok bg-ok/5'
                     >
                       <CheckCircle2 className='h-2.5 w-2.5' /> Valid · {fixParts.length} tags
                     </span>
                   )}
                   {errCount > 0 && (
-                    <span className='hidden sm:flex items-center gap-1 text-[9px] font-semibold px-2 py-0.5 rounded border border-red-500/20 text-red-400 bg-red-500/5'
+                    <span className='hidden sm:flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded border border-bad/20 text-bad bg-bad/5'
                     >
                       <AlertTriangle className='h-2.5 w-2.5' /> {errCount} error{errCount > 1 ? 's' : ''}
                     </span>
                   )}
-                  <span className='text-[10px] font-mono' style={{ color: 'var(--text-muted)' }}>{filledCount}/{vpCount}</span>
+                  <span className='text-xs font-mono' style={{ color: 'var(--text-muted)' }}>{filledCount}/{vpCount}</span>
                   <div className='w-14 h-1 rounded-full overflow-hidden' style={{ background: 'var(--border)' }}>
                     <div className='h-full rounded-full transition-all duration-500'
                       style={{
@@ -2424,7 +2396,7 @@ export default function ATDLRendererPage() {
               </div>
 
               {activeStrategy.description && (
-                <div className='px-3.5 py-1.5 text-[10px] bg-[var(--card)] border-t border-[var(--border)] flex items-start gap-1.5' style={{ color: 'var(--text-muted)' }}>
+                <div className='px-3.5 py-1.5 text-xs bg-[var(--card)] border-t border-[var(--border)] flex items-start gap-1.5' style={{ color: 'var(--text-muted)' }}>
                   <Info className='h-3.5 w-3.5 text-[var(--primary)] shrink-0 mt-0.5' />
                   <div>
                     <span>{activeStrategy.description}</span>
@@ -2442,13 +2414,13 @@ export default function ATDLRendererPage() {
                 {/* Validation failures summary */}
                 {Object.keys(validationErrors).filter(k => k.startsWith('_strategy_edit_')).length > 0 && (
                   <div className='p-3 rounded-lg border space-y-1.5'
-                    style={{ background: 'rgba(239,68,68,0.04)', borderColor: 'rgba(239,68,68,0.15)' }}
+                    style={{ background: 'color-mix(in srgb, var(--bad) 4%, transparent)', borderColor: 'color-mix(in srgb, var(--bad) 15%, transparent)' }}
                   >
-                    <div className='flex items-center gap-1.5 text-xs font-bold text-red-400'>
+                    <div className='flex items-center gap-1.5 text-xs font-bold text-bad'>
                       <AlertTriangle className='h-3.5 w-3.5 shrink-0' />
                       <span>Strategy Rules validation failures</span>
                     </div>
-                    <ul className='list-disc list-inside text-[10px] space-y-0.5 text-red-400 font-mono pl-0.5'>
+                    <ul className='list-disc list-inside text-xs space-y-0.5 text-bad font-mono pl-0.5'>
                       {Object.entries(validationErrors)
                         .filter(([k]) => k.startsWith('_strategy_edit_'))
                         .map(([k, msg]) => <li key={k}>{msg}</li>)}
@@ -2464,21 +2436,21 @@ export default function ATDLRendererPage() {
 
                 {/* Form Action Buttons */}
                 <div className='flex flex-wrap gap-2 pt-1'>
-                  <button onClick={handleValidate} className='fx-btn-primary py-1.5 px-3.5 text-xs cursor-pointer'>
+                  <button onClick={handleValidate} className='fx-btn-primary'>
                     <CheckCircle2 className='h-3.5 w-3.5' /> Validate &amp; Preview FIX
                   </button>
-                  <button onClick={handleReset} className='fx-btn-secondary py-1.5 px-3 text-xs cursor-pointer'>
+                  <button onClick={handleReset} className='fx-btn-secondary'>
                     <RotateCcw className='h-3.5 w-3.5' /> Reset Fields
                   </button>
                   {/* Mobile-only status */}
                   {fixParts.length > 0 && errCount === 0 && (
-                    <span className='sm:hidden px-2.5 py-1.5 rounded border text-[10px] font-semibold flex items-center gap-1 border-emerald-500/20 text-emerald-400 bg-emerald-500/5'
+                    <span className='sm:hidden px-2.5 py-1.5 rounded border text-xs font-semibold flex items-center gap-1 border-ok/20 text-ok bg-ok/5'
                     >
                       <CheckCircle2 className='h-3 w-3' /> Valid
                     </span>
                   )}
                   {errCount > 0 && (
-                    <span className='sm:hidden px-2.5 py-1.5 rounded border text-[10px] font-semibold flex items-center gap-1 border-red-500/20 text-red-400 bg-red-500/5'
+                    <span className='sm:hidden px-2.5 py-1.5 rounded border text-xs font-semibold flex items-center gap-1 border-bad/20 text-bad bg-bad/5'
                     >
                       <AlertTriangle className='h-3 w-3' /> {errCount} error{errCount > 1 ? 's' : ''}
                     </span>
@@ -2493,23 +2465,23 @@ export default function ATDLRendererPage() {
                 <div className='rounded-xl border overflow-hidden bg-[var(--card)] border-[var(--border)]'>
                   <div className='px-3.5 py-2 flex items-center gap-2 border-b border-[var(--border)] bg-[var(--background)]'>
                     <Sparkles className='h-3.5 w-3.5' style={{ color: 'var(--primary)' }} />
-                    <span className='text-[11px] font-bold'>FIX to Form Sync</span>
+                    <span className='text-xs font-bold'>FIX to Form Sync</span>
                   </div>
                   <div className='p-3 space-y-2'>
-                    <p className='text-[10px]' style={{ color: 'var(--text-muted)' }}>
+                    <p className='text-xs' style={{ color: 'var(--text-muted)' }}>
                       Paste a raw FIX message to populate form fields. Supports SOH, Pipe, or caret delimiters.
                     </p>
                     <textarea
                       value={rawFixInput}
                       onChange={e => setRawFixInput(e.target.value)}
                       placeholder='e.g. 59=6|7620=Y|7610=0.35'
-                      className='w-full h-14 p-2 rounded text-[10px] font-mono outline-none bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] resize-none'
+                      className='w-full h-14 p-2 rounded text-xs font-mono outline-none bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] resize-none'
                     />
                     <button
                       type='button'
                       onClick={handleParseRawFix}
                       disabled={!rawFixInput.trim()}
-                      className='w-full fx-btn-primary justify-center py-1.5 text-[10px] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
+                      className='w-full fx-btn-primary justify-center py-1.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
                     >
                       Sync Message to Form
                     </button>
@@ -2524,14 +2496,14 @@ export default function ATDLRendererPage() {
                       <button
                         type='button'
                         onClick={() => setActiveSidebarTab('preview')}
-                        className={`px-3 py-1 flex items-center gap-1.5 text-[10px] font-bold border-none cursor-pointer outline-none transition-colors ${activeSidebarTab === 'preview' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
+                        className={`px-3 py-1 flex items-center gap-1.5 text-xs font-bold border-none cursor-pointer outline-none transition-colors ${activeSidebarTab === 'preview' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
                       >
                         <Code2 className='h-3 w-3' /> Wire
                       </button>
                       <button
                         type='button'
                         onClick={() => setActiveSidebarTab('map')}
-                        className={`px-3 py-1 flex items-center gap-1.5 text-[10px] font-bold border-none cursor-pointer outline-none transition-colors ${activeSidebarTab === 'map' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
+                        className={`px-3 py-1 flex items-center gap-1.5 text-xs font-bold border-none cursor-pointer outline-none transition-colors ${activeSidebarTab === 'map' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
                       >
                         <Hash className='h-3 w-3' /> Map
                       </button>
@@ -2546,7 +2518,7 @@ export default function ATDLRendererPage() {
                               key={delim}
                               type='button'
                               onClick={() => setFixDelimiter(delim)}
-                              className={`px-1.5 py-0.5 text-[9px] font-mono border-none outline-none cursor-pointer transition-colors ${fixDelimiter === delim ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-[var(--background)] hover:bg-[var(--primary-faint)]'}`}
+                              className={`px-1.5 py-0.5 text-xs font-mono border-none outline-none cursor-pointer transition-colors ${fixDelimiter === delim ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-[var(--background)] hover:bg-[var(--primary-faint)]'}`}
                             >
                               {delim === '\\u0001' ? 'SOH' : delim}
                             </button>
@@ -2556,7 +2528,7 @@ export default function ATDLRendererPage() {
                       {fixPreview && activeSidebarTab === 'preview' && (
                         <>
                           <button onClick={handleCopy} title='Copy Message' className='p-1 border border-[var(--border)] bg-transparent rounded hover:bg-[var(--primary-faint)] cursor-pointer'>
-                            {copied ? <Check className='h-3 w-3 text-emerald-400' /> : <Copy className='h-3 w-3 text-[var(--text-muted)]' />}
+                            {copied ? <Check className='h-3 w-3 text-ok' /> : <Copy className='h-3 w-3 text-[var(--text-muted)]' />}
                           </button>
                           <button onClick={handleDownload} title='Download Parameters' className='p-1 border border-[var(--border)] bg-transparent rounded hover:bg-[var(--primary-faint)] cursor-pointer'>
                             <Download className='h-3 w-3 text-[var(--text-muted)]' />
@@ -2572,7 +2544,7 @@ export default function ATDLRendererPage() {
                       <div className='space-y-2.5'>
                         {/* Warnings block (moved inside output tab for dynamic debugger access) */}
                         {renderWarnings.length > 0 && (
-                          <div className='p-2 rounded bg-amber-500/5 border border-amber-500/10 text-[9px] text-amber-400 font-mono max-h-[100px] overflow-y-auto'>
+                          <div className='p-2 rounded bg-warn/5 border border-warn/10 text-xs text-warn font-mono max-h-[100px] overflow-y-auto'>
                             <span className='font-bold block uppercase tracking-wider mb-1'>Specification warnings:</span>
                             {renderWarnings.map((w, idx) => (
                               <div key={idx} className='flex items-start gap-1'>
@@ -2590,17 +2562,17 @@ export default function ATDLRendererPage() {
                               const tag = ei > -1 ? part.slice(0, ei) : part;
                               const val = ei > -1 ? part.slice(ei + 1) : '';
                               return (
-                                <div key={i} className='flex flex-col py-1.5 px-2 rounded transition-colors hover:bg-[var(--primary-faint)] border-b border-zinc-900/40 last:border-0'>
-                                  <div className='flex items-baseline gap-2 text-[10px] font-mono'>
+                                <div key={i} className='flex flex-col py-1.5 px-2 rounded transition-colors hover:bg-[var(--primary-faint)] border-b border-[var(--border)] last:border-0'>
+                                  <div className='flex items-baseline gap-2 text-xs font-mono'>
                                     <span className='shrink-0 w-10 text-right font-bold' style={{ color: 'var(--primary)' }}>{tag}</span>
                                     <span style={{ color: 'var(--text-muted)' }}>=</span>
                                     <span className='break-all font-semibold' style={{ color: 'var(--foreground)' }}>{val}</span>
                                   </div>
-                                  <div className='text-[8.5px] font-sans pl-12 text-zinc-500 flex flex-wrap gap-1 items-center mt-0.5 select-none'>
-                                    <span className='text-zinc-450 font-bold'>{getTagName(tag) || `Tag ${tag}`}</span>
+                                  <div className='text-xs font-sans pl-12 text-[var(--text-muted)] flex flex-wrap gap-1 items-center mt-0.5 select-none'>
+                                    <span className='text-[var(--text-muted)] font-bold'>{getTagName(tag) || `Tag ${tag}`}</span>
                                     {getValueMeaning(tag, val) !== val && (
                                       <>
-                                        <span className='text-zinc-700'>→</span>
+                                        <span className='text-[var(--text-muted)]'>→</span>
                                         <span className='text-[var(--primary)] font-semibold'>{getValueMeaning(tag, val)}</span>
                                       </>
                                     )}
@@ -2610,7 +2582,7 @@ export default function ATDLRendererPage() {
                             })}
                           </div>
                         ) : (
-                          <p className='text-[10px] text-center py-6' style={{ color: 'var(--text-muted)' }}>
+                          <p className='text-xs text-center py-6' style={{ color: 'var(--text-muted)' }}>
                             Fill strategy parameters then click<br />
                             <strong style={{ color: 'var(--foreground)' }}>Validate &amp; Preview FIX</strong>
                           </p>
@@ -2618,10 +2590,10 @@ export default function ATDLRendererPage() {
 
                         {fixParts.length > 0 && (
                           <div className='pt-2.5 border-t border-[var(--border)]'>
-                            <p className='text-[9px] font-mono uppercase tracking-wider mb-1' style={{ color: 'var(--text-muted)' }}>
+                            <p className='text-xs font-mono uppercase tracking-wider mb-1' style={{ color: 'var(--text-muted)' }}>
                               Raw Wire Output ({fixDelimiter === '\\u0001' ? 'SOH → |' : fixDelimiter})
                             </p>
-                            <p className='text-[9px] font-mono break-all leading-normal p-2 rounded border bg-[var(--background)] border-[var(--border)] text-[var(--foreground)]'
+                            <p className='text-xs font-mono break-all leading-normal p-2 rounded border bg-[var(--background)] border-[var(--border)] text-[var(--foreground)]'
                             >
                               {fixDelimiter === '\\u0001' ? fixPreview.replace(/\u0001/g, '|') : fixPreview}
                             </p>
@@ -2647,14 +2619,14 @@ export default function ATDLRendererPage() {
                       <button
                         type='button'
                         onClick={() => setActiveTelemetryTab('validation')}
-                        className={`px-3 py-1 flex items-center gap-1.5 text-[10px] font-bold border-none cursor-pointer outline-none transition-colors ${activeTelemetryTab === 'validation' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
+                        className={`px-3 py-1 flex items-center gap-1.5 text-xs font-bold border-none cursor-pointer outline-none transition-colors ${activeTelemetryTab === 'validation' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
                       >
                         <UserCog className='h-3 w-3' /> Rule Debugger
                       </button>
                       <button
                         type='button'
                         onClick={() => setActiveTelemetryTab('coverage')}
-                        className={`px-3 py-1 flex items-center gap-1.5 text-[10px] font-bold border-none cursor-pointer outline-none transition-colors ${activeTelemetryTab === 'coverage' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
+                        className={`px-3 py-1 flex items-center gap-1.5 text-xs font-bold border-none cursor-pointer outline-none transition-colors ${activeTelemetryTab === 'coverage' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
                       >
                         <BarChart3 className='h-3 w-3' /> Tag Analytics
                       </button>
