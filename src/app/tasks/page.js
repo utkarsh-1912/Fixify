@@ -23,6 +23,9 @@ import {
   Settings,
   Layers
 } from "lucide-react";
+import Overlay from '@/components/Overlay';
+import { LayoutGrid } from 'lucide-react';
+import PageTitle from '@/components/PageTitle';
 
 // Seed data with realistic FIX conformance milestones, subtasks, priorities, and history
 const initialTasks = [];
@@ -332,7 +335,7 @@ function TaskModal({ isOpen, onClose, onSave, onDelete, task, allTasksList = [],
   const progressPercent = subtasks.length > 0 ? Math.round((completedCount / subtasks.length) * 100) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <Overlay onClose={onClose} dismissable={false} className="flex justify-end">
       <style>{`
         @keyframes slideInFromRight {
           from { transform: translateX(100%); }
@@ -680,7 +683,7 @@ function TaskModal({ isOpen, onClose, onSave, onDelete, task, allTasksList = [],
           </div>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 
@@ -781,14 +784,7 @@ export default function KanbanPage() {
     <div className="space-y-6">
       {/* Page header */}
       <div className="fx-page-header flex flex-col md:flex-row md:items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--foreground)' }}>
-            Kanban Tasks
-          </h1>
-          <p className="text-sm font-sans" style={{ color: 'var(--text-muted)' }}>
-            Track implementation progress, conformance milestones, and team swimlanes.
-          </p>
-        </div>
+        <PageTitle icon={LayoutGrid} title="Kanban Tasks" description="Track implementation progress, conformance milestones, and team swimlanes." />
         <div className="flex items-center gap-3">
           <button
             onClick={() => setSettingsOpen(true)}
@@ -1146,7 +1142,7 @@ function BoardSettingsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-zinc-950/80 backdrop-blur-sm p-4 animate-fade-in">
+    <Overlay onClose={onClose} dismissable={false} className="flex items-center justify-center bg-zinc-950/80 backdrop-blur-sm p-4 animate-fade-in">
       <div 
         className="w-full max-w-lg rounded-2xl border flex flex-col max-h-[90vh] overflow-hidden shadow-2xl"
         style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
@@ -1307,6 +1303,6 @@ function BoardSettingsModal({
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
