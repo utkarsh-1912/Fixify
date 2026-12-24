@@ -35,6 +35,7 @@ import { encryptMessage, decryptMessage, validatePassphrase } from "@/lib/chatCr
 import { inspectWorkstate, applyWorkstate, undoWorkstate, hasBackup } from "@/lib/workstate";
 import { clearCustomDialectCache } from "@/lib/dialect";
 import SohVisualizer from "@/components/SohVisualizer";
+import Overlay from '@/components/Overlay';
 
 const reactionEmojis = ["👍", "😂", "❤️", "🔥", "😢"];
 
@@ -1083,7 +1084,7 @@ export default function RoomChatPage({ params }) {
   return (
     <div
       className="flex max-w-screen-2xl mx-auto items-stretch relative gap-0 lg:gap-6"
-      style={{ height: "calc(100dvh - 100px)" }}
+      style={{ height: "calc(100dvh - 100px - var(--related-tools))" }}
     >
 
       {/* ── MOBILE SIDEBAR BACKDROP ── */}
@@ -1719,8 +1720,7 @@ export default function RoomChatPage({ params }) {
 
         {/* ─── PINNED MESSAGES DRAWER ─── */}
         {showPinnedDrawer && (
-          <>
-            <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" onClick={() => setShowPinnedDrawer(false)} />
+          <Overlay onClose={() => setShowPinnedDrawer(false)} className="bg-black/60 backdrop-blur-sm">
             <aside
               className="fixed inset-y-0 right-0 z-50 w-full sm:w-[350px] sm:max-w-[85vw] p-4 sm:p-5 flex flex-col space-y-4 shadow-2xl"
               style={{ background: "var(--card)", borderLeft: "1px solid var(--border)" }}
@@ -1778,13 +1778,12 @@ export default function RoomChatPage({ params }) {
                 )}
               </div>
             </aside>
-          </>
+          </Overlay>
         )}
 
         {/* ─── ROOM INFO DRAWER ─── */}
         {showInfoDrawer && (
-          <>
-            <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" onClick={() => setShowInfoDrawer(false)} />
+          <Overlay onClose={() => setShowInfoDrawer(false)} className="bg-black/60 backdrop-blur-sm">
             <aside
               className="fixed inset-y-0 right-0 z-50 w-full sm:w-[360px] sm:max-w-[85vw] p-4 sm:p-5 flex flex-col space-y-5 shadow-2xl overflow-y-auto"
               style={{ background: "var(--card)", borderLeft: "1px solid var(--border)" }}
@@ -1922,7 +1921,7 @@ export default function RoomChatPage({ params }) {
                 </div>
               </div>
             </aside>
-          </>
+          </Overlay>
         )}
       </section>
     </div>
