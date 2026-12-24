@@ -152,11 +152,8 @@ export default function Navbar() {
               />
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-1">
-            <button type="button" onClick={() => setLayer('search')} title="Search Pages (Ctrl+K)" aria-label="Search tools" className={`${iconButton} xl:w-auto xl:gap-2 xl:border xl:border-[var(--border)] xl:px-3`}>
-              <Search className="h-4 w-4" />
-              <span className="hidden text-[11px] xl:inline">Search tools <kbd className="ml-2 font-mono opacity-70">Ctrl K</kbd></span>
-            </button>
+          <div className="ml-auto flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--background)] p-1">
+            <button type="button" onClick={() => setLayer('search')} title="Search Pages (Ctrl+K)" aria-label="Search tools" className={iconButton}><Search className="h-4 w-4" /></button>
             <button type="button" onClick={() => setLayer('settings')} title="Settings" aria-label="Settings" className={iconButton}><SettingsIcon className="h-4 w-4" /></button>
             <button type="button" onClick={() => setLayer('mobile')} aria-label="Toggle menu" className={`${iconButton} xl:hidden`}><Menu className="h-4 w-4" /></button>
           </div>
