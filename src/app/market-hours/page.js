@@ -6,6 +6,8 @@ import {
   RotateCcw, Info, Cpu, ShieldCheck, Database, Zap, BookOpen, Building2, Maximize2,
   MapPin
 } from "lucide-react";
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CONSTANTS & CONFIGURATION
@@ -1326,10 +1328,7 @@ const renderTimeline = () => {
     const isModalPinned = pinnedMarkets.has(m.id);
 
     return (
-      <div
-        onClick={() => setSelectedMarketModal(null)}
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
-      >
+      <Overlay onClose={() => setSelectedMarketModal(null)} className="flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
         <div
           onClick={(e) => e.stopPropagation()}
           className="relative w-full max-w-2xl rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
@@ -1490,7 +1489,7 @@ const renderTimeline = () => {
           </div>
 
         </div>
-      </div>
+      </Overlay>
     );
   };
 
@@ -1520,26 +1519,16 @@ const renderTimeline = () => {
 
       {/* Header Banner */}
       <div className="fx-page-header flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="fx-page-title flex items-center gap-2.5 text-2xl font-bold">
-            <Globe2 className="h-6 w-6" style={{ color: "var(--primary)" }} />
-            Global Market Hours
-          </h1>
-          <p className="fx-page-subtitle flex flex-wrap items-center gap-3 mt-1">
-            <span className="flex items-center gap-1.5">
+        <PageTitle icon={Globe2} title="Global Market Hours" description={<span className="flex flex-wrap items-center gap-3"><span className="flex items-center gap-1.5">
               <span className="inline-block w-2 h-2 rounded-full" style={{ background: SESSION_COLORS.regular, animation: "live-pulse 1.5s ease-in-out infinite" }} />
               <span className="text-[10px] font-bold tracking-wider uppercase text-emerald-400">LIVE</span>
-            </span>
-            <span className="font-mono text-xs text-zinc-300 flex items-center gap-1 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800" suppressHydrationWarning>
+            </span><span className="font-mono text-xs text-zinc-300 flex items-center gap-1 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800" suppressHydrationWarning>
               <Clock className="h-3 w-3 text-emerald-400" />
               {mounted ? formatUTCTime(currentTime) : "00:00:00 UTC"}
-            </span>
-            <span className="font-mono text-xs text-zinc-300 flex items-center gap-1 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800" suppressHydrationWarning>
+            </span><span className="font-mono text-xs text-zinc-300 flex items-center gap-1 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800" suppressHydrationWarning>
               <MapPin className="h-3 w-3 text-emerald-400" />
               Local: {mounted ? formatLocalTime(currentTime) : "00:00:00 AM"}
-            </span>
-          </p>
-        </div>
+            </span></span>} />
 
         {/* Clean Header Summary */}
         <div className="flex flex-wrap items-center gap-4 text-xs font-mono px-3.5 py-2 rounded-xl" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
