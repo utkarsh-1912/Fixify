@@ -56,6 +56,18 @@ export class RoomStore {
     this.signals = new Map(); // pin -> signal[]
   }
 
+  /** One room as plain data, for shared storage. Null when there is nothing to keep. */
+  exportRoom(pin) {
+    const items = this.rooms.get(pin);
+    const signals = this.signals.get(pin)?.map((s) => ({ ...s, readBy: [...s.readBy] }));
+    return items || signals ? { items, signals } : null;
+  }
+
+  importRoom(pin, { items, signals }) {
+    if (items) this.rooms.set(pin, items);
+    if (signals) this.signals.set(pin, signals.map((s) => ({ ...s, readBy: new Set(s.readBy) })));
+  }
+
   totalBytes() {
     let n = 0;
     this.rooms.forEach((items) => items.forEach((i) => { n += itemBytes(i); }));

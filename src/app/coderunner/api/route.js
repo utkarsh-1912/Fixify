@@ -1,5 +1,6 @@
 // src/app/coderunner/api/route.js
 import { jsonError, rateLimit, readJson } from "@/lib/serverGuards";
+import { logError } from '@/lib/serverLog';
 
 const JUDGE0_URL = process.env.JUDGE0_API_URL || "https://judge0-ce.p.rapidapi.com";
 const JUDGE0_KEY = process.env.JUDGE0_API_KEY || "";
@@ -56,7 +57,7 @@ export async function POST(req) {
 
     const create = await createSubmission(source, language_id, stdin || "");
     if (!create.token) {
-      console.error("Judge0 submission creation failed:", create);
+      logError("coderunner", new Error("Judge0 returned no submission token"));
       return jsonError("The code execution service rejected the submission.", 502);
     }
 
@@ -71,7 +72,7 @@ export async function POST(req) {
     return new Response(JSON.stringify(out), { status: 200, headers: { "Content-Type": "application/json" } });
   } catch (err) {
     if (err.status) return jsonError(err.message, err.status);
-    console.error("coderunner error:", err);
+    logError("coderunner", err);
     return jsonError("Code execution service unavailable.", 502);
   }
 }

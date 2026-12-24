@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import yahooFinance from 'yahoo-finance2';
 import { jsonError, rateLimit } from '@/lib/serverGuards';
+import { logError } from '@/lib/serverLog';
 
 // Standard profile and price mapping for common tickers
 const TICKER_PROFILES = {
@@ -102,7 +103,7 @@ export async function GET(request) {
         })).slice(0, 8);
         return NextResponse.json({ success: true, data: formatted });
       } catch (err) {
-        console.warn(`Yahoo Finance search failed for "${q}":`, err.message);
+        logError("market-data search", err);
         // Fallback recommendations if offline
         const mocks = Object.keys(TICKER_PROFILES)
           .filter(sym => sym.includes(q.toUpperCase()) || TICKER_PROFILES[sym].name.toLowerCase().includes(q.toLowerCase()))
@@ -176,14 +177,14 @@ export async function GET(request) {
           results[symbol] = generateMockData(symbol, daysCount);
         }
       } catch (err) {
-        console.warn(`Failed to fetch Yahoo Finance data for ${symbol}:`, err.message);
+        logError("market-data quotes", err, { symbol });
         results[symbol] = generateMockData(symbol, daysCount);
       }
     }
 
     return NextResponse.json({ success: true, data: results });
   } catch (error) {
-    console.error("Critical error in market-data API route:", error);
+    logError("market-data", error);
     return NextResponse.json(
       { success: false, error: "Internal Server Error" },
       { status: 500 }

@@ -12,6 +12,7 @@ import fix44 from "@/data/FIX/FIX44.json";
 import fix50 from "@/data/FIX/FIX50.json";
 import fixt11 from "@/data/FIX/FIXT11.json";
 import fixDescription from "@/data/fix-description.json";
+import { logError } from '@/lib/serverLog';
 
 const FIX_SPECS = {
   "FIX.4.0": fix40,
@@ -1828,8 +1829,9 @@ How can I help you today? You can:
 
     return NextResponse.json({ answer, table, hfConnected });
   } catch (err) {
+    logError("interpreter", err);
     return NextResponse.json({ 
-      answer: err.message || "Unknown routing error occurred.", 
+      answer: "Something went wrong while answering. Please try again.", 
       table: null, 
       hfConnected: false 
     }, { status: 500 });
