@@ -14,17 +14,13 @@ import {
   Code,
   FileText,
   Settings,
-  Play,
-  ArrowRightLeft,
   Info,
-  HelpCircle,
-  Activity,
   RotateCcw,
-  ClipboardCheck
+  ClipboardCheck,
 } from 'lucide-react';
 import { getTagName } from '@/lib/fixParser';
 import Overlay from '@/components/Overlay';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const DYNAMIC_FIELDS_BY_MSGTYPE = {
@@ -351,24 +347,23 @@ export default function PayloadGeneratorPage() {
   const allPassed = activeChecks.every(c => c.passed);
 
   return (
-    <div className="space-y-8 max-w-screen-2xl mx-auto animate-in fade-in duration-200">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="fx-page-header flex flex-col md:flex-row md:items-start justify-between gap-4">
-        <PageTitle icon={Layers} title="FIX Message Generator" description="Compose valid test FIX messages with real-time length audits, checksum validation, and dynamic schema forms." onInfo={() => setInfoModalOpen(true)} />
+      <PageHeader icon={Layers} title="FIX Message Generator" description="Compose valid test FIX messages with real-time length audits, checksum validation, and dynamic schema forms." onInfo={() => setInfoModalOpen(true)} >
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => setShowSetup(!showSetup)}
-            className="fx-btn-secondary py-2 px-4 text-xs font-semibold"
+            className="fx-btn-secondary"
             title="Toggle configuration sidebar"
           >
             <Settings className="h-3.5 w-3.5" />
             <span>{showSetup ? 'Hide Controls' : 'Show Controls'}</span>
           </button>
-          <button onClick={handleReset} className="fx-btn-secondary py-2 px-4 text-xs font-semibold">
+          <button onClick={handleReset} className="fx-btn-secondary">
             <RotateCcw className="h-3.5 w-3.5" /> <span>Reset</span>
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -377,15 +372,15 @@ export default function PayloadGeneratorPage() {
           <div className="lg:col-span-5 space-y-5">
             {/* Card 1: FIX Version & MsgType */}
             <div
-              className="p-5 rounded-2xl border space-y-4"
+              className="p-5 rounded-xl border space-y-4"
               style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
             >
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+              <h2 className="fx-section-label">
                 1. Base Protocol Config
               </h2>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+                  <label className="fx-section-label">
                     BeginString (8)
                   </label>
                   <select
@@ -401,7 +396,7 @@ export default function PayloadGeneratorPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+                  <label className="fx-section-label">
                     MsgType (35)
                   </label>
                   <select
@@ -420,15 +415,15 @@ export default function PayloadGeneratorPage() {
 
             {/* Card 2: Standard Headers */}
             <div
-              className="p-5 rounded-2xl border space-y-4"
+              className="p-5 rounded-xl border space-y-4"
               style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
             >
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+              <h2 className="fx-section-label">
                 2. Standard Header Fields
               </h2>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+                  <label className="fx-section-label">
                     SenderCompID (49)
                   </label>
                   <input
@@ -442,7 +437,7 @@ export default function PayloadGeneratorPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+                  <label className="fx-section-label">
                     TargetCompID (56)
                   </label>
                   <input
@@ -456,7 +451,7 @@ export default function PayloadGeneratorPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+                  <label className="fx-section-label">
                     MsgSeqNum (34)
                   </label>
                   <input
@@ -479,14 +474,14 @@ export default function PayloadGeneratorPage() {
                     }}
                   >
                     <span>Auto-update Time</span>
-                    {autoSendingTime ? <Check className="h-4 w-4" /> : <div className="h-4 w-4 rounded-full border border-dashed border-zinc-700" />}
+                    {autoSendingTime ? <Check className="h-4 w-4" /> : <div className="h-4 w-4 rounded-full border border-dashed border-[var(--border)]" />}
                   </button>
                 </div>
               </div>
 
               {!autoSendingTime && (
                 <div className="space-y-1.5 pt-1 animate-in slide-in-from-top-1 duration-150">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+                  <label className="fx-section-label">
                     Manual SendingTime (52)
                   </label>
                   <input
@@ -503,10 +498,10 @@ export default function PayloadGeneratorPage() {
 
             {/* Card 3: Dynamic Body Fields */}
             <div
-              className="p-5 rounded-2xl border space-y-4"
+              className="p-5 rounded-xl border space-y-4"
               style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
             >
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+              <h2 className="fx-section-label">
                 3. Message Body Fields ({MSG_TYPE_LABELS[msgType]?.split(' ')[0]})
               </h2>
               
@@ -519,7 +514,7 @@ export default function PayloadGeneratorPage() {
                     const isTime = tag === '60';
                     return (
                       <div key={tag} className="space-y-1.5">
-                        <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono truncate block" title={`${name} (${tag})`}>
+                        <label className="fx-section-label truncate block" title={`${name} (${tag})`}>
                           {name} ({tag})
                         </label>
                         {isTime && autoSendingTime ? (
@@ -548,16 +543,16 @@ export default function PayloadGeneratorPage() {
 
             {/* Card 4: Custom Fields */}
             <div
-              className="p-5 rounded-2xl border space-y-4"
+              className="p-5 rounded-xl border space-y-4"
               style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
             >
               <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+                <h2 className="fx-section-label">
                   4. User Defined Fields (Custom)
                 </h2>
                 <button
                   onClick={handleAddCustomField}
-                  className="flex items-center gap-1 text-[10px] font-bold text-[var(--primary)] hover:underline"
+                  className="flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:underline"
                 >
                   <Plus className="h-3 w-3" /> Add Field
                 </button>
@@ -588,7 +583,7 @@ export default function PayloadGeneratorPage() {
                       />
                       <button
                         onClick={() => handleRemoveCustomField(f.id)}
-                        className="h-8 w-8 rounded-lg flex items-center justify-center border hover:border-red-500/30 hover:bg-red-500/5 text-[var(--text-muted)] hover:text-red-400 transition-all shrink-0 cursor-pointer"
+                        className="h-8 w-8 rounded-lg flex items-center justify-center border hover:border-bad/30 hover:bg-bad/5 text-[var(--text-muted)] hover:text-bad transition-all shrink-0 cursor-pointer"
                         style={{ borderColor: 'var(--border)' }}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -605,7 +600,7 @@ export default function PayloadGeneratorPage() {
         <div className={showSetup ? "lg:col-span-7 space-y-6" : "lg:col-span-12 space-y-6"}>
           {/* Card 5: Computed Output */}
           <div
-            className="rounded-2xl border overflow-hidden"
+            className="rounded-xl border overflow-hidden"
             style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
           >
             {/* Toolbar */}
@@ -640,8 +635,8 @@ export default function PayloadGeneratorPage() {
                 </button>
               </div>
 
-              <button onClick={handleCopy} className="fx-btn-primary py-1.5 px-3 text-xs font-semibold">
-                {copied ? <ClipboardCheck className="h-3.5 w-3.5 text-green-500" /> : <Clipboard className="h-3.5 w-3.5" />}
+              <button onClick={handleCopy} className="fx-btn-primary">
+                {copied ? <ClipboardCheck className="h-3.5 w-3.5 text-ok" /> : <Clipboard className="h-3.5 w-3.5" />}
                 <span className="hidden md:inline">{copied ? 'Copied!' : 'Copy'}</span>
               </button>
             </div>
@@ -650,7 +645,7 @@ export default function PayloadGeneratorPage() {
             <div className="p-5">
               {formatTab === 'soh' && (
                 <div
-                  className="w-full min-h-[140px] p-3.5 rounded-xl border font-mono text-[10px] leading-relaxed break-all whitespace-pre-wrap flex flex-wrap gap-y-2 gap-x-1.5 select-all"
+                  className="w-full min-h-[140px] p-3.5 rounded-xl border font-mono text-xs leading-relaxed break-all whitespace-pre-wrap flex flex-wrap gap-y-2 gap-x-1.5 select-all"
                   style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
                 >
                   {compiled.orderedFields.map((f, i) => (
@@ -663,10 +658,10 @@ export default function PayloadGeneratorPage() {
                           color: f.tag === '35' ? 'var(--primary)' : 'var(--foreground)'
                         }}
                       >
-                        <span className="font-extrabold text-[9px] mr-1 opacity-75" style={{ color: 'var(--primary)' }}>{f.tag}=</span>
+                        <span className="font-extrabold text-xs mr-1 opacity-75" style={{ color: 'var(--primary)' }}>{f.tag}=</span>
                         <span className="break-all">{f.val}</span>
                       </span>
-                      <span className="inline-flex items-center px-1 py-0.5 rounded text-[8px] font-mono font-bold bg-indigo-950/40 border border-indigo-900/30 text-indigo-400 select-none shadow-sm">
+                      <span className="inline-flex items-center px-1 py-0.5 rounded text-xs font-mono font-bold bg-[var(--card-hover)] border border-[var(--border)] text-[var(--text-muted)] select-none shadow-sm">
                         SOH
                       </span>
                     </React.Fragment>
@@ -676,7 +671,7 @@ export default function PayloadGeneratorPage() {
 
               {formatTab === 'pipe' && (
                 <pre
-                  className="w-full min-h-[140px] p-4 rounded-xl border font-mono text-[10px] leading-relaxed break-all whitespace-pre-wrap select-all"
+                  className="w-full min-h-[140px] p-4 rounded-xl border font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-all"
                   style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
                 >
                   {compiled.rawPipe}
@@ -685,7 +680,7 @@ export default function PayloadGeneratorPage() {
 
               {formatTab === 'hex' && (
                 <pre
-                  className="w-full min-h-[140px] p-4 rounded-xl border font-mono text-[10px] leading-relaxed break-all whitespace-pre-wrap select-all"
+                  className="w-full min-h-[140px] p-4 rounded-xl border font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-all"
                   style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--text-muted)' }}
                 >
                   {compiled.hexDump}
@@ -694,7 +689,7 @@ export default function PayloadGeneratorPage() {
 
               {formatTab === 'json' && (
                 <pre
-                  className="w-full min-h-[140px] p-4 rounded-xl border font-mono text-[10px] leading-relaxed break-all whitespace-pre-wrap select-all"
+                  className="w-full min-h-[140px] p-4 rounded-xl border font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-all"
                   style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
                 >
                   {(() => {
@@ -714,23 +709,23 @@ export default function PayloadGeneratorPage() {
             
             {/* BodyLength (Tag 9) Audit */}
             <div
-              className="p-5 rounded-2xl border space-y-3 flex flex-col justify-between"
+              className="p-5 rounded-xl border space-y-3 flex flex-col justify-between"
               style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
             >
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Tag 9: BodyLength</span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-green-950/30 text-green-400 border border-green-900/30">
+                  <span className="fx-section-label">Tag 9: BodyLength</span>
+                  <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-ok/10 text-ok border border-ok/30">
                     {compiled.bodyLength} bytes
                   </span>
                 </div>
-                <p className="text-[10px] leading-relaxed text-[var(--text-muted)]">
-                  Length is calculated by counting all characters in the body string starting immediately after the Tag 9 delimiter (the start of MsgType <code className="font-mono text-[9px] text-[var(--foreground)]">35=</code>) up to and including the delimiter of the tag right before Checksum.
+                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                  Length is calculated by counting all characters in the body string starting immediately after the Tag 9 delimiter (the start of MsgType <code className="font-mono text-xs text-[var(--foreground)]">35=</code>) up to and including the delimiter of the tag right before Checksum.
                 </p>
               </div>
 
               <div
-                className="p-2.5 rounded-lg border font-mono text-[9px] break-all leading-normal"
+                className="p-2.5 rounded-lg border font-mono text-xs break-all leading-normal"
                 style={{ background: 'var(--background)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
               >
                 <span className="font-bold text-[var(--foreground)]">Counted string:</span>
@@ -740,23 +735,23 @@ export default function PayloadGeneratorPage() {
 
             {/* Checksum (Tag 10) Audit */}
             <div
-              className="p-5 rounded-2xl border space-y-3 flex flex-col justify-between"
+              className="p-5 rounded-xl border space-y-3 flex flex-col justify-between"
               style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
             >
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Tag 10: Checksum</span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-green-950/30 text-green-400 border border-green-900/30">
+                  <span className="fx-section-label">Tag 10: Checksum</span>
+                  <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-ok/10 text-ok border border-ok/30">
                     10={compiled.checksum}
                   </span>
                 </div>
-                <p className="text-[10px] leading-relaxed text-[var(--text-muted)]">
-                  Computed by summing the ASCII binary byte values of all characters in the message up to (but not including) the Tag 10 key (<code className="font-mono text-[9px] text-[var(--foreground)]">10=</code>). The sum is then modulo 256 and zero-padded to three digits.
+                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                  Computed by summing the ASCII binary byte values of all characters in the message up to (but not including) the Tag 10 key (<code className="font-mono text-xs text-[var(--foreground)]">10=</code>). The sum is then modulo 256 and zero-padded to three digits.
                 </p>
               </div>
 
               <div
-                className="p-2.5 rounded-lg border font-mono text-[9px] flex items-center justify-between"
+                className="p-2.5 rounded-lg border font-mono text-xs flex items-center justify-between"
                 style={{ background: 'var(--background)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
               >
                 <span>Sum calculation:</span>
@@ -776,7 +771,7 @@ export default function PayloadGeneratorPage() {
 
           {/* Card 7: Conformance & Structure Audit */}
           <div
-            className="p-5 rounded-2xl border space-y-4"
+            className="p-5 rounded-xl border space-y-4"
             style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <div className="flex items-center justify-between border-b pb-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -785,7 +780,7 @@ export default function PayloadGeneratorPage() {
                   Protocol Conformance Auditor
                 </span>
               </div>
-              <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded ${allPassed ? 'bg-green-950/30 text-green-400 border border-green-900/20' : 'bg-red-950/30 text-red-400 border border-red-900/20'}`}>
+              <span className={`text-xs font-mono font-bold uppercase px-2 py-0.5 rounded ${allPassed ? 'bg-ok/10 text-ok border border-ok/30' : 'bg-bad/10 text-bad border border-bad/30'}`}>
                 {allPassed ? 'Valid Schema' : 'Mandatory Missing'}
               </span>
             </div>
@@ -802,16 +797,16 @@ export default function PayloadGeneratorPage() {
                 >
                   <div className="mt-0.5 shrink-0">
                     {check.passed ? (
-                      <ShieldCheck className="h-4 w-4 text-green-500" />
+                      <ShieldCheck className="h-4 w-4 text-ok" />
                     ) : (
-                      <ShieldAlert className="h-4 w-4 text-red-500 animate-pulse" />
+                      <ShieldAlert className="h-4 w-4 text-bad animate-pulse" />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[11px] font-bold leading-tight" style={{ color: check.passed ? 'var(--foreground)' : '#ef4444' }}>
+                    <div className="text-xs font-bold leading-tight" style={{ color: check.passed ? 'var(--foreground)' : '#ef4444' }}>
                       {check.label}
                     </div>
-                    <div className="text-[9px] mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>
+                    <div className="text-xs mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>
                       {check.desc}
                     </div>
                   </div>
@@ -826,7 +821,7 @@ export default function PayloadGeneratorPage() {
       {infoModalOpen && (
         <Overlay onClose={() => setInfoModalOpen(false)} className="bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div
-            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg z-50 p-6 rounded-2xl border shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh] overflow-hidden"
+            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg z-50 p-6 rounded-xl border shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh] overflow-hidden"
             style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
           >
             {/* Header */}
@@ -837,7 +832,7 @@ export default function PayloadGeneratorPage() {
               </div>
               <button
                 onClick={() => setInfoModalOpen(false)}
-                className="text-zinc-500 hover:text-[var(--foreground)] transition-colors text-xs font-semibold font-mono cursor-pointer"
+                className="text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors text-xs font-semibold font-mono cursor-pointer"
               >
                 Close
               </button>
@@ -847,14 +842,14 @@ export default function PayloadGeneratorPage() {
             <div className="overflow-y-auto space-y-4 pr-1 text-xs leading-relaxed scrollbar-thin">
               <div className="space-y-2">
                 <p className="font-bold text-[var(--foreground)]">What is the FIX Message Generator?</p>
-                <p className="text-[var(--text-muted)] text-[11px] leading-relaxed">
+                <p className="text-[var(--text-muted)] text-xs leading-relaxed">
                   This tool acts as an interactive payload builder to compile valid test messages. It manages the required protocol fields and automatically recalculates the standard BodyLength (Tag 9) and CheckSum (Tag 10) headers in real-time as you modify details.
                 </p>
               </div>
 
               <div className="space-y-2">
                 <p className="font-bold text-[var(--foreground)]">How to use:</p>
-                <ul className="list-disc pl-4 space-y-1 text-[var(--text-muted)] text-[11px] leading-relaxed">
+                <ul className="list-disc pl-4 space-y-1 text-[var(--text-muted)] text-xs leading-relaxed">
                   <li><strong>Select Version &amp; MsgType:</strong> Choose your target FIX protocol version and message type (e.g. Logon, New Order Single, Cancel, Reject).</li>
                   <li><strong>Populate Fields:</strong> Edit standard fields inside the generated form. You can also append custom tags with custom values.</li>
                   <li><strong>Real-time Math Cards:</strong> Trace the step-by-step diagnostic cards illustrating how the exact BodyLength bytes and modulo 256 Checksum values are calculated.</li>
