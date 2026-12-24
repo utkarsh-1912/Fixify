@@ -1,36 +1,34 @@
 'use client';
 
 import { useState, useCallback, useEffect } from "react";
-import { useDropzone } from "react-dropzone";
 import { useRouter } from "next/navigation";
 import {
-  UploadCloud,
-  FileText,
-  Trash2,
   Search,
   Download,
   AlertCircle,
-  CheckCircle2,
   X,
   ArrowRightLeft,
   RefreshCw,
   Sliders,
   ChevronRight,
   ChevronDown,
-  TrendingUp,
   HelpCircle,
-  Sparkles,
   ExternalLink,
-  RotateCcw
-} from "lucide-react";
+  RotateCcw,
+} from 'lucide-react';
 import { validateFIXMessage, getValueMeaning, getTagName } from "@/lib/fixParser";
 import { loadSharedLog, savePastedLog } from "@/lib/sharedLog";
 import LogTextarea from "@/components/LogTextarea";
 import SohVisualizer from "@/components/SohVisualizer";
 import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
 import Overlay from '@/components/Overlay';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
 import Pager from '@/components/Pager';
+import DropArea from '@/components/DropArea';
+import LogSource from '@/components/LogSource';
+import SourceBox, { SourceSummary } from '@/components/SourceBox';
+import Stats from '@/components/Stats';
+import { readTextFile } from '@/lib/readTextFile';
 
 // Standard CSV/TSV Parser with double-quote handling
 function parseCSV(text) {
@@ -261,7 +259,6 @@ const TARGET_FIELDS = [
 export default function MissingFillsPage() {
   const router = useRouter();
   const [blotterInputMode, setBlotterInputMode] = useState("file"); // 'file' | 'paste'
-  const [fixInputMode, setFixInputMode] = useState("file"); // 'file' | 'paste'
   const [blotterRawText, setBlotterRawText] = useState("");
   const [blotterFileName, setBlotterFileName] = useState("");
   const [blotterRows, setBlotterRows] = useState([]);
@@ -312,7 +309,6 @@ export default function MissingFillsPage() {
   const [selectedSessions, setSelectedSessions] = useState([]);
   const [filterOrderId, setFilterOrderId] = useState("");
   const [isCriteriaModalOpen, setIsCriteriaModalOpen] = useState(false);
-  const [showPayload, setShowPayload] = useState(false);
   const [showDetailPayload, setShowDetailPayload] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(25);
@@ -474,45 +470,14 @@ export default function MissingFillsPage() {
   ]);
 
   // Handle CSV/TSV File Upload
-  const onBlotterDrop = useCallback((acceptedFiles) => {
-    const file = acceptedFiles[0];
-    if (!file) return;
-    setBlotterFileName(file.name);
-    
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const text = e.target.result;
-      setBlotterRawText(text);
-      const parsed = parseCSV(text);
-      setBlotterRows(parsed.rows);
-      setBlotterHeaders(parsed.headers);
-      setBlotterDelimiter(parsed.delimiter);
-    };
-    reader.readAsText(file);
-  }, [columnMappings]);
-
-  // Handle Paste CSV
-  const handleBlotterPaste = (text) => {
+  const loadBlotter = (text, name) => {
     setBlotterRawText(text);
-    setBlotterFileName("Pasted Spreadsheet Data");
+    setBlotterFileName(name);
     const parsed = parseCSV(text);
     setBlotterRows(parsed.rows);
     setBlotterHeaders(parsed.headers);
     setBlotterDelimiter(parsed.delimiter);
   };
-
-  // Handle FIX Log File Upload
-  const onFixDrop = useCallback((acceptedFiles) => {
-    const file = acceptedFiles[0];
-    if (!file) return;
-    setFixFileName(file.name);
-    
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setFixRawText(e.target.result);
-    };
-    reader.readAsText(file);
-  }, []);
 
   const handleLoadDemo = () => {
     const demoBlotter = `OrderID,ClientOrdID,ExecID,Symbol,Side,OrderQty,Price,CumQty,AvgPx,OrderStatus,ExecType
@@ -533,29 +498,6 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
 
     setFixRawText(demoFix);
     setFixFileName("Demo Execution Reports");
-    setFixInputMode("paste");
-  };
-
-  const handleQuickLoad = async () => {
-    const { text: workspaceLogs } = await loadSharedLog();
-    if (workspaceLogs && workspaceLogs.trim()) {
-      setFixRawText(workspaceLogs);
-      setFixFileName("Imported Main Workspace Logs");
-      setFixInputMode("paste");
-      const demoBlotter = `OrderID,ClientOrdID,ExecID,Symbol,Side,OrderQty,Price,CumQty,AvgPx,OrderStatus,ExecType
-ORD_1001,CLORD_1001,EXEC_1001,AAPL,Buy,500,180.50,500,180.50,Filled,Filled
-ORD_1002,CLORD_1002,EXEC_1002,MSFT,Sell,200,420.00,100,420.00,PartiallyFilled,PartiallyFilled
-ORD_1003,CLORD_1003,EXEC_1003,GOOG,Buy,300,175.20,300,175.20,Filled,Filled
-ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
-      setBlotterRawText(demoBlotter);
-      const parsed = parseCSV(demoBlotter);
-      setBlotterRows(parsed.rows);
-      setBlotterHeaders(parsed.headers);
-      setBlotterDelimiter(parsed.delimiter);
-      setBlotterFileName("Matching Blotter Data");
-    } else {
-      handleLoadDemo();
-    }
   };
 
   // Open another tool on this order, with the log being reconciled here.
@@ -573,7 +515,6 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
   // Reset all
   const handleClear = () => {
     setBlotterInputMode("file");
-    setFixInputMode("file");
     setBlotterRawText("");
     setBlotterFileName("");
     setBlotterRows([]);
@@ -1030,39 +971,25 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
     document.body.removeChild(link);
   };
 
-  const { getRootProps: getBlotterRootProps, getInputProps: getBlotterInputProps, isDragActive: isBlotterDragActive } = useDropzone({
-    onDrop: onBlotterDrop,
-    accept: { 'text/csv': ['.csv'], 'text/plain': ['.txt', '.tsv'] },
-    multiple: false
-  });
-
-  const { getRootProps: getFixRootProps, getInputProps: getFixInputProps, isDragActive: isFixDragActive } = useDropzone({
-    onDrop: onFixDrop,
-    accept: { 'text/plain': ['.txt', '.log'] },
-    multiple: false
-  });
-
   return (
-    <div className="max-w-screen-2xl mx-auto px-4 space-y-6">
+    <div className="space-y-6">
       
       {/* Title */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <PageTitle icon={ArrowRightLeft} title="Missing Fills Analyzer" description="Compare raw FIX logs against a blotter report (CSV/Excel) to instantly isolate missing executions." />
+      <PageHeader icon={ArrowRightLeft} title="Missing Fills Analyzer" description="Compare raw FIX logs against a blotter report (CSV/Excel) to instantly isolate missing executions." >
         
         <div className="flex items-center gap-2">
           {matchedResults.length === 0 && (
             <button
-              onClick={handleQuickLoad}
-              className="px-3 py-1.5 bg-[var(--primary)] hover:opacity-90 text-[var(--background)] font-bold rounded-lg text-xs flex items-center gap-1.5 cursor-pointer shrink-0 transition-all"
+              onClick={handleLoadDemo}
+              className="fx-btn-secondary"
             >
-              <Sparkles className="h-3.5 w-3.5 animate-pulse" />
-              Quick Load
+              Load sample
             </button>
           )}
           {matchedResults.length > 0 && filteredResults.length > 0 && (
             <button
               onClick={handleExportCSV}
-              className="px-3 py-1.5 bg-[var(--primary)] hover:opacity-90 text-[var(--background)] rounded-lg text-xs flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+              className="fx-btn-primary"
             >
               <Download className="h-3.5 w-3.5" />
               Export {activeTab === 'all' ? 'All' : activeTab === 'missing' ? 'Missing' : activeTab === 'unmapped' ? 'Unmapped' : 'Matched'} CSV
@@ -1070,15 +997,14 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
           )}
           <button
             onClick={handleClear}
-            className="px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors hover:bg-[var(--primary-faint)] flex items-center gap-1.5 shrink-0"
-            style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}
+            className="fx-btn-secondary"
             title="Reset all imported data, column mappings, and results"
           >
-            <RotateCcw className="h-3.5 w-3.5 text-zinc-400" />
+            <RotateCcw className="h-3.5 w-3.5 text-[var(--text-muted)]" />
             Reset All
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {matchedResults.length === 0 ? (
         <div className="space-y-6">
@@ -1087,75 +1013,48 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           
           {/* Column 1: Blotter Data */}
-          <div className="flex flex-col rounded-xl border p-5 space-y-4" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold text-[var(--foreground)] flex items-center gap-2">
-                  1. Import Blotter Fills (Excel / CSV)
-                </h2>
-                <p className="text-[11px] text-[var(--text-muted)] mt-1">
-                  Upload a exported CSV file or copy-paste spreadsheet columns directly.
-                </p>
-              </div>
-              {blotterRows.length > 0 && (
-                <button
-                  onClick={() => {
-                    setBlotterRawText("");
-                    setBlotterFileName("");
-                    setBlotterRows([]);
-                    setBlotterHeaders([]);
-                  }}
-                  className="px-2 py-1 rounded text-[10px] font-mono border transition-colors hover:bg-red-500/10 text-red-400 flex items-center gap-1 cursor-pointer shrink-0"
-                  style={{ borderColor: 'var(--border)' }}
-                  title="Clear Blotter Data"
-                >
-                  <Trash2 className="h-3 w-3" /> Clear
-                </button>
+          {blotterRows.length === 0 ? (
+            <SourceBox label="Blotter" title="1. Blotter" mode={blotterInputMode} onMode={setBlotterInputMode}>
+              {blotterInputMode === 'file' ? (
+                <DropArea
+                  label="Blotter file"
+                  title="Drop a blotter here, or click to choose one"
+                  hint=".csv, .tsv or .txt exported from Excel"
+                  extensions={['.csv', '.tsv', '.txt']}
+                  onFiles={async ([file]) => loadBlotter(await readTextFile(file), file.name)}
+                />
+              ) : (
+                <textarea
+                  placeholder="Paste the header row and data copied from Excel (tab or comma separated)…"
+                  onChange={(e) => loadBlotter(e.target.value, 'Pasted blotter')}
+                  aria-label="Pasted blotter"
+                  className="fx-input block h-64 w-full resize-y !p-4"
+                />
               )}
-            </div>
-
-            {blotterRows.length > 0 ? (
+            </SourceBox>
+          ) : (
               <div className="space-y-4">
-                <div className="p-3 rounded-lg flex items-center justify-between text-xs" style={{ backgroundColor: 'var(--background)' }}>
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-[var(--primary)]" />
-                    <span className="font-medium text-[var(--foreground)] truncate max-w-[200px]">{blotterFileName}</span>
-                    <span className="text-[10px] bg-[var(--primary-faint)] text-[var(--primary)] px-1.5 py-0.5 rounded font-mono">
-                      {blotterRows.length} rows parsed
-                    </span>
-                  </div>
-                  <button 
-                    onClick={() => {
-                      setBlotterRawText("");
-                      setBlotterRows([]);
-                      setBlotterHeaders([]);
-                    }}
-                    className="p-1 text-zinc-500 hover:text-red-400 rounded transition-colors"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-
+                <SourceSummary label="Blotter" name={blotterFileName} detail={`${blotterRows.length.toLocaleString('en-US')} rows`} onChange={() => loadBlotter('', '')} />
                 {/* Column Mappings */}
-                <div className="p-4 rounded-lg space-y-3" style={{ backgroundColor: 'var(--background)' }}>
+                <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-semibold text-[var(--foreground)] flex items-center gap-1.5">
                       <Sliders className="h-3.5 w-3.5" />
                       Verify Column Mappings
                     </h3>
-                    <span className="text-[10px] text-[var(--text-muted)]">
+                    <span className="text-xs text-[var(--text-muted)]">
                       Auto-detected delimiter: <strong className="font-mono">{blotterDelimiter === '\t' ? 'TAB' : blotterDelimiter}</strong>
                     </span>
                   </div>
                   
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     {TARGET_FIELDS.map(field => (
                       <div key={field.key} className="flex flex-col gap-1">
                         <span className="text-[var(--text-muted)] font-medium">{field.label}:</span>
                         <select
                           value={columnMappings[field.key]}
                           onChange={(e) => setColumnMappings(prev => ({ ...prev, [field.key]: e.target.value }))}
-                          className="px-2 py-1.5 rounded border outline-none bg-[var(--card)] text-[var(--foreground)] font-mono text-[10px]"
+                          className="px-2 py-1.5 rounded border outline-none bg-[var(--card)] text-[var(--foreground)] font-mono text-xs"
                           style={{ borderColor: 'var(--border)' }}
                         >
                           <option value="">-- Skip Field --</option>
@@ -1168,105 +1067,35 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                   </div>
                 </div>
               </div>
-            ) : (
-              <div className="space-y-3 flex-1 flex flex-col">
-                {/* Input Mode Selector */}
-                <div className="flex p-1 rounded-lg border w-fit" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--background)' }}>
-                  <button
-                    onClick={() => setBlotterInputMode('file')}
-                    className={`px-3 py-1 rounded-md text-[10px] font-semibold cursor-pointer transition-all ${
-                      blotterInputMode === 'file'
-                        ? 'bg-[var(--primary)] text-[var(--background)] font-bold shadow'
-                        : 'text-[var(--text-muted)] hover:text-[var(--foreground)]'
-                    }`}
-                  >
-                    Upload File
-                  </button>
-                  <button
-                    onClick={() => setBlotterInputMode('paste')}
-                    className={`px-3 py-1 rounded-md text-[10px] font-semibold cursor-pointer transition-all ${
-                      blotterInputMode === 'paste'
-                        ? 'bg-[var(--primary)] text-[var(--background)] font-bold shadow'
-                        : 'text-[var(--text-muted)] hover:text-[var(--foreground)]'
-                    }`}
-                  >
-                    Paste Text
-                  </button>
-                </div>
-
-                {blotterInputMode === 'file' ? (
-                  <div 
-                    {...getBlotterRootProps()} 
-                    className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all flex flex-col items-center justify-center space-y-2 flex-1 min-h-[160px] bg-zinc-900/10 hover:opacity-90`}
-                    style={{
-                      borderColor: isBlotterDragActive ? 'var(--primary)' : 'var(--border)',
-                      background: isBlotterDragActive ? 'var(--primary-faint)' : 'transparent',
-                    }}
-                  >
-                    <input {...getBlotterInputProps()} />
-                    <UploadCloud className="h-8 w-8 text-zinc-500" style={{ color: 'var(--text-muted)' }} />
-                    <p className="text-xs font-medium text-[var(--foreground)]">Drag & drop blotter CSV or click to select</p>
-                    <p className="text-[10px] text-[var(--text-muted)]">Supports .csv, .tsv, .txt formats</p>
-                  </div>
-                ) : (
-                  <textarea
-                    placeholder="Paste headers and row data copied from Excel here (TAB/TSV or CSV format)..."
-                    onChange={(e) => handleBlotterPaste(e.target.value)}
-                    className="w-full h-40 p-3 text-[10px] font-mono rounded-xl border outline-none transition-all resize-none focus:border-[var(--primary)] text-[var(--foreground)] placeholder-[var(--text-muted)]"
-                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--background)' }}
-                  />
-                )}
-              </div>
-            )}
-          </div>
+          )}
 
           {/* Column 2: FIX Log Data */}
-          <div className="flex flex-col rounded-xl border p-5 space-y-4" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
-            <div>
-              <h2 className="text-sm font-semibold text-[var(--foreground)] flex items-center gap-2">
-                2. Import FIX Message Logs
-              </h2>
-              <p className="text-[11px] text-[var(--text-muted)] mt-1">
-                Upload raw FIX log file or paste messages directly. We will automatically filter for execution reports.
-              </p>
-            </div>
+          <div className="min-w-0 space-y-4">
+            <LogSource
+              label="FIX log"
+              title="2. FIX log"
+              log={fixRawText.trim() ? { text: fixRawText, name: fixFileName || 'Loaded log' } : null}
+              detail={`${fixRawText.split('\n').filter((l) => l.includes('8=FIX')).length.toLocaleString('en-US')} messages`}
+              onLoad={(text, name) => { setFixRawText(text); setFixFileName(name); }}
+              action="Use this log"
+              placeholder="Paste raw FIX messages here, one per line…"
+            />
 
-            {fixRawText.trim() ? (
-              <div className="space-y-4 flex-1 flex flex-col justify-between">
-                <div className="p-3 rounded-lg flex items-center justify-between text-xs" style={{ backgroundColor: 'var(--background)' }}>
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-[var(--primary)]" />
-                    <span className="font-medium text-[var(--foreground)] truncate max-w-[220px]">
-                      {fixFileName || "Pasted Raw FIX Messages"}
-                    </span>
-                    <span className="text-[10px] bg-emerald-950/40 text-emerald-400 px-1.5 py-0.5 rounded font-mono">
-                      {fixRawText.split('\n').filter(l => l.includes('8=FIX')).length} msgs
-                    </span>
-                  </div>
-                  <button 
-                    onClick={() => {
-                      setFixRawText("");
-                      setFixFileName("");
-                    }}
-                    className="p-1 text-zinc-500 hover:text-red-400 rounded transition-colors"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-
+            {fixRawText.trim() && (
+              <div className="space-y-4">
                 {/* Match Engine Settings */}
-                <div className="p-4 rounded-lg space-y-3 bg-[var(--background)]">
+                <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
                   <h3 className="text-xs font-semibold text-[var(--foreground)] flex items-center gap-1.5">
                     <Sliders className="h-3.5 w-3.5" />
                     Matching Parameters
                   </h3>
-                  <div className="space-y-3 text-[11px]">
+                  <div className="space-y-3 text-xs">
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[var(--text-muted)] font-medium shrink-0">Exec ID Matching:</span>
                       <select
                         value={execIdMatchType}
                         onChange={(e) => setExecIdMatchType(e.target.value)}
-                        className="px-2 py-1 rounded border outline-none bg-[var(--card)] text-[var(--foreground)] font-mono text-[10px] cursor-pointer"
+                        className="px-2 py-1 rounded border outline-none bg-[var(--card)] text-[var(--foreground)] font-mono text-xs cursor-pointer"
                         style={{ borderColor: 'var(--border)' }}
                       >
                         <option value="partial">Partial Match (Drop Copy / Substring)</option>
@@ -1286,7 +1115,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                           className="h-3.5 w-3.5 rounded bg-[var(--background)] text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
                           style={{ borderColor: 'var(--border)' }}
                         />
-                        <label htmlFor="allowFuzzyMatch" className="text-[10px] font-bold text-zinc-400 cursor-pointer">
+                        <label htmlFor="allowFuzzyMatch" className="text-xs font-bold text-[var(--text-muted)] cursor-pointer">
                           Enabled (Sym + Qty + Px)
                         </label>
                       </div>
@@ -1298,7 +1127,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                         value={matchTolerance}
                         onChange={(e) => setMatchTolerance(Number(e.target.value))}
                         disabled={!allowFuzzyMatch}
-                        className="px-2 py-1 rounded border outline-none bg-[var(--card)] text-[var(--foreground)] font-mono text-[10px] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        className="px-2 py-1 rounded border outline-none bg-[var(--card)] text-[var(--foreground)] font-mono text-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                         style={{ borderColor: 'var(--border)' }}
                       >
                         <option value={0}>Exact Second</option>
@@ -1315,7 +1144,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                       <span className="text-[var(--text-muted)] font-medium shrink-0">Pass-Through / Criteria:</span>
                       <button
                         onClick={() => setIsCriteriaModalOpen(true)}
-                        className="px-2 py-1.5 bg-[var(--primary-faint)] border rounded hover:opacity-90 font-bold cursor-pointer text-[10px]"
+                        className="px-2 py-1.5 bg-[var(--primary-faint)] border rounded hover:opacity-90 font-bold cursor-pointer text-xs"
                         style={{ borderColor: 'var(--primary)', color: 'var(--foreground)' }}
                       >
                         Filters ({selectedSessions.length === availableSessions.length ? 'All' : `${selectedSessions.length}/${availableSessions.length}`} Sessions)
@@ -1324,11 +1153,11 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                   </div>
                 </div>
 
-                <div className="pt-4">
+                <div>
                   <button
                     onClick={handleAnalyze}
                     disabled={isAnalyzing || blotterRows.length === 0}
-                    className="w-full py-2.5 rounded-xl text-xs font-bold text-center cursor-pointer transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed bg-[var(--primary)] text-[var(--background)] hover:opacity-90"
+                    className="fx-btn-primary"
                   >
                     {isAnalyzing ? (
                       <>
@@ -1342,81 +1171,6 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                   </button>
                 </div>
               </div>
-            ) : (
-              <div className="space-y-3 flex-1 flex flex-col">
-                {/* Input Mode Selector */}
-                <div className="flex p-1 rounded-lg border w-fit" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--background)' }}>
-                  <button
-                    onClick={() => setFixInputMode('file')}
-                    className={`px-3 py-1 rounded-md text-[10px] font-semibold cursor-pointer transition-all ${
-                      fixInputMode === 'file'
-                        ? 'bg-[var(--primary)] text-[var(--background)] font-bold shadow'
-                        : 'text-[var(--text-muted)] hover:text-[var(--foreground)]'
-                    }`}
-                  >
-                    Upload File
-                  </button>
-                  <button
-                    onClick={() => setFixInputMode('paste')}
-                    className={`px-3 py-1 rounded-md text-[10px] font-semibold cursor-pointer transition-all ${
-                      fixInputMode === 'paste'
-                        ? 'bg-[var(--primary)] text-[var(--background)] font-bold shadow'
-                        : 'text-[var(--text-muted)] hover:text-[var(--foreground)]'
-                    }`}
-                  >
-                    Paste Logs
-                  </button>
-                </div>
-
-                {fixInputMode === 'file' ? (
-                  <div 
-                    {...getFixRootProps()} 
-                    className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all flex flex-col items-center justify-center space-y-2 flex-1 min-h-[160px] bg-zinc-900/10 hover:opacity-90`}
-                    style={{
-                      borderColor: isFixDragActive ? 'var(--primary)' : 'var(--border)',
-                      background: isFixDragActive ? 'var(--primary-faint)' : 'transparent',
-                    }}
-                  >
-                    <input {...getFixInputProps()} />
-                    <UploadCloud className="h-8 w-8 text-zinc-500" style={{ color: 'var(--text-muted)' }} />
-                    <p className="text-xs font-medium text-[var(--foreground)]">Drag & drop FIX log file or click to select</p>
-                    <p className="text-[10px] text-[var(--text-muted)]">Supports .log, .txt files</p>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-2 flex-1">
-                    <LogTextarea
-                      value={fixRawText}
-                      placeholder="Paste raw FIX messages here (one message per line, SOH or '|' delimited)..."
-                      onChange={(e) => setFixRawText(e.target.value)}
-                      className="w-full h-40 p-3 text-[10px] font-mono rounded-xl border outline-none transition-all resize-none focus:border-[var(--primary)] text-[var(--foreground)] placeholder-[var(--text-muted)]"
-                      style={{ borderColor: 'var(--border)', backgroundColor: 'var(--background)' }}
-                    />
-                    {fixRawText.trim() && (
-                      <div className="rounded-xl border text-[11px] font-mono" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-                        <button
-                          className="flex items-center gap-1.5 w-full text-left px-3.5 py-2.5"
-                          onClick={() => setShowPayload(p => !p)}
-                        >
-                          {showPayload
-                            ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
-                            : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                          }
-                          <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Raw Payload Preview (First 3 lines)</span>
-                        </button>
-                        {showPayload && (
-                          <div className="space-y-2 max-h-48 overflow-y-auto px-3.5 pb-3.5">
-                            {fixRawText.split('\n').filter(l => l.includes('8=FIX')).slice(0, 3).map((line, idx) => (
-                              <div key={idx} className="p-2 rounded bg-zinc-950/40 border border-zinc-900/50">
-                                <SohVisualizer content={line} />
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
             )}
           </div>
         </div>
@@ -1426,70 +1180,17 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
         <div className="space-y-6">
           
           {/* Analysis Dashboard Metrics */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <div 
-              onClick={() => { setActiveTab('all'); setSelectedResultItem(null); }}
-              className="p-4 rounded-xl border font-mono space-y-1 cursor-pointer transition-all hover:scale-[1.02] hover:bg-zinc-800/10" 
-              style={{ 
-                backgroundColor: 'var(--card)', 
-                borderColor: activeTab === 'all' ? 'var(--primary)' : 'var(--border)'
-              }}
-            >
-              <span className="text-[10px] text-[var(--text-muted)] block uppercase">FIX Fills Logged</span>
-              <span className="text-xl font-bold text-[var(--foreground)]">{summary.fixFills}</span>
-            </div>
-            
-            <div 
-              onClick={() => { setActiveTab('all'); setSelectedResultItem(null); }}
-              className="p-4 rounded-xl border font-mono space-y-1 cursor-pointer transition-all hover:scale-[1.02] hover:bg-zinc-800/10" 
-              style={{ 
-                backgroundColor: 'var(--card)', 
-                borderColor: activeTab === 'all' ? 'var(--primary)' : 'var(--border)'
-              }}
-            >
-              <span className="text-[10px] text-[var(--text-muted)] block uppercase">Blotter Entries</span>
-              <span className="text-xl font-bold text-[var(--foreground)]">{summary.blotterFills}</span>
-            </div>
-
-            <div 
-              onClick={() => { setActiveTab('matched'); setSelectedResultItem(null); }}
-              className="p-4 rounded-xl border font-mono space-y-1 cursor-pointer transition-all hover:scale-[1.02] hover:bg-emerald-950/10" 
-              style={{ 
-                backgroundColor: 'var(--card)', 
-                borderColor: activeTab === 'matched' ? '#10b981' : 'var(--border)'
-              }}
-            >
-              <span className="text-[10px] text-[var(--text-muted)] block uppercase">Matched Execs</span>
-              <span className="text-xl font-bold text-emerald-400">{summary.matched}</span>
-            </div>
-
-            <div 
-              onClick={() => { setActiveTab('missing'); setSelectedResultItem(null); }}
-              className="p-4 rounded-xl border font-mono space-y-1 relative overflow-hidden cursor-pointer transition-all hover:scale-[1.02] hover:bg-red-950/10" 
-              style={{ 
-                backgroundColor: 'var(--card)', 
-                borderColor: activeTab === 'missing' ? '#ef4444' : 'var(--border)'
-              }}
-            >
-              <span className="text-[10px] text-[var(--text-muted)] block uppercase">Missing in Blotter</span>
-              <span className="text-xl font-bold text-red-400 flex items-center gap-1.5">
-                {summary.missing}
-                {summary.missing > 0 && <AlertCircle className="h-4 w-4 animate-pulse shrink-0" />}
-              </span>
-            </div>
-
-            <div 
-              onClick={() => { setActiveTab('unmapped'); setSelectedResultItem(null); }}
-              className="p-4 rounded-xl border font-mono space-y-1 cursor-pointer transition-all hover:scale-[1.02] hover:bg-amber-950/10" 
-              style={{ 
-                backgroundColor: 'var(--card)', 
-                borderColor: activeTab === 'unmapped' ? '#f59e0b' : 'var(--border)'
-              }}
-            >
-              <span className="text-[10px] text-[var(--text-muted)] block uppercase">Unmapped Blotter</span>
-              <span className="text-xl font-bold text-amber-400">{summary.unmapped}</span>
-            </div>
-          </div>
+          <Stats
+            items={[
+              ['all', 'FIX Fills Logged', summary.fixFills],
+              ['all', 'Blotter Entries', summary.blotterFills],
+              ['matched', 'Matched Execs', summary.matched, 'ok'],
+              ['missing', 'Missing in Blotter', summary.missing, 'bad'],
+              ['unmapped', 'Unmapped Blotter', summary.unmapped, 'warn'],
+            ].map(([tab, label, value, tone]) => ({
+              label, value, tone: value > 0 ? tone : undefined, active: activeTab === tab, onClick: () => { setActiveTab(tab); setSelectedResultItem(null); },
+            }))}
+          />
 
           {/* Interactive Results Table & Controls */}
           <div className="w-full space-y-4">
@@ -1516,12 +1217,12 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border flex items-center gap-2 transition-all ${
                         activeTab === tab.id 
                           ? 'opacity-100 font-bold scale-[1.02]' 
-                          : 'border-transparent text-zinc-500 hover:text-zinc-300 opacity-70'
+                          : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)] opacity-70'
                       }`}
                       style={activeTab === tab.id ? tab.activeStyle : {}}
                     >
                       {tab.label}
-                      <span className="text-[10px] font-mono bg-zinc-900 px-1.5 py-0.5 rounded text-[var(--foreground)] opacity-80">
+                      <span className="text-xs font-mono bg-[var(--card)] px-1.5 py-0.5 rounded text-[var(--foreground)] opacity-80">
                         {tab.count}
                       </span>
                     </button>
@@ -1531,13 +1232,13 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                 <div className="flex items-center gap-2 w-full sm:w-auto">
                   {/* Search Bar */}
                   <div className="relative flex-grow sm:flex-grow-0">
-                    <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-500" />
+                    <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
                     <input
                       type="text"
                       placeholder="Filter by Symbol / ExecID..."
                       value={searchQuery}
                       onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                      className="pl-8 pr-3 py-1.5 rounded-lg border bg-zinc-950 outline-none text-xs text-[var(--foreground)] placeholder-zinc-600 focus:border-[var(--primary)] transition-all font-mono w-full sm:w-44"
+                      className="pl-8 pr-3 py-1.5 rounded-lg border bg-[var(--background)] outline-none text-xs text-[var(--foreground)] placeholder-zinc-600 focus:border-[var(--primary)] transition-all font-mono w-full sm:w-44"
                       style={{ borderColor: 'var(--border)' }}
                     />
                   </div>
@@ -1570,7 +1271,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                       if (pageItems.length === 0) {
                         return (
                           <tr>
-                            <td colSpan={7} className="py-12 text-center text-zinc-500 italic">
+                            <td colSpan={7} className="py-12 text-center text-[var(--text-muted)] italic">
                               No executions match current filters.
                             </td>
                           </tr>
@@ -1588,8 +1289,8 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                           <tr
                             key={globalIdx}
                             onClick={() => setSelectedResultItem(item)}
-                            className={`hover:bg-zinc-800/10 cursor-pointer transition-colors ${
-                              isSelected ? 'bg-zinc-800/20' : 'bg-transparent'
+                            className={`hover:bg-[var(--card-hover)] cursor-pointer transition-colors ${
+                              isSelected ? 'bg-[var(--card-hover)]' : 'bg-transparent'
                             }`}
                             style={{ 
                               borderBottom: '1px solid var(--border-subtle)',
@@ -1598,15 +1299,15 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                           >
                             <td className="py-2.5 px-4">
                               {item.type === "missing" ? (
-                                <span className="bg-red-950/40 text-red-400 px-1.5 py-0.5 rounded text-[10px] font-bold border border-red-900/30">
+                                <span className="bg-bad/10 text-bad px-1.5 py-0.5 rounded text-xs font-bold border border-bad/30">
                                   Missing
                                 </span>
                               ) : item.type === "unmapped" ? (
-                                <span className="bg-amber-950/40 text-amber-400 px-1.5 py-0.5 rounded text-[10px] font-bold border border-amber-900/30">
+                                <span className="bg-warn/10 text-warn px-1.5 py-0.5 rounded text-xs font-bold border border-warn/30">
                                   Unmapped
                                 </span>
                               ) : (
-                                <span className="bg-emerald-950/40 text-emerald-400 px-1.5 py-0.5 rounded text-[10px] font-bold border border-emerald-900/30">
+                                <span className="bg-ok/10 text-ok px-1.5 py-0.5 rounded text-xs font-bold border border-ok/30">
                                   Matched
                                 </span>
                               )}
@@ -1614,7 +1315,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                             <td className="py-2.5 px-4 font-bold text-[var(--foreground)]">
                               {item.fix?.symbol || item.blotter?.symbol || 'N/A'}
                             </td>
-                            <td className="py-2.5 px-4 text-zinc-400 truncate max-w-[120px]" title={item.fix?.execId || item.blotter?.execId}>
+                            <td className="py-2.5 px-4 text-[var(--text-muted)] truncate max-w-[120px]" title={item.fix?.execId || item.blotter?.execId}>
                               {item.fix?.execId || item.blotter?.execId || 'N/A'}
                             </td>
                             <td className="py-2.5 px-4 text-[var(--foreground)]">
@@ -1623,7 +1324,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                             <td className="py-2.5 px-4 text-[var(--foreground)] font-semibold">
                               {item.fix?.price || item.blotter?.price}
                             </td>
-                            <td className="py-2.5 px-4 text-zinc-500">
+                            <td className="py-2.5 px-4 text-[var(--text-muted)]">
                               {item.fix?.timestamp 
                                 ? item.fix.timestamp.toISOString().split('T')[1].replace('Z', '') 
                                 : item.blotter?.timestampObj 
@@ -1639,7 +1340,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                                     investigate(clOrdId, "/latency");
                                   }}
                                   disabled={!clOrdId}
-                                  className="px-2 py-0.5 rounded text-[9px] font-mono font-semibold flex items-center gap-1 border transition-all disabled:opacity-30"
+                                  className="px-2 py-0.5 rounded text-xs font-mono font-semibold flex items-center gap-1 border transition-all disabled:opacity-30"
                                   style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--primary)' }}
                                   title="Investigate in Latency Hop Dashboard"
                                 >
@@ -1651,7 +1352,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                                     investigate(clOrdId, "/correlation");
                                   }}
                                   disabled={!clOrdId}
-                                  className="px-2 py-0.5 rounded text-[9px] font-mono font-semibold flex items-center gap-1 border transition-all disabled:opacity-30"
+                                  className="px-2 py-0.5 rounded text-xs font-mono font-semibold flex items-center gap-1 border transition-all disabled:opacity-30"
                                   style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
                                   title="Investigate in Sequence Topology Correlation Engine"
                                 >
@@ -1701,13 +1402,13 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                 <h3 className="text-base font-bold text-[var(--foreground)]">
                   Execution Details
                 </h3>
-                <p className="text-[10px] text-[var(--text-muted)] mt-0.5 font-mono">
+                <p className="text-xs text-[var(--text-muted)] mt-0.5 font-mono">
                   {selectedResultItem.matchReason}
                 </p>
               </div>
               <button 
                 onClick={() => setSelectedResultItem(null)} 
-                className="h-8 w-8 rounded-lg flex items-center justify-center transition-all cursor-pointer hover:bg-zinc-800/50"
+                className="h-8 w-8 rounded-lg flex items-center justify-center transition-all cursor-pointer hover:bg-[var(--card-hover)]"
                 style={{ border: '1px solid var(--border)', color: 'var(--text-muted)' }}
                 onMouseEnter={e => e.currentTarget.style.color = 'var(--foreground)'}
                 onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
@@ -1724,10 +1425,10 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                 
                 {selectedResultItem.type === "matched" && (
                   <div className="space-y-3.5">
-                    <span className="text-[10px] font-bold text-[var(--primary)] uppercase tracking-wider block">Comparison Matrix</span>
+                    <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block">Comparison Matrix</span>
                     
-                    <div className="space-y-2 text-[10px] sm:text-xs font-mono">
-                      <div className="grid grid-cols-3 pb-1 text-zinc-500 border-b text-[10px] sm:text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
+                    <div className="space-y-2 text-xs sm:text-xs font-mono">
+                      <div className="grid grid-cols-3 pb-1 text-[var(--text-muted)] border-b text-xs sm:text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
                         <span>Field</span>
                         <span>FIX Log</span>
                         <span>Blotter</span>
@@ -1762,10 +1463,10 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                       ].map((row, idx) => {
                         const isDiscrepancy = row.fix !== 'N/A' && row.blotter !== 'N/A' && String(row.fix).toLowerCase() !== String(row.blotter).toLowerCase();
                         return (
-                          <div key={idx} className="grid grid-cols-3 py-1 font-mono items-center text-[10px] sm:text-xs">
+                          <div key={idx} className="grid grid-cols-3 py-1 font-mono items-center text-xs sm:text-xs">
                             <span className="text-[var(--text-muted)]">{row.label}</span>
                             <span className="text-[var(--foreground)] truncate pr-2">{row.fix}</span>
-                            <span className={`truncate ${isDiscrepancy ? 'text-amber-400 font-bold' : 'text-zinc-400'}`}>
+                            <span className={`truncate ${isDiscrepancy ? 'text-warn font-bold' : 'text-[var(--text-muted)]'}`}>
                               {row.blotter || 'N/A'}
                             </span>
                           </div>
@@ -1777,26 +1478,26 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
 
                 {selectedResultItem.type === "missing" && (
                   <div className="space-y-3">
-                    <div className="flex items-center gap-1.5 text-xs text-red-400 font-semibold bg-red-950/20 p-2.5 rounded border border-red-900/30">
+                    <div className="flex items-center gap-1.5 text-xs text-bad font-semibold bg-bad/10 p-2.5 rounded border border-bad/30">
                       <AlertCircle className="h-4 w-4 shrink-0" />
                       This fill is missing in your blotter database.
                     </div>
 
-                    <div className="space-y-2 text-[11px] font-mono">
-                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">Extracted FIX Tags</span>
+                    <div className="space-y-2 text-xs font-mono">
+                      <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">Extracted FIX Tags</span>
                       <div className="p-3 rounded-lg text-[var(--foreground)] space-y-1 bg-[var(--background)]">
-                        <div className="flex justify-between"><span className="text-zinc-500">ExecID (17):</span> <span>{selectedResultItem.fix.execId}</span></div>
-                        <div className="flex justify-between"><span className="text-zinc-500">Symbol (55):</span> <span>{selectedResultItem.fix.symbol}</span></div>
-                        <div className="flex justify-between"><span className="text-zinc-500">LastQty (32):</span> <span>{selectedResultItem.fix.qty}</span></div>
-                        <div className="flex justify-between"><span className="text-zinc-500">LastPx (31):</span> <span>{selectedResultItem.fix.price}</span></div>
-                        <div className="flex justify-between"><span className="text-zinc-500">OrderID (37):</span> <span>{selectedResultItem.fix.orderId || 'N/A'}</span></div>
-                        <div className="flex justify-between"><span className="text-zinc-500">ClOrdID (11):</span> <span>{selectedResultItem.fix.clOrdId || 'N/A'}</span></div>
-                        <div className="flex justify-between"><span className="text-zinc-500">LastMkt (30):</span> <span>{selectedResultItem.fix.lastMkt || 'N/A'}</span></div>
-                        <div className="flex justify-between"><span className="text-zinc-500">Time (52):</span> <span className="truncate max-w-[180px]">{selectedResultItem.fix.timeStr}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">ExecID (17):</span> <span>{selectedResultItem.fix.execId}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Symbol (55):</span> <span>{selectedResultItem.fix.symbol}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">LastQty (32):</span> <span>{selectedResultItem.fix.qty}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">LastPx (31):</span> <span>{selectedResultItem.fix.price}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">OrderID (37):</span> <span>{selectedResultItem.fix.orderId || 'N/A'}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">ClOrdID (11):</span> <span>{selectedResultItem.fix.clOrdId || 'N/A'}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">LastMkt (30):</span> <span>{selectedResultItem.fix.lastMkt || 'N/A'}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Time (52):</span> <span className="truncate max-w-[180px]">{selectedResultItem.fix.timeStr}</span></div>
                       </div>
                     </div>
 
-                    <div className="space-y-2 text-[11px]">
+                    <div className="space-y-2 text-xs">
                       <button
                         className="flex items-center gap-1.5 w-full text-left"
                         onClick={() => setShowDetailPayload(p => !p)}
@@ -1805,10 +1506,10 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                           ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
                           : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
                         }
-                        <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Raw FIX Message (Line {selectedResultItem.fix.lineIndex})</span>
+                        <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Raw FIX Message (Line {selectedResultItem.fix.lineIndex})</span>
                       </button>
                       {showDetailPayload && (
-                        <div className="p-3 rounded-lg text-[10px] font-mono break-all max-h-36 overflow-y-auto bg-[var(--background)]">
+                        <div className="p-3 rounded-lg text-xs font-mono break-all max-h-36 overflow-y-auto bg-[var(--background)]">
                           <SohVisualizer content={selectedResultItem.fix.rawMessage} />
                         </div>
                       )}
@@ -1818,17 +1519,17 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
 
                 {selectedResultItem.type === "unmapped" && (
                   <div className="space-y-3">
-                    <div className="flex items-center gap-1.5 text-xs text-amber-400 font-semibold bg-amber-950/20 p-2.5 rounded border border-amber-900/30">
+                    <div className="flex items-center gap-1.5 text-xs text-warn font-semibold bg-warn/10 p-2.5 rounded border border-warn/30">
                       <HelpCircle className="h-4 w-4 shrink-0" />
                       Blotter record has no matching FIX message.
                     </div>
 
-                    <div className="space-y-2 text-[11px] font-mono">
-                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">Imported Blotter Values</span>
+                    <div className="space-y-2 text-xs font-mono">
+                      <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">Imported Blotter Values</span>
                       <div className="p-3 rounded-lg text-[var(--foreground)] space-y-1.5 bg-[var(--background)]">
                         {Object.entries(selectedResultItem.blotter.row).map(([key, val]) => (
                           <div key={key} className="flex justify-between gap-4 font-mono">
-                            <span className="text-zinc-500 truncate max-w-[120px]">{key}:</span> 
+                            <span className="text-[var(--text-muted)] truncate max-w-[120px]">{key}:</span> 
                             <span className="text-[var(--foreground)] break-all">{String(val)}</span>
                           </div>
                         ))}
@@ -1857,13 +1558,13 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                   <Sliders className="h-4 w-4 text-[var(--primary)]" />
                   Advanced Execution Filters
                 </h3>
-                <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
                   Configure sessions and message criteria for the log analysis.
                 </p>
               </div>
               <button 
                 onClick={() => setIsCriteriaModalOpen(false)} 
-                className="p-1 hover:bg-zinc-800 rounded text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+                className="p-1 hover:bg-[var(--card-hover)] rounded text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1874,14 +1575,14 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
               
               {/* Session Filter */}
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-[var(--primary)] uppercase tracking-wider block">Session Filter (Tag 49 → 56)</span>
+                <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block">Session Filter (Tag 49 → 56)</span>
                 {availableSessions.length === 0 ? (
-                  <div className="p-3 rounded bg-[var(--background)] text-center text-[10px] text-[var(--text-muted)] italic">
+                  <div className="p-3 rounded bg-[var(--background)] text-center text-xs text-[var(--text-muted)] italic">
                     No sessions detected. Please load a FIX log first.
                   </div>
                 ) : (
                   <div className="p-3 rounded bg-[var(--background)] space-y-2 max-h-36 overflow-y-auto border" style={{ borderColor: 'var(--border)' }}>
-                    <div className="flex items-center justify-between border-b pb-1.5 mb-1.5 border-[var(--border-subtle)] text-[10px]">
+                    <div className="flex items-center justify-between border-b pb-1.5 mb-1.5 border-[var(--border-subtle)] text-xs">
                       <button 
                         onClick={() => setSelectedSessions(availableSessions)} 
                         className="text-[var(--primary)] hover:underline cursor-pointer"
@@ -1898,7 +1599,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                     {availableSessions.map(session => {
                       const isChecked = selectedSessions.includes(session);
                       return (
-                        <label key={session} className="flex items-center gap-2 font-mono text-[10px] cursor-pointer hover:opacity-80">
+                        <label key={session} className="flex items-center gap-2 font-mono text-xs cursor-pointer hover:opacity-80">
                           <input 
                             type="checkbox"
                             checked={isChecked}
@@ -1922,7 +1623,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
 
               {/* Order ID / ClOrdID Filter */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-[var(--primary)] uppercase tracking-wider block">Filter by Order ID / ClOrdID</label>
+                <label className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block">Filter by Order ID / ClOrdID</label>
                 <input 
                   type="text"
                   placeholder="Enter specific Order IDs (comma-separated)..."
@@ -1931,7 +1632,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                   className="w-full px-3 py-2 rounded-lg border bg-[var(--background)] outline-none text-xs text-[var(--foreground)] placeholder-[var(--text-muted)] focus:border-[var(--primary)] transition-all font-mono"
                   style={{ borderColor: 'var(--border)' }}
                 />
-                <span className="text-[9px] text-[var(--text-muted)] block">Leave blank to process all execution reports. Matches tags 37 or 11.</span>
+                <span className="text-xs text-[var(--text-muted)] block">Leave blank to process all execution reports. Matches tags 37 or 11.</span>
               </div>
 
               {/* Execution Types to Match */}
@@ -1939,8 +1640,8 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                 
                 {/* ExecType Checkboxes */}
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold text-[var(--primary)] uppercase tracking-wider block">ExecType (Tag 150)</span>
-                  <div className="p-3 rounded bg-[var(--background)] space-y-2 border font-mono text-[10px]" style={{ borderColor: 'var(--border)' }}>
+                  <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block">ExecType (Tag 150)</span>
+                  <div className="p-3 rounded bg-[var(--background)] space-y-2 border font-mono text-xs" style={{ borderColor: 'var(--border)' }}>
                     {[
                       { key: '1', label: '1 - Partial Fill' },
                       { key: '2', label: '2 - Fill' },
@@ -1966,8 +1667,8 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
 
                 {/* OrdStatus Checkboxes */}
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold text-[var(--primary)] uppercase tracking-wider block">OrdStatus (Tag 39)</span>
-                  <div className="p-3 rounded bg-[var(--background)] space-y-2 border font-mono text-[10px]" style={{ borderColor: 'var(--border)' }}>
+                  <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block">OrdStatus (Tag 39)</span>
+                  <div className="p-3 rounded bg-[var(--background)] space-y-2 border font-mono text-xs" style={{ borderColor: 'var(--border)' }}>
                     {[
                       { key: '1', label: '1 - Partial Fill' },
                       { key: '2', label: '2 - Fill' },
