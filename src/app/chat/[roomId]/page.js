@@ -861,7 +861,7 @@ export default function RoomChatPage({ params }) {
 
   if (!isLoaded) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh] text-zinc-500 font-mono text-xs">
+      <div className="flex items-center justify-center min-h-[50vh] text-[var(--text-muted)] font-mono text-xs">
         Connecting to secured tunnel...
       </div>
     );
@@ -872,7 +872,7 @@ export default function RoomChatPage({ params }) {
   // ────────────────────────────────────────────────────────────────
   if (!isJoined) {
     return (
-      <div className="space-y-4 sm:space-y-6 max-w-screen-2xl mx-auto px-0">
+      <div className="space-y-4 sm:space-y-6">
         <div className="fx-page-header">
           <div className="space-y-1.5">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight" style={{ color: 'var(--foreground)' }}>
@@ -886,12 +886,12 @@ export default function RoomChatPage({ params }) {
 
         <div className="flex items-center justify-center min-h-[40vh] sm:min-h-[45vh] p-2 sm:p-4">
           <div
-            className="w-full max-w-md p-4 sm:p-6 rounded-2xl space-y-5 sm:space-y-6 shadow-2xl"
+            className="w-full max-w-md p-4 sm:p-6 rounded-xl space-y-5 sm:space-y-6 shadow-2xl"
             style={{ background: "var(--card)", border: "1px solid var(--border)" }}
           >
             <div className="text-center space-y-2">
               <div
-                className="mx-auto h-11 w-11 sm:h-12 sm:w-12 rounded-2xl flex items-center justify-center"
+                className="mx-auto h-11 w-11 sm:h-12 sm:w-12 rounded-xl flex items-center justify-center"
                 style={{ background: "var(--primary-faint)", border: "1px solid var(--primary-border)" }}
               >
                 <Shield className="h-5 w-5 sm:h-6 sm:w-6" style={{ color: "var(--primary)" }} />
@@ -899,7 +899,7 @@ export default function RoomChatPage({ params }) {
               <h2 className="text-base sm:text-lg font-bold tracking-tight" style={{ color: "var(--foreground)", fontFamily: "var(--font-mono)" }}>
                 Room Lobby: #{roomId}
               </h2>
-              <p className="text-[10px] sm:text-xs text-[var(--text-muted)]">
+              <p className="text-xs sm:text-xs text-[var(--text-muted)]">
                 Provide decryption key and username to start messaging.
               </p>
             </div>
@@ -933,7 +933,7 @@ export default function RoomChatPage({ params }) {
                   <button
                     type="button"
                     onClick={() => setShowSecretKey(!showSecretKey)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-zinc-500 hover:text-zinc-200 transition-colors"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
                   >
                     {showSecretKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -971,7 +971,7 @@ export default function RoomChatPage({ params }) {
         {/* Close button — mobile only */}
         <button
           onClick={() => setIsSidebarOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg hover:bg-zinc-800/40 text-zinc-400 hover:text-zinc-100 transition-colors"
+          className="lg:hidden p-1.5 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
           title="Close sidebar"
         >
           <X className="h-4 w-4" />
@@ -980,7 +980,7 @@ export default function RoomChatPage({ params }) {
 
       {/* Channels List (Recent Rooms) */}
       <div className="space-y-2">
-        <p className="text-[10px] uppercase tracking-wider font-mono text-zinc-500 font-bold px-1">
+        <p className="text-xs uppercase tracking-wider font-mono text-[var(--text-muted)] font-bold px-1">
           Active Rooms
         </p>
         <div className="flex flex-col gap-1">
@@ -1009,7 +1009,7 @@ export default function RoomChatPage({ params }) {
                 {/* Delete Button (visible on hover) */}
                 <button
                   onClick={(e) => deleteChannel(e, room)}
-                  className="absolute right-2 opacity-0 group-hover/channel:opacity-100 transition-opacity p-1 rounded hover:bg-zinc-800/40 hover:text-red-400 text-zinc-550 cursor-pointer"
+                  className="absolute right-2 opacity-0 group-hover/channel:opacity-100 transition-opacity p-1 rounded hover:bg-[var(--card-hover)] hover:text-bad text-[var(--text-muted)] cursor-pointer"
                   title="Delete channel and database"
                 >
                   <Trash2 className="h-3 w-3" />
@@ -1024,35 +1024,35 @@ export default function RoomChatPage({ params }) {
 
       {/* Active Members list */}
       <div className="flex flex-col flex-1 min-h-[160px]">
-        <p className="text-[10px] uppercase tracking-wider font-mono text-zinc-500 font-bold px-1 mb-2">
+        <p className="text-xs uppercase tracking-wider font-mono text-[var(--text-muted)] font-bold px-1 mb-2">
           Members online ({analytics.present.length})
         </p>
         <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
           {analytics.present.map((u, i) => (
-            <div key={i} className="flex items-center justify-between text-[11px] font-mono px-1">
-              <span className="text-zinc-200 font-medium flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            <div key={i} className="flex items-center justify-between text-xs font-mono px-1">
+              <span className="text-[var(--foreground)] font-medium flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-ok" />
                 <span className="truncate max-w-[120px]">{u.username}</span>
-                {u.username === username && <span className="opacity-60 text-[8px] font-bold">(You)</span>}
+                {u.username === username && <span className="opacity-60 text-xs font-bold">(You)</span>}
               </span>
-              <span className="text-[9px]" style={{ color: "var(--text-muted)" }}>online</span>
+              <span className="text-xs" style={{ color: "var(--text-muted)" }}>online</span>
             </div>
           ))}
         </div>
 
         {analytics.left.length > 0 && (
           <div className="mt-4">
-            <p className="text-[10px] uppercase tracking-wider font-mono text-zinc-650 font-bold px-1 mb-2">
+            <p className="text-xs uppercase tracking-wider font-mono text-[var(--text-muted)] font-bold px-1 mb-2">
               Offline ({analytics.left.length})
             </p>
             <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1 opacity-60">
               {analytics.left.map((u, i) => (
-                <div key={i} className="flex items-center justify-between text-[11px] font-mono px-1">
-                  <span className="text-zinc-400 flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-600" />
+                <div key={i} className="flex items-center justify-between text-xs font-mono px-1">
+                  <span className="text-[var(--text-muted)] flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--border)]" />
                     <span className="truncate max-w-[120px]">{u.username}</span>
                   </span>
-                  <span className="text-[9px]" style={{ color: "var(--text-muted)" }}>offline</span>
+                  <span className="text-xs" style={{ color: "var(--text-muted)" }}>offline</span>
                 </div>
               ))}
             </div>
@@ -1064,13 +1064,13 @@ export default function RoomChatPage({ params }) {
       <div className="md:hidden mt-auto pt-3 border-t space-y-2" style={{ borderColor: "var(--border)" }}>
         <button
           onClick={() => { setIsSidebarOpen(false); setShowInfoDrawer(true); }}
-          className="w-full flex items-center gap-2 text-[11px] font-mono px-3 py-2 rounded-xl transition-all hover:bg-zinc-800/30 text-zinc-400 hover:text-zinc-200"
+          className="w-full flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl transition-all hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]"
         >
           <Info className="h-3.5 w-3.5" /> Room Info
         </button>
         <button
           onClick={() => { setIsSidebarOpen(false); handleLeaveRoom(); }}
-          className="w-full flex items-center gap-2 text-[11px] font-mono px-3 py-2 rounded-xl transition-all hover:bg-red-500/10 text-red-400/80 hover:text-red-400"
+          className="w-full flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl transition-all hover:bg-bad/10 text-bad/80 hover:text-bad"
         >
           <LogOut className="h-3.5 w-3.5" /> Leave Room
         </button>
@@ -1100,7 +1100,7 @@ export default function RoomChatPage({ params }) {
         className={[
           "flex flex-col gap-4 p-4 overflow-y-auto",
           // Desktop: static in flex row with rounded card
-          "lg:static lg:translate-x-0 lg:w-72 lg:max-h-full lg:shrink-0 lg:z-auto lg:rounded-2xl",
+          "lg:static lg:translate-x-0 lg:w-72 lg:max-h-full lg:shrink-0 lg:z-auto lg:rounded-xl",
           // Mobile: fixed full-height drawer from left (no rounding on mobile)
           "fixed inset-y-0 left-0 z-40 w-[280px] max-w-[85vw] rounded-none",
           "transition-transform duration-300 ease-in-out",
@@ -1116,7 +1116,7 @@ export default function RoomChatPage({ params }) {
 
         {/* ─── HEADER BAR ─── */}
         <div
-          className="px-3 py-2.5 sm:p-4 sm:rounded-2xl flex items-center justify-between gap-2 shadow-sm shrink-0"
+          className="px-3 py-2.5 sm:p-4 sm:rounded-xl flex items-center justify-between gap-2 shadow-sm shrink-0"
           style={{ border: "1px solid var(--border)", background: "var(--card)", borderRadius: isMobile ? "16px 16px 0 0" : undefined }}
         >
           {/* Left: hamburger + room info */}
@@ -1124,7 +1124,7 @@ export default function RoomChatPage({ params }) {
             {/* Hamburger — mobile only */}
             <button
               onClick={() => setIsSidebarOpen(true)}
-              className="lg:hidden p-1.5 rounded-xl hover:bg-zinc-800/40 text-zinc-400 hover:text-zinc-100 transition-colors shrink-0"
+              className="lg:hidden p-1.5 rounded-xl hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors shrink-0"
               title="Open channels sidebar"
             >
               <Menu className="h-5 w-5" />
@@ -1145,13 +1145,13 @@ export default function RoomChatPage({ params }) {
               </div>
 
               {/* Status row — compact on mobile */}
-              <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-mono text-zinc-400 mt-1 md:mt-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-mono text-[var(--text-muted)] mt-1 md:mt-2">
                 <span className="flex items-center gap-0.5">
                   <span
-                    className="hidden sm:flex text-[9px] font-bold px-2 py-0.5 mr-1 rounded-full uppercase font-mono tracking-wider items-center gap-1 shrink-0"
+                    className="hidden sm:flex text-xs font-bold px-2 py-0.5 mr-1 rounded-full uppercase font-mono tracking-wider items-center gap-1 shrink-0"
                     style={{
-                      background: "rgba(16,185,129,0.08)",
-                      border: "1px solid rgba(16,185,129,0.2)",
+                      background: "color-mix(in srgb, var(--ok) 8%, transparent)",
+                      border: "1px solid color-mix(in srgb, var(--ok) 20%, transparent)",
                       color: "var(--primary)"
                     }}
                   >
@@ -1159,18 +1159,18 @@ export default function RoomChatPage({ params }) {
                   </span>
                   {isPollingActive ? (
                     <>
-                      <Wifi className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-emerald-400" />
-                      <span className="text-emerald-400 text-[9px] sm:text-[10px]">Live</span>
+                      <Wifi className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-ok" />
+                      <span className="text-ok text-xs">Live</span>
                     </>
                   ) : (
                     <>
-                      <WifiOff className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-500" />
-                      <span className="text-amber-500 font-bold text-[9px] sm:text-[10px]">Offline</span>
+                      <WifiOff className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-warn" />
+                      <span className="text-warn font-bold text-xs">Offline</span>
                     </>
                   )}
                 </span>
-                <span className="text-zinc-700 text-[8px]">·</span>
-                <span className="flex items-center gap-0.5 text-[var(--primary)] font-semibold text-[9px] sm:text-[10px]">
+                <span className="text-[var(--text-muted)] text-xs">·</span>
+                <span className="flex items-center gap-0.5 text-[var(--primary)] font-semibold text-xs">
                   <Users className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                   {analytics.present.length}
                 </span>
@@ -1188,7 +1188,7 @@ export default function RoomChatPage({ params }) {
                 title="Pinned messages"
               >
                 <Pin className="h-3.5 w-3.5 fill-[var(--primary)] text-[var(--primary)]" />
-                <span className="hidden sm:inline text-[var(--primary)] font-semibold text-[10px]">{pinnedMessages.length}</span>
+                <span className="hidden sm:inline text-[var(--primary)] font-semibold text-xs">{pinnedMessages.length}</span>
               </button>
             )}
 
@@ -1196,20 +1196,20 @@ export default function RoomChatPage({ params }) {
             <div className="hidden sm:flex items-center gap-1.5">
             <button
               onClick={() => setShowInfoDrawer(true)}
-              className="hidden sm:flex fx-btn-secondary px-2.5 py-1.5 text-xs items-center gap-1.5"
+              className="hidden sm:flex fx-btn-secondary items-center gap-1.5"
               title="View room configuration & logs"
             >
               <Info className="h-3.5 w-3.5 text-[var(--primary)]" /> <span className="hidden md:inline">Room Info</span>
             </button>
             <button
               onClick={clearChatHistory}
-              className="hidden sm:flex fx-btn-secondary px-2.5 py-1.5 text-xs items-center gap-1.5"
+              className="hidden sm:flex fx-btn-secondary items-center gap-1.5"
             >
-              <Trash2 className="h-3.5 w-3.5 text-red-400" /> <span className="hidden md:inline">Clear</span>
+              <Trash2 className="h-3.5 w-3.5 text-bad" /> <span className="hidden md:inline">Clear</span>
             </button>
             <button
               onClick={handleLeaveRoom}
-              className="hidden sm:flex fx-btn-secondary border-red-500/20 text-red-400 hover:bg-red-500/5 px-2.5 py-1.5 text-xs items-center gap-1.5"
+              className="hidden sm:flex fx-btn-secondary border-bad/20 text-bad hover:bg-bad/5 px-2.5 py-1.5 text-xs items-center gap-1.5"
               title="Leave room"
             >
               <LogOut className="h-3.5 w-3.5" /> <span className="hidden md:inline">Leave</span>
@@ -1220,7 +1220,7 @@ export default function RoomChatPage({ params }) {
             <div className="relative sm:hidden">
               <button
                 onClick={() => setShowHeaderMenu(!showHeaderMenu)}
-                className="p-1.5 rounded-xl hover:bg-zinc-800/40 text-zinc-400 hover:text-zinc-100 transition-colors"
+                className="p-1.5 rounded-xl hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
                 title="More options"
               >
                 <MoreVertical className="h-5 w-5" />
@@ -1235,27 +1235,27 @@ export default function RoomChatPage({ params }) {
                   >
                     <button
                       onClick={() => { setShowHeaderMenu(false); setShowInfoDrawer(true); }}
-                      className="w-full flex items-center gap-2 text-[11px] font-mono px-3 py-2 rounded-lg hover:bg-zinc-800/30 text-zinc-300 transition-colors"
+                      className="w-full flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-lg hover:bg-[var(--card-hover)] text-[var(--foreground)] transition-colors"
                     >
                       <Info className="h-3.5 w-3.5 text-[var(--primary)]" /> Room Info
                     </button>
                     <button
                       onClick={() => { setShowHeaderMenu(false); clearChatHistory(); }}
-                      className="w-full flex items-center gap-2 text-[11px] font-mono px-3 py-2 rounded-lg hover:bg-zinc-800/30 text-zinc-300 transition-colors"
+                      className="w-full flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-lg hover:bg-[var(--card-hover)] text-[var(--foreground)] transition-colors"
                     >
-                      <Trash2 className="h-3.5 w-3.5 text-red-400" /> Clear History
+                      <Trash2 className="h-3.5 w-3.5 text-bad" /> Clear History
                     </button>
                     <button
                       onClick={() => { setShowHeaderMenu(false); toggleMute(); }}
-                      className="w-full flex items-center gap-2 text-[11px] font-mono px-3 py-2 rounded-lg hover:bg-zinc-800/30 text-zinc-300 transition-colors"
+                      className="w-full flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-lg hover:bg-[var(--card-hover)] text-[var(--foreground)] transition-colors"
                     >
-                      {isMuted ? <VolumeX className="h-3.5 w-3.5 text-red-400" /> : <Volume2 className="h-3.5 w-3.5 text-[var(--primary)]" />}
+                      {isMuted ? <VolumeX className="h-3.5 w-3.5 text-bad" /> : <Volume2 className="h-3.5 w-3.5 text-[var(--primary)]" />}
                       {isMuted ? "Unmute" : "Mute"} Sounds
                     </button>
                     <div style={{ borderTop: "1px solid var(--border)", margin: "2px 0" }} />
                     <button
                       onClick={() => { setShowHeaderMenu(false); handleLeaveRoom(); }}
-                      className="w-full flex items-center gap-2 text-[11px] font-mono px-3 py-2 rounded-lg hover:bg-red-500/10 text-red-400 transition-colors"
+                      className="w-full flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-lg hover:bg-bad/10 text-bad transition-colors"
                     >
                       <LogOut className="h-3.5 w-3.5" /> Leave Room
                     </button>
@@ -1269,7 +1269,7 @@ export default function RoomChatPage({ params }) {
         {/* ─── MESSAGE STREAM ─── */}
         <div
           ref={messageContainerRef}
-          className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4 sm:space-y-5 sm:rounded-2xl min-h-0"
+          className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4 sm:space-y-5 sm:rounded-xl min-h-0"
           style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: isMobile ? 0 : undefined }}
         >
           {messages.length === 0 && (
@@ -1279,7 +1279,7 @@ export default function RoomChatPage({ params }) {
             >
               <MessageSquare className="h-8 w-8 sm:h-10 sm:w-10 mb-3" style={{ color: "var(--text-faint)" }} />
               <p className="text-xs sm:text-sm text-center px-4">No messages in channel #{roomId} — start the conversation!</p>
-              <p className="text-[9px] sm:text-[10px] mt-1 opacity-70">All messages sent here are end-to-end encrypted.</p>
+              <p className="text-xs mt-1 opacity-70">All messages sent here are end-to-end encrypted.</p>
             </div>
           )}
           {messages.map((m) => {
@@ -1293,9 +1293,9 @@ export default function RoomChatPage({ params }) {
               <div 
                 key={m.id} 
                 id={`chat-msg-${m.id}`} 
-                className={`flex ${isSelf ? "justify-end" : "justify-start"} transition-all duration-500 rounded-2xl relative group`}
+                className={`flex ${isSelf ? "justify-end" : "justify-start"} transition-all duration-500 rounded-xl relative group`}
                 style={{
-                  backgroundColor: flashedMessageId === m.id ? "rgba(16, 185, 129, 0.15)" : "transparent",
+                  backgroundColor: flashedMessageId === m.id ? "color-mix(in srgb, var(--ok) 15%, transparent)" : "transparent",
                   boxShadow: flashedMessageId === m.id ? "0 0 0 2px var(--primary)" : "none",
                   padding: flashedMessageId === m.id ? "6px" : "0px",
                 }}
@@ -1306,7 +1306,7 @@ export default function RoomChatPage({ params }) {
                   {/* Pin label indicator */}
                   {m.isPinned && (
                     <span 
-                      className="text-[8px] font-mono font-bold flex items-center gap-1 mb-0.5"
+                      className="text-xs font-mono font-bold flex items-center gap-1 mb-0.5"
                       style={{ color: "var(--primary)" }}
                     >
                       <Pin className="h-2.5 w-2.5 fill-[var(--primary)]" /> Pinned message
@@ -1315,14 +1315,14 @@ export default function RoomChatPage({ params }) {
 
                   {/* Sender Name tag */}
                   {!isSelf && (
-                    <span className="text-[9px] font-mono block mb-1 font-bold ml-1 text-emerald-400">
+                    <span className="text-xs font-mono block mb-1 font-bold ml-1 text-ok">
                       {m.sender}
                     </span>
                   )}
 
                   {/* Message Bubble */}
                   <div
-                    className="rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3 break-words whitespace-pre-wrap shadow-sm relative"
+                    className="rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 break-words whitespace-pre-wrap shadow-sm relative"
                     style={{
                       background: isSelf ? "var(--primary)" : "var(--background)",
                       border: `1px solid ${isDecryptionFailed ? "rgba(239, 68, 68, 0.3)" : m.isPinned ? "var(--primary-border)" : isSelf ? "transparent" : "var(--border)"}`,
@@ -1338,28 +1338,28 @@ export default function RoomChatPage({ params }) {
                         const isApplied = appliedStates[m.id];
                         return (
                           <div className="space-y-3.5 p-1 font-sans text-xs min-w-[200px]">
-                            <div className="flex items-center gap-2 pb-2 border-b border-zinc-800">
+                            <div className="flex items-center gap-2 pb-2 border-b border-[var(--border)]">
                               <FileJson className="h-4.5 w-4.5 text-[var(--primary)] shrink-0" style={{ color: isSelf ? "var(--background)" : "var(--primary)" }} />
                               <div>
-                                <h4 className="font-bold text-[11px] tracking-wide uppercase" style={{ color: isSelf ? "var(--background)" : "var(--foreground)" }}>Workspace State Share</h4>
-                                <p className="text-[9px]" style={{ color: isSelf ? "rgba(0,0,0,0.5)" : "var(--text-muted)" }}>Encrypted workspace bundle</p>
+                                <h4 className="font-bold text-xs tracking-wide uppercase" style={{ color: isSelf ? "var(--background)" : "var(--foreground)" }}>Workspace State Share</h4>
+                                <p className="text-xs" style={{ color: isSelf ? "rgba(0,0,0,0.5)" : "var(--text-muted)" }}>Encrypted workspace bundle</p>
                               </div>
                             </div>
                             
-                            <div className="space-y-1 text-[10px] text-zinc-400">
+                            <div className="space-y-1 text-xs text-[var(--text-muted)]">
                               {parsedState.dialect && (
                                 <div className="flex items-center gap-1.5 font-sans" style={{ color: isSelf ? "var(--background)" : "inherit" }}>
-                                  <span className="text-emerald-450 font-bold">✓</span> Custom XML Dialect Config
+                                  <span className="text-ok font-bold">✓</span> Custom XML Dialect Config
                                 </div>
                               )}
                               {parsedState.tasks && (
                                 <div className="flex items-center gap-1.5 font-sans" style={{ color: isSelf ? "var(--background)" : "inherit" }}>
-                                  <span className="text-emerald-450 font-bold">✓</span> Kanban Board Task Checklist
+                                  <span className="text-ok font-bold">✓</span> Kanban Board Task Checklist
                                 </div>
                               )}
                               {parsedState.whiteboard && (
                                 <div className="flex items-center gap-1.5 font-sans" style={{ color: isSelf ? "var(--background)" : "inherit" }}>
-                                  <span className="text-emerald-450 font-bold">✓</span> Whiteboard/Canvas Drawing State
+                                  <span className="text-ok font-bold">✓</span> Whiteboard/Canvas Drawing State
                                 </div>
                               )}
                             </div>
@@ -1367,7 +1367,7 @@ export default function RoomChatPage({ params }) {
                             <button
                               disabled={isApplied || isLegacyMessage(m)}
                               onClick={() => handleImportState(m, decryptedText, isLegacyMessage(m))}
-                              className={`w-full py-1.5 px-3 rounded-lg text-[10px] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${isApplied ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : isSelf ? 'bg-zinc-950/40 text-[var(--background)] hover:bg-zinc-950/60 border border-zinc-950/20' : 'bg-[var(--primary-faint)] text-[var(--primary)] border border-[var(--primary-border)] hover:bg-[var(--primary-faint)]/80'}`}
+                              className={`w-full py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${isApplied ? 'bg-ok/20 text-ok border border-ok/30' : isSelf ? 'bg-[var(--background)] text-[var(--background)] hover:bg-[var(--card-hover)] border border-[var(--border)]' : 'bg-[var(--primary-faint)] text-[var(--primary)] border border-[var(--primary-border)] hover:bg-[var(--primary-faint)]/80'}`}
                             >
                               {isApplied ? (
                                 <>
@@ -1382,7 +1382,7 @@ export default function RoomChatPage({ params }) {
                             {isApplied && typeof window !== 'undefined' && hasBackup(localStorage) && (
                               <button
                                 onClick={() => handleUndoImport(m.id)}
-                                className="w-full py-1 px-3 rounded-lg text-[10px] font-bold border border-zinc-700 text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                                className="w-full py-1 px-3 rounded-lg text-xs font-bold border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] cursor-pointer"
                               >
                                 Undo import (restore my previous data)
                               </button>
@@ -1390,18 +1390,18 @@ export default function RoomChatPage({ params }) {
                           </div>
                         );
                       } catch (e) {
-                        return <p className="text-[11px] sm:text-xs text-red-400 font-mono">Malformed Workstate Share Envelope</p>;
+                        return <p className="text-xs sm:text-xs text-bad font-mono">Malformed Workstate Share Envelope</p>;
                       }
                     })() : (/^8=FIX\./i.test(decryptedText.trim()) || decryptedText.includes('\x01') || decryptedText.includes('\u0001') || (decryptedText.includes('|') && decryptedText.includes('8=FIX'))) ? (
                       <div className="space-y-1.5 mt-1 select-all">
-                        <div className="text-[9px] font-bold text-indigo-400 uppercase tracking-wider mb-1 font-mono">FIX Message (SOH Visualizer):</div>
+                        <div className="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1 font-mono">FIX Message (SOH Visualizer):</div>
                         <SohVisualizer content={decryptedText} />
                       </div>
                     ) : (
-                      <p className="text-[11px] sm:text-xs leading-relaxed">{decryptedText}</p>
+                      <p className="text-xs sm:text-xs leading-relaxed">{decryptedText}</p>
                     )}
                     <div
-                      className="text-[8px] sm:text-[9px] mt-1 text-right"
+                      className="text-xs mt-1 text-right"
                       style={{ color: isSelf ? "rgba(0,0,0,0.4)" : "var(--text-muted)" }}
                     >
                       {time}
@@ -1415,7 +1415,7 @@ export default function RoomChatPage({ params }) {
                         <span
                           key={emoji}
                           onClick={() => handleReaction(m.id, emoji)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] cursor-pointer hover:bg-zinc-800 transition-colors"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs cursor-pointer hover:bg-[var(--card-hover)] transition-colors"
                           style={{ background: "var(--card)", border: "1px solid var(--border)", color: "var(--text-muted)" }}
                           title={users.join(", ")}
                         >
@@ -1442,10 +1442,10 @@ export default function RoomChatPage({ params }) {
                       {/* Toggle Pin button */}
                       <button
                         onClick={(e) => { e.stopPropagation(); handleTogglePin(m.id); }}
-                        className="p-1 hover:bg-zinc-800/30 rounded transition-colors mr-0.5"
+                        className="p-1 hover:bg-[var(--card-hover)] rounded transition-colors mr-0.5"
                         title={m.isPinned ? "Unpin message" : "Pin message"}
                       >
-                        <Pin className={`h-3 w-3 ${m.isPinned ? "fill-[var(--primary)] text-[var(--primary)]" : "text-zinc-400 hover:text-zinc-200"}`} />
+                        <Pin className={`h-3 w-3 ${m.isPinned ? "fill-[var(--primary)] text-[var(--primary)]" : "text-[var(--text-muted)] hover:text-[var(--foreground)]"}`} />
                       </button>
 
                       {/* Reactions Emojis */}
@@ -1460,14 +1460,14 @@ export default function RoomChatPage({ params }) {
                       ))}
 
                       {/* Custom "+" Reaction Trigger */}
-                      <div className="relative border-l border-zinc-800 pl-1 ml-0.5 flex items-center">
+                      <div className="relative border-l border-[var(--border)] pl-1 ml-0.5 flex items-center">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             setActiveReactionMsgId(activeReactionMsgId === m.id ? null : m.id);
                             setReactionSearch("");
                           }}
-                          className="hover:scale-125 transition-transform text-xs px-1 text-zinc-400 hover:text-[var(--primary)] font-bold"
+                          className="hover:scale-125 transition-transform text-xs px-1 text-[var(--text-muted)] hover:text-[var(--primary)] font-bold"
                           title="React with custom emoji"
                         >
                           +
@@ -1477,7 +1477,7 @@ export default function RoomChatPage({ params }) {
                           <>
                             <div className="fixed inset-0 z-30" onClick={(e) => { e.stopPropagation(); setActiveReactionMsgId(null); setReactionSearch(""); }} />
                             <div
-                              className="absolute bottom-full mb-2 right-0 rounded-2xl p-2.5 shadow-2xl z-45 w-56 flex flex-col gap-2 animate-in fade-in slide-in-from-bottom-2 duration-150"
+                              className="absolute bottom-full mb-2 right-0 rounded-xl p-2.5 shadow-2xl z-45 w-56 flex flex-col gap-2 animate-in fade-in slide-in-from-bottom-2 duration-150"
                               style={{ background: "var(--card)", border: "1px solid var(--border)" }}
                             >
                               <input
@@ -1486,7 +1486,7 @@ export default function RoomChatPage({ params }) {
                                 value={reactionSearch}
                                 onChange={(e) => setReactionSearch(e.target.value)}
                                 onClick={(e) => e.stopPropagation()}
-                                className="w-full px-2 py-1 bg-zinc-950 border border-zinc-800 rounded-lg text-[9px] font-mono text-zinc-300 outline-none focus:border-emerald-500"
+                                className="w-full px-2 py-1 bg-[var(--background)] border border-[var(--border)] rounded-lg text-xs font-mono text-[var(--foreground)] outline-none focus:border-ok"
                               />
                               <div className="grid grid-cols-6 gap-1.5 max-h-24 overflow-y-auto pr-1">
                                 {(reactionSearch.trim()
@@ -1523,13 +1523,13 @@ export default function RoomChatPage({ params }) {
 
         {/* ─── INPUT AREA ─── */}
         <div
-          className="flex gap-1.5 sm:gap-2 items-end p-1 sm:p-2 sm:rounded-2xl relative shrink-0"
+          className="flex gap-1.5 sm:gap-2 items-end p-1 sm:p-2 sm:rounded-xl relative shrink-0"
           style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: isMobile ? "0 0 16px 16px" : undefined }}
         >
           {/* Sound Toggle Button */}
           <button
             onClick={toggleMute}
-            className="hidden sm:flex p-2 rounded-xl transition-all hover:bg-zinc-850/40 shrink-0"
+            className="hidden sm:flex p-2 rounded-xl transition-all hover:bg-[var(--card-hover)] shrink-0"
             style={{ color: isMuted ? "#f87171" : "var(--primary)" }}
             title={isMuted ? "Unmute sounds" : "Mute sounds"}
           >
@@ -1543,7 +1543,7 @@ export default function RoomChatPage({ params }) {
                 setIsEmojiPickerOpen(!isEmojiPickerOpen);
                 setEmojiSearch("");
               }}
-              className="p-1.5 sm:p-2 rounded-xl transition-all hover:bg-zinc-850/40 text-zinc-400 hover:text-zinc-100"
+              className="p-1.5 sm:p-2 rounded-xl transition-all hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]"
               title="Add emoji"
             >
               <Smile className="h-5 w-5" />
@@ -1556,7 +1556,7 @@ export default function RoomChatPage({ params }) {
               onClick={() => {
                 setShowStateShareModal(!showStateShareModal);
               }}
-              className="p-1.5 sm:p-2 rounded-xl transition-all hover:bg-zinc-850/40 text-zinc-400 hover:text-zinc-100"
+              className="p-1.5 sm:p-2 rounded-xl transition-all hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]"
               title="Share Workspace State"
             >
               <Share2 className="h-5 w-5" />
@@ -1570,45 +1570,45 @@ export default function RoomChatPage({ params }) {
                 />
                 <div
                   className={[
-                    "z-40 flex flex-col gap-3 shadow-2xl p-4 w-72 rounded-2xl animate-in fade-in slide-in-from-bottom-2 duration-150 font-sans text-xs",
+                    "z-40 flex flex-col gap-3 shadow-2xl p-4 w-72 rounded-xl animate-in fade-in slide-in-from-bottom-2 duration-150 font-sans text-xs",
                     isMobile
                       ? "fixed bottom-16 left-4 right-4"
                       : "absolute bottom-full mb-3 left-0"
                   ].join(" ")}
                   style={{ background: "var(--card)", border: "1px solid var(--border)" }}
                 >
-                  <div className="border-b border-zinc-800 pb-2">
-                    <h4 className="font-bold text-[11px] tracking-wide uppercase text-zinc-200">Share Workspace State</h4>
-                    <p className="text-[9px] text-[var(--text-muted)]">Encapsulates configs into encrypted envelope</p>
+                  <div className="border-b border-[var(--border)] pb-2">
+                    <h4 className="font-bold text-xs tracking-wide uppercase text-[var(--foreground)]">Share Workspace State</h4>
+                    <p className="text-xs text-[var(--text-muted)]">Encapsulates configs into encrypted envelope</p>
                   </div>
                   
                   <div className="space-y-2">
-                    <label className="flex items-center gap-2 text-[10px] text-zinc-350 font-medium cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-[var(--foreground)] font-medium cursor-pointer">
                       <input
                         type="checkbox"
                         checked={shareDialect}
                         onChange={(e) => setShareDialect(e.target.checked)}
-                        className="rounded border-zinc-700 bg-zinc-900 text-[var(--primary)] focus:ring-0 focus:ring-offset-0 h-3.5 w-3.5"
+                        className="rounded border-[var(--border)] bg-[var(--card)] text-[var(--primary)] focus:ring-0 focus:ring-offset-0 h-3.5 w-3.5"
                       />
                       Custom XML Dialect Config
                     </label>
 
-                    <label className="flex items-center gap-2 text-[10px] text-zinc-350 font-medium cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-[var(--foreground)] font-medium cursor-pointer">
                       <input
                         type="checkbox"
                         checked={shareTasks}
                         onChange={(e) => setShareTasks(e.target.checked)}
-                        className="rounded border-zinc-700 bg-zinc-900 text-[var(--primary)] focus:ring-0 focus:ring-offset-0 h-3.5 w-3.5"
+                        className="rounded border-[var(--border)] bg-[var(--card)] text-[var(--primary)] focus:ring-0 focus:ring-offset-0 h-3.5 w-3.5"
                       />
                       Kanban Board Task Checklist
                     </label>
 
-                    <label className="flex items-center gap-2 text-[10px] text-zinc-350 font-medium cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-[var(--foreground)] font-medium cursor-pointer">
                       <input
                         type="checkbox"
                         checked={shareWhiteboard}
                         onChange={(e) => setShareWhiteboard(e.target.checked)}
-                        className="rounded border-zinc-700 bg-zinc-900 text-[var(--primary)] focus:ring-0 focus:ring-offset-0 h-3.5 w-3.5"
+                        className="rounded border-[var(--border)] bg-[var(--card)] text-[var(--primary)] focus:ring-0 focus:ring-offset-0 h-3.5 w-3.5"
                       />
                       Whiteboard/Canvas Sketch Data
                     </label>
@@ -1616,7 +1616,7 @@ export default function RoomChatPage({ params }) {
 
                   <button
                     onClick={handleShareState}
-                    className="w-full py-2 bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-zinc-950 font-bold rounded-lg text-[10px] tracking-wider uppercase transition-colors cursor-pointer"
+                    className="w-full py-2 bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--background)] font-bold rounded-lg text-xs tracking-wider uppercase transition-colors cursor-pointer"
                   >
                     Send Encrypted State
                   </button>
@@ -1637,24 +1637,24 @@ export default function RoomChatPage({ params }) {
                     "z-40 flex flex-col gap-2.5 shadow-2xl",
                     isMobile
                       ? "fixed bottom-0 left-0 right-0 p-4 pb-6 rounded-t-3xl animate-in slide-in-from-bottom duration-200"
-                      : "absolute bottom-full mb-3 left-0 rounded-2xl p-3.5 w-64 animate-in fade-in slide-in-from-bottom-2 duration-150"
+                      : "absolute bottom-full mb-3 left-0 rounded-xl p-3.5 w-64 animate-in fade-in slide-in-from-bottom-2 duration-150"
                   ].join(" ")}
                   style={{ background: "var(--card)", border: "1px solid var(--border)" }}
                 >
                   {/* Drag handle on mobile */}
                   {isMobile && (
                     <div className="flex justify-center mb-1">
-                      <div className="w-10 h-1 rounded-full bg-zinc-700" />
+                      <div className="w-10 h-1 rounded-full bg-[var(--border)]" />
                     </div>
                   )}
 
                   {/* Category Tabs */}
-                  <div className="flex gap-1 border-b border-zinc-850 pb-1.5 text-[9px] sm:text-[10px] font-mono shrink-0">
+                  <div className="flex gap-1 border-b border-[var(--border)] pb-1.5 text-xs font-mono shrink-0">
                     {Object.keys(emojiCategories).map(cat => (
                       <button
                         key={cat}
                         onClick={() => setSelectedEmojiTab(cat)}
-                        className={`px-2 py-1 sm:px-1.5 sm:py-0.5 rounded transition-colors ${selectedEmojiTab === cat ? 'bg-zinc-800 text-[var(--primary)] font-bold' : 'text-zinc-500 hover:text-zinc-200'}`}
+                        className={`px-2 py-1 sm:px-1.5 sm:py-0.5 rounded transition-colors ${selectedEmojiTab === cat ? 'bg-[var(--card-hover)] text-[var(--primary)] font-bold' : 'text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
                       >
                         {cat}
                       </button>
@@ -1667,7 +1667,7 @@ export default function RoomChatPage({ params }) {
                     placeholder="Search emoji..."
                     value={emojiSearch}
                     onChange={(e) => setEmojiSearch(e.target.value)}
-                    className="w-full px-2 py-1.5 sm:py-1 bg-zinc-950 border border-zinc-800 rounded-lg text-[11px] sm:text-[10px] font-mono text-zinc-300 outline-none focus:border-emerald-500 shrink-0"
+                    className="w-full px-2 py-1.5 sm:py-1 bg-[var(--background)] border border-[var(--border)] rounded-lg text-xs font-mono text-[var(--foreground)] outline-none focus:border-ok shrink-0"
                   />
 
                   {/* Emoji Grid */}
@@ -1679,7 +1679,7 @@ export default function RoomChatPage({ params }) {
                       <button
                         key={emoji}
                         onClick={() => { handleInsertEmoji(emoji); setEmojiSearch(""); }}
-                        className="hover:scale-110 active:scale-95 transition-transform text-xl sm:text-base p-1 sm:p-0.5 rounded-lg hover:bg-zinc-800/40"
+                        className="hover:scale-110 active:scale-95 transition-transform text-xl sm:text-base p-1 sm:p-0.5 rounded-lg hover:bg-[var(--card-hover)]"
                       >
                         {emoji}
                       </button>
@@ -1731,7 +1731,7 @@ export default function RoomChatPage({ params }) {
                 </span>
                 <button
                   onClick={() => setShowPinnedDrawer(false)}
-                  className="p-1.5 rounded-lg hover:bg-zinc-800/40 text-zinc-400 hover:text-zinc-100 transition-colors"
+                  className="p-1.5 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1755,12 +1755,12 @@ export default function RoomChatPage({ params }) {
                         title="Click to scroll to message"
                       >
                         <div className="flex justify-between items-start">
-                          <span className="font-bold text-emerald-400 text-[10px]">{m.sender}</span>
-                          <span className="text-[9px]" style={{ color: "var(--text-muted)" }}>{time}</span>
+                          <span className="font-bold text-ok text-xs">{m.sender}</span>
+                          <span className="text-xs" style={{ color: "var(--text-muted)" }}>{time}</span>
                         </div>
                         {(/^8=FIX\./i.test(decryptedText.trim()) || decryptedText.includes('\x01') || decryptedText.includes('\u0001') || (decryptedText.includes('|') && decryptedText.includes('8=FIX'))) ? (
                           <div className="space-y-1 select-all mt-1">
-                            <div className="text-[8px] font-bold text-indigo-400 uppercase tracking-wider mb-1 font-mono">FIX Message (SOH Visualizer):</div>
+                            <div className="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1 font-mono">FIX Message (SOH Visualizer):</div>
                             <SohVisualizer content={decryptedText} />
                           </div>
                         ) : (
@@ -1768,7 +1768,7 @@ export default function RoomChatPage({ params }) {
                         )}
                         <button
                           onClick={(e) => { e.stopPropagation(); handleTogglePin(m.id); }}
-                          className="text-[9px] text-red-400 hover:underline flex items-center gap-0.5 mt-1"
+                          className="text-xs text-bad hover:underline flex items-center gap-0.5 mt-1"
                         >
                           Unpin message
                         </button>
@@ -1795,7 +1795,7 @@ export default function RoomChatPage({ params }) {
                 </span>
                 <button
                   onClick={() => setShowInfoDrawer(false)}
-                  className="p-1.5 rounded-lg hover:bg-zinc-800/40 text-zinc-400 hover:text-zinc-100 transition-colors"
+                  className="p-1.5 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1808,17 +1808,17 @@ export default function RoomChatPage({ params }) {
                     setShowInfoDrawer(false);
                     setShowPinnedDrawer(true);
                   }}
-                  className="w-full flex items-center justify-between text-[11px] font-mono font-bold px-3 py-2.5 rounded-xl transition-all active:scale-[0.98]"
+                  className="w-full flex items-center justify-between text-xs font-mono font-bold px-3 py-2.5 rounded-xl transition-all active:scale-[0.98]"
                   style={{ background: "var(--primary-faint)", border: "1px solid var(--primary-border)", color: "var(--primary)" }}
                 >
                   <span className="flex items-center gap-1.5"><Pin className="h-3.5 w-3.5 fill-[var(--primary)]" /> Pinned Messages ({pinnedMessages.length})</span>
-                  <span className="text-[10px]">View all →</span>
+                  <span className="text-xs">View all →</span>
                 </button>
               )}
 
               {/* Credentials / Setup config */}
               <div className="space-y-4">
-                <p className="text-[10px] uppercase font-bold tracking-wider font-mono text-zinc-500">
+                <p className="text-xs uppercase font-bold tracking-wider font-mono text-[var(--text-muted)]">
                   Secure Credentials
                 </p>
                 
@@ -1844,7 +1844,7 @@ export default function RoomChatPage({ params }) {
                     <button
                       type="button"
                       onClick={() => setShowSecretKey(!showSecretKey)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-zinc-500 hover:text-zinc-200 transition-colors"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
                     >
                       {showSecretKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -1857,7 +1857,7 @@ export default function RoomChatPage({ params }) {
                     type="text"
                     value={roomId}
                     disabled
-                    className="w-full fx-input py-1.5 text-xs font-mono opacity-50 cursor-not-allowed bg-zinc-950"
+                    className="w-full fx-input py-1.5 text-xs font-mono opacity-50 cursor-not-allowed bg-[var(--background)]"
                   />
                 </div>
 
@@ -1867,14 +1867,14 @@ export default function RoomChatPage({ params }) {
 
               {/* Sound effect profiles */}
               <div className="space-y-3">
-                <p className="text-[10px] uppercase font-bold tracking-wider font-mono text-zinc-500">
+                <p className="text-xs uppercase font-bold tracking-wider font-mono text-[var(--text-muted)]">
                   Audio Notification Preferences
                 </p>
                 <div className="flex gap-2">
                   <select
                     value={soundType}
                     onChange={(e) => handleSoundTypeChange(e.target.value)}
-                    className="flex-1 text-[11px] font-mono bg-zinc-950 border rounded px-2.5 py-1.5"
+                    className="flex-1 text-xs font-mono bg-[var(--background)] border rounded px-2.5 py-1.5"
                     style={{ borderColor: "var(--border)", color: "var(--foreground)" }}
                     title="Select sound effect profile"
                   >
@@ -1885,11 +1885,11 @@ export default function RoomChatPage({ params }) {
 
                   <button
                     onClick={toggleMute}
-                    className="px-3 rounded-lg border transition-colors hover:bg-zinc-800/20 flex items-center justify-center shrink-0"
+                    className="px-3 rounded-lg border transition-colors hover:bg-[var(--card-hover)] flex items-center justify-center shrink-0"
                     style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
                     title={isMuted ? "Unmute sounds" : "Mute sounds"}
                   >
-                    {isMuted ? <VolumeX className="h-4 w-4 text-red-400" /> : <Volume2 className="h-4 w-4 text-[var(--primary)]" />}
+                    {isMuted ? <VolumeX className="h-4 w-4 text-bad" /> : <Volume2 className="h-4 w-4 text-[var(--primary)]" />}
                   </button>
                 </div>
               </div>
@@ -1898,21 +1898,21 @@ export default function RoomChatPage({ params }) {
 
               {/* Access timeline logs */}
               <div className="space-y-2 flex-1 flex flex-col min-h-0">
-                <p className="text-[10px] uppercase font-bold tracking-wider font-mono text-zinc-500 flex items-center gap-1 shrink-0">
+                <p className="text-xs uppercase font-bold tracking-wider font-mono text-[var(--text-muted)] flex items-center gap-1 shrink-0">
                   <Terminal className="h-3.5 w-3.5" /> Access Timeline
                 </p>
                 <div 
-                  className="flex-1 overflow-y-auto p-3 rounded-xl font-mono text-[9px] leading-relaxed space-y-1.5 min-h-[140px]"
+                  className="flex-1 overflow-y-auto p-3 rounded-xl font-mono text-xs leading-relaxed space-y-1.5 min-h-[140px]"
                   style={{ background: "var(--background)", border: "1px solid var(--border)" }}
                 >
                   {analytics.history.length === 0 ? (
-                    <span className="text-zinc-650 block text-center mt-6 italic">No timeline logs</span>
+                    <span className="text-[var(--text-muted)] block text-center mt-6 italic">No timeline logs</span>
                   ) : (
                     analytics.history.map((h, idx) => {
                       const t = new Date(h.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
                       const isJoin = h.type === "join";
                       return (
-                        <div key={idx} className={isJoin ? "text-emerald-400/90" : "text-zinc-500"}>
+                        <div key={idx} className={isJoin ? "text-ok/90" : "text-[var(--text-muted)]"}>
                           [{t}] <span className="font-semibold">{h.username}</span> {isJoin ? "joined" : "departed"} 
                         </div>
                       );

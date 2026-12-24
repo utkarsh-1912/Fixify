@@ -79,24 +79,24 @@ export default function ChatLobbyPage() {
 
   if (!isLoaded) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh] text-zinc-500 font-mono text-xs">
+      <div className="flex items-center justify-center min-h-[50vh] text-[var(--text-muted)] font-mono text-xs">
         Verifying secure chat session...
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-screen-2xl mx-auto">
+    <div className="space-y-6">
 
       {/* Center Card */}
       <div className="flex items-center justify-center min-h-[50vh] p-4">
         <div
-          className="w-full max-w-md p-6 rounded-2xl space-y-6 shadow-2xl"
+          className="w-full max-w-md p-6 rounded-xl space-y-6 shadow-2xl"
           style={{ background: "var(--card)", border: "1px solid var(--border)" }}
         >
           <div className="text-center space-y-2">
             <div
-              className="mx-auto h-12 w-12 rounded-2xl flex items-center justify-center"
+              className="mx-auto h-12 w-12 rounded-xl flex items-center justify-center"
               style={{ background: "var(--primary-faint)", border: "1px solid var(--primary-border)" }}
             >
               <Shield className="h-6 w-6" style={{ color: "var(--primary)" }} />
@@ -151,7 +151,7 @@ export default function ChatLobbyPage() {
                 <button
                   type="button"
                   onClick={() => setShowSecretKey(!showSecretKey)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-zinc-500 hover:text-zinc-200 transition-colors"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
                 >
                   {showSecretKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -169,7 +169,7 @@ export default function ChatLobbyPage() {
               </button>
               <button
                 onClick={resetForm}
-                className="fx-btn-secondary px-3 py-2 text-xs font-semibold hover:text-red-400 cursor-pointer"
+                className="fx-btn-secondary hover:text-bad cursor-pointer"
                 title="Clear entered credentials and reset"
               >
                 Reset
@@ -177,8 +177,8 @@ export default function ChatLobbyPage() {
             </div>
 
             {activeRooms.length > 0 && (
-              <div className="space-y-2.5 pt-4 border-t border-zinc-800/80">
-                <p className="text-[10px] uppercase font-bold tracking-wider font-mono text-zinc-500">
+              <div className="space-y-2.5 pt-4 border-t border-[var(--border)]">
+                <p className="text-xs uppercase font-bold tracking-wider font-mono text-[var(--text-muted)]">
                   Or join an active channel
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -201,7 +201,7 @@ export default function ChatLobbyPage() {
                         }
                         router.push(`/chat/${room}`);
                       }}
-                      className="text-[10px] font-mono px-2.5 py-1 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-[var(--primary)] hover:border-[var(--primary-border)] transition-all cursor-pointer"
+                      className="text-xs font-mono px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--text-muted)] hover:text-[var(--primary)] hover:border-[var(--primary-border)] transition-all cursor-pointer"
                       title={`Instant connect to channel #${room}`}
                     >
                       # {room}
