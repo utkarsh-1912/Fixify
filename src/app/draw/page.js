@@ -10,7 +10,7 @@ import {
   PencilIcon,
 } from "@heroicons/react/24/outline";
 import { PenTool } from 'lucide-react';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
 
 export default function WhiteboardPage() {
   const canvasRef = useRef(null);
@@ -264,13 +264,12 @@ export default function WhiteboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--background)] p-6 flex flex-col gap-4 relative transition-colors duration-200">
+    <div className="flex min-h-screen flex-col gap-6 relative">
       {/* Header */}
-      <div className="flex justify-between items-center mb-2 border-b border-zinc-850 pb-4">
-        <PageTitle icon={PenTool} title="Whiteboard" />
+      <PageHeader icon={PenTool} title="Whiteboard" >
         <button
           onClick={toggleFullscreen}
-          className="flex items-center gap-1.5 px-4 py-2 bg-zinc-850 hover:bg-zinc-800 text-zinc-300 font-semibold rounded-lg shadow text-xs font-mono transition-colors"
+          className="flex items-center gap-1.5 px-4 py-2 bg-[var(--card-hover)] hover:bg-[var(--card-hover)] text-[var(--foreground)] font-semibold rounded-lg shadow text-xs font-mono transition-colors"
         >
           {fullscreen ? (
             <>
@@ -282,17 +281,17 @@ export default function WhiteboardPage() {
             </>
           )}
         </button>
-      </div>
+      </PageHeader>
 
       {/* Toolbox (normal mode) */}
       {!fullscreen && (
-        <div className="flex flex-wrap gap-4 items-center bg-zinc-900/40 p-4 rounded-xl border border-zinc-800 font-mono text-xs text-zinc-300">
+        <div className="flex flex-wrap gap-4 items-center bg-[var(--card)] p-4 rounded-xl border border-[var(--border)] font-mono text-xs text-[var(--foreground)]">
           <div className="flex items-center gap-2">
-            <span className="text-zinc-500">Tool:</span>
+            <span className="text-[var(--text-muted)]">Tool:</span>
             <select
               value={tool}
               onChange={(e) => setTool(e.target.value)}
-              className="border border-zinc-800 bg-zinc-950 text-zinc-350 px-2.5 py-1.5 rounded-lg outline-none focus:border-emerald-500"
+              className="border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2.5 py-1.5 rounded-lg outline-none focus:border-ok"
             >
               <option value="pen">Pen</option>
               <option value="text">Text</option>
@@ -305,46 +304,46 @@ export default function WhiteboardPage() {
               placeholder="Enter text"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              className="border border-zinc-800 bg-zinc-950 text-zinc-250 px-2.5 py-1.5 rounded-lg outline-none focus:border-emerald-500"
+              className="border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2.5 py-1.5 rounded-lg outline-none focus:border-ok"
             />
           )}
 
           <div className="flex items-center gap-2">
-            <span className="text-zinc-500">Color:</span>
+            <span className="text-[var(--text-muted)]">Color:</span>
             <input
               type="color"
               value={color}
               onChange={(e) => setColor(e.target.value)}
-              className="w-10 h-8 cursor-pointer rounded border border-zinc-800 bg-zinc-950"
+              className="w-10 h-8 cursor-pointer rounded border border-[var(--border)] bg-[var(--background)]"
             />
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-zinc-500">Width:</span>
+            <span className="text-[var(--text-muted)]">Width:</span>
             <input
               type="range"
               min="1"
               max="10"
               value={lineWidth}
               onChange={(e) => setLineWidth(Number(e.target.value))}
-              className="accent-emerald-500"
+              className="accent-ok"
             />
           </div>
 
-          <div className="flex items-center gap-1 bg-zinc-950 p-1 rounded-lg border border-zinc-800">
-            <button onClick={undo} className="p-1.5 hover:bg-zinc-900 text-zinc-400 hover:text-white rounded" title="Undo">
+          <div className="flex items-center gap-1 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)]">
+            <button onClick={undo} className="p-1.5 hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-white rounded" title="Undo">
               <ArrowUturnLeftIcon className="w-4 h-4" />
             </button>
-            <button onClick={redo} className="p-1.5 hover:bg-zinc-900 text-zinc-400 hover:text-white rounded" title="Redo">
+            <button onClick={redo} className="p-1.5 hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-white rounded" title="Redo">
               <ArrowUturnRightIcon className="w-4 h-4" />
             </button>
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
-            <button onClick={clearCanvas} className="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white font-bold rounded-lg flex items-center gap-1 shadow">
+            <button onClick={clearCanvas} className="px-3 py-1.5 bg-bad hover:bg-bad text-white font-bold rounded-lg flex items-center gap-1 shadow">
               <TrashIcon className="w-4 h-4" /> <span className="hidden sm:inline">Clear</span>
             </button>
-            <button onClick={downloadCanvas} className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold rounded-lg flex items-center gap-1 shadow">
+            <button onClick={downloadCanvas} className="px-3 py-1.5 bg-[var(--card-hover)] hover:bg-[var(--card-hover)] text-[var(--foreground)] font-bold rounded-lg flex items-center gap-1 shadow">
               <ArrowPathIcon className="w-4 h-4" /> <span className="hidden sm:inline">Save PNG</span>
             </button>
           </div>
@@ -361,17 +360,17 @@ export default function WhiteboardPage() {
         onTouchStart={handleStart}
         onTouchMove={handleMove}
         onTouchEnd={handleEnd}
-        className={`border border-zinc-800 rounded-xl shadow bg-zinc-950/20 cursor-crosshair ${
-          fullscreen ? "fixed inset-0 z-40 touch-none bg-zinc-950" : ""
+        className={`border border-[var(--border)] rounded-xl shadow bg-[var(--background)] cursor-crosshair ${
+          fullscreen ? "fixed inset-0 z-40 touch-none bg-[var(--background)]" : ""
         }`}
       />
 
       {/* Floating toolbox in fullscreen */}
       {fullscreen && (
-        <div className="absolute top-4 left-4 z-50 flex flex-col gap-3 bg-zinc-950 border border-zinc-800 p-3 rounded-xl shadow-2xl">
+        <div className="absolute top-4 left-4 z-50 flex flex-col gap-3 bg-[var(--background)] border border-[var(--border)] p-3 rounded-xl shadow-2xl">
           <button
             onClick={() => setTool("pen")}
-            className={`p-2 rounded-lg text-zinc-400 hover:text-white ${tool === "pen" ? "bg-zinc-900 border border-zinc-800" : ""}`}
+            className={`p-2 rounded-lg text-[var(--text-muted)] hover:text-white ${tool === "pen" ? "bg-[var(--card)] border border-[var(--border)]" : ""}`}
             title="Pen"
           >
             <PencilIcon className="w-5 h-5" />
@@ -380,7 +379,7 @@ export default function WhiteboardPage() {
             type="color"
             value={color}
             onChange={(e) => setColor(e.target.value)}
-            className="w-8 h-8 cursor-pointer rounded border border-zinc-850 bg-zinc-950"
+            className="w-8 h-8 cursor-pointer rounded border border-[var(--border)] bg-[var(--background)]"
             title="Select Color"
           />
           <input
@@ -389,24 +388,24 @@ export default function WhiteboardPage() {
             max="10"
             value={lineWidth}
             onChange={(e) => setLineWidth(Number(e.target.value))}
-            className="w-16 accent-emerald-500"
+            className="w-16 accent-ok"
             title="Line Width"
           />
-          <hr className="border-zinc-850" />
-          <button onClick={undo} className="p-2 rounded hover:bg-zinc-900 text-zinc-400 hover:text-white" title="Undo">
+          <hr className="border-[var(--border)]" />
+          <button onClick={undo} className="p-2 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-white" title="Undo">
             <ArrowUturnLeftIcon className="w-5 h-5" />
           </button>
-          <button onClick={redo} className="p-2 rounded hover:bg-zinc-900 text-zinc-400 hover:text-white" title="Redo">
+          <button onClick={redo} className="p-2 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-white" title="Redo">
             <ArrowUturnRightIcon className="w-5 h-5" />
           </button>
-          <hr className="border-zinc-850" />
-          <button onClick={clearCanvas} className="p-2 rounded text-red-500 hover:bg-red-500/10" title="Clear Canvas">
+          <hr className="border-[var(--border)]" />
+          <button onClick={clearCanvas} className="p-2 rounded text-bad hover:bg-bad/10" title="Clear Canvas">
             <TrashIcon className="w-5 h-5" />
           </button>
-          <button onClick={downloadCanvas} className="p-2 rounded text-zinc-400 hover:text-white hover:bg-zinc-900" title="Download Canvas">
+          <button onClick={downloadCanvas} className="p-2 rounded text-[var(--text-muted)] hover:text-white hover:bg-[var(--card-hover)]" title="Download Canvas">
             <ArrowPathIcon className="w-5 h-5" />
           </button>
-          <button onClick={toggleFullscreen} className="p-2 rounded text-zinc-400 hover:text-white hover:bg-zinc-900" title="Exit Fullscreen">
+          <button onClick={toggleFullscreen} className="p-2 rounded text-[var(--text-muted)] hover:text-white hover:bg-[var(--card-hover)]" title="Exit Fullscreen">
             <XMarkIcon className="w-5 h-5" />
           </button>
         </div>
