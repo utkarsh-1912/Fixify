@@ -21,6 +21,8 @@ import {
   ChevronDown,
   ChevronUp
 } from "lucide-react";
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
 
 const templates = {
   python: `# Standard template to parse a FIX message in Python
@@ -503,20 +505,7 @@ export default function CodeRunnerPage() {
         </div>
       ) : (
         <div className="fx-page-header flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2.5" style={{ color: 'var(--foreground)' }}>
-              <div
-                className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0"
-                style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}
-              >
-                <Terminal className="h-5 w-5" style={{ color: 'var(--primary)' }} />
-              </div>
-              Code Sandbox
-            </h1>
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              Write FIX parser templates in Python, C++, or Java and execute with stdin streams.
-            </p>
-          </div>
+          <PageTitle icon={Terminal} title="Code Sandbox" description="Write FIX parser templates in Python, C++, or Java and execute with stdin streams." />
 
           <div className="fx-toolbar">
             {renderToolbar()}
@@ -1072,10 +1061,7 @@ export default function CodeRunnerPage() {
 
       {/* Fullscreen Overlay Modals */}
       {activeModal && (
-        <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md"
-          onClick={() => setActiveModal(null)}
-        >
+        <Overlay onClose={() => setActiveModal(null)} className="flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md">
           <div
             className="w-full h-full max-w-6xl max-h-[90vh] rounded-2xl flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
@@ -1162,7 +1148,7 @@ export default function CodeRunnerPage() {
               )}
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
     </div>
   );
