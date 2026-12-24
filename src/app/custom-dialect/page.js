@@ -16,6 +16,8 @@ import {
   Info
 } from 'lucide-react';
 import { parseQuickFixXml, clearCustomDialectCache, getCustomDialect } from '@/lib/dialect';
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
 
 export default function CustomDialectPage() {
   const [customDialect, setCustomDialect] = useState(null);
@@ -94,27 +96,7 @@ export default function CustomDialectPage() {
     <div className="space-y-8 max-w-screen-2xl mx-auto animate-in fade-in duration-200">
       {/* Page Header */}
       <div className="fx-page-header flex flex-col md:flex-row md:items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2.5" style={{ color: 'var(--foreground)' }}>
-            <div
-              className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}
-            >
-              <BookOpen className="h-5 w-5" style={{ color: 'var(--primary)' }} />
-            </div>
-            <span>Custom XML Dialect Schema</span>
-            <button
-              onClick={() => setInfoModalOpen(true)}
-              className="text-[var(--text-muted)] hover:text-[var(--primary)] transition-all cursor-pointer"
-              title="View help & usage guide"
-            >
-              <Info className="h-4 w-4" />
-            </button>
-          </h1>
-          <p className="text-sm text-[var(--text-muted)]">
-            Upload custom QuickFIX XML dictionaries to dynamically translate counterparty-specific tags (e.g. range 5000–9999) inside parsed log views.
-          </p>
-        </div>
+        <PageTitle icon={BookOpen} title="Custom XML Dialect Schema" description="Upload custom QuickFIX XML dictionaries to dynamically translate counterparty-specific tags (e.g. range 5000–9999) inside parsed log views." onInfo={() => setInfoModalOpen(true)} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -318,11 +300,7 @@ export default function CustomDialectPage() {
       </div>
 
       {infoModalOpen && (
-        <>
-          <div
-            className="fixed inset-0 backdrop-blur-sm z-50 animate-in fade-in duration-200"
-            onClick={() => setInfoModalOpen(false)}
-          />
+        <Overlay onClose={() => setInfoModalOpen(false)} className="backdrop-blur-sm animate-in fade-in duration-200">
           <div
             className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg z-50 p-6 rounded-2xl border shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh] overflow-hidden"
             style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
@@ -362,7 +340,7 @@ export default function CustomDialectPage() {
               </div>
             </div>
           </div>
-        </>
+        </Overlay>
       )}
     </div>
   );
