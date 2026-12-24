@@ -127,7 +127,10 @@ FixDrop is designed for zero-configuration, cross-device trading desk file and p
 - **Previews of received files** (AirShare) are limited to inert types; HTML/SVG/other script-capable files can only be downloaded.
 - **Content-Security-Policy** is set in `next.config.mjs` (own origin only; `cdn.jsdelivr.net` is allowed solely for the Monaco editor, and `ws:`/`wss:` for the Live Feed monitor).
 - **API abuse controls**: per-IP rate limits and size caps on `/api/fixdrop`, `/api/market-data`, `/coderunner/api`, `/interpreter/api/query` and `/chat/api/messages`.
-- **Single-instance state**: FixDrop rooms and chat rooms live in server memory (by design — nothing is written to disk). Run **one server process** (or use sticky sessions); a restart or a second instance will not see existing rooms. Moving this to Redis would be required for horizontal scaling or serverless deployments.
+- **One server (default)**: FixDrop and chat rooms live in the memory of one server process and are lost on restart. Nothing to configure.
+- **Several servers or serverless**: set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (any service that speaks the Upstash Redis REST protocol) and all processes share the rooms. Chat rooms are then forgotten after a day without use, FixDrop rooms after 30 minutes, and a FixDrop file relayed by the server may be at most 4 MB (larger ones go peer to peer). Rate limits are still counted per process. This mode is tested against a stand-in, not yet against a real service.
+- **Health check**: `GET /api/health` returns 200, or 503 when shared room storage is configured but unreachable.
+- **Error logs**: API routes write one JSON line per error to stderr, without request bodies, keys or chat text.
 
 ---
 

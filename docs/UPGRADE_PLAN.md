@@ -16,12 +16,15 @@ than the old one.
 | 2 | With SOH, `^A` or Auto delimiters, values stopped at the letter A: `55=AAPL` read as empty, `49=BANKA` as `B` | `getTagValue` used the delimiter pattern as a character class | 0, done |
 | 3 | Milliseconds in tag 52 were dropped, so sorting was wrong within a second | `extractTimestamp` | 0, done |
 | 4 | Latency's worker always crashed, SOH logs gave no results, very large logs overflowed | Two private parser copies in the page | 0, done |
-| 5 | Tools analysed a shortened copy of large logs without saying so | `fixify-logs-files` is cut to 1,000,000 characters | 0 warns, 2 fixes |
-| 6 | No browser tests; crashes were found by hand | `tests/` covers engines only | 1 |
-| 7 | Every page has its own loading, state and styling; pages run to 2,855 lines | `src/app/*/page.js` | 2 to 4 |
-| 8 | Chat and share rooms live in one process's memory | `/chat/api/messages`, `/api/fixdrop` | 5 |
+| 5 | Tools analysed a shortened copy of large logs without saying so | `fixify-logs-files` is cut to 1,000,000 characters | 0 and 2, done |
+| 6 | No browser tests; crashes were found by hand | `tests/` covers engines only | 1, done |
+| 7 | Every page has its own loading, state and styling; pages run to 2,855 lines | `src/app/*/page.js` | Loading, popups, titles and paging are shared now. Most pages are still long |
+| 8 | Chat and share rooms live in one process's memory | `/chat/api/messages`, `/api/fixdrop` | 5, optional shared storage |
 
 ## Phases
+
+All phases are implemented on `upgrade/opus`. Not done: splitting the longest pages into components
+(only Compare was rebuilt), and a trial of shared room storage against a real Redis service.
 
 | Phase | Work | Done when |
 |---|---|---|
@@ -44,6 +47,7 @@ splits by page and can run in parallel.
 - Every URL keeps working.
 - One page per commit, so any page can be reverted alone.
 
-## Decision needed by phase 5
+## Open decision
 
-Where this will run: one server, or serverless / several instances.
+Where this will run. One server needs no settings. Several servers or serverless hosting need shared room
+storage; see "Security & Deployment Notes" in the README.
