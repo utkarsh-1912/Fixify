@@ -20,18 +20,24 @@ function PayloadPreview({ text, delimiter }) {
   );
 }
 
-/** One side of a comparison: pasted text, or (with `source`) a file. */
-export default function LogInput({ label, value, onChange, placeholder, delimiter, source, onSource, sharedLog }) {
+async function readText(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const utf16 = { '255,254': 'utf-16le', '254,255': 'utf-16be' }[bytes.slice(0, 2).join()];
+  if (!utf16 && bytes.subarray(0, 8000).includes(0)) throw new Error('it is not a text file');
+  return new TextDecoder(utf16).decode(bytes);
+}
+
+/** One side of a comparison: pasted text, or (with `source`) any text file. */
+export default function LogInput({ label, value, onChange, placeholder, delimiter, source, onSource, sharedLog, fileName }) {
   const { getRootProps, getInputProps } = useDropzone({
-    accept: { 'text/plain': ['.txt', '.fix', '.log'] },
     multiple: false,
     onDrop: ([file]) => {
       if (!file) return;
       if (file.size > MAX_FILE_MB * 1024 * 1024) {
-        alert(`"${file.name}" is ${(file.size / (1024 * 1024)).toFixed(0)} MB; the limit is ${MAX_FILE_MB} MB. Split the log first.`);
+        alert(`"${file.name}" is ${(file.size / (1024 * 1024)).toFixed(0)} MB; the limit is ${MAX_FILE_MB} MB.`);
         return;
       }
-      file.text().then(onChange, () => alert(`Could not read "${file.name}".`));
+      readText(file).then((text) => onChange(text, file.name), (e) => alert(`Could not read "${file.name}": ${e.message}.`));
     },
   });
 
@@ -41,7 +47,7 @@ export default function LogInput({ label, value, onChange, placeholder, delimite
         <h2 className="fx-section-label">{label}</h2>
         <div className="flex items-center gap-2">
           {sharedLog?.lines > 0 && (
-            <button type="button" onClick={() => onChange(sharedLog.text)} title={`Use the log loaded in Logs Processor (${sharedLog.lines.toLocaleString('en-US')} lines)`} className="fx-btn-secondary px-2.5 py-1.5 text-[11px]">
+            <button type="button" onClick={() => onChange(sharedLog.text, 'Loaded log')} title={`Use the log loaded in Logs Processor (${sharedLog.lines.toLocaleString('en-US')} lines)`} className="fx-btn-secondary px-2.5 py-1.5 text-[11px]">
               <FileText className="h-3.5 w-3.5" /> Use loaded log
             </button>
           )}
@@ -58,13 +64,14 @@ export default function LogInput({ label, value, onChange, placeholder, delimite
         <div {...getRootProps()} className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center ${value ? 'border-[var(--primary)] bg-[var(--primary-faint)]' : 'border-[var(--border)] bg-[var(--background)]'}`}>
           <input {...getInputProps()} />
           <Upload className={`h-8 w-8 ${value ? 'text-[var(--primary)]' : 'text-[var(--text-muted)]'}`} />
-          <p className="text-xs font-semibold">{value ? 'File loaded. Drop another to replace it' : 'Drop a log or click to select'}</p>
+          <p className="text-xs font-semibold">{value ? fileName || 'File loaded' : 'Drop a file or click to select'}</p>
+          <p className="text-[10px] text-[var(--text-muted)]">{value ? 'Drop another to replace it' : 'Any text file: FIX, XML, JSON, CSV, config, code'}</p>
           {value && <p className="font-mono text-[10px] text-[var(--text-muted)]">{firstLine(value).slice(0, 50)}…</p>}
         </div>
       ) : (
         <LogTextarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} className="fx-input h-44 w-full resize-none rounded-xl p-4" />
       )}
-      {value.trim() && <PayloadPreview text={value} delimiter={delimiter} />}
+      {!source && value.trim() && <PayloadPreview text={value} delimiter={delimiter} />}
     </section>
   );
 }

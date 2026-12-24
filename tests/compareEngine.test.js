@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareMessages, correlateLogs, groupByTag, isIdentical } from '@/lib/compareEngine';
+import { compareMessages, groupByTag, isIdentical } from '@/lib/compareEngine';
 
 const fields = (pair) => Object.fromEntries(pair.tagDiff.full.map((d) => [d.key, d.status]));
 
@@ -29,15 +29,5 @@ describe('compareMessages', () => {
   it('joins repeating values into one row per tag', () => {
     const row = groupByTag(compareMessages(a, b)[0].tagDiff.full).find((r) => r.tag === '448');
     expect(row).toMatchObject({ occurrences: 2, status: 'mismatch', val1: 'P1, P2', val2: 'P1, P3' });
-  });
-});
-
-describe('correlateLogs', () => {
-  it('matches repeated ids in order and lists the rest', () => {
-    const line = (id, n) => `8=FIX.4.4|35=D|34=${n}|11=${id}|10=000|`;
-    const r = correlateLogs([line('A', 1), line('A', 2), line('B', 3)].join('\n'), [line('A', 8), line('C', 9)].join('\n'));
-    expect(r.matches.map(({ msg1, msg2 }) => [msg1.lineNumber, msg2.lineNumber])).toEqual([[1, 1]]);
-    expect(r.unmatched1.map((m) => m.lineNumber)).toEqual([2, 3]);
-    expect(r.unmatched2.map((m) => m.lineNumber)).toEqual([2]);
   });
 });

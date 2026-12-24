@@ -1,4 +1,4 @@
-// Comparing FIX messages field by field, and two logs transaction by transaction.
+// Comparing FIX messages field by field.
 
 import { validateFIXMessage } from './fixParser';
 import { tagNameIn, valueMeaningIn } from './fixVersions';
@@ -115,32 +115,4 @@ export function groupByTag(rows = []) {
       mappedVal2: summarise(row.mappedValues2),
     }))
     .sort((a, b) => Number(a.tag) - Number(b.tag));
-}
-
-/** Pairs messages of two logs that carry the same ClOrdID, ExecID and OrderID, in order of appearance. */
-export function correlateLogs(text1, text2, delimiter = '|') {
-  const parse = (text) => splitLines(text).map((line, i) => ({ line, lineNumber: i + 1, tags: validateFIXMessage(line, delimiter, { light: true })?.tags ?? {} }));
-  const keyOf = ({ tags }) => [tags[11], tags[17], tags[37]].filter(Boolean).join('|');
-
-  const log2 = parse(text2);
-  const waiting = new Map();
-  for (const m of log2) {
-    const key = keyOf(m);
-    if (!key) continue;
-    if (!waiting.has(key)) waiting.set(key, { next: 0, messages: [] });
-    waiting.get(key).messages.push(m);
-  }
-  const used = new Set();
-  const matches = [];
-  const unmatched1 = [];
-  for (const msg1 of parse(text1)) {
-    const queue = waiting.get(keyOf(msg1));
-    const msg2 = queue?.messages[queue.next];
-    if (msg2) {
-      queue.next++;
-      used.add(msg2);
-      matches.push({ msg1, msg2 });
-    } else unmatched1.push(msg1);
-  }
-  return { matches, unmatched1, unmatched2: log2.filter((m) => !used.has(m)) };
 }

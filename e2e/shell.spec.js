@@ -79,18 +79,48 @@ test('compare filters fields, opens tag details and survives a reload', async ({
   await expect(page.locator('textarea').nth(0)).toHaveValue(A);
 });
 
-test('compare matches the loaded log against a pasted one', async ({ page }) => {
-  await page.addInitScript((log) => localStorage.setItem('fixify-logs-pastedText', log), `${A}\n${A.replace('A1', 'A2')}`);
+test('comparing two FIX files finds the changed order', async ({ page }) => {
+  await page.addInitScript((log) => localStorage.setItem('fixify-logs-pastedText', log), `${A}\n${A.replaceAll('A1', 'A2')}`);
   await page.goto('/compare');
-  await page.getByRole('button', { name: 'Log Files' }).click();
-  await page.getByRole('region', { name: 'Log File 1' }).getByRole('button', { name: /Use loaded log/ }).click();
-  const second = page.getByRole('region', { name: 'Log File 2' });
+  await page.getByRole('button', { name: 'Files' }).click();
+  await page.getByRole('region', { name: 'File 1' }).getByRole('button', { name: /Use loaded log/ }).click();
+  const second = page.getByRole('region', { name: 'File 2' });
   await second.getByRole('button', { name: 'paste' }).click();
-  await second.getByRole('textbox').fill(B);
-  await page.getByTitle('Correlate Files').click();
-  const result = page.getByRole('region', { name: 'Log comparison result' });
-  await expect(result.getByRole('button', { name: /Matched transactions/ })).toContainText('1');
-  await expect(result.getByRole('button', { name: /Only in log 1/ })).toContainText('1');
+  await second.getByRole('textbox').fill(A.replace('38=100', '38=250'));
+  await page.getByTitle('Compare Files').click();
+  const result = page.getByRole('region', { name: 'File comparison result' });
+  await expect(result.getByRole('heading')).toHaveText('1 message missing from File 2, 1 message altered');
+  await result.getByRole('button', { name: /Order A1/ }).click();
+  await expect(result.getByText('OrderQty (38)')).toBeVisible();
+  await result.locator('[data-status=changed]').click();
+  await expect(page.getByRole('dialog', { name: 'Message fields' })).toContainText('OrderQty');
+  await page.keyboard.press('Escape');
+  const download = page.waitForEvent('download');
+  await result.getByRole('button', { name: 'CSV' }).click();
+  expect((await download).suggestedFilename()).toBe('fix-differences.csv');
+});
+
+test('comparing two other text files shows the lines that differ', async ({ page }) => {
+  await page.goto('/compare');
+  await page.getByRole('button', { name: 'Files' }).click();
+  const lines = Array.from({ length: 1500 }, (_, i) => `key${i} = value ${i}`);
+  const edited = [...lines];
+  edited[3] = 'key3 = Changed 3';
+  edited.splice(1200, 1);
+  const upload = (n, name, text) => page.locator('input[type=file]').nth(n).setInputFiles({ name, mimeType: '', buffer: Buffer.from(text) });
+  await upload(0, 'old.cfg', lines.join('\r\n'));
+  await upload(1, 'new.cfg', edited.join('\n'));
+  await expect(page.getByText('new.cfg')).toBeVisible();
+  await page.getByTitle('Compare Files').click();
+  const result = page.getByRole('region', { name: 'File comparison result' });
+  await expect(result.getByRole('heading')).toContainText('2 differences');
+  await expect(result.getByText('different line endings')).toBeVisible();
+  await expect(result.getByRole('button', { name: 'FIX orders' })).toHaveCount(0);
+  await result.getByTitle('Next difference').click();
+  await result.getByTitle('Next difference').click();
+  await expect(result.locator('#current-difference')).toContainText('key1200');
+  await result.getByRole('button', { name: /unchanged lines/ }).first().click();
+  await expect(result.locator('[data-type=changed]')).toHaveCount(1);
 });
 
 for (const path of ['/live-streaming', '/interpreter']) {
