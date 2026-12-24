@@ -2,12 +2,23 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import {
-  Globe2, Clock, Search, BarChart3, X, Pause, Play, Star, ArrowRightLeft,
-  RotateCcw, Info, Cpu, ShieldCheck, Database, Zap, BookOpen, Building2, Maximize2,
-  MapPin
-} from "lucide-react";
+  Globe2,
+  Clock,
+  Search,
+  BarChart3,
+  X,
+  Pause,
+  Play,
+  Star,
+  ArrowRightLeft,
+  RotateCcw,
+  Cpu,
+  BookOpen,
+  Building2,
+  MapPin,
+} from 'lucide-react';
 import Overlay from '@/components/Overlay';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CONSTANTS & CONFIGURATION
@@ -565,7 +576,7 @@ export default function GlobalMarketHours() {
           ))}
         </div>
 
-        <div className="h-4 w-px bg-zinc-800 hidden sm:block" />
+        <div className="h-4 w-px bg-[var(--card-hover)] hidden sm:block" />
 
         {/* Tier Toggle */}
         <div className="flex items-center gap-0.5">
@@ -573,7 +584,7 @@ export default function GlobalMarketHours() {
             <button
               key={t}
               onClick={() => setTierFilter(t)}
-              className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider transition-all"
+              className="px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider transition-all"
               style={{
                 background: tierFilter === t ? "var(--primary-faint)" : "transparent",
                 color: tierFilter === t ? "var(--primary)" : "var(--text-muted)",
@@ -584,7 +595,7 @@ export default function GlobalMarketHours() {
           ))}
         </div>
 
-        <div className="h-4 w-px bg-zinc-800 hidden sm:block" />
+        <div className="h-4 w-px bg-[var(--card-hover)] hidden sm:block" />
 
         {/* Region Dropdown at the End */}
         <select
@@ -610,14 +621,14 @@ export default function GlobalMarketHours() {
           />
           {searchQuery && (
             <button onClick={() => setSearchQuery("")} className="absolute right-1.5 top-1/2 -translate-y-1/2">
-              <X className="h-3 w-3 text-zinc-400" />
+              <X className="h-3 w-3 text-[var(--text-muted)]" />
             </button>
           )}
         </div>
 
         {/* Timezone Converter */}
         <div className="flex items-center gap-1">
-          <ArrowRightLeft className="h-3 w-3 text-zinc-400 shrink-0" />
+          <ArrowRightLeft className="h-3 w-3 text-[var(--text-muted)] shrink-0" />
           <select
             value={displayTimezone}
             onChange={(e) => setDisplayTimezone(e.target.value)}
@@ -630,7 +641,7 @@ export default function GlobalMarketHours() {
         </div>
 
         {/* View Switcher Toggle */}
-        <div className="flex items-center gap-0.5 border border-zinc-800 rounded-lg p-1">
+        <div className="flex items-center gap-0.5 border border-[var(--border)] rounded-lg p-1">
           <button
             onClick={() => setViewMode("globe")}
             className="p-1 rounded transition-all"
@@ -659,7 +670,7 @@ export default function GlobalMarketHours() {
   );
 
   const renderEmptyState = () => (
-    <div className="flex flex-col items-center justify-center p-12 text-center rounded-2xl my-4" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
+    <div className="flex flex-col items-center justify-center p-12 text-center rounded-xl my-4" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
       <div className="p-3.5 rounded-full mb-3" style={{ background: "var(--primary-faint)", border: "1px solid var(--primary-border)" }}>
         <Search className="h-7 w-7" style={{ color: "var(--primary)" }} />
       </div>
@@ -784,7 +795,7 @@ export default function GlobalMarketHours() {
     return (
       <div className="flex flex-col lg:flex-row gap-5 items-stretch my-4">
         {/* Globe Visualization Container - 65% Width */}
-        <div className="relative w-full lg:w-[65%] rounded-2xl flex items-center justify-center p-4 md:h-[600px]"
+        <div className="relative w-full lg:w-[65%] rounded-xl flex items-center justify-center p-4 md:h-[600px]"
           style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
           
           <svg viewBox="0 0 800 800" className="w-full max-w-[650px] h-full">
@@ -902,13 +913,13 @@ export default function GlobalMarketHours() {
         <div className="w-full lg:w-[35%] flex flex-col space-y-2 h-[600px] overflow-y-auto fx-custom-scroll pr-1">
           
           {filteredMarkets.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center rounded-2xl h-full border border-zinc-800 bg-zinc-900/40">
-              <Search className="h-6 w-6 text-zinc-500 mb-2" />
-              <h4 className="text-xs font-semibold text-zinc-200">No Markets Match Filter</h4>
-              <p className="text-[10px] text-zinc-400 my-1 max-w-[200px]">
+            <div className="flex flex-col items-center justify-center p-8 text-center rounded-xl h-full border border-[var(--border)] bg-[var(--card)]">
+              <Search className="h-6 w-6 text-[var(--text-muted)] mb-2" />
+              <h4 className="text-xs font-semibold text-[var(--foreground)]">No Markets Match Filter</h4>
+              <p className="text-xs text-[var(--text-muted)] my-1 max-w-[200px]">
                 Search: "{searchQuery || 'None'}", Region: "{regionFilter}".
               </p>
-              <button onClick={resetAllFilters} className="fx-btn-primary mt-2 text-[10px] py-1 px-2.5 flex items-center gap-1.5">
+              <button onClick={resetAllFilters} className="fx-btn-primary mt-2 text-xs py-1 px-2.5 flex items-center gap-1.5">
                 <RotateCcw className="h-3 w-3" /> Reset Filters
               </button>
             </div>
@@ -916,10 +927,10 @@ export default function GlobalMarketHours() {
             <>
               {/* Dedicated PINNED TO TOP Section */}
               {pinnedList.length > 0 && (
-                <div className="space-y-1 p-2 rounded-xl border border-amber-500/30 bg-amber-500/5 mb-2">
-                  <div className="text-[10px] font-bold uppercase tracking-widest px-2 pt-1 flex items-center justify-between text-amber-400">
-                    <span className="flex items-center gap-1.5"><Star className="h-3 w-3 fill-amber-400" /> PINNED TO TOP</span>
-                    <span className="text-[9px] font-mono">{pinnedList.length} markets</span>
+                <div className="space-y-1 p-2 rounded-xl border border-warn/30 bg-warn/5 mb-2">
+                  <div className="text-xs font-bold uppercase tracking-widest px-2 pt-1 flex items-center justify-between text-warn">
+                    <span className="flex items-center gap-1.5"><Star className="h-3 w-3 fill-warn" /> PINNED TO TOP</span>
+                    <span className="text-xs font-mono">{pinnedList.length} markets</span>
                   </div>
                   {pinnedList.map((m) => (
                     <div
@@ -927,18 +938,18 @@ export default function GlobalMarketHours() {
                       onClick={() => setSelectedMarketModal(m)}
                       onMouseEnter={() => setHoveredMarket(m.id)}
                       onMouseLeave={() => setHoveredMarket(null)}
-                      className="p-2.5 rounded-xl transition-all flex items-center justify-between gap-3 cursor-pointer border border-amber-500/20 bg-zinc-900/80 hover:bg-zinc-800"
+                      className="p-2.5 rounded-xl transition-all flex items-center justify-between gap-3 cursor-pointer border border-warn/20 bg-[var(--card)] hover:bg-[var(--card-hover)]"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <button onClick={(e) => togglePin(m.id, e)} className="hover:scale-110 transition-transform flex-shrink-0">
-                          <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
+                          <Star className="h-3.5 w-3.5 text-warn fill-warn" />
                         </button>
                         <CountryFlag code={m.code} className="shrink-0" />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold truncate text-zinc-100">{m.name}</span>
+                            <span className="text-xs font-bold truncate text-[var(--foreground)]">{m.name}</span>
                           </div>
-                          <div className="text-[10px] truncate text-zinc-400">{m.fullName}</div>
+                          <div className="text-xs truncate text-[var(--text-muted)]">{m.fullName}</div>
                         </div>
                       </div>
                       <div className="text-right flex-shrink-0">
@@ -947,8 +958,8 @@ export default function GlobalMarketHours() {
                           <span className="text-xs font-semibold" style={{ color: m.color }}>{m.label}</span>
                         </div>
                         {m.nextEventMin < Infinity && (
-                          <div className="text-[10px] font-mono text-zinc-400">
-                            {m.nextEventLabel} <span className="font-semibold text-zinc-200">{formatCountdown(m.nextEventMin)}</span>
+                          <div className="text-xs font-mono text-[var(--text-muted)]">
+                            {m.nextEventLabel} <span className="font-semibold text-[var(--foreground)]">{formatCountdown(m.nextEventMin)}</span>
                           </div>
                         )}
                       </div>
@@ -963,9 +974,9 @@ export default function GlobalMarketHours() {
                 if (regionMarkets.length === 0) return null;
                 return (
                   <div key={region} className="space-y-1">
-                    <div className="text-[10px] font-bold uppercase tracking-widest px-2 pt-2 flex items-center justify-between text-zinc-400">
+                    <div className="text-xs font-bold uppercase tracking-widest px-2 pt-2 flex items-center justify-between text-[var(--text-muted)]">
                       <span>{region}</span>
-                      <span className="text-[9px] font-mono">{regionMarkets.length} markets</span>
+                      <span className="text-xs font-mono">{regionMarkets.length} markets</span>
                     </div>
                     {regionMarkets.map((m) => (
                       <div
@@ -981,17 +992,17 @@ export default function GlobalMarketHours() {
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <button onClick={(e) => togglePin(m.id, e)} className="hover:scale-110 transition-transform flex-shrink-0">
-                            <Star className="h-3.5 w-3.5 text-zinc-600 hover:text-amber-400" />
+                            <Star className="h-3.5 w-3.5 text-[var(--text-muted)] hover:text-warn" />
                           </button>
                           <CountryFlag code={m.code} className="shrink-0" />
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-xs font-bold truncate text-zinc-100">{m.name}</span>
+                              <span className="text-xs font-bold truncate text-[var(--foreground)]">{m.name}</span>
                               {m.isDst && (
-                                <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">DST</span>
+                                <span className="text-xs font-mono px-1 py-0.2 rounded bg-warn/10 text-warn border border-warn/20">DST</span>
                               )}
                             </div>
-                            <div className="text-[10px] truncate text-zinc-400">{m.fullName}</div>
+                            <div className="text-xs truncate text-[var(--text-muted)]">{m.fullName}</div>
                           </div>
                         </div>
 
@@ -1001,12 +1012,12 @@ export default function GlobalMarketHours() {
                             <span className="text-xs font-semibold" style={{ color: m.color }}>{m.label}</span>
                           </div>
                           {m.nextEventMin < Infinity && (
-                            <div className="text-[10px] font-mono text-zinc-400">
-                              {m.nextEventLabel} <span className="font-semibold text-zinc-200">{formatCountdown(m.nextEventMin)}</span>
+                            <div className="text-xs font-mono text-[var(--text-muted)]">
+                              {m.nextEventLabel} <span className="font-semibold text-[var(--foreground)]">{formatCountdown(m.nextEventMin)}</span>
                             </div>
                           )}
                           {m.holidayName && (
-                            <div className="text-[9px] font-mono text-rose-400 font-medium">{m.holidayName}</div>
+                            <div className="text-xs font-mono text-bad font-medium">{m.holidayName}</div>
                           )}
                         </div>
                       </div>
@@ -1102,7 +1113,7 @@ const renderTimeline = () => {
         onClick={() => setSelectedMarketModal(m)}
         onMouseEnter={() => setHoveredMarket(m.id)}
         onMouseLeave={() => setHoveredMarket(null)}
-        className="flex items-center h-9 px-2 rounded-lg transition-colors cursor-pointer border-b border-zinc-800/50 hover:bg-zinc-800/60"
+        className="flex items-center h-9 px-2 rounded-lg transition-colors cursor-pointer border-b border-[var(--border)] hover:bg-[var(--card-hover)]"
         style={{
           background:
             hoveredMarket === m.id
@@ -1132,7 +1143,7 @@ const renderTimeline = () => {
             className="text-base leading-none shrink-0"
           />
 
-          <span className="text-xs font-bold truncate text-zinc-100">
+          <span className="text-xs font-bold truncate text-[var(--foreground)]">
             {m.name}
           </span>
 
@@ -1142,7 +1153,7 @@ const renderTimeline = () => {
           />
 
           <span
-            className="text-[9px] font-mono font-bold uppercase truncate"
+            className="text-xs font-mono font-bold uppercase truncate"
             style={{ color: m.color }}
           >
             {m.label}
@@ -1166,18 +1177,18 @@ const renderTimeline = () => {
           ))}
 
           {(m.status === "weekend" || m.status === "holiday") && (
-            <div className="w-full h-5 rounded-md flex items-center justify-center text-[9px] font-mono text-zinc-500 bg-zinc-800/30">
+            <div className="w-full h-5 rounded-md flex items-center justify-center text-xs font-mono text-[var(--text-muted)] bg-[var(--card-hover)]">
               {m.status === "weekend" ? "WEEKEND" : m.holidayName}
             </div>
           )}
         </div>
 
         {/* Right Column */}
-        <div className="w-[140px] flex-shrink-0 text-right text-[10px] font-mono text-zinc-400">
+        <div className="w-[140px] flex-shrink-0 text-right text-xs font-mono text-[var(--text-muted)]">
           {m.nextEventMin < Infinity && (
             <span>
               {m.nextEventLabel}{" "}
-              <span className="text-zinc-200 font-semibold">
+              <span className="text-[var(--foreground)] font-semibold">
                 {formatCountdown(m.nextEventMin)}
               </span>
             </span>
@@ -1189,7 +1200,7 @@ const renderTimeline = () => {
 
   return (
     <div
-      className="w-full my-4 rounded-2xl overflow-hidden border"
+      className="w-full my-4 rounded-xl overflow-hidden border"
       style={{
         background: "var(--card)",
         borderColor: "var(--border)",
@@ -1199,8 +1210,8 @@ const renderTimeline = () => {
         <div className="min-w-[960px] w-full p-3 relative">
 
           {/* Sticky Top Header */}
-          <div className="sticky top-0 z-30 backdrop-blur-md py-2.5 border-b text-[10px] font-mono border-zinc-800 flex items-center">
-            <div className="w-[260px] flex-shrink-0 font-bold px-2 text-zinc-300 flex items-center gap-1.5">
+          <div className="sticky top-0 z-30 backdrop-blur-md py-2.5 border-b text-xs font-mono border-[var(--border)] flex items-center">
+            <div className="w-[260px] flex-shrink-0 font-bold px-2 text-[var(--foreground)] flex items-center gap-1.5">
               <span>EXCHANGE MARKET</span>
             </div>
 
@@ -1208,7 +1219,7 @@ const renderTimeline = () => {
               {Array.from({ length: 24 }, (_, i) => (
                 <span
                   key={i}
-                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 text-center font-mono text-zinc-300 font-semibold"
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 text-center font-mono text-[var(--foreground)] font-semibold"
                   style={{
                     left: `${(i / 24) * 100}%`,
                   }}
@@ -1219,7 +1230,7 @@ const renderTimeline = () => {
 
               {/* Floating Live Time Pill Badge above Red Line in Sticky Table Heading */}
               <div
-                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-40 px-2 py-0.5 rounded-full text-[9px] font-mono font-extrabold bg-rose-600 text-white shadow-lg border border-rose-400 whitespace-nowrap flex items-center gap-1 pointer-events-none"
+                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-40 px-2 py-0.5 rounded-full text-xs font-mono font-extrabold bg-bad text-white shadow-lg border border-bad whitespace-nowrap flex items-center gap-1 pointer-events-none"
                 style={{
                   left: `${nowPositionPct}%`,
                 }}
@@ -1228,36 +1239,36 @@ const renderTimeline = () => {
                 {nowTimeStr}
               </div>
 
-              <span className="absolute right-0 top-1/2 -translate-y-1/2 text-[9px] font-sans font-bold text-emerald-400">
+              <span className="absolute right-0 top-1/2 -translate-y-1/2 text-xs font-sans font-bold text-ok">
                 {displayTZLabel}
               </span>
             </div>
 
-            <div className="w-[140px] flex-shrink-0 text-right font-bold text-zinc-300 pr-2">
+            <div className="w-[140px] flex-shrink-0 text-right font-bold text-[var(--foreground)] pr-2">
               COUNTDOWN
             </div>
           </div>
 
           {/* Clean 23 Interior Vertical Hour Guidelines (No Extra Edge Lines) */}
           <div className="absolute top-12 bottom-4 left-[276px] right-[156px] pointer-events-none">
-            <div className="absolute top-0 bottom-0 left-0 border-r border-zinc-800/30" />
+            <div className="absolute top-0 bottom-0 left-0 border-r border-[var(--border)]" />
 
             {Array.from({ length: 23 }, (_, i) => (
               <div
                 key={i}
-                className="absolute top-0 bottom-0 border-r border-zinc-800/30"
+                className="absolute top-0 bottom-0 border-r border-[var(--border)]"
                 style={{
                   left: `${((i + 1) / 24) * 100}%`,
                 }}
               />
             ))}
 
-            <div className="absolute top-0 bottom-0 right-0 border-r border-zinc-800/30" />
+            <div className="absolute top-0 bottom-0 right-0 border-r border-[var(--border)]" />
           </div>
 
           {/* Red Needle Line */}
           <div
-            className="absolute top-12 bottom-4 w-0.5 bg-rose-500 z-20 pointer-events-none"
+            className="absolute top-12 bottom-4 w-0.5 bg-bad z-20 pointer-events-none"
             style={{
               left: `calc(276px + ${displayNow / 24} * (100% - 432px))`,
             }}
@@ -1270,9 +1281,9 @@ const renderTimeline = () => {
 
             {/* Dedicated PINNED TO TOP Section */}
             {pinnedList.length > 0 && (
-              <div className="space-y-1 bg-amber-500/5 rounded-lg my-1 border border-amber-500/20">
-                <div className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 text-amber-400 flex items-center gap-1.5">
-                  <Star className="h-3 w-3 fill-amber-400" /> PINNED MARKETS
+              <div className="space-y-1 bg-warn/5 rounded-lg my-1 border border-warn/20">
+                <div className="text-xs font-bold uppercase tracking-widest px-2 py-1 text-warn flex items-center gap-1.5">
+                  <Star className="h-3 w-3 fill-warn" /> PINNED MARKETS
                 </div>
 
                 {pinnedList.map(renderMarketRow)}
@@ -1283,7 +1294,7 @@ const renderTimeline = () => {
             {Object.entries(groupedByRegion).map(
               ([region, regionMarkets]) => (
                 <div key={region} className="py-2 space-y-1" style={{ border: "1px var(--border)"}}>
-                  <div className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 text-zinc-400">
+                  <div className="text-xs font-bold uppercase tracking-widest px-2 py-1 text-[var(--text-muted)]">
                     {region}
                   </div>
 
@@ -1331,33 +1342,33 @@ const renderTimeline = () => {
       <Overlay onClose={() => setSelectedMarketModal(null)} className="flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
         <div
           onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-2xl rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
+          className="relative w-full max-w-2xl rounded-xl border border-[var(--border)] bg-[var(--background)] shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
         >
           
           {/* Fixed Header */}
-          <div className="flex items-start justify-between border-b border-zinc-800 p-4 sm:p-5 flex-shrink-0 bg-zinc-950 gap-3">
+          <div className="flex items-start justify-between border-b border-[var(--border)] p-4 sm:p-5 flex-shrink-0 bg-[var(--background)] gap-3">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
               <CountryFlag code={m.code} className="shadow-md shrink-0" />
               <div className="min-w-0 flex-1">
                 <h2 className="text-base sm:text-xl font-bold leading-snug break-words" style={{ color: "var(--primary)" }}>
-                  {m.name} <span className="text-zinc-400 font-normal text-sm sm:text-lg">— {m.fullName}</span>
+                  {m.name} <span className="text-[var(--text-muted)] font-normal text-sm sm:text-lg">— {m.fullName}</span>
                 </h2>
-                <p className="text-[11px] sm:text-xs text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
+                <p className="text-xs sm:text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
                   <span className="flex items-center gap-1">
-                    <Building2 className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                    <Building2 className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
                     {kb.city}
                   </span>
-                  <span className="text-zinc-600">·</span>
-                  <span>MIC: <span className="font-mono text-emerald-400">{kb.mic}</span></span>
-                  <span className="text-zinc-600">·</span>
-                  <span>Region: <span className="text-zinc-300 font-medium">{m.region}</span></span>
+                  <span className="text-[var(--text-muted)]">·</span>
+                  <span>MIC: <span className="font-mono text-ok">{kb.mic}</span></span>
+                  <span className="text-[var(--text-muted)]">·</span>
+                  <span>Region: <span className="text-[var(--foreground)] font-medium">{m.region}</span></span>
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 onClick={() => setSelectedMarketModal(null)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all"
+                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-[var(--card-hover)] transition-all"
                 title="Close Modal"
               >
                 <X className="h-5 w-5" />
@@ -1369,28 +1380,28 @@ const renderTimeline = () => {
           <div className="flex-1 overflow-y-auto fx-custom-scroll p-5 space-y-4">
             
             {/* Quick Status Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800/80">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
               <div>
-                <div className="text-[10px] text-zinc-500 font-mono uppercase">Current Status</div>
+                <div className="text-xs text-[var(--text-muted)] font-mono uppercase">Current Status</div>
                 <div className="text-xs font-bold flex items-center gap-1.5 mt-1" style={{ color: m.color }}>
                   <span className="w-2 h-2 rounded-full" style={{ background: m.color }} />
                   {m.label}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-zinc-500 font-mono uppercase">Primary Index</div>
-                <div className="text-xs font-semibold text-zinc-200 mt-1">{kb.index}</div>
+                <div className="text-xs text-[var(--text-muted)] font-mono uppercase">Primary Index</div>
+                <div className="text-xs font-semibold text-[var(--foreground)] mt-1">{kb.index}</div>
               </div>
               <div>
-                <div className="text-[10px] text-zinc-500 font-mono uppercase">Currency</div>
-                <div className="text-xs font-semibold text-zinc-200 mt-1">{kb.currency}</div>
+                <div className="text-xs text-[var(--text-muted)] font-mono uppercase">Currency</div>
+                <div className="text-xs font-semibold text-[var(--foreground)] mt-1">{kb.currency}</div>
               </div>
               <div>
-                <div className="text-[10px] text-zinc-500 font-mono uppercase">Local Exchange Time</div>
-                <div className="text-xs font-mono font-bold text-emerald-400 mt-1">{marketLocalTimeStr}</div>
+                <div className="text-xs text-[var(--text-muted)] font-mono uppercase">Local Exchange Time</div>
+                <div className="text-xs font-mono font-bold text-ok mt-1">{marketLocalTimeStr}</div>
                 {m.nextEventMin < Infinity && (
-                  <div className="text-[10px] font-mono text-zinc-400 mt-0.5">
-                    {m.nextEventLabel} <span className="font-semibold text-zinc-200">{formatCountdown(m.nextEventMin)}</span>
+                  <div className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
+                    {m.nextEventLabel} <span className="font-semibold text-[var(--foreground)]">{formatCountdown(m.nextEventMin)}</span>
                   </div>
                 )}
               </div>
@@ -1398,21 +1409,21 @@ const renderTimeline = () => {
 
             {/* Technical Specifications */}
             <div className="space-y-2.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
-                <Cpu className="h-4 w-4 text-emerald-400" /> FIX & Connectivity Architecture
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2">
+                <Cpu className="h-4 w-4 text-ok" /> FIX & Connectivity Architecture
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3 rounded-xl bg-zinc-900 border border-zinc-800">
-                  <div className="text-[10px] text-zinc-500 font-mono">FIX Protocol Version</div>
-                  <div className="text-xs font-mono font-semibold text-zinc-200 mt-1">{kb.fixVersion}</div>
+                <div className="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+                  <div className="text-xs text-[var(--text-muted)] font-mono">FIX Protocol Version</div>
+                  <div className="text-xs font-mono font-semibold text-[var(--foreground)] mt-1">{kb.fixVersion}</div>
                 </div>
-                <div className="p-3 rounded-xl bg-zinc-900 border border-zinc-800">
-                  <div className="text-[10px] text-zinc-500 font-mono">Data Protocol</div>
-                  <div className="text-xs font-mono font-semibold text-zinc-200 mt-1">{kb.protocols}</div>
+                <div className="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+                  <div className="text-xs text-[var(--text-muted)] font-mono">Data Protocol</div>
+                  <div className="text-xs font-mono font-semibold text-[var(--foreground)] mt-1">{kb.protocols}</div>
                 </div>
-                <div className="p-3 rounded-xl bg-zinc-900 border border-zinc-800">
-                  <div className="text-[10px] text-zinc-500 font-mono">Next Holiday</div>
-                  <div className="text-xs font-mono font-semibold text-rose-400 mt-1">
+                <div className="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+                  <div className="text-xs text-[var(--text-muted)] font-mono">Next Holiday</div>
+                  <div className="text-xs font-mono font-semibold text-bad mt-1">
                     {nextHolidayName} ({formattedHolidayDate})
                   </div>
                 </div>
@@ -1421,28 +1432,28 @@ const renderTimeline = () => {
 
             {/* Exchange Knowledgebase Notes */}
             <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
-                <BookOpen className="h-4 w-4 text-emerald-400" /> Exchange Knowledgebase
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2">
+                <BookOpen className="h-4 w-4 text-ok" /> Exchange Knowledgebase
               </h3>
-              <div className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 text-xs text-zinc-300 leading-relaxed">
+              <div className="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] leading-relaxed">
                 {kb.notes}
               </div>
             </div>
 
             {/* Operating Session Schedule */}
             <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
-                <Clock className="h-4 w-4 text-emerald-400" /> Local Trading Hours
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2">
+                <Clock className="h-4 w-4 text-ok" /> Local Trading Hours
               </h3>
-              <div className="p-3 rounded-xl bg-zinc-900 border border-zinc-800 space-y-1.5 text-xs font-mono">
+              <div className="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1.5 text-xs font-mono">
                 {m.sessions.preMarket && (
-                  <div className="flex justify-between text-amber-400">
+                  <div className="flex justify-between text-warn">
                     <span>Pre-Market Session:</span>
                     <span>{formatHourDecimal(m.sessions.preMarket.start)} - {formatHourDecimal(m.sessions.preMarket.end)}</span>
                   </div>
                 )}
                 {m.sessions.regular && (
-                  <div className="flex justify-between text-emerald-400 font-bold">
+                  <div className="flex justify-between text-ok font-bold">
                     <span>Regular Session:</span>
                     <span>{formatHourDecimal(m.sessions.regular.start)} - {formatHourDecimal(m.sessions.regular.end)}</span>
                   </div>
@@ -1453,11 +1464,11 @@ const renderTimeline = () => {
                     <span>{formatHourDecimal(m.sessions.postMarket.start)} - {formatHourDecimal(m.sessions.postMarket.end)}</span>
                   </div>
                 )}
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 justify-between text-[var(--foreground)] pt-1.5 border-t border-zinc-800 text-[10px]">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 justify-between text-[var(--foreground)] pt-1.5 border-t border-[var(--border)] text-xs">
                   <span>Trading Schedule Days: <strong className="text-[var(--primary)] font-bold">{m.tradingDays || (m.weekendDays?.includes(5) ? "Sun - Thu" : "Mon - Fri")}</strong></span>
                   <span>Timezone Location: <strong className="text-[var(--primary)] font-bold">{m.timezone}</strong></span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 justify-between text-[var(--foreground)] text-[10px]">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 justify-between text-[var(--foreground)] text-xs">
                   <span>Active Weekend Days: <strong className="text-[var(--primary)] font-bold">{m.weekendDays?.includes(5) ? "Friday & Saturday" : "Saturday & Sunday"}</strong></span>
                   <span>DST Active: <strong className="text-[var(--primary)] font-bold">{m.isDst ? "Yes" : "No"}</strong></span>
                 </div>
@@ -1467,7 +1478,7 @@ const renderTimeline = () => {
           </div>
 
           {/* Fixed Footer */}
-          <div className="flex items-center justify-between p-4 border-t border-zinc-800 flex-shrink-0 bg-zinc-950">
+          <div className="flex items-center justify-between p-4 border-t border-[var(--border)] flex-shrink-0 bg-[var(--background)]">
             <button
               onClick={(e) => togglePin(m.id, e)}
               className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all border"
@@ -1482,7 +1493,7 @@ const renderTimeline = () => {
             </button>
             <button
               onClick={() => setSelectedMarketModal(null)}
-              className="fx-btn-primary py-1 px-4 text-xs"
+              className="fx-btn-primary"
             >
               Close
             </button>
@@ -1518,42 +1529,41 @@ const renderTimeline = () => {
       `}</style>
 
       {/* Header Banner */}
-      <div className="fx-page-header flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <PageTitle icon={Globe2} title="Global Market Hours" description={<span className="flex flex-wrap items-center gap-3"><span className="flex items-center gap-1.5">
+      <PageHeader icon={Globe2} title="Global Market Hours" description={<span className="flex flex-wrap items-center gap-3"><span className="flex items-center gap-1.5">
               <span className="inline-block w-2 h-2 rounded-full" style={{ background: SESSION_COLORS.regular, animation: "live-pulse 1.5s ease-in-out infinite" }} />
-              <span className="text-[10px] font-bold tracking-wider uppercase text-emerald-400">LIVE</span>
-            </span><span className="font-mono text-xs text-zinc-300 flex items-center gap-1 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800" suppressHydrationWarning>
-              <Clock className="h-3 w-3 text-emerald-400" />
+              <span className="text-xs font-bold tracking-wider uppercase text-ok">LIVE</span>
+            </span><span className="font-mono text-xs text-[var(--foreground)] flex items-center gap-1 bg-[var(--card)] px-2 py-0.5 rounded border border-[var(--border)]" suppressHydrationWarning>
+              <Clock className="h-3 w-3 text-ok" />
               {mounted ? formatUTCTime(currentTime) : "00:00:00 UTC"}
-            </span><span className="font-mono text-xs text-zinc-300 flex items-center gap-1 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800" suppressHydrationWarning>
-              <MapPin className="h-3 w-3 text-emerald-400" />
+            </span><span className="font-mono text-xs text-[var(--foreground)] flex items-center gap-1 bg-[var(--card)] px-2 py-0.5 rounded border border-[var(--border)]" suppressHydrationWarning>
+              <MapPin className="h-3 w-3 text-ok" />
               Local: {mounted ? formatLocalTime(currentTime) : "00:00:00 AM"}
-            </span></span>} />
+            </span></span>} >
 
         {/* Clean Header Summary */}
         <div className="flex flex-wrap items-center gap-4 text-xs font-mono px-3.5 py-2 rounded-xl" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span className="font-bold text-emerald-400">{counts.regular}</span>
-            <span className="text-zinc-400">Open</span>
+            <span className="w-2 h-2 rounded-full bg-ok" />
+            <span className="font-bold text-ok">{counts.regular}</span>
+            <span className="text-[var(--text-muted)]">Open</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-amber-400" />
-            <span className="font-bold text-amber-400">{counts.pre}</span>
-            <span className="text-zinc-400">Pre-Market</span>
+            <span className="w-2 h-2 rounded-full bg-warn" />
+            <span className="font-bold text-warn">{counts.pre}</span>
+            <span className="text-[var(--text-muted)]">Pre-Market</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-purple-400" />
             <span className="font-bold text-purple-400">{counts.post}</span>
-            <span className="text-zinc-400">Post-Market</span>
+            <span className="text-[var(--text-muted)]">Post-Market</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-slate-500" />
-            <span className="font-bold text-zinc-200">{counts.closed + counts.weekend + counts.holiday}</span>
-            <span className="text-zinc-400">Closed</span>
+            <span className="w-2 h-2 rounded-full bg-[var(--border)]" />
+            <span className="font-bold text-[var(--foreground)]">{counts.closed + counts.weekend + counts.holiday}</span>
+            <span className="text-[var(--text-muted)]">Closed</span>
           </div>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Streamlined Filter Bar */}
       {renderFilters()}
