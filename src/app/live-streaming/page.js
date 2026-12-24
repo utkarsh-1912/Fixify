@@ -30,6 +30,8 @@ import {
 
 const EMPTY_STATS = { receivedCount: 0, gapDetections: 0, avgLatency: 0, p95: 0, p99: 0 };
 import SohVisualizer from "@/components/SohVisualizer";
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
 
 export default function LiveStreamingPage() {
   const [isRunning, setIsRunning] = useState(false);
@@ -87,7 +89,8 @@ export default function LiveStreamingPage() {
 
   // Sync scrolling of logs console
   useEffect(() => {
-    logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const list = logsEndRef.current?.parentElement; // only the list, not the page
+    list?.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
   }, [feedLogs]);
 
   // Keep isPausedRef in sync so setInterval closures always read the latest value
@@ -410,18 +413,7 @@ export default function LiveStreamingPage() {
     <div className="space-y-6 relative">
       {/* Header with Connection Status */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
-        <div className="space-y-1">
-          <h1 className="text-xl font-bold tracking-tight flex flex-wrap items-center gap-2.5" style={{ color: 'var(--foreground)' }}>
-            <div
-              className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0 shadow-sm"
-              style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}
-            >
-              <Radio className="h-4 w-4" style={{ color: 'var(--primary)' }} />
-            </div>
-            <span>Live Session Socket Feed Simulator</span>
-            
-            {/* Relocated Connection Status Indicator */}
-            <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[10px] font-mono font-bold ml-1.5 transition-all uppercase tracking-wider"
+        <PageTitle icon={Radio} title="Live Session Socket Feed Simulator" description="Monitor dynamic real-time simulated FIX session traffic and observe processing sequence gaps." extra={<div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[10px] font-mono font-bold ml-1.5 transition-all uppercase tracking-wider"
               style={{
                 borderColor: sessionState === "ESTABLISHED" ? 'rgba(34, 197, 94, 0.3)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'rgba(234, 179, 8, 0.3)' : 'var(--border)',
                 background: sessionState === "ESTABLISHED" ? 'rgba(34, 197, 94, 0.08)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'rgba(234, 179, 8, 0.08)' : 'var(--background)',
@@ -430,12 +422,7 @@ export default function LiveStreamingPage() {
             >
               <span className={`h-1.5 w-1.5 rounded-full ${sessionState === "ESTABLISHED" ? 'bg-green-500 animate-pulse' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'bg-yellow-500 animate-pulse' : sessionState === "INACTIVE_TIMEOUT" ? 'bg-red-500 animate-ping' : 'bg-zinc-600'}`} />
               {sessionState === "INACTIVE_TIMEOUT" ? "STOPPED (TIMEOUT)" : sessionState}
-            </div>
-          </h1>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Monitor dynamic real-time simulated FIX session traffic and observe processing sequence gaps.
-          </p>
-        </div>
+            </div>} />
       </div>      <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
         
         {/* Left Side Control Panels: Settings & Alerts */}
@@ -795,7 +782,7 @@ export default function LiveStreamingPage() {
 
       {/* ─── MODAL 1: Message Details Inspector ────────────────────────── */}
       {selectedLogMsg && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={() => setSelectedLogMsg(null)}>
+        <Overlay onClose={() => setSelectedLogMsg(null)} className="bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="w-full max-w-xl rounded-2xl border flex flex-col max-h-[75vh] animate-in zoom-in-95 duration-200" style={{ background: 'var(--card)', borderColor: 'var(--border)' }} onClick={e => e.stopPropagation()}>
             <div className="p-4 border-b flex justify-between items-center" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
@@ -862,12 +849,12 @@ export default function LiveStreamingPage() {
               </div>
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
 
       {/* ─── MODAL 2: Expanded Chart Overlay ────────────────────────── */}
       {chartExpanded && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-6 animate-in fade-in duration-200" onClick={() => setChartExpanded(false)}>
+        <Overlay onClose={() => setChartExpanded(false)} className="bg-black/85 backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-200">
           <div className="w-full max-w-4xl rounded-2xl border flex flex-col p-6 animate-in zoom-in-95 duration-200 space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }} onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center pb-2 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
@@ -913,12 +900,12 @@ export default function LiveStreamingPage() {
               <span>Average Session Latency: {stats.avgLatency} ms</span>
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
 
       {/* ─── MODAL 3: Overuse / Activity Stopper Safeguard Prompt ───────── */}
       {showConfirmModal && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <Overlay onClose={handleConfirmContinue} dismissable={false} className="bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-sm rounded-2xl border p-6 text-center space-y-4 animate-in zoom-in-95 duration-200" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="h-12 w-12 rounded-full bg-amber-950/40 text-amber-500 border border-amber-900/40 flex items-center justify-center mx-auto mb-2 animate-bounce">
               <AlertCircle className="h-6 w-6" />
@@ -957,7 +944,7 @@ export default function LiveStreamingPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
     </div>
   );
