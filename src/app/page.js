@@ -1,14 +1,11 @@
 'use client';
 
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
-import { useDropzone } from "react-dropzone";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
 import {
-  UploadCloud,
   FileText,
   Trash2,
-  TrendingUp,
   AlertTriangle,
   CheckCircle,
   ArrowUpDown,
@@ -23,10 +20,9 @@ import {
   ZoomIn,
   ZoomOut,
   Info,
-  ClipboardList,
   RefreshCw,
-  X
-} from "lucide-react";
+  X,
+} from 'lucide-react';
 import {
   extractTimestamp,
   getTagValue,
@@ -43,7 +39,12 @@ import LogTextarea from "@/components/LogTextarea";
 import RowPager from "@/components/RowPager";
 import Overlay from '@/components/Overlay';
 import { FileCog } from 'lucide-react';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
+import DropArea from '@/components/DropArea';
+import MessagePreview from '@/components/MessagePreview';
+import SourceBox, { SourceSummary } from '@/components/SourceBox';
+import Stats from '@/components/Stats';
+import { SAMPLE_LOG } from '@/lib/sampleLog';
 
 function evaluateFQL(lineContent, query, delimiter = "|") {
   if (!query || !query.trim()) return true;
@@ -114,7 +115,7 @@ export default function LogsProcessorPage() {
   const [selectedOrderIdFilter, setSelectedOrderIdFilter] = useState("all");
   const [activeErrorType, setActiveErrorType] = useState(null); // 'checksum', 'length' or null
   const [isClOrdChainModalOpen, setIsClOrdChainModalOpen] = useState(false);
-  const [showPayload, setShowPayload] = useState(false);
+  const [editingSource, setEditingSource] = useState(false);
   const [showDetailPayload, setShowDetailPayload] = useState(false);
 
   const [flowZoom, setFlowZoom] = useState(1.0);
@@ -470,14 +471,6 @@ export default function LogsProcessorPage() {
         return;
       }
       const isLarge = file.size > 1500000;
-      if (isLarge) {
-        const confirmProceed = window.confirm(`Warning: The file "${file.name}" is very large (>1.5MB). It may take a while to process. Proceed?`);
-        if (!confirmProceed) {
-          fileIndex++;
-          processNextFile();
-          return;
-        }
-      }
 
       const reader = new FileReader();
       reader.onload = () => {
@@ -508,15 +501,10 @@ export default function LogsProcessorPage() {
     processNextFile();
   }, [delimiter, parseLinesChunked]);
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept: { "text/plain": [".txt", ".fix", ".log"] },
-    multiple: true,
-  });
-
   const removeFile = (name) => setFiles((prev) => prev.filter((f) => f.name !== name));
 
   const clearAll = () => {
+    setEditingSource(false);
     setFiles([]);
     setPastedText('');
     setStats({ totalMessages: 0, validMessages: 0, checksumErrors: 0, bodyLengthErrors: 0, msgTypeCount: {}, checksumFailedSeqs: [], bodyLengthFailedSeqs: [] });
@@ -966,17 +954,17 @@ export default function LogsProcessorPage() {
       <div className="space-y-4">
         {/* Order Info & Dropdown Filter */}
         <div 
-          className="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl border text-[11px] font-mono mb-2" 
+          className="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl border text-xs font-mono mb-2" 
           style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
         >
           <div className="flex flex-wrap items-center gap-3">
             {clOrdIds.length > 0 && (
               <div className="flex items-center gap-1.5">
                 <span style={{ color: 'var(--text-muted)' }}>ClOrdID:</span>
-                <span className="font-bold text-zinc-350">{clOrdIds[0]}</span>
+                <span className="font-bold text-[var(--foreground)]">{clOrdIds[0]}</span>
                 <button
                   onClick={() => setIsClOrdChainModalOpen(true)}
-                  className="p-1 rounded transition-all flex items-center justify-center hover:bg-zinc-800/20"
+                  className="p-1 rounded transition-all flex items-center justify-center hover:bg-[var(--card-hover)]"
                   style={{ color: 'var(--primary)' }}
                   title="View ClOrdID Chain"
                 >
@@ -984,7 +972,7 @@ export default function LogsProcessorPage() {
                 </button>
               </div>
             )}
-            {clOrdIds.length > 0 && (orderIds.length > 0 || allocIds.length > 0 || ioiIds.length > 0) && <span className="text-zinc-800">|</span>}
+            {clOrdIds.length > 0 && (orderIds.length > 0 || allocIds.length > 0 || ioiIds.length > 0) && <span className="text-[var(--text-muted)]">|</span>}
             
             {orderIds.length > 0 && (
               <div className="flex items-center gap-1">
@@ -993,7 +981,7 @@ export default function LogsProcessorPage() {
                   <select
                     value={selectedOrderIdFilter}
                     onChange={(e) => setSelectedOrderIdFilter(e.target.value)}
-                    className="px-2.5 py-1 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 outline-none focus:border-[var(--primary)] text-[11px] font-mono cursor-pointer"
+                    className="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] outline-none focus:border-[var(--primary)] text-xs font-mono cursor-pointer"
                   >
                     <option value="all">All Order IDs ({orderIds.length})</option>
                     {orderIds.map(oid => (
@@ -1001,19 +989,19 @@ export default function LogsProcessorPage() {
                     ))}
                   </select>
                 ) : (
-                  <span className="font-bold text-zinc-350">{orderIds[0]}</span>
+                  <span className="font-bold text-[var(--foreground)]">{orderIds[0]}</span>
                 )}
               </div>
             )}
-            {orderIds.length > 0 && (allocIds.length > 0 || ioiIds.length > 0) && <span className="text-zinc-800">|</span>}
+            {orderIds.length > 0 && (allocIds.length > 0 || ioiIds.length > 0) && <span className="text-[var(--text-muted)]">|</span>}
 
             {allocIds.length > 0 && (
               <div className="flex items-center gap-1.5">
                 <span style={{ color: 'var(--text-muted)' }}>AllocID:</span>
-                <span className="font-bold text-zinc-350">{allocIds[0]}</span>
+                <span className="font-bold text-[var(--foreground)]">{allocIds[0]}</span>
                 <button
                   onClick={() => setIsClOrdChainModalOpen(true)}
-                  className="p-1 rounded transition-all flex items-center justify-center hover:bg-zinc-800/20"
+                  className="p-1 rounded transition-all flex items-center justify-center hover:bg-[var(--card-hover)]"
                   style={{ color: 'var(--primary)' }}
                   title="View AllocID Chain"
                 >
@@ -1021,15 +1009,15 @@ export default function LogsProcessorPage() {
                 </button>
               </div>
             )}
-            {allocIds.length > 0 && ioiIds.length > 0 && <span className="text-zinc-800">|</span>}
+            {allocIds.length > 0 && ioiIds.length > 0 && <span className="text-[var(--text-muted)]">|</span>}
 
             {ioiIds.length > 0 && (
               <div className="flex items-center gap-1.5">
                 <span style={{ color: 'var(--text-muted)' }}>IOIid (Tag 23):</span>
-                <span className="font-bold text-zinc-350">{ioiIds[0]}</span>
+                <span className="font-bold text-[var(--foreground)]">{ioiIds[0]}</span>
                 <button
                   onClick={() => setIsClOrdChainModalOpen(true)}
-                  className="p-1 rounded transition-all flex items-center justify-center hover:bg-zinc-800/20"
+                  className="p-1 rounded transition-all flex items-center justify-center hover:bg-[var(--card-hover)]"
                   style={{ color: 'var(--primary)' }}
                   title="View IOIid Chain"
                 >
@@ -1043,7 +1031,7 @@ export default function LogsProcessorPage() {
         {/* Pagination Controls */}
         {totalCount > 5 && (
           <div 
-            className="flex flex-wrap items-center justify-between gap-2.5 p-2 rounded-xl border text-[11px] font-mono mb-2" 
+            className="flex flex-wrap items-center justify-between gap-2.5 p-2 rounded-xl border text-xs font-mono mb-2" 
             style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
           >
             <div className="flex items-center gap-1.5">
@@ -1055,7 +1043,7 @@ export default function LogsProcessorPage() {
                   setFlowPageSize(val === "all" ? "all" : Number(val));
                   setFlowPage(1);
                 }}
-                className="px-1.5 py-0.5 rounded outline-none focus:border-[var(--primary)] text-[10px] font-mono cursor-pointer border"
+                className="px-1.5 py-0.5 rounded outline-none focus:border-[var(--primary)] text-xs font-mono cursor-pointer border"
                 style={{
                   background: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1073,7 +1061,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(1)}
                 disabled={currentPage === 1}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-zinc-800/10 dark:hover:bg-zinc-800/40"
+                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
                 style={{
                   background: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1086,7 +1074,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-zinc-800/10 dark:hover:bg-zinc-800/40"
+                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
                 style={{
                   background: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1096,13 +1084,13 @@ export default function LogsProcessorPage() {
               >
                 <ChevronLeft className="h-3 w-3" />
               </button>
-              <span className="text-[10px] px-1 select-none font-mono font-bold" style={{ color: 'var(--text-muted)' }}>
+              <span className="text-xs px-1 select-none font-mono font-bold" style={{ color: 'var(--text-muted)' }}>
                 Page {currentPage} of {totalPages} ({totalCount} msgs)
               </span>
               <button
                 onClick={() => setFlowPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-zinc-800/10 dark:hover:bg-zinc-800/40"
+                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
                 style={{
                   background: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1115,7 +1103,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(totalPages)}
                 disabled={currentPage === totalPages}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-zinc-800/10 dark:hover:bg-zinc-800/40"
+                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
                 style={{
                   background: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1129,7 +1117,7 @@ export default function LogsProcessorPage() {
           </div>
         )}
 
-        <div className="space-y-6 relative pl-4 border-l border-zinc-800 dark:border-zinc-850 ml-2 py-2">
+        <div className="space-y-6 relative pl-4 border-l border-[var(--border)]  ml-2 py-2">
           {paginatedMsgs.map((msg, index) => {
             const isCurrent = msg.id === selectedLineInfo.id;
             const msgType = msg.validation?.msgTypeName || "Message";
@@ -1239,36 +1227,36 @@ export default function LogsProcessorPage() {
                     setSelectedLineInfo(msg);
                     setShowDetailPayload(false);
                   }}
-                  className={`p-3.5 rounded-xl cursor-pointer transition-all space-y-1.5 ${isCurrent ? 'bg-zinc-800/20' : 'hover:bg-zinc-800/10'}`}
+                  className={`p-3.5 rounded-xl cursor-pointer transition-all space-y-1.5 ${isCurrent ? 'bg-[var(--card-hover)]' : 'hover:bg-[var(--card-hover)]'}`}
                   style={{ 
                     border: isCurrent ? '1px solid var(--primary-border)' : '1px solid var(--border)',
                     background: isCurrent ? 'var(--primary-faint)' : 'transparent'
                   }}
                 >
-                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                  <div className="flex items-center justify-between gap-2 text-xs font-mono">
                     <span className="font-extrabold uppercase" style={{ color: isCurrent ? 'var(--primary)' : 'var(--foreground)' }}>
                       {msgType} ({msg.msgType})
                     </span>
                     {latencyStr && (
-                      <span className="text-zinc-500 font-bold bg-zinc-950 px-1 py-0.5 rounded border border-zinc-900">
+                      <span className="text-[var(--text-muted)] font-bold bg-[var(--background)] px-1 py-0.5 rounded border border-[var(--border)]">
                         {latencyStr}
                       </span>
                     )}
                   </div>
                   
-                  <div className="text-[11px] font-mono space-y-1.5" style={{ color: 'var(--text-muted)' }}>
+                  <div className="text-xs font-mono space-y-1.5" style={{ color: 'var(--text-muted)' }}>
                     <div className="flex justify-between">
                       <span>Seq: {msg.validation?.msgSeqNum || 'N/A'}</span>
                       <span className="font-semibold" style={{ color: statusColor }}>{statusText}</span>
                     </div>
                     {showExecutionMessageOnly ? (
-                      <div className="text-[10px] font-sans px-2.5 py-1.5 rounded border italic" style={{ backgroundColor: 'var(--primary-faint)', borderColor: 'var(--border)', color: 'var(--foreground)' }}>
+                      <div className="text-xs font-sans px-2.5 py-1.5 rounded border italic" style={{ backgroundColor: 'var(--primary-faint)', borderColor: 'var(--border)', color: 'var(--foreground)' }}>
                         Message: {text}
                       </div>
                     ) : (
                       <>
                         {(symbol || qty || px) && (
-                          <div className="text-[10px] text-zinc-500">
+                          <div className="text-xs text-[var(--text-muted)]">
                             {[
                               symbol ? `Sym: ${symbol}` : "",
                               qty ? `Qty: ${qty}` : "",
@@ -1277,14 +1265,14 @@ export default function LogsProcessorPage() {
                           </div>
                         )}
                         {text && (
-                          <div className="text-[10px] text-zinc-500 italic">
+                          <div className="text-xs text-[var(--text-muted)] italic">
                             Text: {text}
                           </div>
                         )}
                       </>
                     )}
                   </div>
-                <div className="text-[9px] font-mono text-zinc-600 dark:text-zinc-500 flex justify-between items-center pt-1 border-t border-zinc-900">
+                <div className="text-xs font-mono text-[var(--text-muted)]  flex justify-between items-center pt-1 border-t border-[var(--border)]">
                   <span className="truncate max-w-[150px]">
                     {(() => {
                       if (msg.validation?.tags?.['70']) {
@@ -1420,16 +1408,16 @@ export default function LogsProcessorPage() {
 
     return (
       <div className="space-y-4">
-        <div className="flex flex-col gap-1 text-[10px] font-mono mb-2 p-2.5 rounded-xl border" style={{ background: 'var(--background)', borderColor: 'var(--border)' }}>
+        <div className="flex flex-col gap-1 text-xs font-mono mb-2 p-2.5 rounded-xl border" style={{ background: 'var(--background)', borderColor: 'var(--border)' }}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               {clOrdIds.length > 0 && (
                 <div className="flex items-center gap-1.5">
                   <span style={{ color: 'var(--text-muted)' }}>ClOrdID:</span>
-                  <span className="font-bold text-zinc-350">{clOrdIds[0]}</span>
+                  <span className="font-bold text-[var(--foreground)]">{clOrdIds[0]}</span>
                   <button
                     onClick={() => setIsClOrdChainModalOpen(true)}
-                    className="p-1 rounded transition-all flex items-center justify-center hover:bg-zinc-800/20"
+                    className="p-1 rounded transition-all flex items-center justify-center hover:bg-[var(--card-hover)]"
                     style={{ color: 'var(--primary)' }}
                     title="View ClOrdID Chain"
                   >
@@ -1437,7 +1425,7 @@ export default function LogsProcessorPage() {
                   </button>
                 </div>
               )}
-              {clOrdIds.length > 0 && (orderIds.length > 0 || allocIds.length > 0 || ioiIds.length > 0) && <span className="text-zinc-800">|</span>}
+              {clOrdIds.length > 0 && (orderIds.length > 0 || allocIds.length > 0 || ioiIds.length > 0) && <span className="text-[var(--text-muted)]">|</span>}
 
               {orderIds.length > 0 && (
                 <div className="flex items-center gap-1">
@@ -1446,7 +1434,7 @@ export default function LogsProcessorPage() {
                     <select
                       value={selectedOrderIdFilter}
                       onChange={(e) => setSelectedOrderIdFilter(e.target.value)}
-                      className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 outline-none focus:border-[var(--primary)] text-[10px] font-mono cursor-pointer"
+                      className="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] outline-none focus:border-[var(--primary)] text-xs font-mono cursor-pointer"
                     >
                       <option value="all">All ({orderIds.length})</option>
                       {orderIds.map(oid => (
@@ -1454,19 +1442,19 @@ export default function LogsProcessorPage() {
                       ))}
                     </select>
                   ) : (
-                    <span className="font-bold text-zinc-350">{orderIds[0]}</span>
+                    <span className="font-bold text-[var(--foreground)]">{orderIds[0]}</span>
                   )}
                 </div>
               )}
-              {orderIds.length > 0 && (allocIds.length > 0 || ioiIds.length > 0) && <span className="text-zinc-800">|</span>}
+              {orderIds.length > 0 && (allocIds.length > 0 || ioiIds.length > 0) && <span className="text-[var(--text-muted)]">|</span>}
 
               {allocIds.length > 0 && (
                 <div className="flex items-center gap-1.5">
                   <span style={{ color: 'var(--text-muted)' }}>AllocID:</span>
-                  <span className="font-bold text-zinc-350">{allocIds[0]}</span>
+                  <span className="font-bold text-[var(--foreground)]">{allocIds[0]}</span>
                   <button
                     onClick={() => setIsClOrdChainModalOpen(true)}
-                    className="p-1 rounded transition-all flex items-center justify-center hover:bg-zinc-800/20"
+                    className="p-1 rounded transition-all flex items-center justify-center hover:bg-[var(--card-hover)]"
                     style={{ color: 'var(--primary)' }}
                     title="View AllocID Chain"
                   >
@@ -1474,15 +1462,15 @@ export default function LogsProcessorPage() {
                   </button>
                 </div>
               )}
-              {allocIds.length > 0 && ioiIds.length > 0 && <span className="text-zinc-800">|</span>}
+              {allocIds.length > 0 && ioiIds.length > 0 && <span className="text-[var(--text-muted)]">|</span>}
 
               {ioiIds.length > 0 && (
                 <div className="flex items-center gap-1.5">
                   <span style={{ color: 'var(--text-muted)' }}>IOIid:</span>
-                  <span className="font-bold text-zinc-350">{ioiIds[0]}</span>
+                  <span className="font-bold text-[var(--foreground)]">{ioiIds[0]}</span>
                   <button
                     onClick={() => setIsClOrdChainModalOpen(true)}
-                    className="p-1 rounded transition-all flex items-center justify-center hover:bg-zinc-800/20"
+                    className="p-1 rounded transition-all flex items-center justify-center hover:bg-[var(--card-hover)]"
                     style={{ color: 'var(--primary)' }}
                     title="View IOIid Chain"
                   >
@@ -1491,10 +1479,10 @@ export default function LogsProcessorPage() {
                 </div>
               )}
             </div>
-            <div className="flex items-center gap-2 text-zinc-500 text-[9px]">
-              <span>In: <strong className="text-zinc-300 font-bold">{totalIn}</strong></span>
-              <span>Out: <strong className="text-zinc-300 font-bold">{totalOut}</strong></span>
-              <span className="text-zinc-700">|</span>
+            <div className="flex items-center gap-2 text-[var(--text-muted)] text-xs">
+              <span>In: <strong className="text-[var(--foreground)] font-bold">{totalIn}</strong></span>
+              <span>Out: <strong className="text-[var(--foreground)] font-bold">{totalOut}</strong></span>
+              <span className="text-[var(--text-muted)]">|</span>
               <span>Actors: {numActors}</span>
             </div>
           </div>
@@ -1503,7 +1491,7 @@ export default function LogsProcessorPage() {
         {/* Pagination Controls */}
         {totalCount > 5 && (
           <div 
-            className="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl border text-[11px] font-mono mb-2" 
+            className="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl border text-xs font-mono mb-2" 
             style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
           >
             <div className="flex items-center gap-1.5">
@@ -1515,7 +1503,7 @@ export default function LogsProcessorPage() {
                   setFlowPageSize(val === "all" ? "all" : Number(val));
                   setFlowPage(1);
                 }}
-                className="px-1.5 py-0.5 rounded outline-none focus:border-[var(--primary)] text-[10px] font-mono cursor-pointer border"
+                className="px-1.5 py-0.5 rounded outline-none focus:border-[var(--primary)] text-xs font-mono cursor-pointer border"
                 style={{
                   background: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1533,7 +1521,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(1)}
                 disabled={currentPage === 1}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-zinc-800/10 dark:hover:bg-zinc-800/40"
+                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
                 style={{
                   background: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1546,7 +1534,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-zinc-800/10 dark:hover:bg-zinc-800/40"
+                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
                 style={{
                   background: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1556,13 +1544,13 @@ export default function LogsProcessorPage() {
               >
                 <ChevronLeft className="h-3 w-3" />
               </button>
-              <span className="text-[10px] px-1 select-none font-mono font-bold" style={{ color: 'var(--text-muted)' }}>
+              <span className="text-xs px-1 select-none font-mono font-bold" style={{ color: 'var(--text-muted)' }}>
                 Page {currentPage} of {totalPages} ({totalCount} msgs)
               </span>
               <button
                 onClick={() => setFlowPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-zinc-800/10 dark:hover:bg-zinc-800/40"
+                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
                 style={{
                   background: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1575,7 +1563,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(totalPages)}
                 disabled={currentPage === totalPages}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-zinc-800/10 dark:hover:bg-zinc-800/40"
+                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
                 style={{
                   background: 'var(--card)',
                   borderColor: 'var(--border)',
@@ -1590,7 +1578,7 @@ export default function LogsProcessorPage() {
         )}
 
         <div className="relative w-full group/flow-container">
-          <div className="overflow-x-auto p-0.5 bg-zinc-950/40 rounded-2xl border border-zinc-900/80 backdrop-blur-md">
+          <div className="overflow-x-auto p-0.5 bg-[var(--background)] rounded-xl border border-[var(--border)] backdrop-blur-md">
 
 
           <svg 
@@ -1797,23 +1785,23 @@ export default function LogsProcessorPage() {
 
         {/* Floating Zoom overlay inside sequence flow */}
         <div 
-          className={`absolute top-1.5 right-1.5 flex items-center gap-0.5 bg-zinc-950/90 backdrop-blur border border-zinc-800 rounded-md p-0.5 z-20 shadow-lg transition-opacity duration-200 ${flowZoom !== 1.0 ? 'opacity-100' : 'opacity-0 group-hover/flow-container:opacity-100'}`}
+          className={`absolute top-1.5 right-1.5 flex items-center gap-0.5 bg-[var(--background)] backdrop-blur border border-[var(--border)] rounded-md p-0.5 z-20 shadow-lg transition-opacity duration-200 ${flowZoom !== 1.0 ? 'opacity-100' : 'opacity-0 group-hover/flow-container:opacity-100'}`}
         >
           <button
             onClick={() => setFlowZoom(prev => Math.min(2.0, Number((prev + 0.1).toFixed(1))))}
             disabled={flowZoom >= 2.0}
-            className="p-0.5 rounded text-zinc-400 hover:text-zinc-200 disabled:opacity-30 transition-colors flex items-center justify-center"
+            className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--foreground)] disabled:opacity-30 transition-colors flex items-center justify-center"
             title="Zoom In (Increase Width)"
           >
             <ZoomIn className="h-3 w-3" />
           </button>
-          <span className="text-[8px] text-zinc-355 font-bold select-none min-w-[28px] text-center font-mono">
+          <span className="text-xs text-[var(--text-muted)] font-bold select-none min-w-[28px] text-center font-mono">
             {Math.round(flowZoom * 100)}%
           </span>
           <button
             onClick={() => setFlowZoom(prev => Math.max(0.4, Number((prev - 0.1).toFixed(1))))}
             disabled={flowZoom <= 0.4}
-            className="p-0.5 rounded text-zinc-400 hover:text-zinc-200 disabled:opacity-30 transition-colors flex items-center justify-center"
+            className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--foreground)] disabled:opacity-30 transition-colors flex items-center justify-center"
             title="Zoom Out (Reduce Width)"
           >
             <ZoomOut className="h-3 w-3" />
@@ -1821,7 +1809,7 @@ export default function LogsProcessorPage() {
           {flowZoom !== 1.0 && (
             <button
               onClick={() => setFlowZoom(1.0)}
-              className="p-0.5 rounded text-[var(--primary)] hover:text-zinc-200 transition-colors flex items-center justify-center"
+              className="p-0.5 rounded text-[var(--primary)] hover:text-[var(--foreground)] transition-colors flex items-center justify-center"
               title="Reset Zoom"
             >
               <RefreshCw className="h-3 w-3" />
@@ -1835,58 +1823,11 @@ export default function LogsProcessorPage() {
 
   const isProcessed = stats.totalMessages > 0;
 
-  const renderControlsCard = () => (
-    <div
-      className="rounded-xl overflow-hidden relative"
-      style={{ border: '1px solid var(--border)', background: 'var(--card)' }}
-    >
-      {isProcessing && (
-        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-zinc-950/90 backdrop-blur-sm">
-          <div className="flex items-center gap-3 mb-4">
-            <RefreshCw className="h-6 w-6 animate-spin" style={{ color: 'var(--primary)' }} />
-            <span className="text-sm font-semibold tracking-wide text-zinc-100">PROCESSING SESSION LOGS</span>
-          </div>
-          {parsingProgress > 0 && (
-            <div className="w-64 space-y-2">
-              <div className="w-full bg-zinc-800 rounded-full h-1.5 overflow-hidden">
-                <div 
-                  className="h-1.5 rounded-full transition-all duration-150" 
-                  style={{ width: `${parsingProgress}%`, background: 'var(--primary)' }}
-                />
-              </div>
-              <div className="flex justify-between text-[10px] font-mono text-zinc-450">
-                <span style={{ color: 'var(--text-muted)' }}>PARSING MESSAGES</span>
-                <span className="text-zinc-350">{parsingProgress}%</span>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-      {/* Toolbar */}
-      <div
-        className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
-        style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
-      >
-        {/* Input mode toggle */}
-        <div className="fx-tab-group">
-          <button
-            className={`fx-tab${inputMode === 'file' ? ' active' : ''}`}
-            onClick={() => setInputMode('file')}
-          >
-            <UploadCloud className="h-3.5 w-3.5" /> <span className="hidden sm:inline">File</span>
-          </button>
-          <button
-            className={`fx-tab${inputMode === 'paste' ? ' active' : ''}`}
-            onClick={() => setInputMode('paste')}
-          >
-            <ClipboardList className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Paste</span>
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2">
+  const processingControls = (
+    <>
           {/* Delimiter input */}
           <div className="flex items-center gap-1.5">
-            <span className="fx-section-label text-[10px]">Delim:</span>
+            <span className="fx-section-label text-xs">Delim:</span>
             <input
               type="text"
               value={delimiter}
@@ -1902,7 +1843,7 @@ export default function LogsProcessorPage() {
           <select
             value={sortOrder}
             onChange={(e) => setSortOrder(e.target.value)}
-            className="fx-input py-1.5 text-[11px]"
+            className="fx-input py-1.5 text-xs"
             title="Sort Order"
           >
             <option value="asc">Asc</option>
@@ -1911,42 +1852,55 @@ export default function LogsProcessorPage() {
 
           {/* Process button */}
           <button
-            onClick={processLogs}
+            onClick={() => { setEditingSource(false); processLogs(); }}
             disabled={isRestoring || isProcessing || (inputMode === "file" ? files.length === 0 : !pastedText.trim())}
-            className="fx-btn-primary py-1.5 px-3"
+            className="fx-btn-primary"
             title="Process Logs"
           >
             <ArrowUpDown className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{isRestoring ? 'Loading…' : isProcessing ? 'Sorting…' : 'Process'}</span>
+            <span>{isRestoring ? 'Loading…' : isProcessing ? 'Sorting…' : 'Process'}</span>
           </button>
-        </div>
-      </div>
+    </>
+  );
 
-      {/* Input area */}
-      <div className="p-5 space-y-4">
-        {inputMode === "file" ? (
-          <div className="space-y-3">
-            <div
-              {...getRootProps()}
-              className="border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all"
-              style={{
-                borderColor: isDragActive ? 'var(--primary)' : 'var(--border)',
-                background: isDragActive ? 'var(--primary-faint)' : 'var(--background)',
-              }}
-            >
-              <input {...getInputProps()} />
-              <UploadCloud
-                className="h-10 w-10 mx-auto mb-3"
-                style={{ color: isDragActive ? 'var(--primary)' : 'var(--text-muted)' }}
-              />
-              <p className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
-                {isDragActive ? 'Drop files here' : 'Drag & drop session logs'}
-              </p>
-              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                Accepts .txt · .fix · .log
-              </p>
-            </div>
-
+  const sourceName = inputMode === 'paste' ? 'Pasted log' : files.length === 1 ? files[0].name : `${files.length} files`;
+  const sourceBox = isProcessed && !editingSource ? (
+    <SourceSummary
+      label="Log"
+      name={sourceName}
+      detail={isProcessing ? `Processing… ${parsingProgress}%` : `${stats.totalMessages.toLocaleString('en-US')} messages`}
+      disabled={isProcessing}
+      onChange={() => setEditingSource(true)}
+    >
+      {processingControls}
+    </SourceSummary>
+  ) : (
+    <SourceBox
+      label="Log"
+      mode={inputMode}
+      onMode={setInputMode}
+      disabled={isProcessing}
+      actions={
+        <>
+          {processingControls}
+          {!isProcessed && (
+            <button type="button" disabled={isProcessing} onClick={() => { setPastedText(SAMPLE_LOG); setInputMode('paste'); }} className="fx-btn-secondary">Load sample</button>
+          )}
+          {isProcessed && <button type="button" onClick={() => setEditingSource(false)} className="fx-btn-secondary">Done</button>}
+        </>
+      }
+    >
+      {inputMode === 'file' ? (
+        <>
+          <DropArea
+            label="Log files"
+            title="Drop logs here, or click to choose them"
+            hint=".txt, .fix, .log, up to 100 MB each"
+            extensions={['.txt', '.fix', '.log']}
+            multiple
+            disabled={isProcessing}
+            onFiles={onDrop}
+          />
             {files.length > 0 && (
               <div className="space-y-2">
                 <p className="fx-section-label">Queue ({files.length})</p>
@@ -1962,8 +1916,8 @@ export default function LogsProcessorPage() {
                         {f.name}
                         {(f.skipCache || f.isTruncatedInCache) && (
                           <span 
-                            className="ml-2 text-[9px] font-semibold px-1 py-0.5 rounded border"
-                            style={{ background: 'rgba(245, 158, 11, 0.08)', borderColor: 'rgba(245, 158, 11, 0.2)', color: '#f59e0b' }}
+                            className="ml-2 text-xs font-semibold px-1 py-0.5 rounded border"
+                            style={{ background: 'color-mix(in srgb, var(--warn) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--warn) 20%, transparent)', color: 'var(--warn)' }}
                             title="This file exceeds the 1MB cache threshold. Processing memory contains 100% of the messages, but the version saved in localStorage (cache) is truncated."
                           >
                             Cached (Truncated) ⚠️
@@ -1984,115 +1938,34 @@ export default function LogsProcessorPage() {
                 </div>
               </div>
             )}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <LogTextarea
-              value={pastedText}
-              onChange={(e) => setPastedText(e.target.value)}
-              placeholder={"Paste raw FIX logs (one per line)…\ne.g. 8=FIX.4.2|9=65|35=A|...\n    8=FIX.4.2\x019=85\x0135=D|..."}
-              className="w-full h-64 p-4 rounded-xl resize-none text-xs font-mono"
-              style={{
-                background: 'var(--background)',
-                border: '1px solid var(--border)',
-                color: 'var(--foreground)',
-                outline: 'none',
-              }}
-              onFocus={e => e.target.style.borderColor = 'var(--primary)'}
-              onBlur={e => e.target.style.borderColor = 'var(--border)'}
-            />
-            {pastedText.trim() && (
-              <div className="rounded-xl border text-[11px] font-mono" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-                <button
-                  className="flex items-center gap-1.5 w-full text-left px-3.5 py-2.5"
-                  onClick={() => setShowPayload(p => !p)}
-                >
-                  {showPayload
-                    ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
-                    : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                  }
-                  <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Raw Payload Preview (First 3 lines)</span>
-                </button>
-                {showPayload && (
-                  <div className="space-y-2 max-h-48 overflow-y-auto px-3.5 pb-3.5">
-                    {pastedText.split('\n').filter(l => l.trim()).slice(0, 3).map((line, idx) => (
-                      <div key={idx} className="p-2 rounded bg-zinc-950/40 border border-zinc-900/50">
-                        <SohVisualizer content={line} delimiter={delimiter} />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Sorting rules hint */}
-      <div
-        className="mx-5 mb-5 p-4 rounded-xl space-y-2"
-        style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
-      >
-        <div className="flex items-center gap-1.5 fx-section-label">
-          <Info className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-          Sorting Rules Applied
-        </div>
-        <ol className="space-y-1 text-xs pl-1" style={{ color: 'var(--text-muted)' }}>
-          <li>1. Timestamp (tag 90052, fallback tag 52)</li>
-          <li>2. ClOrderID cluster grouping (tag 11)</li>
-          <li>3. Message execution flow hierarchy</li>
-        </ol>
-      </div>
-    </div>
+        </>
+      ) : (
+        <>
+          <LogTextarea
+            value={pastedText}
+            onChange={(e) => { setPastedText(e.target.value); setEditingSource(true); }}
+            placeholder={"Paste raw FIX logs (one per line)…"}
+            aria-label="Pasted log"
+            className="fx-input block h-64 w-full resize-y !p-4"
+          />
+          <MessagePreview text={pastedText} delimiter={delimiter} />
+        </>
+      )}
+      <p role="status" className="text-xs text-[var(--text-muted)]">
+        {isProcessing
+          ? `Reading messages… ${parsingProgress}%`
+          : 'Sorted by timestamp (tag 90052, or 52), then by order (tag 11), then by message flow.'}
+      </p>
+    </SourceBox>
   );
 
-  const statCards = stats.totalMessages > 0 ? [
-    {
-      id: 'total',
-      label: 'Total Messages',
-      value: stats.totalMessages,
-      icon: TrendingUp,
-      color: 'var(--foreground)',
-      bg: 'var(--card-hover)',
-      clickable: false
-    },
-    {
-      id: 'validation',
-      label: 'Validation Rate',
-      value: `${((stats.validMessages / stats.totalMessages) * 100).toFixed(1)}%`,
-      icon: CheckCircle,
-      color: 'var(--primary)',
-      bg: 'var(--primary-faint)',
-      clickable: false
-    },
-    {
-      id: 'checksum',
-      label: 'Checksum Errors',
-      value: stats.checksumErrors,
-      subtext: stats.checksumFailedSeqs?.length > 0 ? `Failed: ${stats.checksumFailedSeqs.slice(0, 3).join(', ')}${stats.checksumFailedSeqs.length > 3 ? '...' : ''}` : 'No mismatches',
-      icon: AlertTriangle,
-      color: '#f87171',
-      bg: 'rgba(239,68,68,0.08)',
-      clickable: stats.checksumErrors > 0
-    },
-    {
-      id: 'length',
-      label: 'Length Errors',
-      value: stats.bodyLengthErrors,
-      subtext: stats.bodyLengthFailedSeqs?.length > 0 ? `Failed: ${stats.bodyLengthFailedSeqs.slice(0, 3).join(', ')}${stats.bodyLengthFailedSeqs.length > 3 ? '...' : ''}` : 'No mismatches',
-      icon: AlertTriangle,
-      color: '#fb923c',
-      bg: 'rgba(251,146,60,0.08)',
-      clickable: stats.bodyLengthErrors > 0
-    },
-  ] : [];
+  const failedSeqs = (seqs) => (seqs?.length ? `Seq ${seqs.slice(0, 3).join(', ')}${seqs.length > 3 ? '…' : ''}` : undefined);
 
   return (
-    <div className="space-y-8 max-w-screen-2xl mx-auto">
+    <div className="space-y-6">
 
       {/* Page Header */}
-      <div className={`fx-page-header flex flex-col md:flex-row md:items-start justify-between gap-4 ${!isProcessed ? 'max-w-2xl mx-auto' : ''}`}>
-        <PageTitle icon={FileCog} title="FIX Logs Processor" description="Upload session logs and sort chronologically by order flow priority using the FIX protocol standard." />
+      <PageHeader icon={FileCog} title="FIX Logs Processor" description="Upload session logs and sort chronologically by order flow priority using the FIX protocol standard." >
         {files.length > 0 && (
           <div className="flex items-center gap-2 shrink-0">
             <button onClick={clearAll} className="fx-btn-secondary">
@@ -2103,74 +1976,23 @@ export default function LogsProcessorPage() {
             </button>
           </div>
         )}
-      </div>
+      </PageHeader>
 
-      {!isProcessed ? (
-        <div className="max-w-2xl mx-auto">
-          {renderControlsCard()}
-        </div>
-      ) : (
+      {sourceBox}
+
+      {isProcessed && (
         <>
-          {/* Stats Dashboard */}
-          {statCards.length > 0 && (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {statCards.map((card) => (
-                <div
-                  key={card.label}
-                  onClick={() => card.clickable && setActiveErrorType(card.id)}
-                  className={`flex items-center gap-4 p-5 rounded-xl ${card.clickable ? 'cursor-pointer hover:scale-[1.02] hover:shadow-md transition-all' : ''}`}
-                  style={{
-                    background: 'var(--card)',
-                    border: '1px solid var(--border)',
-                    cursor: card.clickable ? 'pointer' : 'default',
-                    transition: 'all 0.2s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    if (card.clickable) {
-                      e.currentTarget.style.borderColor = card.color;
-                      e.currentTarget.style.boxShadow = `0 4px 12px ${card.color}15`;
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (card.clickable) {
-                      e.currentTarget.style.borderColor = 'var(--border)';
-                      e.currentTarget.style.boxShadow = 'none';
-                    }
-                  }}
-                >
-                  <div
-                    className="h-10 w-10 rounded-xl hidden md:flex items-center justify-center shrink-0"
-                    style={{ background: card.bg }}
-                  >
-                    <card.icon className="h-5 w-5" style={{ color: card.color }} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xl font-bold font-mono flex items-center gap-1.5" style={{ color: card.color }}>
-                      {card.value}
-                    </div>
-                    <div className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
-                      {card.label}
-                    </div>
-                    {card.subtext && (
-                      <div className="text-[9px] font-mono mt-0.5 truncate opacity-75" style={{ color: 'var(--text-muted)' }} title={card.subtext}>
-                        {card.subtext}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <Stats
+            items={[
+              { label: 'Total Messages', value: stats.totalMessages },
+              { label: 'Validation Rate', value: `${((stats.validMessages / stats.totalMessages) * 100).toFixed(1)}%` },
+              { label: 'Checksum Errors', value: stats.checksumErrors, tone: stats.checksumErrors ? 'bad' : 'ok', hint: failedSeqs(stats.checksumFailedSeqs), onClick: stats.checksumErrors > 0 ? () => setActiveErrorType('checksum') : undefined },
+              { label: 'Length Errors', value: stats.bodyLengthErrors, tone: stats.bodyLengthErrors ? 'bad' : 'ok', hint: failedSeqs(stats.bodyLengthFailedSeqs), onClick: stats.bodyLengthErrors > 0 ? () => setActiveErrorType('length') : undefined },
+            ]}
+          />
 
-          {/* Main Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left: Controls (4/12) */}
-            <div className="lg:col-span-4 space-y-4">
-              {renderControlsCard()}
-            </div>
-
-            {/* Right: Output (8/12) */}
-            <div className="lg:col-span-8">
+          <div>
+            <div>
               <div
                 className="rounded-xl overflow-hidden"
                 style={{ border: '1px solid var(--border)', background: 'var(--card)' }}
@@ -2204,7 +2026,7 @@ export default function LogsProcessorPage() {
                         onBlur={e => e.target.style.borderColor = 'var(--border)'}
                       />
                     </div>
-                    <span className="text-[9px] text-[var(--text-muted)] font-mono text-right w-full block">
+                    <span className="text-xs text-[var(--text-muted)] font-mono text-right w-full block">
                       FQL: <span className="text-[var(--primary)] font-semibold">35=D and 55=AAPL</span> or <span className="text-[var(--primary)] font-semibold">44 &gt; 150</span>
                     </span>
                   </div>
@@ -2268,7 +2090,7 @@ export default function LogsProcessorPage() {
                                   No messages matching filter.
                                 </p>
                               ) : (
-                                <div className="font-mono text-[11px] leading-relaxed max-h-96 overflow-y-auto space-y-0.5 pr-1">
+                                <div className="font-mono text-xs leading-relaxed max-h-96 overflow-y-auto space-y-0.5 pr-1">
                                   <RowPager items={filteredLines} pageSize={1000} focusIndex={selectedLineInfo ? filteredLines.findIndex((l) => l.id === selectedLineInfo.id) : -1}>{(lineObj, lineIdx) => {
                                     const hasErr = lineObj.validation && !lineObj.validation.isValid;
                                     const isSelected = selectedLineInfo?.id === lineObj.id;
@@ -2288,14 +2110,14 @@ export default function LogsProcessorPage() {
                                             : isSelected
                                               ? 'var(--primary-faint)'
                                               : hasErr
-                                                ? 'rgba(239,68,68,0.05)'
+                                                ? 'color-mix(in srgb, var(--bad) 5%, transparent)'
                                                 : 'transparent',
                                           border: isHighlighted
                                             ? '1px solid var(--primary)'
                                             : isSelected
                                               ? '1px solid var(--primary-border)'
                                               : hasErr
-                                                ? '1px solid rgba(239,68,68,0.15)'
+                                                ? '1px solid color-mix(in srgb, var(--bad) 15%, transparent)'
                                                 : '1px solid transparent',
                                           color: isHighlighted
                                             ? 'var(--primary)'
@@ -2308,12 +2130,12 @@ export default function LogsProcessorPage() {
                                           transform: isHighlighted ? 'scale(1.01)' : 'scale(1)',
                                         }}
                                       >
-                                        <span className="text-[10px] min-w-[15px] text-right mt-0.5 select-none" style={{ color: 'var(--text-faint)' }}>
+                                        <span className="text-xs min-w-[15px] text-right mt-0.5 select-none" style={{ color: 'var(--text-faint)' }}>
                                           {lineIdx + 1}
                                         </span>
                                         <span className="mt-1.5 select-none">
                                           {hasErr ? (
-                                            <span className="block w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                                            <span className="block w-1.5 h-1.5 rounded-full bg-bad animate-pulse" />
                                           ) : (
                                             <span
                                               className="block w-1.5 h-1.5 rounded-full transition-colors"
@@ -2325,7 +2147,7 @@ export default function LogsProcessorPage() {
                                           {lineObj.content}
                                         </span>
                                         <span
-                                          className="opacity-0 group-hover/line:opacity-100 transition-opacity shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px]"
+                                          className="opacity-0 group-hover/line:opacity-100 transition-opacity shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded text-xs"
                                           style={{ background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--primary)' }}
                                         >
                                           <Eye className="h-3 w-3" /> <span className="hidden sm:inline">Inspect</span>
@@ -2396,21 +2218,21 @@ export default function LogsProcessorPage() {
 
           {/* Tab Selector */}
           {(selectedLineInfo.clOrdID || selectedLineInfo.validation?.tags?.['37'] || selectedLineInfo.validation?.tags?.['70'] || selectedLineInfo.validation?.tags?.['72'] || selectedLineInfo.validation?.tags?.['23'] || selectedLineInfo.validation?.tags?.['26']) && (
-            <div className="flex border-b border-zinc-850 shrink-0 bg-zinc-955/20">
+            <div className="flex border-b border-[var(--border)] shrink-0 bg-[var(--background)]">
               <button
-                className={`flex-1 py-3 text-[10px] sm:text-xs font-semibold font-mono border-b-2 transition-all ${inspectorTab === 'details' ? 'border-[var(--primary)] text-[var(--primary)] bg-zinc-900/10' : 'border-transparent text-zinc-500 hover:text-zinc-350'}`}
+                className={`flex-1 py-3 text-xs sm:text-xs font-semibold font-mono border-b-2 transition-all ${inspectorTab === 'details' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
                 onClick={() => setInspectorTab('details')}
               >
                 Details
               </button>
               <button
-                className={`flex-1 py-3 text-[10px] sm:text-xs font-semibold font-mono border-b-2 transition-all ${inspectorTab === 'lifecycle' ? 'border-[var(--primary)] text-[var(--primary)] bg-zinc-900/10' : 'border-transparent text-zinc-500 hover:text-zinc-350'}`}
+                className={`flex-1 py-3 text-xs sm:text-xs font-semibold font-mono border-b-2 transition-all ${inspectorTab === 'lifecycle' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
                 onClick={() => setInspectorTab('lifecycle')}
               >
                 Timeline
               </button>
               <button
-                className={`flex-1 py-3 text-[10px] sm:text-xs font-semibold font-mono border-b-2 transition-all ${inspectorTab === 'sequence' ? 'border-[var(--primary)] text-[var(--primary)] bg-zinc-900/10' : 'border-transparent text-zinc-500 hover:text-zinc-350'}`}
+                className={`flex-1 py-3 text-xs sm:text-xs font-semibold font-mono border-b-2 transition-all ${inspectorTab === 'sequence' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
                 onClick={() => setInspectorTab('sequence')}
               >
                 Sequence Flow
@@ -2427,12 +2249,12 @@ export default function LogsProcessorPage() {
                   {selectedLineInfo.validation?.errors?.length > 0 ? (
                     <div
                       className="p-4 rounded-xl space-y-2"
-                      style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)' }}
+                      style={{ background: 'color-mix(in srgb, var(--bad) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--bad) 20%, transparent)' }}
                     >
-                      <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: '#f87171' }}>
+                      <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--bad)' }}>
                         <AlertTriangle className="h-4 w-4" /> Message Corrupted or Invalid
                       </div>
-                      <ul className="text-xs space-y-1 font-mono" style={{ color: '#ef4444' }}>
+                      <ul className="text-xs space-y-1 font-mono" style={{ color: 'var(--bad)' }}>
                         {selectedLineInfo.validation.errors.map((err, idx) => (
                           <li key={idx}>· {err}</li>
                         ))}
@@ -2526,7 +2348,7 @@ export default function LogsProcessorPage() {
                               }
                             }}
                             placeholder="Find tag / name..."
-                            className="bg-transparent border-none text-[10px] font-sans outline-none px-1 w-28 py-0.5"
+                            className="bg-transparent border-none text-xs font-sans outline-none px-1 w-28 py-0.5"
                             style={{
                               color: 'var(--foreground)'
                             }}
@@ -2535,7 +2357,7 @@ export default function LogsProcessorPage() {
                           
                           {tagSearchQuery.trim() && (
                             <span 
-                              className="text-[9px] font-mono shrink-0 px-1.5 border-l"
+                              className="text-xs font-mono shrink-0 px-1.5 border-l"
                               style={{ 
                                 color: displayedTags.length > 0 ? 'var(--text-muted)' : '#f87171',
                                 borderColor: 'var(--border)'
@@ -2599,7 +2421,7 @@ export default function LogsProcessorPage() {
                                   cursor: 'pointer',
                                   transition: 'all 0.2s ease'
                                 }}
-                                className="hover:bg-zinc-800/10 dark:hover:bg-zinc-800/50"
+                                className="hover:bg-[var(--card-hover)] "
                               >
                                 <td
                                   className="py-2 px-3 font-bold"
@@ -2657,7 +2479,7 @@ export default function LogsProcessorPage() {
             </button>
             {showDetailPayload && (
               <div
-                className="p-3 rounded-lg text-[10px] break-all font-mono max-h-20 overflow-y-auto"
+                className="p-3 rounded-lg text-xs break-all font-mono max-h-20 overflow-y-auto"
                 style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
               >
                 <SohVisualizer content={selectedLineInfo.content} delimiter={delimiter} />
@@ -2713,18 +2535,18 @@ function ClOrdIdChainModal({ isOpen, onClose, chain: sessionsData }) {
   return (
     <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text animate-fade-in">
       <div 
-        className="w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl border flex flex-col max-h-[80vh]"
+        className="w-full max-w-lg rounded-xl overflow-hidden shadow-2xl border flex flex-col max-h-[80vh]"
         style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-6 py-4 flex items-center justify-between border-b" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--foreground)]">Order ID Transitions</h3>
-            <p className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5">Segregated by trading session</p>
+            <p className="text-xs text-[var(--text-muted)] font-mono mt-0.5">Segregated by trading session</p>
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-zinc-800/10 dark:hover:bg-zinc-800/50"
+            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] "
             style={{ color: 'var(--text-muted)' }}
           >
             <X className="h-4 w-4" />
@@ -2748,8 +2570,8 @@ function ClOrdIdChainModal({ isOpen, onClose, chain: sessionsData }) {
                       {session.sessionKey}
                     </span>
                   </div>
-                  <div className="text-[10px] font-mono text-[var(--text-muted)] bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800/80">
-                    Cycle: <strong className="text-[var(--primary)] font-bold">{session.transitionsCount}</strong> transitions · <strong className="text-zinc-350">{session.totalMessages}</strong> total msgs
+                  <div className="text-xs font-mono text-[var(--text-muted)] bg-[var(--card)] px-2 py-0.5 rounded border border-[var(--border)]">
+                    Cycle: <strong className="text-[var(--primary)] font-bold">{session.transitionsCount}</strong> transitions · <strong className="text-[var(--foreground)]">{session.totalMessages}</strong> total msgs
                   </div>
                 </div>
 
@@ -2765,7 +2587,7 @@ function ClOrdIdChainModal({ isOpen, onClose, chain: sessionsData }) {
                             style={{ background: 'var(--primary)', borderColor: 'var(--primary-border)' }}
                           />
                           <div className="space-y-1">
-                            <div className="flex items-center justify-between text-[10px] font-mono">
+                            <div className="flex items-center justify-between text-xs font-mono">
                               <span className="font-extrabold uppercase text-[var(--primary)]">{step.msgTypeName} ({step.msgType})</span>
                               <span style={{ color: 'var(--text-muted)' }}>Seq: {step.seq}</span>
                             </div>
@@ -2825,7 +2647,7 @@ function ClOrdIdChainModal({ isOpen, onClose, chain: sessionsData }) {
                                 </>
                               )}
                             </div>
-                            <div className="text-[9px] text-right font-mono text-zinc-500">
+                            <div className="text-xs text-right font-mono text-[var(--text-muted)]">
                               {(() => {
                                 const ts = step.timestamp instanceof Date ? step.timestamp : new Date(step.timestamp);
                                 return isNaN(ts.getTime()) ? 'N/A' : ts.toISOString().split('T')[1].replace('Z', '');
@@ -2838,15 +2660,15 @@ function ClOrdIdChainModal({ isOpen, onClose, chain: sessionsData }) {
                       return (
                         <div key={idx} className="relative py-1">
                           {/* Connector Line overlaying the left border */}
-                          <div className="absolute -left-[21px] top-0 bottom-0 border-l border-dashed border-zinc-700 w-0" />
+                          <div className="absolute -left-[21px] top-0 bottom-0 border-l border-dashed border-[var(--border)] w-0" />
                           <div 
-                            className="text-[10px] font-mono px-3 py-1.5 rounded-lg border flex items-center justify-between text-[var(--text-muted)] bg-zinc-950/40 border-dashed"
+                            className="text-xs font-mono px-3 py-1.5 rounded-lg border flex items-center justify-between text-[var(--text-muted)] bg-[var(--background)] border-dashed"
                             style={{ borderColor: 'var(--border)' }}
                           >
                             <span>
                               {step.totalCount} message{step.totalCount === 1 ? '' : 's'} in between
                             </span>
-                            <span className="text-[9px] bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800 font-bold">
+                            <span className="text-xs bg-[var(--card)] px-1.5 py-0.5 rounded border border-[var(--border)] font-bold">
                               {step.execCount} execution{step.execCount === 1 ? '' : 's'}
                             </span>
                           </div>
