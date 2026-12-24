@@ -10,6 +10,26 @@
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+/* Full-screen layer behind popups and drawers (components/Overlay.js). Utilities override it. */
+@layer base {
+  dialog.fx-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+  dialog.fx-overlay::backdrop {
+    background: transparent;
+  }
+}
+
 /* ─── Base Theme Variables (Dark default) ─────────────────────────────── */
 :root {
   --background:    #09090b;
@@ -30,6 +50,12 @@
   --ambient-glow-2: rgba(99, 102, 241, 0.03);
 
   --font-scale: 1.0;
+
+  /* Height of the related-tools row, for pages that fill the window. */
+  --related-tools: 0px;
+}
+@media (min-width: 80rem) {
+  :root { --related-tools: 2.5rem; }
 }
 
 html {

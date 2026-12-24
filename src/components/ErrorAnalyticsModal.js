@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Copy, Check, Eye, X } from 'lucide-react';
+import Overlay from '@/components/Overlay';
+import RowPager from '@/components/RowPager';
 
 export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose, onInspect }) {
   const [copiedId, setCopiedId] = useState(null);
@@ -38,10 +40,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
   const color = errorType === 'checksum' ? '#f87171' : '#fb923c';
 
   return (
-    <div 
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
-      onClick={onClose}
-    >
+    <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div
         className="relative w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
@@ -76,7 +75,8 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
             </div>
           ) : (
             <div className="space-y-4">
-              {errors.map(({ fileName, lineIndex, line }, idx) => {
+              <RowPager items={errors} pageSize={100}>
+              {({ fileName, lineIndex, line }) => {
                 const seq = line.validation?.msgSeqNum || 'N/A';
                 const isCopied = copiedId === line.id;
                 
@@ -151,7 +151,8 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
                     </div>
                   </div>
                 );
-              })}
+              }}
+              </RowPager>
             </div>
           )}
         </div>
@@ -169,6 +170,6 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

@@ -6,10 +6,15 @@ import { LOG_SAVED_EVENT, loadSharedLog } from './sharedLog';
 const EVENTS = ['storage', 'focus', 'fixify-workspace-update', LOG_SAVED_EVENT];
 const EMPTY = { text: '', lines: 0, incomplete: [] };
 
+// Several components show the same log at once, so the last count is kept.
+let counted = { text: '', lines: 0 };
 const countLines = (text) => {
-  let count = 0;
-  for (const line of text.split('\n')) if (line.trim()) count++;
-  return count;
+  if (counted.text !== text) {
+    let lines = 0;
+    for (const line of text.split('\n')) if (line.trim()) lines++;
+    counted = { text, lines };
+  }
+  return counted.lines;
 };
 
 /** The shared log, kept current across tabs: { text, lines, incomplete }. Empty until mounted. */

@@ -3,24 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { X, BookOpen, Layers, Info, Hash, ArrowRight } from 'lucide-react';
 import { getCustomDialect } from '@/lib/dialect';
+import { FIX_DICTS } from '@/lib/fixVersions';
 import fixDescriptions from '@/data/fix-description.json';
-import fix40 from '@/data/FIX/FIX40.json';
-import fix41 from "@/data/FIX/FIX41.json";
-import fix42 from '@/data/FIX/FIX42.json';
-import fix43 from "@/data/FIX/FIX43.json";
-import fix44 from '@/data/FIX/FIX44.json';
-import fix50 from '@/data/FIX/FIX50.json';
-import fixt11 from '@/data/FIX/FIXT11.json';
+import Overlay from '@/components/Overlay';
 
-const DICTS = {
-  "FIX.4.0": fix40,
-  "FIX.4.1": fix41,
-  "FIX.4.2": fix42,
-  "FIX.4.3": fix43,
-  "FIX.4.4": fix44,
-  "FIX.5.0": fix50,
-  "FIXT.1.1": fixt11
-};
 
 // Helper to parse simple markdown formatting: **bold**, *italic*, `code`, and newlines
 function formatRichText(text) {
@@ -93,7 +79,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
   ) || {};
 
   // Find version-specific field info
-  const dictData = DICTS[version] || DICTS["FIX.4.4"];
+  const dictData = FIX_DICTS[version] || FIX_DICTS["FIX.4.4"];
   const fieldInfo = dictData?.fields?.find((f) => String(f.tag) === tagStr) || {};
 
   // Check custom dialect
@@ -118,10 +104,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
   );
 
   return (
-    <div 
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
-      onClick={onClose}
-    >
+    <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div
         className="relative w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
@@ -333,6 +316,6 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
           )}
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { LOG_TOOLS } from '@/lib/tools';
 import { LOG_SAVED_EVENT, loadSharedLog } from '@/lib/sharedLog';
 
-// Tools that analyse the log saved by the main page. (Flowchart only ever draws its first messages.)
-const LOG_TOOLS = ['/latency', '/security-auditor', '/correlation', '/missing-fills', '/log-sanitizer'];
 const EVENTS = ['storage', 'focus', 'fixify-workspace-update', LOG_SAVED_EVENT];
 
 export default function TruncationNotice() {

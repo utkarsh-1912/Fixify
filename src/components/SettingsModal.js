@@ -71,6 +71,7 @@ const themes = [
 
 import { isWorkspaceSharingEnabled, setWorkspaceSharingEnabled } from '@/lib/workspaceSession';
 import { Database } from 'lucide-react';
+import Overlay from '@/components/Overlay';
 
 export default function SettingsModal({ isOpen, onClose }) {
   const [theme, setTheme] = useState('dark');
@@ -169,10 +170,7 @@ export default function SettingsModal({ isOpen, onClose }) {
   ];
 
   return (
-    <div 
-      className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-50 p-4"
-      onClick={onClose}
-    >
+    <Overlay onClose={onClose} className="bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
       {/* Dialog */}
       <div
         className="relative z-10 w-full max-w-xl flex flex-col overflow-hidden rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200"
@@ -460,6 +458,6 @@ export default function SettingsModal({ isOpen, onClose }) {
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
