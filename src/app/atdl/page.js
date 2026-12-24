@@ -9,6 +9,8 @@ import {
   Code2, UserCog, BarChart3, Trash2, Search, X, Plus, FileCode2,
 } from 'lucide-react';
 import { getTagName, getValueMeaning } from '@/lib/fixParser';
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
 
 /* ─── ATDL Parser — FIXatdl 1.1 + 1.2 ─── */
 function parseEditElement(el) {
@@ -1206,7 +1208,7 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
   const lineCount = content ? content.split('\n').length : 0;
 
   return (
-    <div className='fixed inset-0 z-50 flex items-center justify-center p-4'>
+    <Overlay onClose={onClose} dismissable={false} className="flex items-center justify-center p-4">
       <div className='absolute inset-0 bg-black/80' style={{ zIndex: 10 }} onClick={onClose} />
       <div className='relative z-20 w-full max-w-4xl rounded-xl border bg-[var(--card)] p-3 md:p-4 shadow-2xl space-y-4' style={{ borderColor: 'var(--border)' }}>
         <div className='flex items-center justify-between gap-3'>
@@ -1341,7 +1343,7 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
           </div>
         )}
       </div>
-    </div>
+    </Overlay>
   );
 }
 
@@ -2113,19 +2115,7 @@ export default function ATDLRendererPage() {
 
         {/* ── Page Header ── */}
         <div className={`fx-page-header flex flex-col md:flex-row md:items-start justify-between gap-3 ${!isValid ? 'max-w-2xl mx-auto' : ''}`}>
-          <div className={`space-y-1 ${!isValid ? 'text-center md:text-left w-full' : ''}`}>
-            <h1 className='text-xl font-bold tracking-tight flex items-center justify-start gap-2' style={{ color: 'var(--foreground)' }}>
-              <div className='h-8 w-8 rounded-lg flex items-center justify-center shrink-0'
-                style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}
-              >
-                <UserCog className='h-4 w-4' style={{ color: 'var(--primary)' }} />
-              </div>
-              <span>FIXatdl Renderer</span>
-            </h1>
-            <p className='text-xs' style={{ color: 'var(--text-muted)' }}>
-              Parse strategy XML templates, evaluate validation rules, and generate FIX wire parameters
-            </p>
-          </div>
+          <PageTitle icon={UserCog} title="FIXatdl Renderer" description="Parse strategy XML templates, evaluate validation rules, and generate FIX wire parameters" />
           {isValid && (
             <div className='flex items-center gap-1.5 shrink-0'>
               <button onClick={handleReset} className='fx-btn-secondary py-1 px-2.5 text-[10px] cursor-pointer'>
