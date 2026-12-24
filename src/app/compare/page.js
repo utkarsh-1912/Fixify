@@ -53,7 +53,7 @@ export default function ComparePage() {
   };
 
   return (
-    <div className="mx-auto max-w-screen-2xl space-y-6">
+    <div className="space-y-6">
       <div className="fx-page-header flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <PageTitle icon={GitCompare} title="Message Comparator" description="Compare messages field by field, or two files of any kind." />
         <button type="button" onClick={reset} className="fx-btn-secondary shrink-0" title="Reset"><RefreshCw className="h-3.5 w-3.5" /> Reset</button>

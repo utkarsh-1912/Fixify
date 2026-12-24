@@ -12,15 +12,15 @@ function MessageStatus({ label, valid, count, errors, raw, delimiter }) {
   const Icon = valid ? CheckCircle : AlertCircle;
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
-    <div className={`space-y-2 rounded-xl border p-3.5 text-xs ${valid ? 'border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'border-red-500/20 bg-red-500/5'}`}>
-      <p className={`flex items-center gap-2 font-semibold ${valid ? 'text-[var(--primary)]' : 'text-red-400'}`}>
+    <div className={`space-y-2 rounded-xl border p-3.5 text-xs ${valid ? 'border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'border-bad/20 bg-bad/5'}`}>
+      <p className={`flex items-center gap-2 font-semibold ${valid ? 'text-[var(--primary)]' : 'text-bad'}`}>
         <Icon className="h-4 w-4" /> {label}: {valid ? 'valid message' : 'validation error'}
-        <span className="ml-auto font-mono text-[10px] text-[var(--text-muted)]">{count} tags</span>
+        <span className="ml-auto font-mono text-xs text-[var(--text-muted)]">{count} tags</span>
       </p>
-      {!valid && errors.length > 0 && <ul className="list-disc pl-6 text-[11px] text-red-400">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
+      {!valid && errors.length > 0 && <ul className="list-disc pl-6 text-xs text-bad">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
       {raw && (
         <>
-          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex cursor-pointer items-center gap-1.5 text-[10px] font-bold text-[var(--text-muted)]">
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-[var(--text-muted)]">
             <Chevron className="h-3 w-3" /> Raw message
           </button>
           {open && <div className="max-h-24 select-all overflow-y-auto rounded bg-[var(--background)] p-2.5"><SohVisualizer content={raw} delimiter={delimiter} /></div>}
@@ -72,13 +72,13 @@ export default function MessageReport({ pairs, index, onIndex, delimiter, onSele
                 type="button"
                 aria-current={i === index ? 'true' : undefined}
                 onClick={() => { onIndex(i); setPage(1); }}
-                className={`w-full cursor-pointer rounded-lg border px-3 py-2 text-left font-mono text-[11px] ${i === index ? 'border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'border-transparent hover:bg-[var(--card-hover)]'}`}
+                className={`w-full cursor-pointer rounded-lg border px-3 py-2 text-left font-mono text-xs ${i === index ? 'border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'border-transparent hover:bg-[var(--card-hover)]'}`}
               >
                 <span className="flex items-center gap-2 font-bold">
                   Pair #{i + 1}
-                  <span className={`ml-auto text-[10px] ${isIdentical(p) ? 'text-[var(--text-muted)]' : 'text-red-400'}`}>{isIdentical(p) ? 'Identical' : 'Different'}</span>
+                  <span className={`ml-auto text-xs ${isIdentical(p) ? 'text-[var(--text-muted)]' : 'text-bad'}`}>{isIdentical(p) ? 'Identical' : 'Different'}</span>
                 </span>
-                <span className="block truncate text-[10px] text-[var(--text-muted)]">{p.msgType1} ({p.tagCount1}) → {p.msgType2} ({p.tagCount2})</span>
+                <span className="block truncate text-xs text-[var(--text-muted)]">{p.msgType1} ({p.tagCount1}) → {p.msgType2} ({p.tagCount2})</span>
               </button>
             )}
           </RowPager>
@@ -104,20 +104,20 @@ export default function MessageReport({ pairs, index, onIndex, delimiter, onSele
                 type="button"
                 aria-pressed={filter === f.id}
                 onClick={() => { setFilter(f.id); setPage(1); }}
-                className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${filter === f.id ? 'border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)]' : 'border-[var(--border)] text-[var(--text-muted)]'}`}
+                className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${filter === f.id ? 'border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)]' : 'border-[var(--border)] text-[var(--text-muted)]'}`}
               >
                 {f.label} <span className="font-mono">{rows.filter((r) => passes(r, f.id)).length}</span>
               </button>
             ))}
           </div>
-          <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+          <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--text-muted)]">
             <input type="checkbox" checked={hideAdmin} onChange={(e) => { setHideAdmin(e.target.checked); setPage(1); }} /> Hide admin tags
           </label>
           <div className="relative ml-auto w-full sm:w-60">
             <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
             <input type="text" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search tag, name or value" aria-label="Search fields" className="fx-input w-full !pl-8" />
           </div>
-          <button type="button" onClick={() => setShowAll(true)} disabled={shown.length === 0} className="fx-btn-secondary px-3 py-1.5 text-[11px]"><Eye className="h-3.5 w-3.5" /> View all</button>
+          <button type="button" onClick={() => setShowAll(true)} disabled={shown.length === 0} className="fx-btn-secondary"><Eye className="h-3.5 w-3.5" /> View all</button>
         </div>
 
         {shown.length === 0 ? (
@@ -134,7 +134,7 @@ export default function MessageReport({ pairs, index, onIndex, delimiter, onSele
 
       {showAll && (
         <Overlay label="Full tag comparison" onClose={() => setShowAll(false)} className="flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="flex max-h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
+          <div className="flex max-h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
             <div className="flex items-center gap-2 border-b border-[var(--border)] px-6 py-4 text-sm font-bold">
               <Layers className="h-4 w-4 text-[var(--primary)]" /> Full tag comparison ({shown.length} tags)
               <button type="button" onClick={() => setShowAll(false)} aria-label="Close" className="ml-auto cursor-pointer text-[var(--text-muted)]"><X className="h-4 w-4" /></button>

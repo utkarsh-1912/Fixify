@@ -16,11 +16,11 @@ const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n =
 const timeOf = (m) => m.tags[52]?.split('-')[1] ?? '';
 
 function MessageCell({ message }) {
-  if (!message) return <div className="flex items-center rounded-lg border border-dashed border-red-500/40 px-3 py-2 text-[11px] text-red-400">Not in this file</div>;
+  if (!message) return <div className="flex items-center rounded-lg border border-dashed border-bad/40 px-3 py-2 text-xs text-bad">Not in this file</div>;
   return (
     <div className="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--card)] px-3 py-2">
       <span className="block truncate text-xs font-semibold">{messageName(message)}</span>
-      <span className="font-mono text-[10px] text-[var(--text-muted)]">line {message.lineNumber.toLocaleString('en-US')} {timeOf(message)}</span>
+      <span className="font-mono text-xs text-[var(--text-muted)]">line {message.lineNumber.toLocaleString('en-US')} {timeOf(message)}</span>
     </div>
   );
 }
@@ -34,14 +34,14 @@ function Item({ item, onOpen }) {
     return meaning === v ? v : `${v} (${meaning})`;
   };
   return (
-    <button type="button" data-status={status} onClick={() => onOpen(item)} title="Show all fields" className={`block w-full cursor-pointer space-y-2 rounded-xl border p-2 text-left hover:border-[var(--primary-border)] ${status === 'same' ? 'border-transparent' : status === 'changed' ? 'border-yellow-500/30 bg-yellow-500/5' : 'border-red-500/20 bg-red-500/5'}`}>
+    <button type="button" data-status={status} onClick={() => onOpen(item)} title="Show all fields" className={`block w-full cursor-pointer space-y-2 rounded-xl border p-2 text-left hover:border-[var(--primary-border)] ${status === 'same' ? 'border-transparent' : status === 'changed' ? 'border-warn/30 bg-warn/5' : 'border-bad/20 bg-bad/5'}`}>
       <span className="grid grid-cols-2 gap-2"><MessageCell message={m1} /><MessageCell message={m2} /></span>
       {fields.length > 0 && (
-        <span className="grid gap-1 px-1 font-mono text-[11px]">
+        <span className="grid gap-1 px-1 font-mono text-xs">
           {fields.slice(0, 12).map((f, i) => (
             <span key={i} className="break-all">
               <span className="text-[var(--text-muted)]">{tagNameIn(f.tag, version)} ({f.tag})</span>{' '}
-              <span className="text-red-400">{value(f.tag, f.val1)}</span> → <span className="text-emerald-400">{value(f.tag, f.val2)}</span>
+              <span className="text-bad">{value(f.tag, f.val1)}</span> → <span className="text-ok">{value(f.tag, f.val2)}</span>
             </span>
           ))}
           {fields.length > 12 && <span className="text-[var(--text-muted)]">and {fields.length - 12} more</span>}
@@ -78,12 +78,12 @@ function Group({ group, startOpen, onOpen }) {
         <b className="break-all font-mono">{groupTitle(group)}</b>
         <span className="text-[var(--text-muted)]">{[group.symbol, side, group.qty].filter(Boolean).join(' ')}</span>
         {HOW[group.how] && <span className="badge-warn" title={HOW[group.how]}>{group.how === 'guess' ? 'Best guess' : 'New IDs'}</span>}
-        <span className={`ml-auto ${group.different ? 'text-yellow-500' : 'text-[var(--text-muted)]'}`}>{groupVerdict(group)}</span>
+        <span className={`ml-auto ${group.different ? 'text-warn' : 'text-[var(--text-muted)]'}`}>{groupVerdict(group)}</span>
       </button>
       {open && (
         <div className="space-y-1 border-t border-[var(--border)] p-3">
           {group.kind !== 'order' && (
-            <label className="flex cursor-pointer items-center gap-1.5 px-2 pb-1 text-[11px] text-[var(--text-muted)]">
+            <label className="flex cursor-pointer items-center gap-1.5 px-2 pb-1 text-xs text-[var(--text-muted)]">
               <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Show identical messages
             </label>
           )}
@@ -98,7 +98,7 @@ function FieldsPopup({ item, onClose, onSelectTag }) {
   const pair = compareMessages(toWire(item.m1), toWire(item.m2), { delimiter: '\x01' })[0];
   return (
     <Overlay label="Message fields" onClose={onClose} className="flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
+      <div className="flex max-h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
         <div className="flex items-center border-b border-[var(--border)] px-6 py-4 text-sm font-bold">
           {messageName(item.m1 ?? item.m2)}
           <button type="button" onClick={onClose} aria-label="Close" className="ml-auto cursor-pointer text-[var(--text-muted)]"><X className="h-4 w-4" /></button>
@@ -158,7 +158,7 @@ export default function OrderDiff({ files, onSelectTag }) {
         <h2 className="text-sm font-bold">
           {problems.length === 0 ? 'No differences' : problems.map(([n, text]) => `${plural(n, 'message')} ${text}`).join(', ')}
         </h2>
-        <p className="text-[11px] text-[var(--text-muted)]">
+        <p className="text-xs text-[var(--text-muted)]">
           {plural(orders.length, 'order')}: {differentOrders.toLocaleString('en-US')} with differences, {(orders.length - differentOrders).toLocaleString('en-US')} the same.
           {otherLines > 0 && ` ${plural(otherLines, 'line')} without a FIX message ${otherLines === 1 ? 'was' : 'were'} skipped; see the Text view.`}
         </p>
@@ -175,12 +175,12 @@ export default function OrderDiff({ files, onSelectTag }) {
           <span className="block">Ignore tags</span>
           <input type="text" value={ignoreText ?? MODES[mode].ignore.join(', ')} onChange={(e) => applyIgnore(e.target.value)} className="fx-input w-full font-mono" />
         </label>
-        <p className="text-[11px] text-[var(--text-muted)] md:col-span-2">{MODE_TEXT[mode].help}</p>
+        <p className="text-xs text-[var(--text-muted)] md:col-span-2">{MODE_TEXT[mode].help}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map((f) => (
-          <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${filter === f.id ? 'border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)]' : 'border-[var(--border)] text-[var(--text-muted)]'}`}>
+          <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${filter === f.id ? 'border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)]' : 'border-[var(--border)] text-[var(--text-muted)]'}`}>
             {f.label} <span className="font-mono">{found.filter(f.test).length.toLocaleString('en-US')}</span>
           </button>
         ))}
@@ -188,7 +188,7 @@ export default function OrderDiff({ files, onSelectTag }) {
           <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
           <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Order, symbol or changed field" aria-label="Search orders" className="fx-input w-full !pl-8" />
         </div>
-        <button type="button" onClick={download} disabled={!shown.some((g) => g.different)} className="fx-btn-secondary px-3 py-1.5 text-[11px]"><Download className="h-3.5 w-3.5" /> CSV</button>
+        <button type="button" onClick={download} disabled={!shown.some((g) => g.different)} className="fx-btn-secondary"><Download className="h-3.5 w-3.5" /> CSV</button>
       </div>
 
       {shown.length === 0 ? (

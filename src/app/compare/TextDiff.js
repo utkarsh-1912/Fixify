@@ -4,7 +4,7 @@ import RowPager from '@/components/RowPager';
 import { diffLines, diffWords } from '@/lib/textDiff';
 
 const CONTEXT = 3; // unchanged lines shown around a difference
-const TINT = { changed: 'bg-yellow-500/10', removed: 'bg-red-500/10', added: 'bg-emerald-500/10' };
+const TINT = { changed: 'bg-warn/10', removed: 'bg-bad/10', added: 'bg-ok/10' };
 const SIGN = { changed: '~', removed: '−', added: '+' };
 
 /** Flattens the diff into table rows, folding long unchanged stretches. */
@@ -41,7 +41,7 @@ function Side({ number, sign, tint, parts }) {
       <td className={`w-14 select-none px-2 text-right align-top text-[var(--text-muted)] ${tint}`}>{number}</td>
       <td className={`whitespace-pre-wrap break-all px-2 align-top ${tint}`}>
         <span className="mr-2 inline-block w-2 select-none text-[var(--text-muted)]">{sign}</span>
-        {parts.map((p, i) => (p.changed ? <mark key={i} className="rounded-sm bg-yellow-400/40 text-[var(--foreground)]">{visible(p.text)}</mark> : visible(p.text)))}
+        {parts.map((p, i) => (p.changed ? <mark key={i} className="rounded-sm bg-warn/40 text-[var(--foreground)]">{visible(p.text)}</mark> : visible(p.text)))}
       </td>
     </>
   );
@@ -81,7 +81,7 @@ export default function TextDiff({ files }) {
   }, [jump]);
 
   const option = (name, label) => (
-    <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+    <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--text-muted)]">
       <input type="checkbox" checked={options[name]} onChange={(e) => { const on = e.target.checked; startTransition(() => { setOptions({ ...options, [name]: on }); setJump({ to: -1 }); }); }} /> {label}
     </label>
   );
@@ -99,7 +99,7 @@ export default function TextDiff({ files }) {
           {option('ignoreSpace', 'Ignore spaces')}
           {option('ignoreCase', 'Ignore case')}
           {total > 0 && (
-            <div className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-muted)]">
+            <div className="flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)]">
               <button type="button" title="Previous difference" aria-label="Previous difference" disabled={current <= 0} onClick={() => setJump({ to: current - 1 })} className="fx-btn-secondary p-1.5"><ArrowUp className="h-3.5 w-3.5" /></button>
               {current + 1} / {total}
               <button type="button" title="Next difference" aria-label="Next difference" disabled={current >= total - 1} onClick={() => setJump({ to: current + 1 })} className="fx-btn-secondary p-1.5"><ArrowDown className="h-3.5 w-3.5" /></button>
@@ -107,11 +107,11 @@ export default function TextDiff({ files }) {
           )}
         </div>
       </div>
-      {diff.lineEndingsDiffer && <p role="status" className="text-[11px] text-[var(--text-muted)]">The files use different line endings (Windows and Unix). That is not counted as a difference.</p>}
+      {diff.lineEndingsDiffer && <p role="status" className="text-xs text-[var(--text-muted)]">The files use different line endings (Windows and Unix). That is not counted as a difference.</p>}
 
       {rows.length > 0 && (
         <div ref={table} className="overflow-x-auto rounded-xl border border-[var(--border)]">
-          <table className="w-full min-w-[700px] table-fixed font-mono text-[11px] leading-5">
+          <table className="w-full min-w-[700px] table-fixed font-mono text-xs leading-5">
             <thead className="border-b border-[var(--border)] bg-[var(--background)] text-left text-[var(--text-muted)]">
               <tr>
                 <th className="w-14" /><th className="truncate px-2 py-2 font-semibold">{files.name1}</th>
@@ -124,7 +124,7 @@ export default function TextDiff({ files }) {
                   row.type === 'fold' ? (
                     <tr key={`fold-${row.at}`}>
                       <td colSpan={4} className="border-y border-[var(--border-subtle)] bg-[var(--background)] p-0">
-                        <button type="button" onClick={() => { setOpen(new Set(open).add(row.at)); setJump({ to: -1 }); /* stay here instead of following the last jump */ }} className="flex w-full cursor-pointer items-center justify-center gap-2 py-1 text-[10px] text-[var(--text-muted)] hover:text-[var(--foreground)]">
+                        <button type="button" onClick={() => { setOpen(new Set(open).add(row.at)); setJump({ to: -1 }); /* stay here instead of following the last jump */ }} className="flex w-full cursor-pointer items-center justify-center gap-2 py-1 text-xs text-[var(--text-muted)] hover:text-[var(--foreground)]">
                           <ChevronsUpDown className="h-3 w-3" /> Show {row.count.toLocaleString('en-US')} unchanged lines
                         </button>
                       </td>

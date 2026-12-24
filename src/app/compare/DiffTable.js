@@ -1,8 +1,8 @@
 const STATUS = {
   match: { label: 'Match', badge: 'badge-success', row: '' },
-  mismatch: { label: 'Diff', badge: 'badge-warn', row: 'bg-yellow-500/8' },
-  missingIn1: { label: 'Missing 1', badge: 'badge-danger', row: 'bg-red-500/8' },
-  missingIn2: { label: 'Missing 2', badge: 'badge-danger', row: 'bg-orange-500/8' },
+  mismatch: { label: 'Diff', badge: 'badge-warn', row: 'bg-warn/8' },
+  missingIn1: { label: 'Missing 1', badge: 'badge-danger', row: 'bg-bad/8' },
+  missingIn2: { label: 'Missing 2', badge: 'badge-danger', row: 'bg-warn/8' },
 };
 
 function Value({ value, all, meaning, wrap }) {
