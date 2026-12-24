@@ -1,13 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useDropzone } from 'react-dropzone';
 import {
   ShieldAlert,
-  ShieldCheck,
   Upload,
-  FileText,
-  Play,
   RotateCcw,
   AlertTriangle,
   CheckCircle2,
@@ -19,26 +15,19 @@ import {
   ChevronRight,
   ChevronDown,
   Eye,
-  ToggleLeft,
-  ToggleRight,
-  Layers,
   Wrench,
   X,
-  Zap,
-  ClipboardList,
-  Settings,
   Info,
-  Sparkles,
-  Download
+  Download,
 } from 'lucide-react';
 import { validateFIXMessage } from '@/lib/fixParser';
-import { loadSharedLog } from '@/lib/sharedLog';
+import LogSource from '@/components/LogSource';
 import LogTextarea from '@/components/LogTextarea';
 import RowPager from '@/components/RowPager';
 import SohVisualizer from '@/components/SohVisualizer';
 import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
 import Overlay from '@/components/Overlay';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
 
 // ─── Audit Rule Definitions ──────────────────────────────────────────────────
 const AUDIT_RULES = [
@@ -525,7 +514,7 @@ function SeverityBadge({ sev }) {
   const s = map[sev] || map.Low;
   return (
     <span
-      className="px-1.5 py-0.5 rounded text-[9px] font-mono font-extrabold uppercase shrink-0"
+      className="px-1.5 py-0.5 rounded text-xs font-mono font-extrabold uppercase shrink-0"
       style={{ background: s.bg, color: s.color, border: `1px solid ${s.border}` }}
     >
       {sev}
@@ -560,10 +549,10 @@ function RuleToggle({ rule, active, onChange }) {
         />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-[11px] font-semibold leading-tight" style={{ color: active ? 'var(--foreground)' : 'var(--text-muted)' }}>
+        <div className="text-xs font-semibold leading-tight" style={{ color: active ? 'var(--foreground)' : 'var(--text-muted)' }}>
           {rule.label}
         </div>
-        <div className="text-[9px] mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>
+        <div className="text-xs mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>
           {rule.desc}
         </div>
       </div>
@@ -588,7 +577,7 @@ function AuditRulesModal({
     <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text animate-fade-in">
       {/* Dialog */}
       <div
-        className="relative w-full max-w-lg flex flex-col overflow-hidden rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-lg flex flex-col overflow-hidden rounded-xl shadow-2xl animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
         style={{
           background: 'var(--card)',
@@ -612,14 +601,14 @@ function AuditRulesModal({
               <h2 className="text-sm font-bold" style={{ color: 'var(--foreground)' }}>
                 Configure Audit Rules
               </h2>
-              <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
                 Enable or disable security checks
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-zinc-800/10 dark:hover:bg-zinc-800/50"
+            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] "
             style={{ color: 'var(--text-muted)' }}
           >
             <X className="h-4 w-4" />
@@ -640,7 +629,7 @@ function AuditRulesModal({
           </div>
 
           <div className="border-t pt-4 mt-2" style={{ borderColor: 'var(--border)' }}>
-            <div className="text-[10px] font-bold uppercase tracking-wider mb-2 font-mono" style={{ color: 'var(--text-muted)' }}>
+            <div className="text-xs font-bold uppercase tracking-wider mb-2 font-mono" style={{ color: 'var(--text-muted)' }}>
               Exchange Conformance
             </div>
             
@@ -669,10 +658,10 @@ function AuditRulesModal({
                   />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[11px] font-semibold leading-tight" style={{ color: enforceExchange ? 'var(--foreground)' : 'var(--text-muted)' }}>
+                  <div className="text-xs font-semibold leading-tight" style={{ color: enforceExchange ? 'var(--foreground)' : 'var(--text-muted)' }}>
                     Exchange Conformance Audit
                   </div>
-                  <div className="text-[9px] mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>
+                  <div className="text-xs mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>
                     Validate messages against specific exchange specifications (CME, NASDAQ, ICE).
                   </div>
                 </div>
@@ -680,13 +669,13 @@ function AuditRulesModal({
 
               {enforceExchange && (
                 <div className="pl-11 pr-2 pb-1 flex flex-col gap-1.5 animate-in slide-in-from-top-1 duration-150">
-                  <label className="text-[9px] font-mono font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
+                  <label className="text-xs font-mono font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
                     Exchange Venue
                   </label>
                   <select
                     value={exchangeVenue}
                     onChange={(e) => setExchangeVenue(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 text-[11px] font-mono rounded-lg p-2 outline-none text-[var(--foreground)] focus:border-[var(--primary)] transition-colors cursor-pointer"
+                    className="w-full bg-[var(--background)] border border-[var(--border)] text-xs font-mono rounded-lg p-2 outline-none text-[var(--foreground)] focus:border-[var(--primary)] transition-colors cursor-pointer"
                     style={{ borderColor: "var(--border)" }}
                   >
                     <option value="cme">CME iLink (FIX 4.2/4.4)</option>
@@ -788,28 +777,11 @@ export default function SecurityAuditorPage() {
     }
   };
 
-  const handleRunAudit = () => {
-    if (!rawLogs.trim()) return;
-    triggerAudit(rawLogs, activeRules, enforceExchange, exchangeVenue);
-  };
-
-  const handleLoadDemo = () => {
-    setRawLogs(DEMO_LOGS);
-    setFileName('');
-    setInputMode('paste');
-    triggerAudit(DEMO_LOGS, activeRules, enforceExchange, exchangeVenue);
-  };
-
-  const handleQuickLoad = async () => {
-    const { text: workspaceLogs } = await loadSharedLog();
-    if (workspaceLogs && workspaceLogs.trim()) {
-      setRawLogs(workspaceLogs);
-      setFileName('');
-      setInputMode('paste');
-      triggerAudit(workspaceLogs, activeRules, enforceExchange, exchangeVenue);
-    } else {
-      handleLoadDemo();
-    }
+  const handleLoad = (text, name) => {
+    setRawLogs(text);
+    setFileName(name);
+    setSelectedMsgIndex(null);
+    triggerAudit(text, activeRules, enforceExchange, exchangeVenue);
   };
 
   const handleClear = () => {
@@ -846,25 +818,6 @@ export default function SecurityAuditorPage() {
   };
 
   // File Upload via dropzone
-  const onDrop = useCallback((acceptedFiles) => {
-    const file = acceptedFiles[0];
-    if (!file) return;
-    setFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const text = evt.target.result;
-      setRawLogs(text);
-      triggerAudit(text, activeRules, enforceExchange, exchangeVenue);
-    };
-    reader.readAsText(file);
-  }, [activeRules, enforceExchange, exchangeVenue]);
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept: { 'text/plain': ['.log', '.txt', '.fix'] },
-    multiple: false,
-  });
-
   const gradeInfo = getGradeInfo(complianceScore);
   const circumference = 2 * Math.PI * 40; // r=40
 
@@ -899,140 +852,11 @@ export default function SecurityAuditorPage() {
     { id: 'remediation', label: 'Remediation', icon: Wrench, count: null },
   ];
 
-  const renderControlsCard = () => (
-    <div
-      className="rounded-xl overflow-hidden"
-      style={{ border: '1px solid var(--border)', background: 'var(--card)' }}
-    >
-      {/* Toolbar */}
-      <div
-        className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
-        style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
-      >
-        {/* Input mode toggle */}
-        <div className="fx-tab-group">
-          <button
-            className={`fx-tab${inputMode === 'file' ? ' active' : ''}`}
-            onClick={() => setInputMode('file')}
-          >
-            <Upload className="h-3.5 w-3.5" /> <span className="inline">File</span>
-          </button>
-          <button
-            className={`fx-tab${inputMode === 'paste' ? ' active' : ''}`}
-            onClick={() => setInputMode('paste')}
-          >
-            <ClipboardList className="h-3.5 w-3.5" /> <span className="inline">Paste</span>
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {!rawLogs.trim() && (
-            <button
-              onClick={handleQuickLoad}
-              className="fx-btn-primary py-1.5 px-3 flex items-center gap-1.5 cursor-pointer"
-              title="Quick load active session logs or demo logs"
-            >
-              <Sparkles className="h-3.5 w-3.5 animate-pulse" />
-              <span>Quick Load</span>
-            </button>
-          )}
-          {/* Audit button */}
-          <button
-            onClick={handleRunAudit}
-            disabled={!rawLogs.trim()}
-            className="fx-btn-primary py-1.5 px-3"
-            title="Run Security Audit"
-          >
-            <Play className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Audit</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Input area */}
-      <div className="p-5 space-y-4">
-
-
-        {inputMode === "file" ? (
-          <div
-            {...getRootProps()}
-            className="border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2"
-            style={{
-              borderColor: isDragActive ? 'var(--primary)' : 'var(--border)',
-              background: isDragActive ? 'var(--primary-faint)' : 'var(--background)',
-              minHeight: 140,
-            }}
-          >
-            <input {...getInputProps()} />
-            <Upload className="h-10 w-10 mx-auto mb-3" style={{ color: isDragActive ? 'var(--primary)' : 'var(--text-muted)' }} />
-            {fileName ? (
-              <div className="text-center">
-                <p className="text-[11px] font-semibold" style={{ color: 'var(--primary)' }}>{fileName}</p>
-                <p className="text-[9px] mt-0.5" style={{ color: 'var(--text-muted)' }}>File loaded — click Audit</p>
-              </div>
-            ) : (
-              <div className="text-center">
-                <p className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
-                  {isDragActive ? 'Drop file here' : 'Drag & drop session logs'}
-                </p>
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                  Accepts .txt · .fix · .log
-                </p>
-              </div>
-            )}
-          </div>
-        ) : (
-          <LogTextarea
-            value={rawLogs}
-            onChange={e => setRawLogs(e.target.value)}
-            placeholder={"Paste SOH-delimited FIX logs here…\ne.g. 8=FIX.4.4|9=128|35=A|34=1|…"}
-            rows={10}
-            className="w-full rounded-xl p-3 text-[10px] font-mono resize-none outline-none transition-all"
-            style={{
-              background: 'var(--background)',
-              border: '1px solid var(--border)',
-              color: 'var(--foreground)',
-            }}
-            onFocus={e => e.target.style.borderColor = 'var(--primary)'}
-            onBlur={e => e.target.style.borderColor = 'var(--border)'}
-          />
-        )}
-
-        {inputMode === 'paste' && rawLogs.trim() && (
-          <div className="rounded-xl border text-[11px] font-mono" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-            <button
-              className="flex items-center gap-1.5 w-full text-left px-3.5 py-2.5"
-              onClick={() => setShowPreviewPayload(p => !p)}
-            >
-              {showPreviewPayload
-                ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
-                : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-              }
-              <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Raw Payload Preview (First 3 lines)</span>
-            </button>
-            {showPreviewPayload && (
-              <div className="space-y-2 max-h-48 overflow-y-auto px-3.5 pb-3.5">
-                {rawLogs.split('\n').filter(l => l.includes('8=FIX')).slice(0, 3).map((line, idx) => (
-                  <div key={idx} className="p-2 rounded bg-zinc-950/40 border border-zinc-900/50">
-                    <SohVisualizer content={line} />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-
-      </div>
-    </div>
-  );
-
   return (
-    <div className="space-y-8 max-w-screen-2xl mx-auto">
+    <div className="space-y-6">
 
       {/* Page Header */}
-      <div className={`fx-page-header flex flex-col md:flex-row md:items-start justify-between gap-4 ${!hasAuditRun ? 'max-w-2xl mx-auto' : ''}`}>
-        <PageTitle icon={ShieldAlert} title="FIX Security Auditor" description="Scan session logs for replay attacks, plaintext credentials, SOH injection &amp; hijacking risks." />
+      <PageHeader icon={ShieldAlert} title="FIX Security Auditor" description="Scan session logs for replay attacks, plaintext credentials, SOH injection &amp; hijacking risks." >
         {hasAuditRun && (
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -1049,31 +873,27 @@ export default function SecurityAuditorPage() {
             </button>
           </div>
         )}
-      </div>
+      </PageHeader>
 
-      {!hasAuditRun ? (
-        /* Welcome / Empty State controls card container */
-        <div className="max-w-2xl mx-auto space-y-6">
-          {renderControlsCard()}
-        </div>
-      ) : (
-        /* ── MAIN GRID LAYOUT ── */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-in fade-in duration-300">
-          
-          {/* Left Panel: Controls Card */}
-          <div className="lg:col-span-4 space-y-4">
-            {renderControlsCard()}
-          </div>
+      <LogSource
+        log={hasAuditRun ? { text: rawLogs, name: fileName || 'Loaded log' } : null}
+        detail={`${auditedMessages.length.toLocaleString('en-US')} messages`}
+        onLoad={handleLoad}
+        sample={DEMO_LOGS}
+        action="Audit"
+        placeholder="Paste FIX logs, one message per line…"
+      />
 
-          {/* Right Panel: Audit Dashboard & Results */}
-          <div className="lg:col-span-8 space-y-4 flex flex-col min-w-0">
+      {hasAuditRun && (
+        <div className="animate-in fade-in duration-300">
+          <div className="space-y-4 flex flex-col min-w-0">
             {/* Executive Overview Banner */}
-            <div className="grid grid-cols-3 gap-4 shrink-0 relative z-30">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 shrink-0 relative z-30">
 
               {/* Compliance Gauge */}
               <div
                 onClick={() => setFindingsFilter('all')}
-                className="col-span-1 p-4 rounded-2xl flex items-center gap-4 cursor-pointer transition-all hover:scale-[1.01]"
+                className="col-span-1 p-4 rounded-xl flex items-center gap-4 cursor-pointer transition-all hover:scale-[1.01]"
                 style={{ 
                   background: 'var(--card)', 
                   border: `2px solid ${findingsFilter === 'all' ? 'var(--primary)' : 'var(--border)'}` 
@@ -1095,30 +915,30 @@ export default function SecurityAuditorPage() {
                   </svg>
                   <div className="text-center">
                     <span className="text-2xl font-extrabold" style={{ color: gradeInfo.color }}>{gradeInfo.grade}</span>
-                    <span className="text-[9px] font-mono block" style={{ color: 'var(--text-muted)' }}>{complianceScore}%</span>
+                    <span className="text-xs font-mono block" style={{ color: 'var(--text-muted)' }}>{complianceScore}%</span>
                   </div>
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 mb-1">
-                    <span className="text-[9px] font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--text-muted)' }}>
+                    <span className="text-xs font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--text-muted)' }}>
                       Compliance Grade
                     </span>
                     <div className="relative group/info shrink-0">
                       <Info className="h-3 w-3 cursor-help text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors" />
                       
                       {/* Tooltip Content */}
-                      <div className="absolute top-full mt-1.5 -left-20 w-56 p-3 rounded-lg shadow-xl text-[10px] leading-relaxed transition-all duration-200 opacity-0 pointer-events-none group-hover/info:opacity-100 group-hover/info:pointer-events-auto z-50"
+                      <div className="absolute top-full mt-1.5 right-0 sm:right-auto sm:-left-20 w-56 p-3 rounded-lg shadow-xl text-xs leading-relaxed transition-all duration-200 opacity-0 pointer-events-none group-hover/info:opacity-100 group-hover/info:pointer-events-auto z-50"
                            style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--foreground)' }}>
                         <div className="font-bold border-b pb-1 mb-1.5" style={{ borderColor: 'var(--border-subtle)' }}>Grading System</div>
-                        <div className="space-y-1 font-mono text-[9px]">
-                          <div className="flex justify-between"><span className="matrix-mono-text" style={{ color: '#22c55e' }}>A: Secure</span><span>&ge; 90%</span></div>
+                        <div className="space-y-1 font-mono text-xs">
+                          <div className="flex justify-between"><span className="matrix-mono-text" style={{ color: 'var(--ok)' }}>A: Secure</span><span>&ge; 90%</span></div>
                           <div className="flex justify-between"><span className="matrix-mono-text" style={{ color: '#a855f7' }}>B: Mod Risk</span><span>&ge; 80%</span></div>
-                          <div className="flex justify-between"><span className="matrix-mono-text" style={{ color: '#eab308' }}>C: Sig Vuln</span><span>&ge; 70%</span></div>
+                          <div className="flex justify-between"><span className="matrix-mono-text" style={{ color: 'var(--warn)' }}>C: Sig Vuln</span><span>&ge; 70%</span></div>
                           <div className="flex justify-between"><span className="matrix-mono-text" style={{ color: '#f97316' }}>D: High Risk</span><span>&ge; 60%</span></div>
-                          <div className="flex justify-between"><span className="matrix-mono-text" style={{ color: '#ef4444' }}>F: Danger</span><span>&lt; 60%</span></div>
+                          <div className="flex justify-between"><span className="matrix-mono-text" style={{ color: 'var(--bad)' }}>F: Danger</span><span>&lt; 60%</span></div>
                         </div>
                         <div className="font-bold border-b pb-1 mt-2 mb-1.5" style={{ borderColor: 'var(--border-subtle)' }}>Deductions</div>
-                        <div className="space-y-1 font-mono text-[9px]" style={{ color: 'var(--text-muted)' }}>
+                        <div className="space-y-1 font-mono text-xs" style={{ color: 'var(--text-muted)' }}>
                           <div className="flex justify-between"><span>Critical</span><span>-25%</span></div>
                           <div className="flex justify-between"><span>High</span><span>-15%</span></div>
                           <div className="flex justify-between"><span>Medium</span><span>-8%</span></div>
@@ -1128,7 +948,7 @@ export default function SecurityAuditorPage() {
                     </div>
                   </div>
                   <div className="text-xs font-bold truncate" style={{ color: gradeInfo.color }}>{gradeInfo.text}</div>
-                  <div className="text-[9px] mt-1 leading-snug" style={{ color: 'var(--text-muted)' }}>
+                  <div className="text-xs mt-1 leading-snug" style={{ color: 'var(--text-muted)' }}>
                     {auditedMessages.length} msg scanned · {vulnerabilities.length} findings
                   </div>
                 </div>
@@ -1137,49 +957,49 @@ export default function SecurityAuditorPage() {
               {/* Critical count */}
               <div
                 onClick={() => handleCardClick('critical')}
-                className="p-4 rounded-2xl flex flex-col justify-between cursor-pointer transition-all hover:scale-[1.01]"
+                className="p-4 rounded-xl flex flex-col justify-between cursor-pointer transition-all hover:scale-[1.01]"
                 style={{ 
                   background: 'var(--card)', 
                   border: `2px solid ${findingsFilter === 'critical' ? '#ef4444' : 'var(--border)'}` 
                 }}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--text-muted)' }}>Critical Findings</span>
-                  <ShieldAlert className="h-4 w-4 text-red-500 animate-bounce" />
+                  <span className="text-xs font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--text-muted)' }}>Critical Findings</span>
+                  <ShieldAlert className="h-4 w-4 text-bad animate-bounce" />
                 </div>
                 <div>
-                  <span className="text-3xl font-extrabold text-red-500">
+                  <span className="text-3xl font-extrabold text-bad">
                     {vulnerabilities.filter(v => v.severity === 'Critical').length}
                   </span>
-                  <span className="text-[9px] block mt-0.5" style={{ color: 'var(--text-muted)' }}>Credential / data leaks</span>
+                  <span className="text-xs block mt-0.5" style={{ color: 'var(--text-muted)' }}>Credential / data leaks</span>
                 </div>
               </div>
 
               {/* High + Medium count */}
               <div
                 onClick={() => handleCardClick('high_med')}
-                className="p-4 rounded-2xl flex flex-col justify-between cursor-pointer transition-all hover:scale-[1.01]"
+                className="p-4 rounded-xl flex flex-col justify-between cursor-pointer transition-all hover:scale-[1.01]"
                 style={{ 
                   background: 'var(--card)', 
                   border: `2px solid ${findingsFilter === 'high_med' ? '#eab308' : 'var(--border)'}` 
                 }}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--text-muted)' }}>High &amp; Med Threats</span>
-                  <AlertTriangle className="h-4 w-4 text-amber-500" />
+                  <span className="text-xs font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--text-muted)' }}>High &amp; Med Threats</span>
+                  <AlertTriangle className="h-4 w-4 text-warn" />
                 </div>
                 <div>
-                  <span className="text-3xl font-extrabold text-amber-500">
+                  <span className="text-3xl font-extrabold text-warn">
                     {vulnerabilities.filter(v => v.severity === 'High' || v.severity === 'Medium').length}
                   </span>
-                  <span className="text-[9px] block mt-0.5" style={{ color: 'var(--text-muted)' }}>Replays · injections · jumps</span>
+                  <span className="text-xs block mt-0.5" style={{ color: 'var(--text-muted)' }}>Replays · injections · jumps</span>
                 </div>
               </div>
             </div>
 
             {/* Tabbed Panel */}
             <div
-              className="flex flex-col rounded-2xl overflow-hidden min-h-0"
+              className="flex flex-col rounded-xl overflow-hidden min-h-0"
               style={{
                 background: 'var(--card)',
                 border: '1px solid var(--border)',
@@ -1189,7 +1009,7 @@ export default function SecurityAuditorPage() {
             >
               {/* Tab Bar */}
               <div
-                className="flex items-center gap-1 px-4 pt-3 pb-0 shrink-0"
+                className="flex flex-wrap items-center gap-1 px-4 pt-3 pb-0 shrink-0"
                 style={{ borderBottom: '1px solid var(--border)' }}
               >
                 {TABS.map(tab => {
@@ -1199,7 +1019,7 @@ export default function SecurityAuditorPage() {
                     <button
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id)}
-                      className="flex items-center gap-1.5 px-3 py-2 rounded-t-lg text-[11px] font-semibold transition-all border-b-2 -mb-px"
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-t-lg text-xs font-semibold transition-all border-b-2 -mb-px"
                       style={{
                         borderBottomColor: active ? 'var(--primary)' : 'transparent',
                         color: active ? 'var(--primary)' : 'var(--text-muted)',
@@ -1210,7 +1030,7 @@ export default function SecurityAuditorPage() {
                       {tab.label}
                       {tab.count !== null && (
                         <span
-                          className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold"
+                          className="px-1.5 py-0.5 rounded text-xs font-mono font-bold"
                           style={{
                             background: active ? 'var(--primary-faint)' : 'var(--background)',
                             color: active ? 'var(--primary)' : 'var(--text-muted)',
@@ -1240,7 +1060,7 @@ export default function SecurityAuditorPage() {
                       document.body.removeChild(link);
                       URL.revokeObjectURL(url);
                     }}
-                    className="px-2 py-1 rounded text-[10px] font-semibold flex items-center gap-1 border transition-all"
+                    className="px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 border transition-all"
                     style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
                     title="Export Audit CSV"
                   >
@@ -1255,7 +1075,7 @@ export default function SecurityAuditorPage() {
                       navigator.clipboard.writeText(md);
                       alert('Audit summary copied to clipboard in Markdown format!');
                     }}
-                    className="px-2 py-1 rounded text-[10px] font-semibold flex items-center gap-1 border transition-all"
+                    className="px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 border transition-all"
                     style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
                     title="Copy Markdown Report"
                   >
@@ -1287,7 +1107,7 @@ export default function SecurityAuditorPage() {
 
                     {filteredFindings.length === 0 ? (
                       <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center">
-                        <CheckCircle2 className="h-10 w-10 text-green-500" />
+                        <CheckCircle2 className="h-10 w-10 text-ok" />
                         <div>
                           <p className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
                             {findingsSearch ? 'No matching findings' : 'No vulnerabilities detected'}
@@ -1303,7 +1123,7 @@ export default function SecurityAuditorPage() {
                           <thead className="sticky top-0" style={{ background: 'var(--card)' }}>
                             <tr style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                               {['Line', 'Severity', 'Category', 'Vulnerability & Remediation'].map(h => (
-                                <th key={h} className="py-2 pr-3 text-left font-mono font-bold text-[9px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                                <th key={h} className="py-2 pr-3 text-left font-mono font-bold text-xs uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                                   {h}
                                 </th>
                               ))}
@@ -1318,19 +1138,19 @@ export default function SecurityAuditorPage() {
                                 onMouseEnter={e => e.currentTarget.style.background = 'var(--primary-faint)'}
                                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                               >
-                                <td className="py-2.5 pr-3 font-mono font-bold text-[10px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                                <td className="py-2.5 pr-3 font-mono font-bold text-xs whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                                   L{v.line}
                                 </td>
                                 <td className="py-2.5 pr-3 whitespace-nowrap">
                                   <SeverityBadge sev={v.severity} />
                                 </td>
-                                <td className="py-2.5 pr-3 font-mono text-[10px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                                <td className="py-2.5 pr-3 font-mono text-xs whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                                   {v.category}
                                 </td>
                                 <td className="py-2.5 pr-2">
-                                  <div className="font-semibold text-[11px]" style={{ color: 'var(--foreground)' }}>{v.title}</div>
-                                  <div className="text-[9px] mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{v.desc}</div>
-                                  <div className="text-[9px] mt-1 flex items-start gap-1" style={{ color: '#f97316' }}>
+                                  <div className="font-semibold text-xs" style={{ color: 'var(--foreground)' }}>{v.title}</div>
+                                  <div className="text-xs mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{v.desc}</div>
+                                  <div className="text-xs mt-1 flex items-start gap-1" style={{ color: '#f97316' }}>
                                     <ChevronRight className="h-2.5 w-2.5 mt-0.5 shrink-0" />
                                     <span>{v.remediation}</span>
                                   </div>
@@ -1360,7 +1180,7 @@ export default function SecurityAuditorPage() {
                             value={inspectorSearch}
                             onChange={e => setInspectorSearch(e.target.value)}
                             placeholder="Filter messages…"
-                            className="w-full pl-6 pr-2 py-1 rounded text-[10px] font-mono outline-none"
+                            className="w-full pl-6 pr-2 py-1 rounded text-xs font-mono outline-none"
                             style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--foreground)' }}
                           />
                         </div>
@@ -1381,17 +1201,17 @@ export default function SecurityAuditorPage() {
                               }}
                             >
                               <div className="flex items-center justify-between gap-1">
-                                <span className="text-[9px] font-mono font-bold" style={{ color: isSelected ? 'var(--primary)' : 'var(--text-muted)' }}>
+                                <span className="text-xs font-mono font-bold" style={{ color: isSelected ? 'var(--primary)' : 'var(--text-muted)' }}>
                                   #{msg.seqNum || origIdx + 1}
                                 </span>
                                 {hasThreats && (
-                                  <ShieldAlert className="h-3 w-3 text-red-500 shrink-0 animate-pulse" />
+                                  <ShieldAlert className="h-3 w-3 text-bad shrink-0 animate-pulse" />
                                 )}
                               </div>
-                              <div className="text-[10px] font-semibold truncate mt-0.5" style={{ color: isSelected ? 'var(--foreground)' : 'var(--text-muted)' }}>
+                              <div className="text-xs font-semibold truncate mt-0.5" style={{ color: isSelected ? 'var(--foreground)' : 'var(--text-muted)' }}>
                                 {msg.msgName}
                               </div>
-                              <div className="text-[9px] font-mono truncate" style={{ color: 'var(--text-muted)' }}>
+                              <div className="text-xs font-mono truncate" style={{ color: 'var(--text-muted)' }}>
                                 {msg.sender}
                               </div>
                             </button>
@@ -1410,12 +1230,12 @@ export default function SecurityAuditorPage() {
                           >
                             <div>
                               <span className="text-xs font-bold" style={{ color: 'var(--foreground)' }}>{selectedMsg.msgName}</span>
-                              <span className="text-[9px] font-mono ml-2 animate-in fade-in" style={{ color: 'var(--text-muted)' }}>
+                              <span className="text-xs font-mono ml-2 animate-in fade-in" style={{ color: 'var(--text-muted)' }}>
                                 Seq #{selectedMsg.seqNum} · {selectedMsg.sender} → {selectedMsg.target}
                               </span>
                             </div>
                             {selectedMsg.findings.length > 0 && (
-                              <span className="text-[9px] font-bold px-2 py-0.5 rounded font-mono shrink-0" style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.2)' }}>
+                              <span className="text-xs font-bold px-2 py-0.5 rounded font-mono shrink-0" style={{ background: 'color-mix(in srgb, var(--bad) 12%, transparent)', color: 'var(--bad)', border: '1px solid color-mix(in srgb, var(--bad) 20%, transparent)' }}>
                                 {selectedMsg.findings.length} threat{selectedMsg.findings.length > 1 ? 's' : ''}
                               </span>
                             )}
@@ -1434,23 +1254,23 @@ export default function SecurityAuditorPage() {
                                 >
                                   <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2 min-w-0">
-                                      <span className="font-mono font-bold text-[10px] shrink-0" style={{ color: 'var(--primary)' }}>
+                                      <span className="font-mono font-bold text-xs shrink-0" style={{ color: 'var(--primary)' }}>
                                         {tagItem.tag}
                                       </span>
-                                      <span className="text-[10px] truncate" style={{ color: 'var(--text-muted)' }}>
+                                      <span className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
                                         ({tagItem.name})
                                       </span>
                                     </div>
-                                    <span className="font-mono text-[10px] font-semibold break-all text-right" style={{ color: 'var(--foreground)' }}>
+                                    <span className="font-mono text-xs font-semibold break-all text-right" style={{ color: 'var(--foreground)' }}>
                                       {tagItem.val}
                                     </span>
                                   </div>
                                   {warning && (
-                                    <div className="flex items-start gap-1.5 mt-1.5 pl-1 border-l-2 border-red-500">
-                                      <AlertCircle className="h-3 w-3 text-red-500 shrink-0 mt-0.5" />
+                                    <div className="flex items-start gap-1.5 mt-1.5 pl-1 border-l-2 border-bad">
+                                      <AlertCircle className="h-3 w-3 text-bad shrink-0 mt-0.5" />
                                       <div>
-                                        <span className="text-[9px] font-bold text-red-400">{warning.title}</span>
-                                        <span className="text-[9px] text-red-400/70 ml-1">— {warning.remediation}</span>
+                                        <span className="text-xs font-bold text-bad">{warning.title}</span>
+                                        <span className="text-xs text-bad/70 ml-1">— {warning.remediation}</span>
                                       </div>
                                     </div>
                                   )}
@@ -1468,10 +1288,10 @@ export default function SecurityAuditorPage() {
                                   ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
                                   : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
                                 }
-                                <p className="text-[10px] font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--text-muted)' }}>Raw Message</p>
+                                <p className="text-xs font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--text-muted)' }}>Raw Message</p>
                               </button>
                               {showDetailPayload && (
-                                <div className="p-3 rounded-lg text-[10px] break-all font-mono max-h-24 overflow-y-auto" style={{ background: 'var(--background)', border: '1px solid var(--border)' }}>
+                                <div className="p-3 rounded-lg text-xs break-all font-mono max-h-24 overflow-y-auto" style={{ background: 'var(--background)', border: '1px solid var(--border)' }}>
                                   <SohVisualizer content={selectedMsg.raw} />
                                 </div>
                               )}
@@ -1506,25 +1326,25 @@ export default function SecurityAuditorPage() {
                                 {set.key} = {set.val}
                               </span>
                             </div>
-                            <p className="text-[10px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>{set.desc}</p>
+                            <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>{set.desc}</p>
                           </div>
                           <div
                             className="flex items-center gap-2 pt-2"
                             style={{ borderTop: '1px solid var(--border-subtle)' }}
                           >
                             <code
-                              className="flex-1 text-[10px] font-mono px-2 py-1.5 rounded truncate"
+                              className="flex-1 text-xs font-mono px-2 py-1.5 rounded truncate"
                               style={{ background: 'var(--card)', color: 'var(--foreground)' }}
                             >
                               {set.config.replace('\n', ' | ')}
                             </code>
                             <button
                               onClick={() => handleCopyConfig(set.config, set.key)}
-                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold font-mono transition-all shrink-0"
+                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold font-mono transition-all shrink-0"
                               style={{
                                 border: '1px solid var(--border)',
                                 color: copiedSetting === set.key ? '#22c55e' : 'var(--text-muted)',
-                                background: copiedSetting === set.key ? 'rgba(34,197,94,0.1)' : 'transparent',
+                                background: copiedSetting === set.key ? 'color-mix(in srgb, var(--ok) 10%, transparent)' : 'transparent',
                               }}
                             >
                               {copiedSetting === set.key ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -1534,7 +1354,7 @@ export default function SecurityAuditorPage() {
                         </div>
                       ))}
                     </div>
-                    <p className="text-[9px] font-mono mt-4 text-center" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-xs font-mono mt-4 text-center" style={{ color: 'var(--text-muted)' }}>
                       QuickFIX/J · QuickFIX/N · QuickFIX (C++) · FIX Antenna — all support these config keys.
                     </p>
                   </div>
