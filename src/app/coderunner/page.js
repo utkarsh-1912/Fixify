@@ -22,7 +22,7 @@ import {
   ChevronUp
 } from "lucide-react";
 import Overlay from '@/components/Overlay';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
 
 const templates = {
   python: `# Standard template to parse a FIX message in Python
@@ -471,13 +471,13 @@ export default function CodeRunnerPage() {
           </button>
         )}
 
-        <button onClick={handleDefault} className="fx-btn-secondary py-1 px-2" title="Load default template">
+        <button onClick={handleDefault} className="fx-btn-secondary" title="Load default template">
           <RotateCcw className="h-3.5 w-3.5" />
         </button>
-        <button onClick={handleClear} className="fx-btn-secondary py-1 px-2" title="Clear all">
+        <button onClick={handleClear} className="fx-btn-secondary" title="Clear all">
           <Eraser className="h-3.5 w-3.5" />
         </button>
-        <button onClick={run} disabled={running} className="fx-btn-primary py-1 px-3 text-xs font-semibold" title="Run Code">
+        <button onClick={run} disabled={running} className="fx-btn-primary" title="Run Code">
           <Play className="h-3.5 w-3.5" />
           <span>{running ? 'Compiling…' : 'Run'}</span>
         </button>
@@ -497,20 +497,19 @@ export default function CodeRunnerPage() {
   );
 
   return (
-    <div className={isFocusMode ? "fixed inset-0 z-[99999] bg-zinc-950 p-3 flex flex-col space-y-3 overflow-hidden" : "space-y-6"}>
+    <div className={isFocusMode ? "fixed inset-0 z-[99999] bg-[var(--background)] p-3 flex flex-col space-y-3 overflow-hidden" : "space-y-6"}>
       {/* Header / Toolbar */}
       {isFocusMode ? (
         <div className="fx-toolbar shrink-0" style={{ border: 'none', background: 'transparent', padding: '4px 0' }}>
           {renderToolbar()}
         </div>
       ) : (
-        <div className="fx-page-header flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-          <PageTitle icon={Terminal} title="Code Sandbox" description="Write FIX parser templates in Python, C++, or Java and execute with stdin streams." />
+        <PageHeader icon={Terminal} title="Code Sandbox" description="Write FIX parser templates in Python, C++, or Java and execute with stdin streams." >
 
           <div className="fx-toolbar">
             {renderToolbar()}
           </div>
-        </div>
+        </PageHeader>
       )}
 
       {/* Editor & Console Grid Layout */}
@@ -538,21 +537,21 @@ export default function CodeRunnerPage() {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={switchToThreePaneLayout}
-                    className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                    className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                     title="Switch to 3-pane layout"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => setActiveModal('description')}
-                    className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                    className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                     title="Open in Fullscreen"
                   >
                     <Maximize2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
-              <div className="flex-1 p-4 bg-zinc-950/20 overflow-hidden h-full">
+              <div className="flex-1 p-4 bg-[var(--background)] overflow-hidden h-full">
                 <textarea
                   value={descriptionText}
                   onChange={(e) => setDescriptionText(e.target.value)}
@@ -609,14 +608,14 @@ export default function CodeRunnerPage() {
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setEditorHeight(0)}
-                      className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                      className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                       title="Collapse Source Editor"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => setActiveModal('editor')}
-                      className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                      className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                       title="Open in Fullscreen"
                     >
                       <Maximize2 className="h-3.5 w-3.5" />
@@ -680,14 +679,14 @@ export default function CodeRunnerPage() {
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => setEditorHeight(100)}
-                        className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                        className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                         title="Collapse Input/Output Console"
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
                       </button>
                       <button
                         onClick={() => setActiveModal('stdin')}
-                        className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                        className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                         title="Open in Fullscreen"
                       >
                         <Maximize2 className="h-3.5 w-3.5" />
@@ -727,22 +726,22 @@ export default function CodeRunnerPage() {
                       {output && (
                         <button
                           onClick={handleCopy}
-                          className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                          className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                           title="Copy output"
                         >
-                          {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                          {copied ? <Check className="h-3.5 w-3.5 text-ok" /> : <Copy className="h-3.5 w-3.5" />}
                         </button>
                       )}
                       <button
                         onClick={() => setEditorHeight(100)}
-                        className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                        className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                         title="Collapse Input/Output Console"
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
                       </button>
                       <button
                         onClick={() => setActiveModal('output')}
-                        className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                        className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                         title="Open in Fullscreen"
                       >
                         <Maximize2 className="h-3.5 w-3.5" />
@@ -750,17 +749,17 @@ export default function CodeRunnerPage() {
                     </div>
                   </div>
                   <div
-                    className="p-4 overflow-y-auto text-[11px] leading-relaxed whitespace-pre-wrap font-mono flex-1 min-h-0"
+                    className="p-4 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap font-mono flex-1 min-h-0"
                     style={{ background: 'var(--background)', color: 'var(--foreground)' }}
                   >
                     {output || <span className="italic" style={{ color: 'var(--text-faint)' }}>Execute program to view output…</span>}
                   </div>
                   {statusInfo && (
                     <div
-                      className="flex justify-between items-center px-4 py-1.5 text-[10px] font-mono shrink-0"
+                      className="flex justify-between items-center px-4 py-1.5 text-xs font-mono shrink-0"
                       style={{ borderTop: '1px solid var(--border)', background: 'var(--background)' }}
                     >
-                      <span className="font-semibold text-emerald-500">{statusInfo.status}</span>
+                      <span className="font-semibold text-ok">{statusInfo.status}</span>
                       <span style={{ color: 'var(--text-muted)' }}>{statusInfo.time}s | {statusInfo.memory} KB</span>
                     </div>
                   )}
@@ -826,14 +825,14 @@ export default function CodeRunnerPage() {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={switchToFourPaneLayout}
-                    className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                    className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                     title="Switch to 4-pane layout"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => setActiveModal('editor')}
-                    className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                    className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                     title="Open in Fullscreen"
                   >
                     <Maximize2 className="h-3.5 w-3.5" />
@@ -907,22 +906,22 @@ export default function CodeRunnerPage() {
                     {output && (
                       <button
                         onClick={handleCopy}
-                        className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                        className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                         title="Copy output"
                       >
-                        {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                        {copied ? <Check className="h-3.5 w-3.5 text-ok" /> : <Copy className="h-3.5 w-3.5" />}
                       </button>
                     )}
                     <button
                       onClick={() => setEditorHeight(0)}
-                      className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                      className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                       title="Collapse Console Output"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => setActiveModal('output')}
-                      className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                      className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                       title="Open in Fullscreen"
                     >
                       <Maximize2 className="h-3.5 w-3.5" />
@@ -930,7 +929,7 @@ export default function CodeRunnerPage() {
                   </div>
                 </div>
                 <div
-                  className="p-4 overflow-y-auto text-[11px] leading-relaxed whitespace-pre-wrap font-mono flex-1 min-h-0"
+                  className="p-4 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap font-mono flex-1 min-h-0"
                   style={{ background: 'var(--background)', color: 'var(--foreground)' }}
                 >
                   {output || <span className="italic" style={{ color: 'var(--text-faint)' }}>Execute program to view output…</span>}
@@ -940,7 +939,7 @@ export default function CodeRunnerPage() {
                     className="flex justify-between items-center px-5 py-1.5 text-xs font-mono shrink-0"
                     style={{ borderTop: '1px solid var(--border)', background: 'var(--background)' }}
                   >
-                    <div className="font-semibold text-emerald-500">{statusInfo.status}</div>
+                    <div className="font-semibold text-ok">{statusInfo.status}</div>
                     <div className="flex gap-4" style={{ color: 'var(--text-muted)' }}>
                       <span>CPU: {statusInfo.time}s</span>
                       <span>Mem: {statusInfo.memory} KB</span>
@@ -981,14 +980,14 @@ export default function CodeRunnerPage() {
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setEditorHeight(100)}
-                      className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                      className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                       title="Collapse Stdin Stream"
                     >
                       <ChevronDown className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => setActiveModal('stdin')}
-                      className="p-1 hover:text-[var(--primary)] transition-colors text-zinc-500"
+                      className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
                       title="Open in Fullscreen"
                     >
                       <Maximize2 className="h-3.5 w-3.5" />
@@ -1063,7 +1062,7 @@ export default function CodeRunnerPage() {
       {activeModal && (
         <Overlay onClose={() => setActiveModal(null)} className="flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md">
           <div
-            className="w-full h-full max-w-6xl max-h-[90vh] rounded-2xl flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+            className="w-full h-full max-w-6xl max-h-[90vh] rounded-xl flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
             style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
           >
@@ -1073,10 +1072,10 @@ export default function CodeRunnerPage() {
               style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
             >
               <span className="fx-section-label flex items-center gap-2">
-                {activeModal === 'description' && <BookOpen className="h-4 w-4 text-emerald-500" />}
-                {activeModal === 'editor' && <Terminal className="h-4 w-4 text-emerald-500" />}
-                {activeModal === 'stdin' && <CornerDownLeft className="h-4 w-4 text-emerald-500" />}
-                {activeModal === 'output' && <Cpu className="h-4 w-4 text-emerald-500" />}
+                {activeModal === 'description' && <BookOpen className="h-4 w-4 text-ok" />}
+                {activeModal === 'editor' && <Terminal className="h-4 w-4 text-ok" />}
+                {activeModal === 'stdin' && <CornerDownLeft className="h-4 w-4 text-ok" />}
+                {activeModal === 'output' && <Cpu className="h-4 w-4 text-ok" />}
                 <span className="font-bold">{activeModal.toUpperCase()} VIEW (FULLSCREEN)</span>
               </span>
               <button
@@ -1140,7 +1139,7 @@ export default function CodeRunnerPage() {
                   </div>
                   {statusInfo && (
                     <div className="flex justify-between text-xs font-mono p-2" style={{ color: 'var(--text-muted)' }}>
-                      <span className="font-semibold text-emerald-500">{statusInfo.status}</span>
+                      <span className="font-semibold text-ok">{statusInfo.status}</span>
                       <span>CPU: {statusInfo.time}s | Memory: {statusInfo.memory} KB</span>
                     </div>
                   )}
