@@ -35,6 +35,8 @@ import LogTextarea from '@/components/LogTextarea';
 import RowPager from '@/components/RowPager';
 import { validateFIXMessage } from '@/lib/fixParser';
 import SohVisualizer from '@/components/SohVisualizer';
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
 
 const DEFAULT_LOGS = 
 `// Hop 1: Inbound Client Gateway (CLIENT_ABC <-> GW_LAYER)
@@ -122,10 +124,7 @@ function MessageInspectModal({ msg, onClose }) {
   const tagList = validateFIXMessage(msg.raw)?.tagList || [];
 
   return (
-    <div 
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 select-text animate-fade-in"
-      onClick={onClose}
-    >
+    <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text animate-fade-in">
       <div
         className="relative w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
@@ -269,7 +268,7 @@ function MessageInspectModal({ msg, onClose }) {
 
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 
@@ -336,10 +335,7 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
   );
 
   return (
-    <div 
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 select-text animate-fade-in"
-      onClick={onClose}
-    >
+    <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text animate-fade-in">
       <div
         className="relative w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
@@ -499,7 +495,7 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
           )}
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 
@@ -508,12 +504,8 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
   if (!chain) return null;
 
   return (
-    <>
+    <Overlay onClose={onClose} className="bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
       {/* Backdrop */}
-      <div
-        className="fixed inset-0 z-[9998] bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
-        onClick={onClose}
-      />
 
       {/* Slide-in sidebar from right */}
       <div
@@ -766,7 +758,7 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
           </span>
         </div>
       </div>
-    </>
+    </Overlay>
   );
 }
 
@@ -1211,20 +1203,7 @@ export default function MultiHopCorrelationPage() {
 
       {/* Header */}
       <div className={`flex flex-col sm:flex-row sm:items-start justify-between gap-4 shrink-0 ${!rawLogs.trim() ? 'max-w-2xl mx-auto w-full' : ''}`}>
-        <div className="space-y-1">
-          <h1 className="text-xl font-bold tracking-tight flex items-center gap-2.5" style={{ color: 'var(--foreground)' }}>
-            <div
-              className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0 shadow-sm"
-              style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}
-            >
-              <Network className="h-4 w-4" style={{ color: 'var(--primary)' }} />
-            </div>
-            Multi-Hop Correlation Tracker
-          </h1>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Load logs, auto-discover sessions, trace individual transaction journeys across hops, and manually link unmatched orders.
-          </p>
-        </div>
+        <PageTitle icon={Network} title="Multi-Hop Correlation Tracker" description="Load logs, auto-discover sessions, trace individual transaction journeys across hops, and manually link unmatched orders." />
         <div className="flex gap-2 flex-wrap">
           {rawLogs.trim().length > 0 && (
             <button
