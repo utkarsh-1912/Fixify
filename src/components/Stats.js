@@ -1,13 +1,15 @@
-const TONES = { ok: 'text-[var(--ok)]', warn: 'text-[var(--warn)]', bad: 'text-[var(--bad)]' };
+const TONES = { ok: 'text-ok', warn: 'text-warn', bad: 'text-bad' };
 
-/** The headline figures of a result: [{ label, value, tone }]. */
+/** The headline figures of a result: [{ label, value, tone, hint, onClick, active, title }]. */
 export default function Stats({ items }) {
   return (
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--border)] lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
-      {items.map(({ label, value, tone }) => (
-        <div key={label} className="space-y-1 bg-[var(--card)] px-5 py-4">
+      {items.map(({ label, value, tone, hint, onClick, active, title }) => (
+        <div key={label} className={`relative min-w-0 space-y-1 bg-[var(--card)] px-5 py-4 last:odd:col-span-2 lg:last:odd:col-span-1 ${onClick ? 'hover:bg-[var(--card-hover)]' : ''} ${active ? 'shadow-[inset_0_-2px_0_var(--primary)]' : ''}`}>
           <dt className="text-xs text-[var(--text-muted)]">{label}</dt>
           <dd className={`font-mono text-xl font-bold ${TONES[tone] || 'text-[var(--foreground)]'}`}>{value}</dd>
+          {hint && <dd className="truncate text-xs text-[var(--text-muted)]" title={hint}>{hint}</dd>}
+          {onClick && <button type="button" onClick={onClick} aria-pressed={active} aria-label={`${label}: ${value}`} title={title} className="absolute inset-0 cursor-pointer" />}
         </div>
       ))}
     </dl>

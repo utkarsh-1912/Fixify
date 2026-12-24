@@ -24,7 +24,7 @@ function formatRichText(text) {
       }
       if (part.startsWith('`') && part.endsWith('`')) {
         return (
-          <code key={partIdx} className="px-1.5 py-0.5 rounded border font-mono text-[11px]" style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)', color: 'var(--primary)' }}>
+          <code key={partIdx} className="px-1.5 py-0.5 rounded border font-mono text-xs" style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)', color: 'var(--primary)' }}>
             {part.slice(1, -1)}
           </code>
         );
@@ -106,7 +106,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
   return (
     <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div
-        className="relative w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
         style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
       >
@@ -121,7 +121,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-zinc-800/10 dark:hover:bg-zinc-800/50"
+            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] "
             style={{ color: 'var(--text-muted)' }}
           >
             <X className="h-4 w-4" />
@@ -138,14 +138,14 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
                 <span className="text-lg font-bold">{tagName}</span>
               </h2>
               <div className="flex items-center gap-2 pt-1">
-                <span className="text-[10px] uppercase font-mono font-bold bg-zinc-100 dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400 px-2 py-0.5 rounded border border-zinc-200 dark:border-zinc-800">
+                <span className="text-xs uppercase font-mono font-bold bg-[var(--card)]  text-[var(--text-muted)]  px-2 py-0.5 rounded border border-[var(--border)] ">
                   {tagType}
                 </span>
-                <span className="text-[10px] uppercase font-mono font-bold bg-[var(--primary-faint)] text-[var(--primary)] px-2 py-0.5 rounded border border-[var(--primary-border)]">
+                <span className="text-xs uppercase font-mono font-bold bg-[var(--primary-faint)] text-[var(--primary)] px-2 py-0.5 rounded border border-[var(--primary-border)]">
                   {version}
                 </span>
                 {isCustomDialectField && (
-                  <span className="text-[10px] uppercase font-mono font-bold bg-amber-950/40 text-amber-400 px-2 py-0.5 rounded border border-amber-900/30">
+                  <span className="text-xs uppercase font-mono font-bold bg-warn/10 text-warn px-2 py-0.5 rounded border border-warn/30">
                     Custom Dialect
                   </span>
                 )}
@@ -155,11 +155,11 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
 
           {/* Description */}
           <div className="space-y-2">
-            <p className="fx-section-label flex items-center gap-1.5 text-zinc-400 font-mono text-[10px]">
+            <p className="fx-section-label flex items-center gap-1.5 text-[var(--text-muted)] font-mono text-xs">
               <Info className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
               Definition
             </p>
-            <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+            <p className="text-sm leading-relaxed text-[var(--text-muted)] ">
               {formatRichText(description)}
             </p>
           </div>
@@ -170,7 +170,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
               className="p-4 rounded-xl border space-y-1 text-xs"
               style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)' }}
             >
-              <p className="font-bold text-[var(--primary)] font-mono uppercase tracking-wide text-[9px]">Note &amp; Usage</p>
+              <p className="font-bold text-[var(--primary)] font-mono uppercase tracking-wide text-xs">Note &amp; Usage</p>
               <p className="leading-relaxed" style={{ color: 'var(--foreground)' }}>{formatRichText(note)}</p>
             </div>
           )}
@@ -179,7 +179,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
           {/* Tag Relations (Jump Map) */}
           {relatedTags.length > 0 && (
             <div className="space-y-2">
-              <p className="fx-section-label flex items-center gap-1.5 text-zinc-400 font-mono text-[10px]">
+              <p className="fx-section-label flex items-center gap-1.5 text-[var(--text-muted)] font-mono text-xs">
                 <Layers className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
                 Related Workflow Tags
               </p>
@@ -193,11 +193,11 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
                       type="button"
                       onClick={() => onTagSelect && onTagSelect(t)}
                       disabled={!onTagSelect}
-                      className="px-2 py-0.5 text-[10px] rounded-lg border flex items-center gap-1 transition-all text-zinc-400 border-zinc-800 hover:border-zinc-700 bg-zinc-900/40 hover:text-zinc-200 select-none font-mono hover:scale-105"
+                      className="px-2 py-0.5 text-xs rounded-lg border flex items-center gap-1 transition-all text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--text-muted)] bg-[var(--card)] hover:text-[var(--foreground)] select-none font-mono hover:scale-105"
                     >
                       <Hash className="h-2.5 w-2.5 text-[var(--primary)]" />
                       <span>{t}</span>
-                      <span className="opacity-60 text-[9px]">({relLabel})</span>
+                      <span className="opacity-60 text-xs">({relLabel})</span>
                     </button>
                   );
                 })}
@@ -209,26 +209,26 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
           {/* Render Compared Values if both are available */}
           {(val1 !== undefined && val2 !== undefined) ? (
             <div className="space-y-2.5">
-              <p className="fx-section-label flex items-center gap-1.5 text-zinc-400 font-mono text-[10px]">
+              <p className="fx-section-label flex items-center gap-1.5 text-[var(--text-muted)] font-mono text-xs">
                 <Layers className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
                 Compared Message Values
               </p>
-              <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
+              <div className="overflow-x-auto rounded-xl border border-[var(--border)] ">
                 <table className="w-full text-xs font-mono text-left">
                   <thead>
-                    <tr className="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800" style={{ color: 'var(--text-muted)' }}>
+                    <tr className="bg-[var(--card)]  border-b border-[var(--border)] " style={{ color: 'var(--text-muted)' }}>
                       <th className="py-2 px-3.5 font-semibold">Source</th>
                       <th className="py-2 px-3.5 font-semibold w-20">Raw Value</th>
                       <th className="py-2 px-3.5 font-semibold">Value Meaning</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr className="border-b border-zinc-100 dark:border-zinc-850 hover:bg-zinc-50 dark:hover:bg-zinc-900/30">
+                    <tr className="border-b border-[var(--border)]  hover:bg-[var(--card-hover)] ">
                       <td className="py-2 px-3.5 font-bold" style={{ color: 'var(--foreground)' }}>Message 1</td>
                       <td className="py-2 px-3.5 font-bold" style={{ color: 'var(--primary)' }}>{val1 ?? '—'}</td>
                       <td className="py-2 px-3.5" style={{ color: 'var(--foreground)' }}>{mappedVal1 ?? '—'}</td>
                     </tr>
-                    <tr className="hover:bg-zinc-50 dark:hover:bg-zinc-900/30">
+                    <tr className="hover:bg-[var(--card-hover)] ">
                       <td className="py-2 px-3.5 font-bold" style={{ color: 'var(--foreground)' }}>Message 2</td>
                       <td className="py-2 px-3.5 font-bold" style={{ color: 'var(--primary)' }}>{val2 ?? '—'}</td>
                       <td className="py-2 px-3.5" style={{ color: 'var(--foreground)' }}>{mappedVal2 ?? '—'}</td>
@@ -241,11 +241,11 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
             <>
               {val1 !== undefined && (
                 <div className="space-y-2">
-                  <p className="fx-section-label flex items-center gap-1.5 text-zinc-400 font-mono text-[10px]">
+                  <p className="fx-section-label flex items-center gap-1.5 text-[var(--text-muted)] font-mono text-xs">
                     <Layers className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
                     Active Message Value
                   </p>
-                  <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 flex items-center justify-between font-mono text-xs" style={{ background: 'var(--background)' }}>
+                  <div className="overflow-x-auto rounded-xl border border-[var(--border)]  p-3 flex items-center justify-between font-mono text-xs" style={{ background: 'var(--background)' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Current Value:</span>
                     <span className="font-bold flex items-center gap-2">
                       <span className="text-[var(--primary)] font-extrabold">{val1}</span>
@@ -259,7 +259,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
               {enums.length > 0 && (
                 <div className="space-y-2.5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <p className="fx-section-label flex items-center gap-1.5 text-zinc-400 font-mono text-[10px]">
+                    <p className="fx-section-label flex items-center gap-1.5 text-[var(--text-muted)] font-mono text-xs">
                       <Layers className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
                       Allowed Values {enumSearch.trim() ? `(${filteredEnums.length} of ${enums.length})` : `(${enums.length})`}
                     </p>
@@ -269,16 +269,16 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
                         placeholder="Filter allowed values..."
                         value={enumSearch}
                         onChange={(e) => setEnumSearch(e.target.value)}
-                        className="px-2 py-1 bg-zinc-950/40 border border-zinc-800 focus:border-[var(--primary)] outline-none rounded-lg text-[10px] font-mono text-zinc-300 w-full sm:w-44 transition-all"
+                        className="px-2 py-1 bg-[var(--background)] border border-[var(--border)] focus:border-[var(--primary)] outline-none rounded-lg text-xs font-mono text-[var(--foreground)] w-full sm:w-44 transition-all"
                       />
                     )}
                   </div>
 
                   {filteredEnums.length > 0 ? (
-                    <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
+                    <div className="overflow-x-auto rounded-xl border border-[var(--border)] ">
                       <table className="w-full text-xs font-mono text-left">
                         <thead>
-                          <tr className="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800" style={{ color: 'var(--text-muted)' }}>
+                          <tr className="bg-[var(--card)]  border-b border-[var(--border)] " style={{ color: 'var(--text-muted)' }}>
                             <th className="py-2 px-3.5 font-semibold w-16">Value</th>
                             <th className="py-2 px-3.5 font-semibold">Description / Meaning</th>
                           </tr>
@@ -289,7 +289,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
                             return (
                               <tr 
                                 key={val.enum} 
-                                className="border-b border-zinc-100 dark:border-zinc-850 hover:bg-zinc-50 dark:hover:bg-zinc-900/30"
+                                className="border-b border-[var(--border)]  hover:bg-[var(--card-hover)] "
                                 style={{
                                   background: isCurrent ? 'var(--primary-faint)' : 'transparent',
                                 }}
@@ -308,7 +308,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, onCl
                       </table>
                     </div>
                   ) : (
-                    <p className="text-xs italic text-zinc-500 font-mono py-1">No allowed values match your search.</p>
+                    <p className="text-xs italic text-[var(--text-muted)] font-mono py-1">No allowed values match your search.</p>
                   )}
                 </div>
               )}

@@ -9,7 +9,7 @@ export default function LogTextarea({ value, onChange, ...props }) {
   return (
     <>
       <textarea value={value.slice(0, 100_000)} readOnly {...props} />
-      <p role="status" className="px-1 text-[10px] font-mono text-[var(--text-muted)]">
+      <p role="status" className="px-1 text-xs font-mono text-[var(--text-muted)]">
         Large log ({(value.length / 1_000_000).toFixed(1)} million characters). This is a read-only preview of the start;
         all of it is analysed. Clear it to paste something else.
       </p>

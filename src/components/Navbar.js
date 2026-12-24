@@ -35,7 +35,7 @@ function GroupMenu({ group, current, tool, open, onToggle, onClose }) {
                 <t.icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   <span className="block text-xs font-bold text-[var(--foreground)]">{t.label}</span>
-                  <span className="block text-[10px] leading-snug text-[var(--text-muted)]">{t.desc}</span>
+                  <span className="block text-xs leading-snug text-[var(--text-muted)]">{t.desc}</span>
                 </span>
               </Link>
             </li>
@@ -74,7 +74,7 @@ function MobileMenu({ pathname, onClose, onSettings }) {
                   <t.icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="block text-xs font-bold text-[var(--foreground)]">{t.label}</span>
-                    <span className="line-clamp-1 text-[10px] text-[var(--text-muted)]">{t.desc}</span>
+                    <span className="line-clamp-1 text-xs text-[var(--text-muted)]">{t.desc}</span>
                   </span>
                 </Link>
               ))}

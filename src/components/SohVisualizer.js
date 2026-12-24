@@ -35,7 +35,7 @@ export default function SohVisualizer({ content, delimiter }) {
 
   return (
     <div className="relative group w-full">
-      <div className="flex flex-wrap gap-y-1.5 gap-x-1.5 items-center font-mono text-[10px] break-all select-all leading-relaxed pr-8">
+      <div className="flex flex-wrap gap-y-1.5 gap-x-1.5 items-center font-mono text-xs break-all select-all leading-relaxed pr-8">
         {parts.map((part, index) => {
           const isLast = index === parts.length - 1;
           if (!part && isLast) return null; // Drop empty final segment if line ends with delimiter
@@ -59,7 +59,7 @@ export default function SohVisualizer({ content, delimiter }) {
                   color: isMsgType ? 'var(--primary)' : 'var(--foreground)'
                 }}
               >
-                <span className="font-extrabold text-[9px] mr-1 opacity-75" style={{ color: 'var(--primary)' }}>{tag}=</span>
+                <span className="font-extrabold text-xs mr-1 opacity-75" style={{ color: 'var(--primary)' }}>{tag}=</span>
                 <span className="break-all">{val}</span>
               </span>
             );
@@ -69,7 +69,7 @@ export default function SohVisualizer({ content, delimiter }) {
             <React.Fragment key={index}>
               {part && partEl}
               {!isLast && (
-                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[7px] font-mono font-bold bg-indigo-950/40 border border-indigo-900/30 text-indigo-400 select-none shadow-sm h-4">
+                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-xs font-mono font-bold bg-[var(--card-hover)] border border-[var(--border)] text-[var(--text-muted)] select-none shadow-sm h-4">
                   SOH
                 </span>
               )}
@@ -83,7 +83,7 @@ export default function SohVisualizer({ content, delimiter }) {
         title="Copy raw message"
       >
         {copied ? (
-          <Check className="h-3 w-3 text-emerald-500" />
+          <Check className="h-3 w-3 text-ok" />
         ) : (
           <Copy className="h-3 w-3" />
         )}

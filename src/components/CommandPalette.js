@@ -39,7 +39,7 @@ export default function CommandPalette({ onClose }) {
 
   return (
     <Overlay label="Search tools" onClose={onClose} className="flex items-start justify-center bg-black/60 p-4 pt-[15vh] backdrop-blur-sm">
-      <div className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-2xl">
+      <div className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-2xl">
         <div className="flex items-center gap-3 border-b border-[var(--border)] p-4">
           <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
           <input
@@ -51,7 +51,7 @@ export default function CommandPalette({ onClose }) {
             onKeyDown={onKeyDown}
             className="w-full bg-transparent text-sm font-medium outline-none"
           />
-          <button type="button" onClick={onClose} className="shrink-0 cursor-pointer rounded border border-[var(--border)] px-2 py-1 font-mono text-[10px] text-[var(--text-muted)]">ESC</button>
+          <button type="button" onClick={onClose} className="shrink-0 cursor-pointer rounded border border-[var(--border)] px-2 py-1 font-mono text-xs text-[var(--text-muted)]">ESC</button>
         </div>
         <div className="space-y-1 overflow-y-auto p-2">
           {results.length === 0 && <p className="p-8 text-center text-xs italic text-[var(--text-muted)]">No matching pages or tools found.</p>}
@@ -73,14 +73,14 @@ export default function CommandPalette({ onClose }) {
                     {tool.label}
                     {tool.href === pathname && <span className="badge-success">current</span>}
                   </span>
-                  <span className="block text-[10px] text-[var(--text-muted)]">{tool.desc}</span>
+                  <span className="block text-xs text-[var(--text-muted)]">{tool.desc}</span>
                 </span>
                 {active && <ChevronRight className="h-4 w-4 text-[var(--primary)]" />}
               </Link>
             );
           })}
         </div>
-        <div className="flex justify-between border-t border-[var(--border)] bg-[var(--background)] p-3 text-[10px] text-[var(--text-muted)]">
+        <div className="flex justify-between border-t border-[var(--border)] bg-[var(--background)] p-3 text-xs text-[var(--text-muted)]">
           <span>↑↓ to move, Enter to open</span>
           <span>Ctrl+K opens this anywhere</span>
         </div>
