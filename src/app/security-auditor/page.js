@@ -37,6 +37,8 @@ import LogTextarea from '@/components/LogTextarea';
 import RowPager from '@/components/RowPager';
 import SohVisualizer from '@/components/SohVisualizer';
 import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
 
 // ─── Audit Rule Definitions ──────────────────────────────────────────────────
 const AUDIT_RULES = [
@@ -583,10 +585,7 @@ function AuditRulesModal({
   if (!isOpen) return null;
 
   return (
-    <div 
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 select-text animate-fade-in"
-      onClick={onClose}
-    >
+    <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text animate-fade-in">
       {/* Dialog */}
       <div
         className="relative w-full max-w-lg flex flex-col overflow-hidden rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200"
@@ -710,7 +709,7 @@ function AuditRulesModal({
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 
@@ -1033,14 +1032,7 @@ export default function SecurityAuditorPage() {
 
       {/* Page Header */}
       <div className={`fx-page-header flex flex-col md:flex-row md:items-start justify-between gap-4 ${!hasAuditRun ? 'max-w-2xl mx-auto' : ''}`}>
-        <div className={`space-y-1.5 ${!hasAuditRun ? 'text-center md:text-left w-full' : ''}`}>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--foreground)' }}>
-            FIX Security Auditor
-          </h1>
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Scan session logs for replay attacks, plaintext credentials, SOH injection &amp; hijacking risks.
-          </p>
-        </div>
+        <PageTitle icon={ShieldAlert} title="FIX Security Auditor" description="Scan session logs for replay attacks, plaintext credentials, SOH injection &amp; hijacking risks." />
         {hasAuditRun && (
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -1191,7 +1183,7 @@ export default function SecurityAuditorPage() {
               style={{
                 background: 'var(--card)',
                 border: '1px solid var(--border)',
-                height: 'calc(100vh - 280px)',
+                height: 'calc(100vh - 280px - var(--related-tools))',
                 minHeight: '550px'
               }}
             >
