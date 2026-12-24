@@ -81,6 +81,7 @@ export function analyseLatency(text) {
   text.split(/\r?\n/).filter(Boolean).forEach((line, index) => {
     const tag = (n) => getTagValue(line, n, delimiter);
     const msgType = tag('35');
+    if (!msgType) return; // a comment or other text between messages
     const sendingTime = tag('52');
     const transactTime = tag('60');
     const parsedSend = parseTimestampMicros(sendingTime);

@@ -15,7 +15,7 @@ for (const [name, delimiter] of [['pipe', '|'], ['SOH', '\x01']]) {
     // Seeded the way the main page saves it. A crashed worker logs an error, which fails the test.
     await page.addInitScript((log) => localStorage.setItem('fixify-logs-pastedText', log), tradeLog(delimiter));
     await page.goto('/latency');
-    await page.getByRole('button', { name: 'Quick Load' }).click();
+    await page.getByRole('button', { name: 'Use loaded log' }).click();
     await expect(page.getByText('2.220 ms').first()).toBeVisible(); // hop: tag 60 - tag 52
     await expect(page.getByText('6.430 ms').first()).toBeVisible(); // round trip
   });
@@ -92,4 +92,28 @@ test('chat stores only ciphertext on the server', async ({ page }) => {
   const stored = async () => (await page.request.get(`/chat/api/messages?roomId=${room}`)).text();
   await expect.poll(stored).toContain('v2.'); // the message has arrived, so the next line means something
   expect(await stored()).not.toContain('hello from e2e');
+});
+
+test('the shared loading box takes a file, a sample and pasted text, and explains bad input', async ({ page }) => {
+  await page.goto('/latency');
+  const box = page.getByRole('region', { name: 'Log', exact: true });
+  await expect(box.getByRole('button', { name: 'Use loaded log' })).toHaveCount(0); // nothing is loaded yet
+  await box.locator('input[type=file]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('x') });
+  await expect(box.getByRole('alert')).toContainText('"photo.png" is not supported');
+  await box.locator('input[type=file]').setInputFiles({ name: 'desk.log', mimeType: 'text/plain', buffer: Buffer.from(tradeLog()) });
+  await expect(box).toContainText('desk.log');
+  await expect(box).toContainText('2 messages');
+  await expect(page.getByText('6.430 ms').first()).toBeVisible();
+
+  await box.getByRole('button', { name: 'Change' }).click();
+  await box.getByRole('button', { name: 'Load sample' }).click();
+  await expect(box).toContainText('12 messages');
+
+  await box.getByRole('button', { name: 'Change' }).click();
+  await box.getByRole('button', { name: 'Paste' }).click();
+  await box.getByRole('textbox').fill('not a fix log');
+  await box.getByRole('button', { name: 'Analyze' }).click();
+  await expect(page.getByText('No FIX messages were found')).toBeVisible();
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(box.getByRole('button', { name: 'Load sample' })).toBeVisible();
 });

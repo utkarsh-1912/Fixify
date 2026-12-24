@@ -44,7 +44,7 @@ test('a large log loaded once is analysed in full by every tool', async ({ page 
 
   await timed('latency', async () => {
     await page.goto('/latency');
-    await page.getByRole('button', { name: 'Quick Load' }).click();
+    await page.getByRole('button', { name: 'Use loaded log' }).click();
     await expect(page.getByText(String(LINES), { exact: true }).first()).toBeVisible(wait); // messages
     await expect(page.getByText(String(LINES / 2), { exact: true }).first()).toBeVisible(wait); // round trips
     await expect(page.getByText('7.000 ms').first()).toBeVisible();

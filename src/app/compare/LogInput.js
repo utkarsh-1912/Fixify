@@ -3,8 +3,8 @@ import { useDropzone } from 'react-dropzone';
 import { ChevronDown, ChevronRight, FileText, Upload } from 'lucide-react';
 import LogTextarea from '@/components/LogTextarea';
 import SohVisualizer from '@/components/SohVisualizer';
+import { readTextFile } from '@/lib/readTextFile';
 
-const MAX_FILE_MB = 100;
 const firstLine = (text) => text.slice(0, 20_000).split('\n')[0];
 
 function PayloadPreview({ text, delimiter }) {
@@ -20,24 +20,13 @@ function PayloadPreview({ text, delimiter }) {
   );
 }
 
-async function readText(file) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const utf16 = { '255,254': 'utf-16le', '254,255': 'utf-16be' }[bytes.slice(0, 2).join()];
-  if (!utf16 && bytes.subarray(0, 8000).includes(0)) throw new Error('it is not a text file');
-  return new TextDecoder(utf16).decode(bytes);
-}
-
 /** One side of a comparison: pasted text, or (with `source`) any text file. */
 export default function LogInput({ label, value, onChange, placeholder, delimiter, source, onSource, sharedLog, fileName }) {
   const { getRootProps, getInputProps } = useDropzone({
     multiple: false,
     onDrop: ([file]) => {
       if (!file) return;
-      if (file.size > MAX_FILE_MB * 1024 * 1024) {
-        alert(`"${file.name}" is ${(file.size / (1024 * 1024)).toFixed(0)} MB; the limit is ${MAX_FILE_MB} MB.`);
-        return;
-      }
-      readText(file).then((text) => onChange(text, file.name), (e) => alert(`Could not read "${file.name}": ${e.message}.`));
+      readTextFile(file).then((text) => onChange(text, file.name), (e) => alert(e.message));
     },
   });
 

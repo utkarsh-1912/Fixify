@@ -16,6 +16,13 @@ describe('latency engine', () => {
     expect(stats).toEqual({ totalMessages: 5, hasLatency: 2, avgHopLatency: 449940, maxHopLatency: 897660, minHopLatency: 2220, avgRtt: 4215, totalRttPairs: 2 });
   });
 
+  it('counts only FIX messages (regression: every line of text counted)', () => {
+    const { messages, stats } = analyseLatency(`# session start\n${LOG}\n\nend of file`);
+    expect(stats).toEqual(analyseLatency(LOG).stats);
+    expect(messages[0].clOrdId).toBe('A1');
+    expect(analyseLatency('not a fix log').messages).toEqual([]);
+  });
+
   it('gives the same answer for SOH and ^A logs as for pipe logs (regression: only pipe worked)', () => {
     const strip = ({ messages, pairs, stats }) => ({ pairs, stats, messages: messages.map((m) => ({ ...m, content: null })) });
     const expected = strip(analyseLatency(LOG));
