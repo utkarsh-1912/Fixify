@@ -20,7 +20,8 @@ import {
   ShieldCheck
 } from "lucide-react";
 import Overlay from '@/components/Overlay';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
+import Tabs from '@/components/Tabs';
 
 /* ─── Helper Functions ─────────────────────────────────────────────────── */
 
@@ -594,7 +595,7 @@ export default function XMLFormatterPage() {
     >
       {/* File Drag Overlay */}
       {isDragging && (
-        <div className="absolute inset-0 bg-zinc-955/85 backdrop-blur-md border-2 border-dashed border-[var(--primary)] rounded-2xl flex flex-col items-center justify-center z-50 transition-all duration-300">
+        <div className="absolute inset-0 bg-[var(--background)] backdrop-blur-md border-2 border-dashed border-[var(--primary)] rounded-xl flex flex-col items-center justify-center z-50 transition-all duration-300">
           <div className="h-16 w-16 rounded-full bg-[var(--primary-faint)] border border-[var(--primary-border)] flex items-center justify-center mb-4 animate-bounce">
             <Upload className="h-8 w-8 text-[var(--primary)]" />
           </div>
@@ -606,8 +607,7 @@ export default function XMLFormatterPage() {
       )}
 
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <PageTitle icon={Braces} title="XML Formatter" description="Beautify, validate, and minify XML message schemas." />
+      <PageHeader icon={Braces} title="XML Formatter" description="Beautify, validate, and minify XML message schemas." >
 
         {/* Header Actions Tray */}
         <div className="flex items-center gap-2 self-start md:self-center shrink-0">
@@ -621,43 +621,21 @@ export default function XMLFormatterPage() {
           />
           <label 
             htmlFor="xml-file-upload-header" 
-            className="px-3.5 py-1.5 text-xs rounded-xl border cursor-pointer flex items-center gap-1.5 transition-all text-zinc-400 border-zinc-800 hover:border-zinc-700 bg-zinc-900/40 hover:text-zinc-200 select-none font-sans"
+            className="fx-btn-secondary cursor-pointer"
           >
             <Upload className="h-3.5 w-3.5" /> <span>Upload</span>
           </label>
 
-          {/* Engine Switcher */}
-          <div className="flex items-center gap-1 bg-zinc-900/40 p-1 rounded-xl border border-zinc-800">
-            <button
-              onClick={() => setFormatMode("dom")}
-              className={`px-3 py-1 rounded-lg text-xs font-mono transition-all ${
-                formatMode === "dom"
-                  ? "bg-[var(--primary)] text-zinc-950 font-bold shadow-md"
-                  : "text-zinc-455 hover:text-zinc-200"
-              }`}
-            >
-              DOM Parser
-            </button>
-            <button
-              onClick={() => setFormatMode("regex")}
-              className={`px-3 py-1 rounded-lg text-xs font-mono transition-all ${
-                formatMode === "regex"
-                  ? "bg-[var(--primary)] text-zinc-950 font-bold shadow-md"
-                  : "text-zinc-455 hover:text-zinc-200"
-              }`}
-            >
-              Regex Walk
-            </button>
-          </div>
+          <Tabs label="Formatter engine" options={[{ id: 'dom', label: 'DOM Parser' }, { id: 'regex', label: 'Regex Walk' }]} value={formatMode} onChange={setFormatMode} />
         </div>
-      </div>
+      </PageHeader>
 
       {/* Grid Container */}
       <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-0 gap-6 select-text">
         
         {/* Raw XML Input Panel */}
         <div style={leftPanelStyle}>
-          <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-900 bg-zinc-955/20 shrink-0 select-none">
+          <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)] bg-[var(--background)] shrink-0 select-none">
             <span className="flex items-center gap-1.5 text-xs font-semibold">
               <FileCode className="h-3.5 w-3.5 hidden md:inline" style={{ color: 'var(--primary)' }} />
               Raw XML Input
@@ -668,7 +646,7 @@ export default function XMLFormatterPage() {
               <button 
                 onClick={handleReset} 
                 disabled={!input.trim()}
-                className="fx-btn-secondary py-1 px-2.5 text-[10px] flex items-center gap-1 disabled:opacity-40"
+                className="fx-btn-secondary disabled:opacity-40"
               >
                 <RotateCcw className="h-3 w-3" /> <span>Reset</span>
               </button>
@@ -676,7 +654,7 @@ export default function XMLFormatterPage() {
               <button 
                 onClick={executeMinify} 
                 disabled={!input.trim()} 
-                className="fx-btn-secondary py-1 px-2.5 text-[10px] flex items-center gap-1 disabled:opacity-45"
+                className="fx-btn-secondary disabled:opacity-45"
               >
                 <Minimize2 className="h-3 w-3" /> <span>Minify</span>
               </button>
@@ -684,7 +662,7 @@ export default function XMLFormatterPage() {
               <button 
                 onClick={executeFormat} 
                 disabled={!input.trim()} 
-                className="fx-btn-primary py-1 px-3 text-[10px] flex items-center gap-1 disabled:opacity-45"
+                className="fx-btn-primary disabled:opacity-45"
               >
                 <Sparkles className="h-3 w-3" /> <span>Format</span>
               </button>
@@ -695,7 +673,7 @@ export default function XMLFormatterPage() {
               <button 
                 onClick={executeFormat} 
                 disabled={!input.trim()} 
-                className="fx-btn-primary py-1 px-2.5 text-[10px] flex items-center gap-1 disabled:opacity-40"
+                className="fx-btn-primary disabled:opacity-40"
                 title="Format XML"
               >
                 <Sparkles className="h-3 w-3" />
@@ -705,7 +683,7 @@ export default function XMLFormatterPage() {
               <button 
                 onClick={executeMinify} 
                 disabled={!input.trim()} 
-                className="fx-btn-secondary p-1.5 text-[10px] disabled:opacity-40"
+                className="fx-btn-secondary p-1.5 text-xs disabled:opacity-40"
                 title="Minify"
               >
                 <Minimize2 className="h-3 w-3" />
@@ -714,7 +692,7 @@ export default function XMLFormatterPage() {
               <button 
                 onClick={handleReset} 
                 disabled={!input.trim()}
-                className="fx-btn-secondary p-1.5 text-[10px] disabled:opacity-40"
+                className="fx-btn-secondary p-1.5 text-xs disabled:opacity-40"
                 title="Reset"
               >
                 <RotateCcw className="h-3 w-3" />
@@ -747,16 +725,16 @@ export default function XMLFormatterPage() {
 
         {/* Formatted Output Panel */}
         <div style={rightPanelStyle}>
-          <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-900 bg-zinc-955/20 shrink-0 select-none">
+          <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)] bg-[var(--background)] shrink-0 select-none">
             <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-100">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--foreground)]">
                 <Braces className="h-3.5 w-3.5 text-[var(--primary)]" />
                 Formatted Output
               </span>
 
               {hasSanitization && (
                 <span 
-                  className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[8px] bg-amber-500/10 text-amber-500 font-sans border border-amber-500/20"
+                  className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-warn/10 text-warn font-sans border border-warn/20"
                   title={`Sanitized ${sanitizerLog.sohCount} SOH delimiters and ${sanitizerLog.ctrlCount} control codes.`}
                 >
                   <AlertTriangle className="h-2.5 w-2.5" /> Sanitized
@@ -766,7 +744,7 @@ export default function XMLFormatterPage() {
             
             {/* Unified Download & Copy Icon Tray */}
             {formatted && (
-              <div className="flex items-center bg-zinc-900/60 p-0.5 rounded-lg border border-zinc-800">
+              <div className="flex items-center bg-[var(--card)] p-0.5 rounded-lg border border-[var(--border)]">
                 <button 
                   onClick={() => {
                     if (showSearch) {
@@ -778,7 +756,7 @@ export default function XMLFormatterPage() {
                   className={`p-2 rounded transition-all outline-none${
                     showSearch 
                       ? "bg-[var(--primary-faint)] text-[var(--primary)]" 
-                      : "hover:bg-zinc-850 text-zinc-400 hover:text-zinc-200"
+                      : "hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]"
                   }`}
                 >
                   <Search className="h-3.5 w-3.5" />
@@ -787,34 +765,34 @@ export default function XMLFormatterPage() {
                   onClick={executeAudit} 
                   disabled={!input.trim()}
                   title="Audit Schema"
-                  className="p-2 rounded hover:bg-zinc-850 transition-all outline-none border-l border-zinc-800/80 flex items-center justify-center"
+                  className="p-2 rounded hover:bg-[var(--card-hover)] transition-all outline-none border-l border-[var(--border)] flex items-center justify-center"
                 >
                   <div className="relative">
                     <ShieldCheck className={`h-3.5 w-3.5 ${
                       auditErrors.length > 0 
-                        ? "text-red-500" 
+                        ? "text-bad" 
                         : auditWarnings.length > 0 
-                          ? "text-amber-500" 
+                          ? "text-warn" 
                           : auditPassed 
-                            ? "text-emerald-500" 
-                            : "text-zinc-400 hover:text-zinc-200"
+                            ? "text-ok" 
+                            : "text-[var(--text-muted)] hover:text-[var(--foreground)]"
                     }`} />
                     {auditErrors.length > 0 && (
-                      <span className="absolute -top-1 -right-1 h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse" />
+                      <span className="absolute -top-1 -right-1 h-1.5 w-1.5 rounded-full bg-bad animate-pulse" />
                     )}
                   </div>
                 </button>
                 <button 
                   onClick={handleDownload} 
                   title="Download XML"
-                  className="p-2 rounded hover:bg-zinc-850 text-zinc-400 hover:text-zinc-200 transition-all outline-none border-l border-zinc-800/80"
+                  className="p-2 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-all outline-none border-l border-[var(--border)]"
                 >
                   <Download className="h-3.5 w-3.5" />
                 </button>
                 <button 
                   onClick={handleCopy} 
                   title="Copy XML"
-                  className="p-2 rounded hover:bg-zinc-855 text-zinc-400 hover:text-zinc-200 transition-all outline-none border-l border-zinc-800/80"
+                  className="p-2 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-all outline-none border-l border-[var(--border)]"
                 >
                   {copied ? (
                     <Check className="h-3.5 w-3.5 text-[var(--primary)]" />
@@ -829,8 +807,8 @@ export default function XMLFormatterPage() {
           <div className="flex-1 flex flex-col min-h-0 bg-[var(--background)]">
             {/* Filter Search Bar */}
             {showSearch && formatted && (
-              <div className="px-4 py-2 border-b flex items-center gap-2 bg-zinc-950/20 border-zinc-900 shrink-0 select-none animate-in slide-in-from-top-2 duration-200">
-                <Search className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+              <div className="px-4 py-2 border-b flex items-center gap-2 bg-[var(--background)] border-[var(--border)] shrink-0 select-none animate-in slide-in-from-top-2 duration-200">
+                <Search className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -859,27 +837,27 @@ export default function XMLFormatterPage() {
                     }
                   }}
                   placeholder="Filter nodes / values..."
-                  className="flex-1 bg-transparent border-none text-[10px] font-mono outline-none text-zinc-300 placeholder-zinc-650 font-sans"
+                  className="flex-1 bg-transparent border-none text-xs font-mono outline-none text-[var(--foreground)] placeholder-zinc-650 font-sans"
                 />
                 
                 {searchQuery.trim() && totalMatches > 0 && (
-                  <span className="text-[10px] text-zinc-400 font-mono shrink-0 select-none px-1">
+                  <span className="text-xs text-[var(--text-muted)] font-mono shrink-0 select-none px-1">
                     {activeSearchIndex + 1} of {totalMatches}
                   </span>
                 )}
                 
                 {searchQuery.trim() && totalMatches === 0 && (
-                  <span className="text-[10px] text-red-400 font-mono shrink-0 select-none px-1">
+                  <span className="text-xs text-bad font-mono shrink-0 select-none px-1">
                     0 matches
                   </span>
                 )}
 
                 {searchQuery.trim() && totalMatches > 0 && (
-                  <div className="flex items-center border-l border-zinc-800 pl-1 shrink-0 gap-0.5">
+                  <div className="flex items-center border-l border-[var(--border)] pl-1 shrink-0 gap-0.5">
                     <button
                       type="button"
                       onClick={() => setActiveSearchIndex(prev => (prev - 1 + totalMatches) % totalMatches)}
-                      className="p-1 hover:bg-zinc-800 rounded text-zinc-400 hover:text-zinc-200 transition-colors"
+                      className="p-1 hover:bg-[var(--card-hover)] rounded text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
                       title="Previous match"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
@@ -887,7 +865,7 @@ export default function XMLFormatterPage() {
                     <button
                       type="button"
                       onClick={() => setActiveSearchIndex(prev => (prev + 1) % totalMatches)}
-                      className="p-1 hover:bg-zinc-800 rounded text-zinc-400 hover:text-zinc-200 transition-colors"
+                      className="p-1 hover:bg-[var(--card-hover)] rounded text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
                       title="Next match"
                     >
                       <ChevronDown className="h-3.5 w-3.5" />
@@ -896,11 +874,11 @@ export default function XMLFormatterPage() {
                 )}
 
                 {searchQuery ? (
-                  <button onClick={() => setSearchQuery("")} className="text-zinc-500 hover:text-zinc-350 shrink-0">
+                  <button onClick={() => setSearchQuery("")} className="text-[var(--text-muted)] hover:text-[var(--foreground)] shrink-0">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 ) : (
-                  <button onClick={() => setShowSearch(false)} className="text-zinc-500 hover:text-zinc-350 shrink-0">
+                  <button onClick={() => setShowSearch(false)} className="text-[var(--text-muted)] hover:text-[var(--foreground)] shrink-0">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -930,7 +908,7 @@ export default function XMLFormatterPage() {
       {isAuditModalOpen && (
         <Overlay onClose={() => setIsAuditModalOpen(false)} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div 
-            className="relative w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200 font-sans"
+            className="relative w-full max-w-lg rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200 font-sans"
             onClick={(e) => e.stopPropagation()}
             style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
           >
@@ -945,7 +923,7 @@ export default function XMLFormatterPage() {
               </div>
               <button
                 onClick={() => setIsAuditModalOpen(false)}
-                className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-zinc-800/10 dark:hover:bg-zinc-800/50"
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] "
                 style={{ color: 'var(--text-muted)' }}
               >
                 <X className="h-4 w-4" />
@@ -955,19 +933,19 @@ export default function XMLFormatterPage() {
             {/* Content */}
             <div className="p-6 overflow-y-auto flex-1 space-y-5 select-text">
               {!input.trim() ? (
-                <div className="h-full flex items-center justify-center text-zinc-600 italic font-sans text-xs">
+                <div className="h-full flex items-center justify-center text-[var(--text-muted)] italic font-sans text-xs">
                   Please import or input XML schema to view results.
                 </div>
               ) : (
                 <div className="space-y-4">
                   <div className="flex items-center gap-3">
                     {auditErrors.length > 0 ? (
-                      <div className="h-10 w-10 rounded-xl bg-red-950/20 border border-red-900/40 flex items-center justify-center shrink-0">
-                        <XCircle className="h-5 w-5 text-red-500" />
+                      <div className="h-10 w-10 rounded-xl bg-bad/10 border border-bad/30 flex items-center justify-center shrink-0">
+                        <XCircle className="h-5 w-5 text-bad" />
                       </div>
                     ) : auditWarnings.length > 0 ? (
-                      <div className="h-10 w-10 rounded-xl bg-amber-950/20 border border-amber-900/40 flex items-center justify-center shrink-0">
-                        <AlertTriangle className="h-5 w-5 text-amber-500" />
+                      <div className="h-10 w-10 rounded-xl bg-warn/10 border border-warn/30 flex items-center justify-center shrink-0">
+                        <AlertTriangle className="h-5 w-5 text-warn" />
                       </div>
                     ) : (
                       <div className="h-10 w-10 rounded-xl bg-teal-950/20 border border-teal-900/40 flex items-center justify-center shrink-0">
@@ -978,7 +956,7 @@ export default function XMLFormatterPage() {
                       <h4 className="text-xs font-bold" style={{ color: 'var(--foreground)' }}>
                         {auditErrors.length > 0 ? "Schema Audit Failed" : auditWarnings.length > 0 ? "Audit Passed with Warnings" : "Schema Audit Passed"}
                       </h4>
-                      <p className="text-[10px] text-zinc-400 font-sans">
+                      <p className="text-xs text-[var(--text-muted)] font-sans">
                         {auditErrors.length > 0 ? `${auditErrors.length} critical issues detected.` : auditWarnings.length > 0 ? `${auditWarnings.length} warnings to review.` : "No structural or semantic issues found."}
                       </p>
                     </div>
@@ -987,12 +965,12 @@ export default function XMLFormatterPage() {
                   {/* Critical Errors Block */}
                   {auditErrors.length > 0 && (
                     <div className="space-y-2">
-                      <span className="text-[9px] font-bold uppercase tracking-wider text-red-500 block font-mono">Critical Errors ({auditErrors.length})</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-bad block font-mono">Critical Errors ({auditErrors.length})</span>
                       <div className="space-y-1.5">
                         {auditErrors.map((err, i) => (
-                          <div key={i} className="p-2.5 bg-red-950/15 border border-red-900/30 rounded-lg text-xs text-red-350 flex items-start gap-2">
-                            <XCircle className="h-4 w-4 shrink-0 text-red-500 mt-0.5" />
-                            <span className="font-mono text-[10px]">{err}</span>
+                          <div key={i} className="p-2.5 bg-bad/10 border border-bad/30 rounded-lg text-xs text-bad flex items-start gap-2">
+                            <XCircle className="h-4 w-4 shrink-0 text-bad mt-0.5" />
+                            <span className="font-mono text-xs">{err}</span>
                           </div>
                         ))}
                       </div>
@@ -1002,12 +980,12 @@ export default function XMLFormatterPage() {
                   {/* Warnings Block */}
                   {auditWarnings.length > 0 && (
                     <div className="space-y-2">
-                      <span className="text-[9px] font-bold uppercase tracking-wider text-amber-500 block font-mono">Warnings ({auditWarnings.length})</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-warn block font-mono">Warnings ({auditWarnings.length})</span>
                       <div className="space-y-1.5">
                         {auditWarnings.map((warn, i) => (
-                          <div key={i} className="p-2.5 bg-amber-950/15 border border-amber-900/30 rounded-lg text-xs text-amber-350 flex items-start gap-2">
-                            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500 mt-0.5" />
-                            <span className="font-mono text-[10px]">{warn}</span>
+                          <div key={i} className="p-2.5 bg-warn/10 border border-warn/30 rounded-lg text-xs text-warn flex items-start gap-2">
+                            <AlertTriangle className="h-4 w-4 shrink-0 text-warn mt-0.5" />
+                            <span className="font-mono text-xs">{warn}</span>
                           </div>
                         ))}
                       </div>
@@ -1015,12 +993,12 @@ export default function XMLFormatterPage() {
                   )}
 
                   {auditPassed && auditErrors.length === 0 && auditWarnings.length === 0 && (
-                    <div className="p-8 border border-dashed border-teal-900/30 rounded-2xl flex flex-col items-center justify-center text-center">
+                    <div className="p-8 border border-dashed border-teal-900/30 rounded-xl flex flex-col items-center justify-center text-center">
                       <div className="h-12 w-12 rounded-full bg-teal-950/20 border border-teal-900/40 flex items-center justify-center mb-3">
                         <Check className="h-6 w-6 text-teal-400" />
                       </div>
-                      <h4 className="text-xs font-bold text-zinc-200">All Semantic Rules Conformant</h4>
-                      <p className="text-[10px] text-zinc-400 mt-1 max-w-xs leading-normal">
+                      <h4 className="text-xs font-bold text-[var(--foreground)]">All Semantic Rules Conformant</h4>
+                      <p className="text-xs text-[var(--text-muted)] mt-1 max-w-xs leading-normal">
                         Your QuickFIX or FIXatdl Strategy XML document matches all checked schema limits and semantic references.
                       </p>
                     </div>
@@ -1036,7 +1014,7 @@ export default function XMLFormatterPage() {
             >
               <button
                 onClick={() => setIsAuditModalOpen(false)}
-                className="px-4 py-2 text-xs font-semibold rounded bg-[var(--primary)] text-zinc-950 hover:bg-[var(--primary-hover)] transition-all font-sans"
+                className="px-4 py-2 text-xs font-semibold rounded bg-[var(--primary)] text-[var(--background)] hover:bg-[var(--primary-hover)] transition-all font-sans"
               >
                 Close
               </button>
