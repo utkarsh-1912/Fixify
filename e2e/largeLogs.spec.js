@@ -67,7 +67,7 @@ test('a large log loaded once is analysed in full by every tool', async ({ page 
     await page.goto('/missing-fills');
     await page.getByRole('button', { name: /Quick Load/ }).click();
     await page.getByRole('button', { name: /Analyze|Reconcile|Run/ }).first().click(wait);
-    await expect(page.getByText(`of ${LINES / 2} results`)).toBeVisible(wait); // every execution report
+    await expect(page.getByText(`(${(LINES / 2).toLocaleString('en-US')} results)`)).toBeVisible(wait); // every execution report
     // Handing the log to another tool passes all of it on.
     await page.getByTitle('Investigate in Latency Hop Dashboard').first().click();
     await expect(page).toHaveURL(/latency/, wait);

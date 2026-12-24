@@ -16,9 +16,6 @@ import {
   RefreshCw,
   Sliders,
   ChevronRight,
-  ChevronLeft,
-  ChevronsLeft,
-  ChevronsRight,
   ChevronDown,
   TrendingUp,
   HelpCircle,
@@ -31,6 +28,9 @@ import { loadSharedLog, savePastedLog } from "@/lib/sharedLog";
 import LogTextarea from "@/components/LogTextarea";
 import SohVisualizer from "@/components/SohVisualizer";
 import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
+import Pager from '@/components/Pager';
 
 // Standard CSV/TSV Parser with double-quote handling
 function parseCSV(text) {
@@ -1047,15 +1047,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
       
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-[var(--foreground)] flex items-center gap-2">
-            <ArrowRightLeft className="h-5 w-5 text-[var(--primary)]" />
-            Missing Fills Analyzer
-          </h1>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
-            Compare raw FIX logs against a blotter report (CSV/Excel) to instantly isolate missing executions.
-          </p>
-        </div>
+        <PageTitle icon={ArrowRightLeft} title="Missing Fills Analyzer" description="Compare raw FIX logs against a blotter report (CSV/Excel) to instantly isolate missing executions." />
         
         <div className="flex items-center gap-2">
           {matchedResults.length === 0 && (
@@ -1675,84 +1667,11 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                 </table>
               </div>
 
-              {/* ── Pagination Controls ── */}
               {filteredResults.length > 0 && (() => {
-                const effectiveItemsPerPage = itemsPerPage === "all" ? Math.max(1, filteredResults.length) : Number(itemsPerPage);
-                const totalPages = Math.max(1, Math.ceil(filteredResults.length / effectiveItemsPerPage));
-                const safePage = Math.min(currentPage, totalPages);
-                const startIdx = (safePage - 1) * effectiveItemsPerPage;
-                const endIdx = itemsPerPage === "all" ? filteredResults.length : Math.min(startIdx + effectiveItemsPerPage, filteredResults.length);
-                const pageNumbers = [];
-                const delta = 2;
-                for (let i = Math.max(1, safePage - delta); i <= Math.min(totalPages, safePage + delta); i++) {
-                  pageNumbers.push(i);
-                }
+                const pageCount = itemsPerPage === "all" ? 1 : Math.ceil(filteredResults.length / itemsPerPage);
                 return (
-                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t" style={{ borderColor: 'var(--border)' }}>
-                    <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
-                      Showing <span style={{ color: 'var(--foreground)' }}>{filteredResults.length > 0 ? startIdx + 1 : 0} to {endIdx}</span> of <span style={{ color: 'var(--foreground)' }}>{filteredResults.length}</span> results
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {/* Items per page */}
-                      <select
-                        value={itemsPerPage}
-                        onChange={(e) => { setItemsPerPage(e.target.value === "all" ? "all" : Number(e.target.value)); setCurrentPage(1); }}
-                        className="text-xs font-mono rounded-md border px-2 py-1 outline-none transition-colors cursor-pointer mr-2"
-                        style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                      >
-                        {[10, 25, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}
-                        <option value="all">All ({filteredResults.length})</option>
-                      </select>
-
-                      {/* First Page << */}
-                      <button
-                        onClick={() => setCurrentPage(1)}
-                        disabled={safePage === 1}
-                        className="p-1.5 rounded-lg border disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--primary-faint)] transition-all flex items-center justify-center"
-                        style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                        title="First Page"
-                      >
-                        <ChevronsLeft className="h-3.5 w-3.5" />
-                      </button>
-
-                      {/* Previous Page < */}
-                      <button
-                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                        disabled={safePage === 1}
-                        className="p-1.5 rounded-lg border disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--primary-faint)] transition-all flex items-center justify-center"
-                        style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                        title="Previous Page"
-                      >
-                        <ChevronLeft className="h-3.5 w-3.5" />
-                      </button>
-
-                      {/* Page indicator text: Page X of Y */}
-                      <span className="text-xs font-mono px-2 select-none font-bold" style={{ color: 'var(--text-muted)' }}>
-                        Page {safePage} of {totalPages}
-                      </span>
-
-                      {/* Next Page > */}
-                      <button
-                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                        disabled={safePage === totalPages}
-                        className="p-1.5 rounded-lg border disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--primary-faint)] transition-all flex items-center justify-center"
-                        style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                        title="Next Page"
-                      >
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
-
-                      {/* Last Page >> */}
-                      <button
-                        onClick={() => setCurrentPage(totalPages)}
-                        disabled={safePage === totalPages}
-                        className="p-1.5 rounded-lg border disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--primary-faint)] transition-all flex items-center justify-center"
-                        style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                        title="Last Page"
-                      >
-                        <ChevronsRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                  <div className="border-t border-[var(--border)] px-4 pb-3">
+                    <Pager page={Math.min(currentPage, pageCount)} pageCount={pageCount} total={filteredResults.length} noun="results" pageSize={itemsPerPage} sizes={[10, 25, 50, 100]} onPage={setCurrentPage} onPageSize={(size) => { setItemsPerPage(size); setCurrentPage(1); }} />
                   </div>
                 );
               })()}
@@ -1766,11 +1685,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
 
       {/* Floating Inspector Panel */}
       {selectedResultItem && (
-        <>
-          <div 
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-200"
-            onClick={() => setSelectedResultItem(null)}
-          />
+        <Overlay onClose={() => setSelectedResultItem(null)} className="bg-black/60 backdrop-blur-sm transition-opacity duration-200">
           <div
             className="fixed inset-y-0 right-0 w-full sm:w-[500px] shadow-2xl z-50 flex flex-col bg-[var(--card)] border-l"
             style={{
@@ -1925,12 +1840,12 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
               </div>
             </div>
           </div>
-        </>
+        </Overlay>
       )}
 
       {/* Criteria & Session Filters Modal */}
       {isCriteriaModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-100">
+        <Overlay onClose={() => setIsCriteriaModalOpen(false)} dismissable={false} className="flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-100">
           <div 
             className="w-full max-w-lg rounded-xl border p-5 space-y-4 shadow-xl flex flex-col max-h-[90vh]" 
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
@@ -2091,7 +2006,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
               </button>
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
 
     </div>
