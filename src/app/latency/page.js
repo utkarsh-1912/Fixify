@@ -307,7 +307,7 @@ export default function LatencyDashboard() {
               </span>
               <button
                 onClick={() => setZoomRange(null)}
-                className="fx-btn-secondary px-2.5 py-1"
+                className="fx-btn-secondary"
               >
                 Reset Zoom
               </button>

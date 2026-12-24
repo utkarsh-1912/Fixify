@@ -19,7 +19,7 @@ export default function NotFound() {
     <div className="flex flex-col items-center justify-center py-10 md:py-16 max-w-4xl mx-auto space-y-8 animate-fadeIn">
       {/* Visual Glitch Header */}
       <div className="text-center space-y-3">
-        <div className="inline-flex items-center justify-center h-16 w-16 rounded-2xl mb-2" style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}>
+        <div className="inline-flex items-center justify-center h-16 w-16 rounded-xl mb-2" style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}>
           <Compass className="h-8 w-8 text-[var(--primary)] animate-pulse" />
         </div>
         <h1 className="text-4xl font-extrabold tracking-tight font-mono" style={{ color: 'var(--foreground)' }}>
@@ -50,7 +50,7 @@ export default function NotFound() {
             <Terminal className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
             Incoming Reject Packet (RAW)
           </span>
-          <span className="badge-success bg-red-500/10 border-red-500/20 text-red-400 font-mono text-[9px] uppercase tracking-wider px-2 py-0.5 rounded">
+          <span className="badge-success bg-bad/10 border-bad/20 text-bad font-mono text-xs uppercase tracking-wider px-2 py-0.5 rounded">
             REJECT_ROUTE
           </span>
         </div>
@@ -64,11 +64,11 @@ export default function NotFound() {
 
         {/* Tag Breakdown */}
         <div className="space-y-2.5">
-          <p className="text-[10px] font-mono font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-xs font-mono font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
             Parsed Tag Analysis
           </p>
           <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--border)' }}>
-            <table className="w-full text-[11px] font-mono text-left">
+            <table className="w-full text-xs font-mono text-left">
               <thead>
                 <tr style={{ background: 'var(--background)', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
                   <th className="py-2 px-3 font-semibold w-12 text-center">Tag</th>
@@ -79,11 +79,11 @@ export default function NotFound() {
               </thead>
               <tbody>
                 {mockFixFields.map((field) => (
-                  <tr key={field.tag} className="border-b hover:bg-zinc-800/10 dark:hover:bg-zinc-900/30" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <tr key={field.tag} className="border-b hover:bg-[var(--card-hover)] " style={{ borderColor: 'var(--border-subtle)' }}>
                     <td className="py-2 px-3 font-bold text-center" style={{ color: 'var(--primary)' }}>{field.tag}</td>
                     <td className="py-2 px-3" style={{ color: 'var(--foreground)' }}>{field.name}</td>
-                    <td className="py-2 px-3 font-semibold text-red-400">{field.value}</td>
-                    <td className="py-2 px-3 text-[10px] hidden sm:table-cell" style={{ color: 'var(--text-muted)' }}>{field.desc}</td>
+                    <td className="py-2 px-3 font-semibold text-bad">{field.value}</td>
+                    <td className="py-2 px-3 text-xs hidden sm:table-cell" style={{ color: 'var(--text-muted)' }}>{field.desc}</td>
                   </tr>
                 ))}
               </tbody>
