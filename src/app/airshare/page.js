@@ -43,6 +43,8 @@ import {
 } from "lucide-react";
 import { validateFIXMessage } from "@/lib/fixParser";
 import { shareToFixDrop, fetchFixDropRoom, fetchWebRTCSignals, sendWebRTCSignal } from "@/lib/fixDropService";
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
 
 
 
@@ -971,22 +973,7 @@ export default function AirSharePage() {
 
       {/* Header Banner matching Fixify global design system */}
       <div className="fx-page-header flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2.5" style={{ color: 'var(--foreground)' }}>
-            <span>FixDrop Instant Transfer</span>
-            <button
-              onClick={() => setInfoModalOpen(true)}
-              className="p-1 rounded-lg transition-all hover:scale-110 cursor-pointer flex items-center justify-center"
-              style={{ color: "var(--text-muted)" }}
-              title="FixDrop Information & Usage Guide"
-            >
-              <Info className="h-3.5 w-3.5" />
-            </button>
-          </h1>
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Instant cross-device file & log sharing for FIX logs, PDF, Word, Excel, Images, Video & ZIP archives.
-          </p>
-        </div>
+        <PageTitle icon={Shredder} title="FixDrop Instant Transfer" description="Instant cross-device file & log sharing for FIX logs, PDF, Word, Excel, Images, Video & ZIP archives." onInfo={() => setInfoModalOpen(true)} />
 
         {/* Top Right Controls: Sync Stream -> Reset -> Separator -> QR -> Separator -> Room PIN */}
         <div className="flex items-center gap-2.5 p-2.5 rounded-xl border" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
@@ -1517,11 +1504,7 @@ export default function AirSharePage() {
 
       {/* Info Panel Modal (Matching /log-sanitizer & /binary-decoder) */}
       {infoModalOpen && (
-        <>
-          <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 animate-fade-in"
-            onClick={() => setInfoModalOpen(false)}
-          />
+        <Overlay onClose={() => setInfoModalOpen(false)} className="bg-black/50 backdrop-blur-sm animate-fade-in">
           <div
             className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg p-6 rounded-2xl border shadow-2xl z-50 flex flex-col max-h-[85vh] animate-scale-up"
             style={{ background: "var(--card)", borderColor: "var(--border)" }}
@@ -1567,10 +1550,10 @@ export default function AirSharePage() {
               </div>
             </div>
           </div>
-        </>
+        </Overlay>
       )}
       {showQrModal && (
-        <div onClick={() => setShowQrModal(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
+        <Overlay onClose={() => setShowQrModal(false)} className="flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm p-6 rounded-2xl border shadow-2xl space-y-4 text-center" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
             <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--border)" }}>
               <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
@@ -1605,7 +1588,7 @@ export default function AirSharePage() {
               </button>
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
       {p2pTransfer && (
         <div
@@ -1721,7 +1704,7 @@ export default function AirSharePage() {
       )}
       {/* ADD ITEM MODAL DIALOG (STAGE 3 STREAM PRESENCE) */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
+        <Overlay onClose={() => setShowAddModal(false)} dismissable={false} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
           <div
             className="w-full max-w-2xl bg-card border rounded-2xl p-6 shadow-2xl space-y-4 animate-scaleUp max-h-[90vh] overflow-y-auto fx-custom-scroll"
             style={{ background: "var(--card)", borderColor: "var(--border)" }}
@@ -1876,7 +1859,7 @@ export default function AirSharePage() {
               </button>
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
 
     </div>
