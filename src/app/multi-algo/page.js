@@ -6,30 +6,19 @@ import {
   TrendingDown,
   RefreshCw,
   Info,
-  Plus,
   Trash,
   Check,
   AlertTriangle,
-  Settings,
-  DollarSign,
   LineChart,
-  Percent,
   Briefcase,
-  Play,
   X,
   Search,
-  BookOpen,
   Send,
   Copy,
-  Layers,
-  Sliders,
-  ShieldCheck,
-  Zap,
   UploadCloud,
-  FileCode,
   ArrowBigDownDashIcon,
   ArrowBigUpDashIcon,
-  Trash2
+  Trash2,
 } from 'lucide-react';
 import { analyzeTickerSignals, backtestStrategy } from '@/lib/indicators';
 import { 
@@ -42,7 +31,8 @@ import {
 } from '@/lib/portfolioEngine';
 import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
 import Overlay from '@/components/Overlay';
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
+import Stats from '@/components/Stats';
 
 // Default list of symbols to scanner
 const DEFAULT_SYMBOLS = ['AAPL', 'MSFT', 'TSLA', 'NVDA', 'BTC-USD'];
@@ -688,24 +678,23 @@ export default function MultiAlgoStudio() {
   const mockSymbols = Object.values(marketData).filter((d) => d && d.isMock).map((d) => d.symbol);
 
   return (
-    <div className="space-y-6 sm:space-y-8 max-w-screen-2xl mx-auto px-3 sm:px-6 py-6 sm:py-8 animate-in fade-in duration-200">
+    <div className="space-y-6 animate-in fade-in duration-200">
       
       {/* Data-quality banners: simulated prices must never pass for live quotes */}
       {mockSymbols.length > 0 && (
-        <div role="alert" className="p-3 rounded-xl border text-xs font-sans" style={{ background: 'rgba(245, 158, 11, 0.08)', borderColor: 'rgba(245, 158, 11, 0.35)', color: '#f59e0b' }}>
+        <div role="alert" className="p-3 rounded-xl border text-xs font-sans" style={{ background: 'color-mix(in srgb, var(--warn) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--warn) 35%, transparent)', color: 'var(--warn)' }}>
           <strong>Simulated prices:</strong> live data was unavailable for {mockSymbols.join(', ')}. Signals, backtests and the
           order assistant for these symbols run on generated data and must not be used for trading decisions.
         </div>
       )}
       {dataError && (
-        <div role="status" className="p-3 rounded-xl border text-xs font-sans" style={{ background: 'rgba(239, 68, 68, 0.08)', borderColor: 'rgba(239, 68, 68, 0.35)', color: '#ef4444' }}>
+        <div role="status" className="p-3 rounded-xl border text-xs font-sans" style={{ background: 'color-mix(in srgb, var(--bad) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--bad) 35%, transparent)', color: 'var(--bad)' }}>
           {dataError}
         </div>
       )}
 
       {/* Header */}
-      <div className="fx-page-header flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <PageTitle icon={LineChart} title="Multi-Algo Trade Studio" description="Scan markets with SMA cross, RSI, MACD, and Bollinger strategies concurrently. Execute simulated trades and track performance." onInfo={() => setInfoModalOpen(true)} />
+      <PageHeader icon={LineChart} title="Multi-Algo Trade Studio" description="Scan markets with SMA cross, RSI, MACD, and Bollinger strategies concurrently. Execute simulated trades and track performance." onInfo={() => setInfoModalOpen(true)} >
 
         <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
           <select
@@ -721,22 +710,22 @@ export default function MultiAlgoStudio() {
           </select>
           <button
             onClick={() => fetchMarketData(symbols, range)}
-            className="fx-btn-secondary px-3 py-1.5 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            className="fx-btn-secondary shrink-0"
             disabled={loading}
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Scan Updates</span>
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {tradeActionMessage && (
         <div
           className="p-3.5 rounded-xl border flex items-center gap-2.5 text-xs animate-in slide-in-from-top-4 duration-300"
           style={{
-            background: 'rgba(16,185,129,0.08)',
-            borderColor: 'rgba(16,185,129,0.3)',
-            color: '#10b981'
+            background: 'color-mix(in srgb, var(--ok) 8%, transparent)',
+            borderColor: 'color-mix(in srgb, var(--ok) 30%, transparent)',
+            color: 'var(--ok)'
           }}
         >
           <Check className="h-4 w-4 shrink-0" />
@@ -745,55 +734,14 @@ export default function MultiAlgoStudio() {
       )}
 
       {/* Top Overview Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="p-3.5 sm:p-5 rounded-2xl border flex items-center gap-3 sm:gap-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-          <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-400 shrink-0">
-            <TrendingUp className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
-          </div>
-          <div>
-            <p className="text-lg sm:text-xl font-bold font-mono" style={{ color: 'var(--foreground)' }}>
-              {signalsSummary.buyCount}
-            </p>
-            <p className="text-[9px] sm:text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Buy Signals Active</p>
-          </div>
-        </div>
-
-        <div className="p-3.5 sm:p-5 rounded-2xl border flex items-center gap-3 sm:gap-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-          <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl flex items-center justify-center bg-red-500/10 text-red-400 shrink-0">
-            <TrendingDown className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
-          </div>
-          <div>
-            <p className="text-lg sm:text-xl font-bold font-mono" style={{ color: 'var(--foreground)' }}>
-              {signalsSummary.sellCount}
-            </p>
-            <p className="text-[9px] sm:text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Sell Signals Active</p>
-          </div>
-        </div>
-
-        <div className="p-3.5 sm:p-5 rounded-2xl border flex items-center gap-3 sm:gap-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-          <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl flex items-center justify-center bg-zinc-500/10 text-zinc-400 shrink-0">
-            <AlertTriangle className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
-          </div>
-          <div>
-            <p className="text-lg sm:text-xl font-bold font-mono" style={{ color: 'var(--foreground)' }}>
-              {signalsSummary.holdCount}
-            </p>
-            <p className="text-[9px] sm:text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Neutral Hold Assets</p>
-          </div>
-        </div>
-
-        <div className="p-3.5 sm:p-5 rounded-2xl border flex items-center gap-3 sm:gap-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-          <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl flex items-center justify-center bg-blue-500/10 text-blue-400 shrink-0">
-            <Briefcase className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
-          </div>
-          <div>
-            <p className={`text-lg sm:text-xl font-bold font-mono ${openPortfolioStats.totalPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-              {openPortfolioStats.totalPnl >= 0 ? '+' : ''}${openPortfolioStats.totalPnl.toLocaleString()}
-            </p>
-            <p className="text-[9px] sm:text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Simulated P&amp;L ({openPortfolioStats.pnlPercent}%)</p>
-          </div>
-        </div>
-      </div>
+      <Stats
+        items={[
+          { label: 'Buy signals', value: signalsSummary.buyCount },
+          { label: 'Sell signals', value: signalsSummary.sellCount },
+          { label: 'Neutral (hold)', value: signalsSummary.holdCount },
+          { label: `Simulated P&L (${openPortfolioStats.pnlPercent}%)`, value: `${openPortfolioStats.totalPnl >= 0 ? '+' : ''}$${openPortfolioStats.totalPnl.toLocaleString()}`, tone: openPortfolioStats.totalPnl >= 0 ? 'ok' : 'bad' },
+        ]}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
@@ -801,15 +749,15 @@ export default function MultiAlgoStudio() {
         <div className="lg:col-span-3 space-y-6">
           
           {/* Symbols Search & Autocomplete */}
-          <div className="p-5 rounded-2xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="p-5 rounded-xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+            <h2 className="fx-section-label border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
               Symbol Scanner List
             </h2>
             
             {/* Search Input Box */}
             <div ref={searchContainerRef} className="relative">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-500" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--text-muted)]" />
                 <input
                   type="text"
                   placeholder="Search & Add Ticker..."
@@ -827,16 +775,16 @@ export default function MultiAlgoStudio() {
               {/* Recommendations Dropdown */}
               {showRecommendations && (searchQuery.trim() !== '') && (
                 <div
-                  className="absolute left-0 right-0 mt-1.5 rounded-xl border shadow-xl z-30 max-h-60 overflow-y-auto divide-y divide-zinc-800/40"
+                  className="absolute left-0 right-0 mt-1.5 rounded-xl border shadow-xl z-30 max-h-60 overflow-y-auto divide-y divide-[var(--border)]"
                   style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
                 >
                   {searchLoading ? (
-                    <div className="p-3 text-[10px] font-mono text-[var(--text-muted)] text-center flex items-center justify-center gap-2">
+                    <div className="p-3 text-xs font-mono text-[var(--text-muted)] text-center flex items-center justify-center gap-2">
                       <RefreshCw className="h-3 w-3 animate-spin text-[var(--primary)]" />
                       <span>Fetching ticker matches...</span>
                     </div>
                   ) : recommendations.length === 0 ? (
-                    <div className="p-3 text-[10px] font-mono text-[var(--text-muted)] text-center">
+                    <div className="p-3 text-xs font-mono text-[var(--text-muted)] text-center">
                       No matching tickers found
                     </div>
                   ) : (
@@ -848,12 +796,12 @@ export default function MultiAlgoStudio() {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono font-bold text-xs" style={{ color: 'var(--foreground)' }}>{item.symbol}</span>
-                          <span className="text-[8px] font-mono font-bold px-1 py-0.2 rounded bg-zinc-800 text-zinc-500 uppercase">
+                          <span className="text-xs font-mono font-bold px-1 py-0.2 rounded bg-[var(--card-hover)] text-[var(--text-muted)] uppercase">
                             {item.type}
                           </span>
                         </div>
-                        <div className="text-[10px] text-[var(--text-muted)] truncate">{item.name}</div>
-                        <div className="text-[8px] text-zinc-500 font-mono mt-0.5">{item.exchange} Exchange</div>
+                        <div className="text-xs text-[var(--text-muted)] truncate">{item.name}</div>
+                        <div className="text-xs text-[var(--text-muted)] font-mono mt-0.5">{item.exchange} Exchange</div>
                       </div>
                     ))
                   )}
@@ -873,9 +821,9 @@ export default function MultiAlgoStudio() {
                   <div className="flex items-center gap-2 truncate">
                     <span className="font-bold">{sym}</span>
                     {analyzedResults[sym]?.signals?.sentiment && (
-                      <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold ${
-                        (analyzedResults[sym].signals.sentiment || '').includes('BUY') ? 'bg-emerald-950/40 text-emerald-400' :
-                        (analyzedResults[sym].signals.sentiment || '').includes('SELL') ? 'bg-red-950/40 text-red-400' : 'bg-zinc-800 text-zinc-400'
+                      <span className={`text-xs px-1.5 py-0.5 rounded font-bold ${
+                        (analyzedResults[sym].signals.sentiment || '').includes('BUY') ? 'bg-ok/10 text-ok' :
+                        (analyzedResults[sym].signals.sentiment || '').includes('SELL') ? 'bg-bad/10 text-bad' : 'bg-[var(--card-hover)] text-[var(--text-muted)]'
                       }`}>
                         {analyzedResults[sym].signals.sentiment}
                       </span>
@@ -886,7 +834,7 @@ export default function MultiAlgoStudio() {
                       e.stopPropagation();
                       handleRemoveSymbol(sym);
                     }}
-                    className="p-1 text-zinc-500 hover:text-red-400 transition-colors cursor-pointer"
+                    className="p-1 text-[var(--text-muted)] hover:text-bad transition-colors cursor-pointer"
                   >
                     <Trash className="h-3.5 w-3.5" />
                   </button>
@@ -896,8 +844,8 @@ export default function MultiAlgoStudio() {
           </div>
 
           {/* Strategies Checkbox Config */}
-          <div className="p-5 rounded-2xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="p-5 rounded-xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+            <h2 className="fx-section-label border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
               Active Algorithms
             </h2>
             <div className="space-y-3">
@@ -941,15 +889,15 @@ export default function MultiAlgoStudio() {
           </div>
 
           {/* Strategy parameters adjustment */}
-          <div className="p-5 rounded-2xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="p-5 rounded-xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+            <h2 className="fx-section-label border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
               Parameter Adjustments
             </h2>
             <div className="space-y-4">
               
               {/* RSI Slider */}
               <div className="space-y-1.5">
-                <div className="flex justify-between text-[11px] font-semibold text-[var(--text-muted)]">
+                <div className="flex justify-between text-xs font-semibold text-[var(--text-muted)]">
                   <span>RSI Limit (Oversold)</span>
                   <span className="font-mono text-[var(--foreground)]">{config.rsiOversold}</span>
                 </div>
@@ -959,12 +907,12 @@ export default function MultiAlgoStudio() {
                   max="45"
                   value={config.rsiOversold}
                   onChange={(e) => handleConfigChange('rsiOversold', parseInt(e.target.value))}
-                  className="w-full h-1 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-[var(--primary)]"
+                  className="w-full h-1 bg-[var(--card-hover)] rounded-lg appearance-none cursor-pointer accent-[var(--primary)]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex justify-between text-[11px] font-semibold text-[var(--text-muted)]">
+                <div className="flex justify-between text-xs font-semibold text-[var(--text-muted)]">
                   <span>RSI Limit (Overbought)</span>
                   <span className="font-mono text-[var(--foreground)]">{config.rsiOverbought}</span>
                 </div>
@@ -974,14 +922,14 @@ export default function MultiAlgoStudio() {
                   max="85"
                   value={config.rsiOverbought}
                   onChange={(e) => handleConfigChange('rsiOverbought', parseInt(e.target.value))}
-                  className="w-full h-1 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-[var(--primary)]"
+                  className="w-full h-1 bg-[var(--card-hover)] rounded-lg appearance-none cursor-pointer accent-[var(--primary)]"
                 />
               </div>
 
               {/* SMA lengths */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">SMA Short</label>
+                  <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">SMA Short</label>
                   <input
                     type="number"
                     min="5"
@@ -993,7 +941,7 @@ export default function MultiAlgoStudio() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">SMA Long</label>
+                  <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">SMA Long</label>
                   <input
                     type="number"
                     min="25"
@@ -1008,7 +956,7 @@ export default function MultiAlgoStudio() {
 
               {/* BB stdDev */}
               <div className="space-y-1.5">
-                <div className="flex justify-between text-[11px] font-semibold text-[var(--text-muted)]">
+                <div className="flex justify-between text-xs font-semibold text-[var(--text-muted)]">
                   <span>BB Standard Deviation</span>
                   <span className="font-mono text-[var(--foreground)]">{config.bBandsStdDev}σ</span>
                 </div>
@@ -1019,7 +967,7 @@ export default function MultiAlgoStudio() {
                   step="0.1"
                   value={config.bBandsStdDev}
                   onChange={(e) => handleConfigChange('bBandsStdDev', parseFloat(e.target.value))}
-                  className="w-full h-1 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-[var(--primary)]"
+                  className="w-full h-1 bg-[var(--card-hover)] rounded-lg appearance-none cursor-pointer accent-[var(--primary)]"
                 />
               </div>
 
@@ -1032,19 +980,19 @@ export default function MultiAlgoStudio() {
         <div className="lg:col-span-9 space-y-6">
           
           {/* Main Tickers matrix table */}
-          <div className="rounded-2xl border overflow-hidden" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+          <div className="rounded-xl border overflow-hidden" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="p-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border-subtle)', background: 'var(--background)' }}>
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+              <h2 className="fx-section-label">
                 Market Signals Matrix
               </h2>
-              <span className="text-[10px] font-mono text-zinc-500">
+              <span className="text-xs font-mono text-[var(--text-muted)]">
                 Click any symbol row below to load detailed technical chart overlays
               </span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono bg-zinc-950/20" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <tr className="border-b text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono bg-[var(--background)]" style={{ borderColor: 'var(--border-subtle)' }}>
                     <th className="p-3">Symbol</th>
                     <th className="p-3 text-right">Price</th>
                     <th className="p-3 text-right">24H Change</th>
@@ -1054,7 +1002,7 @@ export default function MultiAlgoStudio() {
                     <th className="p-3 text-right">Target (SL / TP)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800/40" style={{ color: 'var(--foreground)' }}>
+                <tbody className="divide-y divide-[var(--border)]" style={{ color: 'var(--foreground)' }}>
                   {symbols.map(sym => {
                     const data = analyzedResults[sym];
                     if (!data) {
@@ -1068,27 +1016,27 @@ export default function MultiAlgoStudio() {
 
                     const sig = data.signals || {};
                     const rec = sig.recommendation || { entryMin: 0, entryMax: 0, sl: 0, tp: 0 };
-                    const changeColor = (data.changePercent || 0) >= 0 ? 'text-emerald-400' : 'text-red-400';
+                    const changeColor = (data.changePercent || 0) >= 0 ? 'text-ok' : 'text-bad';
 
                     // Form vote bullets color dots
                     const getVoteDot = (algoKey) => {
-                      if (!config.activeAlgos[algoKey]) return <span className="h-2 w-2 rounded-full bg-zinc-700/80" title={`${algoKey} disabled`} />;
+                      if (!config.activeAlgos[algoKey]) return <span className="h-2 w-2 rounded-full bg-[var(--border)]" title={`${algoKey} disabled`} />;
                       const vote = sig.signals?.[algoKey];
-                      if (!vote || vote.action === 'HOLD') return <span className="h-2 w-2 rounded-full bg-zinc-500" title={`${algoKey}: Hold`} />;
+                      if (!vote || vote.action === 'HOLD') return <span className="h-2 w-2 rounded-full bg-[var(--border)]" title={`${algoKey}: Hold`} />;
                       return vote.action === 'BUY' 
-                        ? <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" title={`${algoKey}: ${vote.detail}`} />
-                        : <span className="h-2 w-2 rounded-full bg-red-400 animate-pulse" title={`${algoKey}: ${vote.detail}`} />;
+                        ? <span className="h-2 w-2 rounded-full bg-ok animate-pulse" title={`${algoKey}: ${vote.detail}`} />
+                        : <span className="h-2 w-2 rounded-full bg-bad animate-pulse" title={`${algoKey}: ${vote.detail}`} />;
                     };
 
                     return (
                       <tr
                         key={sym}
                         onClick={() => setSelectedSymbol(sym)}
-                        className={`text-xs cursor-pointer hover:bg-zinc-800/10 transition-colors ${selectedSymbol === sym ? 'bg-[var(--primary-faint)]/50 font-semibold' : ''}`}
+                        className={`text-xs cursor-pointer hover:bg-[var(--card-hover)] transition-colors ${selectedSymbol === sym ? 'bg-[var(--primary-faint)]/50 font-semibold' : ''}`}
                       >
                         <td className="p-3">
                           <div className="font-mono font-bold">{sym}</div>
-                          <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[130px]">{data.name}</div>
+                          <div className="text-xs text-[var(--text-muted)] truncate max-w-[130px]">{data.name}</div>
                         </td>
                         <td className="p-3 text-right font-mono font-bold">
                           ${(data.price || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1097,12 +1045,12 @@ export default function MultiAlgoStudio() {
                           {(data.changePercent || 0) >= 0 ? '+' : ''}${(data.changePercent || 0).toFixed(2)}%
                         </td>
                         <td className="p-3 text-center">
-                          <span className={`px-2 py-0.5 rounded font-mono font-bold text-[9px] ${
-                            sig.sentiment === 'STRONG BUY' ? 'bg-emerald-600 text-white' :
-                            sig.sentiment === 'BUY' ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-900/30' :
-                            sig.sentiment === 'STRONG SELL' ? 'bg-red-600 text-white' :
-                            sig.sentiment === 'SELL' ? 'bg-red-950/40 text-red-400 border border-red-900/30' :
-                            'bg-zinc-800 text-zinc-400'
+                          <span className={`px-2 py-0.5 rounded font-mono font-bold text-xs ${
+                            sig.sentiment === 'STRONG BUY' ? 'bg-ok text-white' :
+                            sig.sentiment === 'BUY' ? 'bg-ok/10 text-ok border border-ok/30' :
+                            sig.sentiment === 'STRONG SELL' ? 'bg-bad text-white' :
+                            sig.sentiment === 'SELL' ? 'bg-bad/10 text-bad border border-bad/30' :
+                            'bg-[var(--card-hover)] text-[var(--text-muted)]'
                           }`}>
                             {sig.sentiment || 'HOLD'} ({sig.confidence || 50}%)
                           </span>
@@ -1119,9 +1067,9 @@ export default function MultiAlgoStudio() {
                           ${rec.entryMin} - ${rec.entryMax}
                         </td>
                         <td className="p-3 text-right font-mono">
-                          <span className="text-red-400 font-semibold">${rec.sl}</span>
-                          <span className="text-zinc-600 mx-1">/</span>
-                          <span className="text-emerald-400 font-semibold">${rec.tp}</span>
+                          <span className="text-bad font-semibold">${rec.sl}</span>
+                          <span className="text-[var(--text-muted)] mx-1">/</span>
+                          <span className="text-ok font-semibold">${rec.tp}</span>
                         </td>
                       </tr>
                     );
@@ -1133,13 +1081,13 @@ export default function MultiAlgoStudio() {
 
           {/* Interactive SVG Chart or Backtest Panel */}
           {selectedDetails && chartProps ? (
-            <div className="p-5 rounded-2xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+            <div className="p-5 rounded-xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
               
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
                 <div className="flex items-center gap-3">
                   <div className="font-mono text-base font-bold text-[var(--foreground)]">{selectedSymbol}</div>
                   <div className="text-xs text-[var(--text-muted)] truncate max-w-[200px]">{selectedDetails.name}</div>
-                  <span className="text-[10px] font-bold font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">
+                  <span className="text-xs font-bold font-mono px-2 py-0.5 rounded bg-[var(--card-hover)] text-[var(--text-muted)]">
                     {selectedDetails.isMock ? 'Simulated Feed' : 'Live Yahoo Feed'}
                   </span>
                 </div>
@@ -1148,25 +1096,25 @@ export default function MultiAlgoStudio() {
                 <div className="fx-tab-group flex items-center overflow-x-auto max-w-full pb-1 scrollbar-none shrink-0">
                   <button
                     onClick={() => setChartViewMode('price')}
-                    className={`fx-tab text-[10px] font-bold uppercase tracking-wider shrink-0${chartMode === 'price' ? ' active' : ''}`}
+                    className={`fx-tab text-xs font-bold uppercase tracking-wider shrink-0${chartMode === 'price' ? ' active' : ''}`}
                   >
                     Overlay Price
                   </button>
                   <button
                     onClick={() => setChartViewMode('rsi')}
-                    className={`fx-tab text-[10px] font-bold uppercase tracking-wider shrink-0${chartMode === 'rsi' ? ' active' : ''}`}
+                    className={`fx-tab text-xs font-bold uppercase tracking-wider shrink-0${chartMode === 'rsi' ? ' active' : ''}`}
                   >
                     RSI Wave
                   </button>
                   <button
                     onClick={() => setChartViewMode('macd')}
-                    className={`fx-tab text-[10px] font-bold uppercase tracking-wider shrink-0${chartMode === 'macd' ? ' active' : ''}`}
+                    className={`fx-tab text-xs font-bold uppercase tracking-wider shrink-0${chartMode === 'macd' ? ' active' : ''}`}
                   >
                     MACD Bars
                   </button>
                   <button
                     onClick={() => setChartViewMode('backtest')}
-                    className={`fx-tab text-[10px] font-bold uppercase tracking-wider shrink-0${chartMode === 'backtest' ? ' active' : ''}`}
+                    className={`fx-tab text-xs font-bold uppercase tracking-wider shrink-0${chartMode === 'backtest' ? ' active' : ''}`}
                   >
                     Backtest Report
                   </button>
@@ -1178,35 +1126,35 @@ export default function MultiAlgoStudio() {
                 /* BACKTEST REPORT VIEW */
                 <div className="space-y-5 animate-in fade-in duration-150">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <div className="p-4 rounded-xl bg-zinc-950/40 border border-zinc-850 text-center">
-                      <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Total Simulated Trades</div>
+                    <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] text-center">
+                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Total Simulated Trades</div>
                       <div className="text-lg font-mono font-bold" style={{ color: 'var(--foreground)' }}>
                         {selectedDetails.backtest?.totalTrades || 0}
                       </div>
                     </div>
-                    <div className="p-4 rounded-xl bg-zinc-950/40 border border-zinc-850 text-center">
-                      <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Win Rate</div>
-                      <div className="text-lg font-mono font-bold text-emerald-400">
+                    <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] text-center">
+                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Win Rate</div>
+                      <div className="text-lg font-mono font-bold text-ok">
                         {selectedDetails.backtest?.winRate || 0}%
                       </div>
                     </div>
-                    <div className="p-4 rounded-xl bg-zinc-950/40 border border-zinc-850 text-center">
-                      <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Profit Factor</div>
+                    <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] text-center">
+                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Profit Factor</div>
                       <div className="text-lg font-mono font-bold text-blue-400">
                         {selectedDetails.backtest?.profitFactor || 0}
                       </div>
                     </div>
-                    <div className="p-4 rounded-xl bg-zinc-950/40 border border-zinc-850 text-center">
-                      <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Net Profit / Loss</div>
-                      <div className={`text-lg font-mono font-bold ${(selectedDetails.backtest?.netProfit || 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                    <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] text-center">
+                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Net Profit / Loss</div>
+                      <div className={`text-lg font-mono font-bold ${(selectedDetails.backtest?.netProfit || 0) >= 0 ? 'text-ok' : 'text-bad'}`}>
                         {(selectedDetails.backtest?.netProfit || 0) >= 0 ? '+' : ''}${selectedDetails.backtest?.netProfit?.toLocaleString() || 0}
                       </div>
                     </div>
                   </div>
 
                   {/* Backtest trades list */}
-                  <div className="border border-zinc-850 rounded-xl overflow-hidden">
-                    <div className="p-3 bg-zinc-950/40 border-b border-zinc-850 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+                  <div className="border border-[var(--border)] rounded-xl overflow-hidden">
+                    <div className="p-3 bg-[var(--background)] border-b border-[var(--border)] fx-section-label">
                       Simulated Trades Chronology (Starting Capital: $10,000)
                     </div>
                     <div className="max-h-52 overflow-y-auto">
@@ -1215,9 +1163,9 @@ export default function MultiAlgoStudio() {
                           No trades triggered under the active parameter settings.
                         </div>
                       ) : (
-                        <table className="w-full text-left border-collapse text-[11px] font-mono">
+                        <table className="w-full text-left border-collapse text-xs font-mono">
                           <thead>
-                            <tr className="border-b border-zinc-850/50 bg-zinc-900/30 text-zinc-500">
+                            <tr className="border-b border-[var(--border)] bg-[var(--card)] text-[var(--text-muted)]">
                               <th className="p-2">Type</th>
                               <th className="p-2">Entry Date</th>
                               <th className="p-2 text-right">Entry Price</th>
@@ -1227,11 +1175,11 @@ export default function MultiAlgoStudio() {
                               <th className="p-2">Trigger Outcome</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-zinc-800/40 text-[var(--text-muted)]">
+                          <tbody className="divide-y divide-[var(--border)] text-[var(--text-muted)]">
                             {(selectedDetails?.backtest?.trades || []).map((t, idx) => (
-                              <tr key={idx} className="hover:bg-zinc-850/20">
+                              <tr key={idx} className="hover:bg-[var(--card-hover)]">
                                 <td className="p-2">
-                                  <span className={`px-1 py-0.2 rounded font-bold ${t.action === 'BUY' ? 'bg-emerald-950/40 text-emerald-400' : 'bg-red-950/40 text-red-400'}`}>
+                                  <span className={`px-1 py-0.2 rounded font-bold ${t.action === 'BUY' ? 'bg-ok/10 text-ok' : 'bg-bad/10 text-bad'}`}>
                                     {t.action}
                                   </span>
                                 </td>
@@ -1239,14 +1187,14 @@ export default function MultiAlgoStudio() {
                                 <td className="p-2 text-right">${t.entryPrice.toFixed(2)}</td>
                                 <td className="p-2">{t.exitTime}</td>
                                 <td className="p-2 text-right">${t.exitPrice.toFixed(2)}</td>
-                                <td className={`p-2 text-right font-bold ${t.pnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                                <td className={`p-2 text-right font-bold ${t.pnl >= 0 ? 'text-ok' : 'text-bad'}`}>
                                   {t.pnl >= 0 ? '+' : ''}${t.pnl.toFixed(2)}
                                 </td>
                                 <td className="p-2">
-                                  <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
-                                    t.reason === 'Take Profit' ? 'bg-emerald-900/20 text-emerald-400' :
-                                    t.reason === 'Stop Loss' ? 'bg-red-900/20 text-red-400' :
-                                    'bg-zinc-800 text-zinc-400'
+                                  <span className={`px-1.5 py-0.2 rounded text-xs font-bold ${
+                                    t.reason === 'Take Profit' ? 'bg-ok/10 text-ok' :
+                                    t.reason === 'Stop Loss' ? 'bg-bad/10 text-bad' :
+                                    'bg-[var(--card-hover)] text-[var(--text-muted)]'
                                   }`}>
                                     {t.reason}
                                   </span>
@@ -1527,7 +1475,7 @@ export default function MultiAlgoStudio() {
                     {/* Floating tooltip */}
                     {hoverIndex !== null && chartProps.history[hoverIndex] && (
                       <div
-                        className="absolute z-20 p-3 rounded-xl border pointer-events-none shadow-lg text-[10px] space-y-1 font-mono font-semibold"
+                        className="absolute z-20 p-3 rounded-xl border pointer-events-none shadow-lg text-xs space-y-1 font-mono font-semibold"
                         style={{
                           left: `${hoverPos.x + 10}px`,
                           top: `${hoverPos.y}px`,
@@ -1536,12 +1484,12 @@ export default function MultiAlgoStudio() {
                           color: 'var(--foreground)'
                         }}
                       >
-                        <div className="text-zinc-500 border-b border-zinc-800 pb-1 mb-1">
+                        <div className="text-[var(--text-muted)] border-b border-[var(--border)] pb-1 mb-1">
                           {chartProps.history[hoverIndex].date}
                         </div>
                         <div className="flex justify-between gap-4">
                           <span>Close:</span>
-                          <span className="font-bold text-zinc-300">
+                          <span className="font-bold text-[var(--foreground)]">
                             ${chartProps.history[hoverIndex].close.toFixed(2)}
                           </span>
                         </div>
@@ -1611,28 +1559,28 @@ export default function MultiAlgoStudio() {
 
               {/* Suggestions Execution Card */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
-                <div className="md:col-span-2 p-4 rounded-xl bg-zinc-950/40 border border-zinc-800/40 space-y-3">
+                <div className="md:col-span-2 p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] font-mono">Suggested execution parameters</span>
-                    <span className="text-[10px] font-mono text-zinc-500">Consensus Strategy</span>
+                    <span className="fx-section-label">Suggested execution parameters</span>
+                    <span className="text-xs font-mono text-[var(--text-muted)]">Consensus Strategy</span>
                   </div>
                   
                   <div className="grid grid-cols-3 gap-4 text-center">
                     <div className="p-3.5 rounded-lg bg-[var(--background)]">
-                      <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Recommended Entry</div>
+                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Recommended Entry</div>
                       <div className="text-xs font-mono font-bold text-[var(--foreground)]">
                         ${selectedDetails?.signals?.recommendation?.entryMin || 0} - ${selectedDetails?.signals?.recommendation?.entryMax || 0}
                       </div>
                     </div>
                     <div className="p-3.5 rounded-lg bg-[var(--background)]">
-                      <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Stop Loss</div>
-                      <div className="text-xs font-mono font-bold text-red-400">
+                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Stop Loss</div>
+                      <div className="text-xs font-mono font-bold text-bad">
                         ${selectedDetails?.signals?.recommendation?.sl || 0}
                       </div>
                     </div>
                     <div className="p-3.5 rounded-lg bg-[var(--background)]">
-                      <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Take Profit Target</div>
-                      <div className="text-xs font-mono font-bold text-emerald-400">
+                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Take Profit Target</div>
+                      <div className="text-xs font-mono font-bold text-ok">
                         ${selectedDetails?.signals?.recommendation?.tp || 0}
                       </div>
                     </div>
@@ -1640,10 +1588,10 @@ export default function MultiAlgoStudio() {
                 </div>
 
                 {/* FIX Trade Dispatch Assistant box */}
-                <div className="p-4 rounded-xl bg-zinc-950/40 border border-zinc-800/40 flex flex-col justify-between gap-3">
+                <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] flex flex-col justify-between gap-3">
                   <div>
-                    <span className="text-[10px] font-bold text-[var(--primary)] uppercase tracking-wider block mb-1">FIX Execution Assistant</span>
-                    <p className="text-[11px] text-[var(--text-muted)] leading-tight">
+                    <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block mb-1">FIX Execution Assistant</span>
+                    <p className="text-xs text-[var(--text-muted)] leading-tight">
                       Convert signal parameters into a valid FIX 35=D wire payload ready to copy or dispatch.
                     </p>
                   </div>
@@ -1657,7 +1605,7 @@ export default function MultiAlgoStudio() {
                     </button>
                     <button
                       onClick={() => handleOpenFixTradeAssistant(selectedSymbol, 'SELL', selectedDetails.price)}
-                      className="flex-1 bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-800/40 font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                      className="flex-1 bg-bad/10 hover:bg-bad/10 text-bad border border-bad/30 font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <ArrowBigDownDashIcon className="h-3.5 w-3.5 transform" />
                       <span>SELL Order</span>
@@ -1670,7 +1618,7 @@ export default function MultiAlgoStudio() {
           ) : null}
 
           {/* Real Portfolio & Execution Manager */}
-          <div className="rounded-2xl border overflow-hidden space-y-4 p-5" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+          <div className="rounded-xl border overflow-hidden space-y-4 p-5" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             
             {/* Header Strip & Summary Metrics */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -1680,33 +1628,33 @@ export default function MultiAlgoStudio() {
                   <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)] font-mono">
                     Real Portfolio &amp; Execution Ledger (35=8 Fills)
                   </h2>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-xs text-[var(--text-muted)]">
                     Real-time Mark-to-Market PnL, cost basis, and positions calculated from FIX Execution Reports.
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 text-xs font-mono">
-                <div className="px-3 py-1.5 rounded-lg border bg-zinc-950/40" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span className="text-[8px] text-zinc-400 block uppercase font-bold">Total Portfolio Value</span>
+                <div className="px-3 py-1.5 rounded-lg border bg-[var(--background)]" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <span className="text-xs text-[var(--text-muted)] block uppercase font-bold">Total Portfolio Value</span>
                   <span className="text-sm font-bold text-[var(--foreground)]">${(portfolioData?.totalPortfolioValue || 0).toFixed(2)}</span>
                 </div>
-                <div className="px-3 py-1.5 rounded-lg border bg-zinc-950/40" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span className="text-[8px] text-zinc-400 block uppercase font-bold">Unrealized MTM PnL</span>
-                  <span className={`text-sm font-bold ${(portfolioData?.totalUnrealizedPnL || 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                <div className="px-3 py-1.5 rounded-lg border bg-[var(--background)]" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <span className="text-xs text-[var(--text-muted)] block uppercase font-bold">Unrealized MTM PnL</span>
+                  <span className={`text-sm font-bold ${(portfolioData?.totalUnrealizedPnL || 0) >= 0 ? 'text-ok' : 'text-bad'}`}>
                     {(portfolioData?.totalUnrealizedPnL || 0) >= 0 ? '+' : ''}${(portfolioData?.totalUnrealizedPnL || 0).toFixed(2)}
                   </span>
                 </div>
-                <div className="px-3 py-1.5 rounded-lg border bg-zinc-950/40" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span className="text-[8px] text-zinc-400 block uppercase font-bold">Realized PnL</span>
-                  <span className={`text-sm font-bold ${(portfolioData?.totalRealizedPnL || 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                <div className="px-3 py-1.5 rounded-lg border bg-[var(--background)]" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <span className="text-xs text-[var(--text-muted)] block uppercase font-bold">Realized PnL</span>
+                  <span className={`text-sm font-bold ${(portfolioData?.totalRealizedPnL || 0) >= 0 ? 'text-ok' : 'text-bad'}`}>
                     {(portfolioData?.totalRealizedPnL || 0) >= 0 ? '+' : ''}${(portfolioData?.totalRealizedPnL || 0).toFixed(2)}
                   </span>
                 </div>
                 {portfolioExecutions.length > 0 && (
                   <button
                     onClick={handleClearPortfolio}
-                    className="text-[10px] font-mono font-bold hover:underline cursor-pointer text-red-400 p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400">
+                    className="text-xs font-mono font-bold hover:underline cursor-pointer text-bad p-1.5 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)]">
                     <Trash2 className="h-4 w-4" />
                  </button>
                 )}
@@ -1717,19 +1665,19 @@ export default function MultiAlgoStudio() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold font-mono uppercase text-[var(--foreground)]">Active Net Positions</span>
-                <span className="text-[10px] font-mono text-[var(--text-muted)]">{(portfolioData?.positions || []).length} Active Assets</span>
+                <span className="text-xs font-mono text-[var(--text-muted)]">{(portfolioData?.positions || []).length} Active Assets</span>
               </div>
 
               {(!portfolioData?.positions || portfolioData.positions.length === 0) ? (
                 <div className="p-6 text-center text-[var(--text-muted)] text-xs space-y-1.5 border rounded-xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--background)' }}>
-                  <p className="font-semibold text-zinc-400">No active positions in portfolio ledger</p>
-                  <p className="text-[10px]">Use the &quot;Assist BUY / SELL Order&quot; buttons above or import 35=8 Execution Reports below to record fills.</p>
+                  <p className="font-semibold text-[var(--text-muted)]">No active positions in portfolio ledger</p>
+                  <p className="text-xs">Use the &quot;Assist BUY / SELL Order&quot; buttons above or import 35=8 Execution Reports below to record fills.</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto border rounded-xl" style={{ borderColor: 'var(--border-subtle)' }}>
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono bg-zinc-950/40" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <tr className="border-b text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono bg-[var(--background)]" style={{ borderColor: 'var(--border-subtle)' }}>
                         <th className="p-3">Asset</th>
                         <th className="p-3">Net Position</th>
                         <th className="p-3 text-right">Avg Entry Px (Cost Basis)</th>
@@ -1739,22 +1687,22 @@ export default function MultiAlgoStudio() {
                         <th className="p-3 text-right">Return %</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-800/40 text-xs" style={{ color: 'var(--foreground)' }}>
+                    <tbody className="divide-y divide-[var(--border)] text-xs" style={{ color: 'var(--foreground)' }}>
                       {(portfolioData?.positions || []).map((pos, idx) => (
-                        <tr key={idx} className="hover:bg-zinc-800/10">
+                        <tr key={idx} className="hover:bg-[var(--card-hover)]">
                           <td className="p-3 font-mono font-bold">{pos.symbol}</td>
                           <td className="p-3 font-mono">
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${pos.netQty > 0 ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-800/30' : pos.netQty < 0 ? 'bg-red-950/40 text-red-400 border border-red-800/30' : 'text-zinc-400'}`}>
+                            <span className={`px-2 py-0.5 rounded text-xs font-bold ${pos.netQty > 0 ? 'bg-ok/10 text-ok border border-ok/30' : pos.netQty < 0 ? 'bg-bad/10 text-bad border border-bad/30' : 'text-[var(--text-muted)]'}`}>
                               {pos.netQty > 0 ? `LONG +${pos.netQty}` : pos.netQty < 0 ? `SHORT ${pos.netQty}` : 'FLAT'}
                             </span>
                           </td>
                           <td className="p-3 text-right font-mono">${(pos.avgEntryPrice || 0).toFixed(2)}</td>
                           <td className="p-3 text-right font-mono">${(pos.currentPrice || 0).toFixed(2)}</td>
                           <td className="p-3 text-right font-mono">${(pos.marketValue || 0).toFixed(2)}</td>
-                          <td className={`p-3 text-right font-mono font-bold ${(pos.unrealizedPnL || 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                          <td className={`p-3 text-right font-mono font-bold ${(pos.unrealizedPnL || 0) >= 0 ? 'text-ok' : 'text-bad'}`}>
                             {(pos.unrealizedPnL || 0) >= 0 ? '+' : ''}${(pos.unrealizedPnL || 0).toFixed(2)}
                           </td>
-                          <td className={`p-3 text-right font-mono font-bold ${(pos.returnPct || 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                          <td className={`p-3 text-right font-mono font-bold ${(pos.returnPct || 0) >= 0 ? 'text-ok' : 'text-bad'}`}>
                             {(pos.returnPct || 0) >= 0 ? '+' : ''}${(pos.returnPct || 0).toFixed(2)}%
                           </td>
                         </tr>
@@ -1767,7 +1715,7 @@ export default function MultiAlgoStudio() {
 
             {/* Ingest Raw FIX Execution Reports Box */}
             <div className="pt-2 space-y-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-              <span className="text-[10px] font-mono font-bold uppercase text-[var(--text-muted)]">Import Raw FIX Execution Reports (35=8)</span>
+              <span className="text-xs font-mono font-bold uppercase text-[var(--text-muted)]">Import Raw FIX Execution Reports (35=8)</span>
               <div className="flex gap-2">
                 <textarea
                   rows={2}
@@ -1779,7 +1727,7 @@ export default function MultiAlgoStudio() {
                 />
                 <button
                   onClick={handleImportExecutionReport}
-                  className="fx-btn-primary py-2 px-4 text-xs font-semibold shrink-0 flex items-center gap-1.5"
+                  className="fx-btn-primary shrink-0 flex items-center gap-1.5"
                 >
                   <UploadCloud className="h-4 w-4" /> Ingest Fills
                 </button>
@@ -1812,7 +1760,7 @@ export default function MultiAlgoStudio() {
                   <p className="text-xs text-[var(--text-muted)]">Configure order parameters to generate valid FIX 35=D wire payload.</p>
                 </div>
               </div>
-              <button onClick={() => setTradeAssistantOpen(false)} className="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400">
+              <button onClick={() => setTradeAssistantOpen(false)} className="p-1.5 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1821,7 +1769,7 @@ export default function MultiAlgoStudio() {
             <div className="p-6 overflow-y-auto space-y-5">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="text-[10px] font-mono font-bold text-zinc-400 uppercase">Symbol (55)</label>
+                  <label className="text-xs font-mono font-bold text-[var(--text-muted)] uppercase">Symbol (55)</label>
                   <input
                     type="text"
                     value={assistantOrderParams.symbol}
@@ -1832,7 +1780,7 @@ export default function MultiAlgoStudio() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-mono font-bold text-zinc-400 uppercase">Side (54)</label>
+                  <label className="text-xs font-mono font-bold text-[var(--text-muted)] uppercase">Side (54)</label>
                   <select
                     value={assistantOrderParams.side}
                     onChange={e => setAssistantOrderParams(prev => ({ ...prev, side: e.target.value }))}
@@ -1845,7 +1793,7 @@ export default function MultiAlgoStudio() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-mono font-bold text-zinc-400 uppercase">Order Qty (38)</label>
+                  <label className="text-xs font-mono font-bold text-[var(--text-muted)] uppercase">Order Qty (38)</label>
                   <input
                     type="number"
                     value={assistantOrderParams.qty}
@@ -1856,7 +1804,7 @@ export default function MultiAlgoStudio() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-mono font-bold text-zinc-400 uppercase">Price (44)</label>
+                  <label className="text-xs font-mono font-bold text-[var(--text-muted)] uppercase">Price (44)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -1868,7 +1816,7 @@ export default function MultiAlgoStudio() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-mono font-bold text-zinc-400 uppercase">OrdType (40)</label>
+                  <label className="text-xs font-mono font-bold text-[var(--text-muted)] uppercase">OrdType (40)</label>
                   <select
                     value={assistantOrderParams.ordType}
                     onChange={e => setAssistantOrderParams(prev => ({ ...prev, ordType: e.target.value }))}
@@ -1882,7 +1830,7 @@ export default function MultiAlgoStudio() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-mono font-bold text-zinc-400 uppercase">ClOrdID (11)</label>
+                  <label className="text-xs font-mono font-bold text-[var(--text-muted)] uppercase">ClOrdID (11)</label>
                   <input
                     type="text"
                     value={assistantOrderParams.clOrdId}
@@ -1898,7 +1846,7 @@ export default function MultiAlgoStudio() {
                 const generated = previewFixNewOrderSingle(assistantOrderParams);
                 if (!generated.ok) {
                   return (
-                    <div className="pt-2 border-t text-[11px] font-mono text-amber-500" style={{ borderColor: 'var(--border)' }}>
+                    <div className="pt-2 border-t text-xs font-mono text-warn" style={{ borderColor: 'var(--border)' }}>
                       {generated.error}
                     </div>
                   );
@@ -1906,10 +1854,10 @@ export default function MultiAlgoStudio() {
                 return (
                   <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-mono font-bold text-[var(--primary)] uppercase">Generated FIX Payload (35=D NewOrderSingle)</span>
-                      <span className="text-[10px] font-mono text-zinc-400">BodyLength: {generated.bodyLength} | CheckSum: {generated.checksum}</span>
+                      <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase">Generated FIX Payload (35=D NewOrderSingle)</span>
+                      <span className="text-xs font-mono text-[var(--text-muted)]">BodyLength: {generated.bodyLength} | CheckSum: {generated.checksum}</span>
                     </div>
-                    <div className="p-3 rounded-xl border bg-zinc-950 font-mono text-[11px] text-emerald-400 break-all select-all shadow-inner">
+                    <div className="p-3 rounded-xl border bg-[var(--background)] font-mono text-xs text-ok break-all select-all shadow-inner">
                       {generated.pipeMessage}
                     </div>
                   </div>
@@ -1937,7 +1885,7 @@ export default function MultiAlgoStudio() {
                 </button>
                 <button
                   onClick={() => handleDispatchFixOrder(true)}
-                  className="fx-btn-primary py-2 px-4 text-xs font-semibold flex items-center gap-1.5"
+                  className="fx-btn-primary"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>Confirm &amp; Record Execution</span>
@@ -1953,7 +1901,7 @@ export default function MultiAlgoStudio() {
       {infoModalOpen && (
         <Overlay onClose={() => setInfoModalOpen(false)} dismissable={false} className="flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div
-            className="w-full max-w-2xl rounded-2xl border p-6 space-y-4 shadow-xl flex flex-col max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-2xl rounded-xl border p-6 space-y-4 shadow-xl flex flex-col max-h-[90vh] overflow-y-auto"
             style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -1963,7 +1911,7 @@ export default function MultiAlgoStudio() {
               </div>
               <button
                 onClick={() => setInfoModalOpen(false)}
-                className="text-zinc-500 hover:text-[var(--foreground)] transition-colors cursor-pointer"
+                className="text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1975,7 +1923,7 @@ export default function MultiAlgoStudio() {
               </p>
 
               <div className="space-y-2">
-                <p className="font-bold border-b border-zinc-800 pb-1 uppercase tracking-wider font-mono text-zinc-400">Supported Indicators</p>
+                <p className="font-bold border-b border-[var(--border)] pb-1 uppercase tracking-wider font-mono text-[var(--text-muted)]">Supported Indicators</p>
                 <ul className="list-disc pl-5 space-y-2">
                   <li>
                     <span className="font-bold text-[var(--primary)]">SMA Cross Crossover</span>: Golden Cross (when short SMA crosses above long SMA) triggers buy; Death Cross (short crosses below long) triggers sell.
@@ -1993,7 +1941,7 @@ export default function MultiAlgoStudio() {
               </div>
 
               <div className="space-y-2">
-                <p className="font-bold border-b border-zinc-800 pb-1 uppercase tracking-wider font-mono text-zinc-400">Trade Target Calculations</p>
+                <p className="font-bold border-b border-[var(--border)] pb-1 uppercase tracking-wider font-mono text-[var(--text-muted)]">Trade Target Calculations</p>
                 <ul className="list-disc pl-5 space-y-1.5">
                   <li>
                     **Suggested Entry**: Clamped within a 0.2% variance of the current market price.
@@ -2008,7 +1956,7 @@ export default function MultiAlgoStudio() {
               </div>
 
               <div className="space-y-2">
-                <p className="font-bold border-b border-zinc-800 pb-1 uppercase tracking-wider font-mono text-zinc-400">Consensus &amp; Paper Portfolios</p>
+                <p className="font-bold border-b border-[var(--border)] pb-1 uppercase tracking-wider font-mono text-[var(--text-muted)]">Consensus &amp; Paper Portfolios</p>
                 <p>
                   The aggregate **Sentiment** requires agreement among active indicators. If a symbol yields a signal, you can enter a simulated trade into the portfolio ledger to track unrealized gains and closed trade metrics.
                 </p>
@@ -2018,7 +1966,7 @@ export default function MultiAlgoStudio() {
             <div className="flex justify-end pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
               <button
                 onClick={() => setInfoModalOpen(false)}
-                className="fx-btn-primary px-4 py-2"
+                className="fx-btn-primary"
               >
                 Got It
               </button>
