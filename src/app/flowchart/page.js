@@ -18,9 +18,7 @@ import {
   Network,
   Share2,
   Upload,
-  RefreshCw,
   Layout,
-  Plus,
   Trash2,
   AlertTriangle,
   Search,
@@ -35,12 +33,11 @@ import {
   SkipBack,
   Square,
   GripVertical,
-  Sparkles
-} from "lucide-react";
+} from 'lucide-react';
 import { toPng } from "html-to-image";
 import { validateFIXMessage } from "@/lib/fixParser";
 import { useSharedLog } from "@/lib/useSharedLog";
-import PageTitle from '@/components/PageTitle';
+import PageHeader from '@/components/PageHeader';
 
 /* ----------------------
    Predefined Industry Scenario Logs
@@ -105,12 +102,12 @@ function InlineLabel({ node, updateLabel }) {
           setEditing(false);
         }
       }}
-      className="px-1 py-0.5 text-xs text-zinc-150 border border-zinc-700 rounded bg-zinc-950 outline-none w-full"
+      className="px-1 py-0.5 text-xs text-[var(--foreground)] border border-[var(--border)] rounded bg-[var(--background)] outline-none w-full"
     />
   ) : (
     <div
       onDoubleClick={() => setEditing(true)}
-      className="text-xs text-zinc-200 select-none cursor-pointer text-center font-mono py-1 break-all"
+      className="text-xs text-[var(--foreground)] select-none cursor-pointer text-center font-mono py-1 break-all"
     >
       {node.data.label}
     </div>
@@ -118,7 +115,7 @@ function InlineLabel({ node, updateLabel }) {
 }
 
 const StartNode = ({ id, data }) => (
-  <div className="px-4 py-2 bg-zinc-900 border-2 border-emerald-500 rounded-full text-zinc-200 text-xs shadow-md min-w-[140px] text-center"
+  <div className="px-4 py-2 bg-[var(--card)] border-2 border-ok rounded-full text-[var(--foreground)] text-xs shadow-md min-w-[140px] text-center"
     style={data.isActivePlayback ? { borderColor: 'var(--primary)', boxShadow: '0 0 15px var(--primary)', transform: 'scale(1.05)', transition: 'all 0.2s' } : {}}
   >
     <Handle type="source" position={Position.Right} style={{ background: '#10b981' }} />
@@ -130,15 +127,15 @@ const StartNode = ({ id, data }) => (
 const ProcessNode = ({ id, data }) => {
   const isCorrupted = data.meta?.errors?.length > 0;
   return (
-    <div className={`px-4 py-2.5 bg-zinc-900 border rounded-lg text-zinc-200 text-xs shadow-md min-w-[150px] text-center ${
-        isCorrupted ? 'border-red-500/80 shadow-red-500/10' : 'border-zinc-750'
+    <div className={`px-4 py-2.5 bg-[var(--card)] border rounded-lg text-[var(--foreground)] text-xs shadow-md min-w-[150px] text-center ${
+        isCorrupted ? 'border-bad/80 shadow-red-500/10' : 'border-[var(--border)]'
       }`}
       style={data.isActivePlayback ? { borderColor: 'var(--primary)', boxShadow: '0 0 15px var(--primary)', transform: 'scale(1.05)', transition: 'all 0.2s' } : {}}
     >
       <Handle type="target" position={Position.Left} style={{ background: '#71717a' }} />
       <InlineLabel node={{ id, data }} updateLabel={data.updateLabel} />
       {data.meta?.clOrdID && (
-        <div className="text-[9px] text-zinc-500 border-t border-zinc-800 mt-1 pt-1 truncate font-mono">
+        <div className="text-xs text-[var(--text-muted)] border-t border-[var(--border)] mt-1 pt-1 truncate font-mono">
           ID: {data.meta.clOrdID}
         </div>
       )}
@@ -154,7 +151,7 @@ const DecisionNode = ({ id, data }) => (
         transform: "rotate(45deg)",
         ...(data.isActivePlayback ? { borderColor: 'var(--primary)', boxShadow: '0 0 15px var(--primary)', transform: 'rotate(45deg) scale(1.05)', transition: 'all 0.2s' } : {})
       }}
-      className="w-20 h-20 flex items-center justify-center border border-zinc-750 bg-zinc-900 shadow-md rounded-md"
+      className="w-20 h-20 flex items-center justify-center border border-[var(--border)] bg-[var(--card)] shadow-md rounded-md"
     >
       <div style={{ transform: "rotate(-45deg)" }} className="w-16">
         <InlineLabel node={{ id, data }} updateLabel={data.updateLabel} />
@@ -168,7 +165,7 @@ const DecisionNode = ({ id, data }) => (
 
 const MilestoneNode = ({ id, data }) => (
   <div 
-    className="px-4 py-2.5 bg-zinc-900 border-t-4 border-cyan-500 border-x border-b border-zinc-750 rounded text-zinc-250 text-xs shadow-md min-w-[150px] text-center"
+    className="px-4 py-2.5 bg-[var(--card)] border-t-4 border-cyan-500 border-x border-b border-[var(--border)] rounded text-[var(--foreground)] text-xs shadow-md min-w-[150px] text-center"
     style={data.isActivePlayback ? { borderColor: 'var(--primary)', boxShadow: '0 0 15px var(--primary)', transform: 'scale(1.05)', transition: 'all 0.2s' } : {}}
   >
     <Handle type="target" position={Position.Top} style={{ background: '#06b6d4' }} />
@@ -179,7 +176,7 @@ const MilestoneNode = ({ id, data }) => (
 
 const EndNode = ({ id, data }) => (
   <div 
-    className="px-4 py-2 bg-zinc-900 border-2 border-red-500 rounded-full text-zinc-250 text-xs shadow-md min-w-[140px] text-center"
+    className="px-4 py-2 bg-[var(--card)] border-2 border-bad rounded-full text-[var(--foreground)] text-xs shadow-md min-w-[140px] text-center"
     style={data.isActivePlayback ? { borderColor: 'var(--primary)', boxShadow: '0 0 15px var(--primary)', transform: 'scale(1.05)', transition: 'all 0.2s' } : {}}
   >
     <Handle type="target" position={Position.Left} style={{ background: '#ef4444' }} />
@@ -196,17 +193,17 @@ const nodeTypes = {
 };
 
 const StartIcon = () => (
-  <svg className="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+  <svg className="w-4 h-4 text-ok shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
     <rect x={2} y={7} width={20} height={10} rx={5} />
   </svg>
 );
 const ProcessIcon = () => (
-  <svg className="w-4 h-4 text-zinc-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+  <svg className="w-4 h-4 text-[var(--text-muted)] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
     <rect x={2} y={4} width={20} height={16} rx={1} />
   </svg>
 );
 const DecisionIcon = () => (
-  <svg className="w-4 h-4 text-zinc-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+  <svg className="w-4 h-4 text-[var(--text-muted)] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
     <path d="M12 2L22 12L12 22L2 12Z" />
   </svg>
 );
@@ -216,7 +213,7 @@ const MilestoneIcon = () => (
   </svg>
 );
 const EndIcon = () => (
-  <svg className="w-4 h-4 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+  <svg className="w-4 h-4 text-bad shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
     <rect x={2} y={7} width={20} height={10} rx={5} />
   </svg>
 );
@@ -1135,81 +1132,81 @@ function FlowchartPage() {
         if (primaryTags.includes(tagNum.toString())) {
           return "bg-[var(--primary-faint)] text-[var(--primary)] border-[var(--primary-border)]";
         }
-        return "bg-zinc-900 text-zinc-400 border-zinc-800";
+        return "bg-[var(--card)] text-[var(--text-muted)] border-[var(--border)]";
       };
 
       return (
         <div className="space-y-4 flex flex-col flex-1 overflow-y-auto pr-1.5 scrollbar-thin">
           <div className="space-y-1">
-            <span className="text-[10px] text-zinc-500 font-mono block">Node Type</span>
-            <span className="text-xs uppercase font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 w-fit">
+            <span className="text-xs text-[var(--text-muted)] font-mono block">Node Type</span>
+            <span className="text-xs uppercase font-mono text-ok font-bold bg-ok/10 px-2 py-0.5 rounded border border-ok/20 w-fit">
               {node.type || "default"}
             </span>
           </div>
 
           <div className="space-y-1">
-            <span className="text-[10px] text-zinc-500 font-mono block">Label / Title</span>
+            <span className="text-xs text-[var(--text-muted)] font-mono block">Label / Title</span>
             <input
               value={node.data.label || ""}
               onChange={(e) => updateNodeLabel(node.id, e.target.value)}
-              className="w-full px-2.5 py-1.5 border border-zinc-800 bg-zinc-950 rounded-xl text-xs text-zinc-300 outline-none focus:border-emerald-500"
+              className="w-full px-2.5 py-1.5 border border-[var(--border)] bg-[var(--background)] rounded-xl text-xs text-[var(--foreground)] outline-none focus:border-ok"
             />
           </div>
 
           {/* Render parsed metadata if generated from FIX logs */}
           {isFIXNode && (
             <div className="flex flex-col space-y-3 shrink-0">
-              <div className="p-3 bg-zinc-950 border border-zinc-850 rounded-xl space-y-2.5 font-mono text-xs text-zinc-400">
-                <div className="font-semibold text-zinc-300 border-b border-zinc-900 pb-1 flex items-center gap-1">
-                  <FileText className="h-3.5 w-3.5 text-emerald-400" /> FIX Message Info
+              <div className="p-3 bg-[var(--background)] border border-[var(--border)] rounded-xl space-y-2.5 font-mono text-xs text-[var(--text-muted)]">
+                <div className="font-semibold text-[var(--foreground)] border-b border-[var(--border)] pb-1 flex items-center gap-1">
+                  <FileText className="h-3.5 w-3.5 text-ok" /> FIX Message Info
                 </div>
                 
                 {meta.errors?.length > 0 && (
-                  <div className="p-2 rounded bg-red-500/10 border border-red-500/20 text-red-400 text-[10px]">
+                  <div className="p-2 rounded bg-bad/10 border border-bad/20 text-bad text-xs">
                     <div className="font-bold flex items-center gap-1 mb-0.5"><AlertTriangle className="h-3 w-3" /> Corrupted Packet</div>
                     {meta.errors[0]}
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <span className="text-[9px] text-zinc-650 block">Message Type</span>
-                    <span className="text-zinc-300 truncate block">{meta.msgTypeName} ({meta.msgType})</span>
+                    <span className="text-xs text-[var(--text-muted)] block">Message Type</span>
+                    <span className="text-[var(--foreground)] truncate block">{meta.msgTypeName} ({meta.msgType})</span>
                   </div>
                   <div>
-                    <span className="text-[9px] text-zinc-650 block">Seq Num (34)</span>
-                    <span className="text-zinc-300 block">#{meta.tagList?.find(t=>t.tag==='34')?.val || '—'}</span>
+                    <span className="text-xs text-[var(--text-muted)] block">Seq Num (34)</span>
+                    <span className="text-[var(--foreground)] block">#{meta.tagList?.find(t=>t.tag==='34')?.val || '—'}</span>
                   </div>
                   <div className="col-span-2">
-                    <span className="text-[9px] text-zinc-650 block">Sender ➔ Target</span>
-                    <span className="text-zinc-300 truncate block">{meta.sender || '—'} ➔ {meta.target || '—'}</span>
+                    <span className="text-xs text-[var(--text-muted)] block">Sender ➔ Target</span>
+                    <span className="text-[var(--foreground)] truncate block">{meta.sender || '—'} ➔ {meta.target || '—'}</span>
                   </div>
                 </div>
               </div>
 
               {/* Tag Search and Detailed Grid */}
-              <div className="flex flex-col border border-zinc-850 bg-zinc-950/20 rounded-xl overflow-hidden shrink-0">
+              <div className="flex flex-col border border-[var(--border)] bg-[var(--background)] rounded-xl overflow-hidden shrink-0">
                 {/* Search input */}
-                <div className="p-2 border-b border-zinc-850 bg-zinc-900/30 relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3 w-3 text-zinc-500" />
+                <div className="p-2 border-b border-[var(--border)] bg-[var(--card)] relative">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3 w-3 text-[var(--text-muted)]" />
                   <input
                     type="text"
                     placeholder="Search tags (e.g. 55, Symbol, Buy)..."
                     value={tagSearchQuery}
                     onChange={(e) => { setTagSearchQuery(e.target.value); setTagPage(0); }}
-                    className="w-full pl-7 pr-3 py-1.5 bg-zinc-950 border border-zinc-800 rounded-lg text-[10px] font-mono text-zinc-300 outline-none focus:border-emerald-500"
+                    className="w-full pl-7 pr-3 py-1.5 bg-[var(--background)] border border-[var(--border)] rounded-lg text-xs font-mono text-[var(--foreground)] outline-none focus:border-ok"
                   />
                 </div>
 
                 {/* Frequently used quick-filter chips */}
                 {!tagSearchQuery && (
-                  <div className="px-2 pt-2 pb-1 flex flex-wrap gap-1 border-b border-zinc-850">
+                  <div className="px-2 pt-2 pb-1 flex flex-wrap gap-1 border-b border-[var(--border)]">
                     {FREQUENT_TAGS.map((ft) => (
                       <button
                         key={ft.tag}
                         onClick={() => { setTagSearchQuery(ft.tag); setTagPage(0); }}
-                        className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded border transition-colors"
-                        style={{ background: 'rgba(16,185,129,0.05)', borderColor: 'rgba(16,185,129,0.2)', color: '#6ee7b7' }}
+                        className="text-xs font-mono font-bold px-1.5 py-0.5 rounded border transition-colors"
+                        style={{ background: 'color-mix(in srgb, var(--ok) 5%, transparent)', borderColor: 'color-mix(in srgb, var(--ok) 20%, transparent)', color: '#6ee7b7' }}
                       >
                         {ft.tag} · {ft.label}
                       </button>
@@ -1220,28 +1217,28 @@ function FlowchartPage() {
                 {/* Tag list with pagination */}
                 <div className="p-1.5 space-y-1.5 min-h-[120px]">
                   {filteredTags.length === 0 ? (
-                    <div className="text-center py-8 text-[10px] text-zinc-500 italic font-mono">
+                    <div className="text-center py-8 text-xs text-[var(--text-muted)] italic font-mono">
                       No matching tags found
                     </div>
                   ) : (
                     pagedTags.map((t, idx) => (
                       <div
                         key={`${t.tag}-${safePage * TAG_PAGE_SIZE + idx}`}
-                        className="flex items-start justify-between p-2 rounded-lg bg-zinc-900/40 border border-zinc-850/50 hover:border-zinc-750 transition-colors text-[10px] font-mono"
+                        className="flex items-start justify-between p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--text-muted)] transition-colors text-xs font-mono"
                       >
                         <div className="space-y-0.5 flex-1 min-w-0 pr-2">
                           <div className="flex items-center gap-1.5">
-                            <span className={`px-1 rounded border text-[8px] font-bold shrink-0 ${getTagBadgeColor(t.tag)}`}>
+                            <span className={`px-1 rounded border text-xs font-bold shrink-0 ${getTagBadgeColor(t.tag)}`}>
                               {t.tag}
                             </span>
-                            <span className="text-zinc-300 truncate font-semibold">{t.name}</span>
+                            <span className="text-[var(--foreground)] truncate font-semibold">{t.name}</span>
                           </div>
-                          <p className="text-[9px] text-zinc-500 truncate pl-1 mt-0.5">
-                            Val: <span className="text-zinc-400 font-bold">{t.val}</span>
+                          <p className="text-xs text-[var(--text-muted)] truncate pl-1 mt-0.5">
+                            Val: <span className="text-[var(--text-muted)] font-bold">{t.val}</span>
                           </p>
                         </div>
                         {t.meaning && t.meaning !== t.val && (
-                          <span className="text-[9px] bg-emerald-500/5 text-emerald-400 border border-emerald-500/10 px-1.5 py-0.5 rounded font-medium truncate max-w-[90px] self-center">
+                          <span className="text-xs bg-ok/5 text-ok border border-ok/10 px-1.5 py-0.5 rounded font-medium truncate max-w-[90px] self-center">
                             {t.meaning}
                           </span>
                         )}
@@ -1252,21 +1249,21 @@ function FlowchartPage() {
 
                 {/* Pagination controls */}
                 {totalPages > 1 && (
-                  <div className="flex items-center justify-between px-2 py-1.5 border-t border-zinc-850 bg-zinc-900/30 shrink-0">
+                  <div className="flex items-center justify-between px-2 py-1.5 border-t border-[var(--border)] bg-[var(--card)] shrink-0">
                     <button
                       onClick={() => setTagPage(p => Math.max(0, p - 1))}
                       disabled={safePage === 0}
-                      className="text-[9px] font-mono px-2 py-0.5 rounded border border-zinc-800 text-zinc-400 hover:text-zinc-200 disabled:opacity-30 transition-colors"
+                      className="text-xs font-mono px-2 py-0.5 rounded border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] disabled:opacity-30 transition-colors"
                     >
                       ‹ Prev
                     </button>
-                    <span className="text-[9px] font-mono text-zinc-500">
+                    <span className="text-xs font-mono text-[var(--text-muted)]">
                       {safePage + 1} / {totalPages} · {filteredTags.length} tags
                     </span>
                     <button
                       onClick={() => setTagPage(p => Math.min(totalPages - 1, p + 1))}
                       disabled={safePage >= totalPages - 1}
-                      className="text-[9px] font-mono px-2 py-0.5 rounded border border-zinc-800 text-zinc-400 hover:text-zinc-200 disabled:opacity-30 transition-colors"
+                      className="text-xs font-mono px-2 py-0.5 rounded border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] disabled:opacity-30 transition-colors"
                     >
                       Next ›
                     </button>
@@ -1285,12 +1282,12 @@ function FlowchartPage() {
       return (
         <div className="space-y-4">
           <div className="space-y-1">
-            <span className="text-[10px] text-zinc-500 font-mono block">Connector Label</span>
+            <span className="text-xs text-[var(--text-muted)] font-mono block">Connector Label</span>
             <input
               value={selectedEdge.label || ""}
               onChange={(e) => updateEdgeLabel(selectedEdge.id, e.target.value)}
               placeholder="Add flow description..."
-              className="w-full px-2.5 py-1.5 border border-zinc-800 bg-zinc-950 rounded-xl text-xs text-zinc-300 outline-none focus:border-emerald-500 font-sans"
+              className="w-full px-2.5 py-1.5 border border-[var(--border)] bg-[var(--background)] rounded-xl text-xs text-[var(--foreground)] outline-none focus:border-ok font-sans"
             />
           </div>
         </div>
@@ -1298,7 +1295,7 @@ function FlowchartPage() {
     }
 
     return (
-      <div className="p-3 text-xs text-zinc-500 font-mono italic text-center border border-dashed border-zinc-800 rounded-lg">
+      <div className="p-3 text-xs text-[var(--text-muted)] font-mono italic text-center border border-dashed border-[var(--border)] rounded-lg">
         Select a diagram element on the grid to inspect properties.
       </div>
     );
@@ -1312,10 +1309,10 @@ function FlowchartPage() {
           <span className="flex items-center gap-1"><BookOpen className="h-3 w-3 text-[var(--primary)]" /> Templates</span>
           <button 
             onClick={saveCurrentAsTemplate}
-            className="text-[9px] font-mono text-[var(--primary)] hover:underline"
+            className="text-xs font-mono text-[var(--primary)] hover:underline"
             title="Save current canvas as custom template"
           >
-            + Save New
+            + Save
           </button>
         </p>
         <select
@@ -1331,10 +1328,10 @@ function FlowchartPage() {
             }
             if (!isDesktop) setIsLeftDrawerOpen(false);
           }}
-          className="w-full px-2 py-1.5 border border-zinc-800 bg-zinc-950 rounded-lg text-[10px] font-mono text-zinc-300 outline-none focus:border-[var(--primary)] cursor-pointer"
+          className="w-full px-2 py-1.5 border border-[var(--border)] bg-[var(--background)] rounded-lg text-xs font-mono text-[var(--foreground)] outline-none focus:border-[var(--primary)] cursor-pointer"
         >
           <option value="" disabled>Load scenario...</option>
-          <optgroup label="Industry Templates" className="bg-zinc-950 text-zinc-300">
+          <optgroup label="Industry Templates" className="bg-[var(--background)] text-[var(--foreground)]">
             <option value="logon">Logon & Session Establish</option>
             <option value="orderExecution">Single Order Execution (NOS)</option>
             <option value="cancelReplace">Modify & Cancel Flow (NOS/ER/Cxl)</option>
@@ -1342,7 +1339,7 @@ function FlowchartPage() {
             <option value="marketData">Market Data Subscription (MD)</option>
           </optgroup>
           {Object.keys(userTemplates).length > 0 && (
-            <optgroup label="Custom Templates" className="bg-zinc-950 text-zinc-300">
+            <optgroup label="Custom Templates" className="bg-[var(--background)] text-[var(--foreground)]">
               {Object.keys(userTemplates).map((name) => (
                 <option key={name} value={`user-${name}`}>{name}</option>
               ))}
@@ -1411,8 +1408,8 @@ function FlowchartPage() {
             >
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className="relative flex h-2 w-2 shrink-0">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-ok opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-ok"></span>
                 </span>
                 <span className="font-semibold truncate"> Load active logs ({workspaceLines} lines)</span>
               </div>
@@ -1443,11 +1440,11 @@ function FlowchartPage() {
       {/* Save & Load commands */}
       <div className="space-y-2 mt-auto">
         <div className="space-y-1 relative">
-          <p className="text-[10px] text-zinc-500 font-mono block mb-1">Export Diagram</p>
+          <p className="text-xs text-[var(--text-muted)] font-mono block mb-1">Export Diagram</p>
           <div className="relative">
             <button
               onClick={() => setIsExportDropdownOpen(!isExportDropdownOpen)}
-              className="w-full fx-btn-secondary justify-between text-[11px] py-1.5 px-3 flex items-center gap-1.5"
+              className="w-full fx-btn-secondary justify-between text-xs py-1.5 px-3 flex items-center gap-1.5"
               title="Export options"
             >
               <span className="flex items-center gap-1.5">
@@ -1469,7 +1466,7 @@ function FlowchartPage() {
                       setIsExportDropdownOpen(false);
                       if (!isDesktop) setIsLeftDrawerOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2 rounded-lg text-[10px] font-mono hover:bg-[var(--primary-faint)] hover:text-[var(--primary)] text-zinc-300 transition-colors flex items-center gap-2"
+                    className="w-full text-left px-3 py-2 rounded-lg text-xs font-mono hover:bg-[var(--primary-faint)] hover:text-[var(--primary)] text-[var(--foreground)] transition-colors flex items-center gap-2"
                   >
                     <Share2 className="h-3.5 w-3.5 shrink-0" />
                     <span>Export as JSON</span>
@@ -1480,7 +1477,7 @@ function FlowchartPage() {
                       setIsExportDropdownOpen(false);
                       if (!isDesktop) setIsLeftDrawerOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2 rounded-lg text-[10px] font-mono hover:bg-[var(--primary-faint)] hover:text-[var(--primary)] text-zinc-300 transition-colors flex items-center gap-2"
+                    className="w-full text-left px-3 py-2 rounded-lg text-xs font-mono hover:bg-[var(--primary-faint)] hover:text-[var(--primary)] text-[var(--foreground)] transition-colors flex items-center gap-2"
                   >
                     <FileText className="h-3.5 w-3.5 shrink-0" />
                     <span>Export as PNG</span>
@@ -1491,7 +1488,7 @@ function FlowchartPage() {
                       setIsExportDropdownOpen(false);
                       if (!isDesktop) setIsLeftDrawerOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2 rounded-lg text-[10px] font-mono hover:bg-[var(--primary-faint)] hover:text-[var(--primary)] text-zinc-300 transition-colors flex items-center gap-2"
+                    className="w-full text-left px-3 py-2 rounded-lg text-xs font-mono hover:bg-[var(--primary-faint)] hover:text-[var(--primary)] text-[var(--foreground)] transition-colors flex items-center gap-2"
                   >
                     <Network className="h-3.5 w-3.5 shrink-0" />
                     <span>Copy Mermaid.js</span>
@@ -1524,7 +1521,7 @@ function FlowchartPage() {
             if (!isDesktop) setIsLeftDrawerOpen(false);
           }}
           className="w-full px-3 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
-          style={{ border: '1px solid rgba(239,68,68,0.2)', background: 'rgba(239,68,68,0.05)', color: '#f87171' }}
+          style={{ border: '1px solid color-mix(in srgb, var(--bad) 20%, transparent)', background: 'color-mix(in srgb, var(--bad) 5%, transparent)', color: 'var(--bad)' }}
         >
           <Trash2 className="h-3.5 w-3.5" /> <span className="inline">Clear</span>
         </button>
@@ -1543,7 +1540,7 @@ function FlowchartPage() {
           {selectedNode && (
             <button
               onClick={deleteSelected}
-              className="w-full py-2 bg-red-600 hover:bg-red-500 font-bold rounded-xl text-white text-xs transition-colors flex items-center justify-center gap-1.5 shrink-0"
+              className="w-full py-2 bg-bad hover:bg-bad font-bold rounded-xl text-white text-xs transition-colors flex items-center justify-center gap-1.5 shrink-0"
             >
               <Trash2 className="h-4 w-4" /> <span className="inline">Delete Component</span>
             </button>
@@ -1551,7 +1548,7 @@ function FlowchartPage() {
           {selectedEdge && (
             <button
               onClick={deleteSelectedEdge}
-              className="w-full py-2 bg-red-600 hover:bg-red-550 font-bold rounded-xl text-white text-xs transition-colors flex items-center justify-center gap-1.5 shrink-0"
+              className="w-full py-2 bg-bad hover:bg-bad font-bold rounded-xl text-white text-xs transition-colors flex items-center justify-center gap-1.5 shrink-0"
             >
               <Trash2 className="h-4 w-4" /> <span className="inline">Delete Connection</span>
             </button>
@@ -1565,7 +1562,7 @@ function FlowchartPage() {
                   autoArrange("LR");
                   if (!isDesktop) setIsRightDrawerOpen(false);
                 }}
-                className="flex-1 fx-btn-secondary justify-center text-[11px]"
+                className="flex-1 fx-btn-secondary justify-center text-xs"
               >
                 <Layout className="h-3 w-3 rotate-90" /> <span className="inline">L→R</span>
               </button>
@@ -1574,7 +1571,7 @@ function FlowchartPage() {
                   autoArrange("TB");
                   if (!isDesktop) setIsRightDrawerOpen(false);
                 }}
-                className="flex-1 fx-btn-secondary justify-center text-[11px]"
+                className="flex-1 fx-btn-secondary justify-center text-xs"
               >
                 <Layout className="h-3 w-3" /> <span className="inline">T→B</span>
               </button>
@@ -1588,16 +1585,15 @@ function FlowchartPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="fx-page-header">
-        <PageTitle icon={Network} title="Flowchart Sequence Maker" description="Create transaction diagrams manually, load pre-defined templates, or auto-generate visual chronological layouts directly from FIX logs." />
-      </div>
+      <PageHeader icon={Network} title="Flowchart Sequence Maker" description="Create transaction diagrams manually, load pre-defined templates, or auto-generate visual chronological layouts directly from FIX logs." >
+      </PageHeader>
 
       {/* Mobile Toolbar */}
       {!isDesktop && (
-        <div className="flex justify-between items-center gap-3 p-3 bg-zinc-900/40 border border-zinc-800 rounded-xl">
+        <div className="flex justify-between items-center gap-3 p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl">
           <button
             onClick={() => setIsLeftDrawerOpen(true)}
-            className="fx-btn-secondary py-2 px-3 text-xs flex items-center gap-1.5"
+            className="fx-btn-secondary"
           >
             <Wrench className="h-4 w-4 text-[var(--primary)]" />
             <span>Tools</span>
@@ -1605,7 +1601,7 @@ function FlowchartPage() {
           
           <button
             onClick={() => setIsRightDrawerOpen(true)}
-            className={`fx-btn-secondary py-2 px-3 text-xs flex items-center gap-1.5 relative ${
+            className={`fx-btn-secondary relative ${
               selectedNode || edges.some(e => e.selected)
                 ? 'border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)]'
                 : ''
@@ -1614,7 +1610,7 @@ function FlowchartPage() {
             <Sliders className="h-4 w-4" />
             <span>Properties</span>
             {(selectedNode || edges.some(e => e.selected)) && (
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse" />
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-ok rounded-full animate-pulse" />
             )}
           </button>
         </div>
@@ -1642,13 +1638,13 @@ function FlowchartPage() {
                 />
                 {/* Slide-over */}
                 <aside
-                  className="fixed inset-y-0 left-0 z-50 w-[290px] max-w-[80vw] bg-zinc-950 border-r border-zinc-850 p-4 flex flex-col space-y-4 overflow-y-auto"
+                  className="fixed inset-y-0 left-0 z-50 w-[290px] max-w-[80vw] bg-[var(--background)] border-r border-[var(--border)] p-4 flex flex-col space-y-4 overflow-y-auto"
                 >
-                  <div className="flex justify-between items-center pb-2 border-b border-zinc-900 shrink-0">
-                    <span className="font-bold text-xs text-zinc-400 uppercase tracking-wider">Tools & Palette</span>
+                  <div className="flex justify-between items-center pb-2 border-b border-[var(--border)] shrink-0">
+                    <span className="font-bold text-xs text-[var(--text-muted)] uppercase tracking-wider">Tools & Palette</span>
                     <button 
                       onClick={() => setIsLeftDrawerOpen(false)}
-                      className="p-1 hover:text-[var(--primary)] text-zinc-500 transition-colors"
+                      className="p-1 hover:text-[var(--primary)] text-[var(--text-muted)] transition-colors"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -1698,7 +1694,7 @@ function FlowchartPage() {
               {/* Drag Handle */}
               <div 
                 onMouseDown={startDrag}
-                className="cursor-grab active:cursor-grabbing p-1 text-zinc-500 hover:text-zinc-300 transition-colors shrink-0"
+                className="cursor-grab active:cursor-grabbing p-1 text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors shrink-0"
                 title="Drag to snap to top-left, top-right, or bottom-right corners"
               >
                 <GripVertical className="h-3 w-3" />
@@ -1707,7 +1703,7 @@ function FlowchartPage() {
               <button
                 onClick={handleStepBackward}
                 disabled={playbackIndex <= 0}
-                className="p-1 hover:bg-zinc-800 rounded disabled:opacity-20 disabled:pointer-events-none transition-colors"
+                className="p-1 hover:bg-[var(--card-hover)] rounded disabled:opacity-20 disabled:pointer-events-none transition-colors"
                 title="Step Backward"
               >
                 <SkipBack className="h-3 w-3 text-[var(--foreground)]" />
@@ -1715,7 +1711,7 @@ function FlowchartPage() {
               
               <button
                 onClick={handlePlayPause}
-                className="h-5.5 w-5.5 rounded flex items-center justify-center transition-all bg-[var(--primary)] text-zinc-950 hover:opacity-90 shrink-0"
+                className="h-5.5 w-5.5 rounded flex items-center justify-center transition-all bg-[var(--primary)] text-[var(--background)] hover:opacity-90 shrink-0"
                 style={{ background: 'var(--primary)', color: '#000000' }}
                 title={isPlaying ? "Pause" : "Play Replay"}
               >
@@ -1725,25 +1721,25 @@ function FlowchartPage() {
               <button
                 onClick={handleStepForward}
                 disabled={playbackIndex >= getSortedSequenceNodeIds().length - 1}
-                className="p-1 hover:bg-zinc-800 rounded disabled:opacity-20 disabled:pointer-events-none transition-colors"
+                className="p-1 hover:bg-[var(--card-hover)] rounded disabled:opacity-20 disabled:pointer-events-none transition-colors"
                 title="Step Forward"
               >
                 <SkipForward className="h-3 w-3 text-[var(--foreground)]" />
               </button>
               
-              <div className="h-3.5 w-px bg-zinc-800 animate-pulse" />
+              <div className="h-3.5 w-px bg-[var(--card-hover)] animate-pulse" />
               
               <button
                 onClick={handleStop}
                 disabled={playbackIndex === -1}
-                className="p-1 hover:bg-zinc-800 rounded disabled:opacity-20 disabled:pointer-events-none transition-colors"
+                className="p-1 hover:bg-[var(--card-hover)] rounded disabled:opacity-20 disabled:pointer-events-none transition-colors"
                 title="Stop & Reset"
               >
                 <Square className="h-3 w-3 text-[var(--foreground)]" />
               </button>
               
               {playbackIndex !== -1 && (
-                <span className="text-[9px] font-mono text-[var(--text-muted)] pl-0.5 whitespace-nowrap">
+                <span className="text-xs font-mono text-[var(--text-muted)] pl-0.5 whitespace-nowrap">
                   {playbackIndex + 1}/{getSortedSequenceNodeIds().length}
                 </span>
               )}
@@ -1770,13 +1766,13 @@ function FlowchartPage() {
                 />
                 {/* Slide-over */}
                 <aside
-                  className="fixed inset-y-0 right-0 z-50 w-[310px] max-w-[85vw] bg-zinc-950 border-l border-zinc-850 p-4 flex flex-col justify-start h-full overflow-hidden"
+                  className="fixed inset-y-0 right-0 z-50 w-[310px] max-w-[85vw] bg-[var(--background)] border-l border-[var(--border)] p-4 flex flex-col justify-start h-full overflow-hidden"
                 >
-                  <div className="flex justify-between items-center pb-2 border-b border-zinc-900 mb-3 shrink-0">
-                    <span className="font-bold text-xs text-zinc-400 uppercase tracking-wider">Properties & Layout</span>
+                  <div className="flex justify-between items-center pb-2 border-b border-[var(--border)] mb-3 shrink-0">
+                    <span className="font-bold text-xs text-[var(--text-muted)] uppercase tracking-wider">Properties & Layout</span>
                     <button 
                       onClick={() => setIsRightDrawerOpen(false)}
-                      className="p-1 hover:text-[var(--primary)] text-zinc-500 transition-colors"
+                      className="p-1 hover:text-[var(--primary)] text-[var(--text-muted)] transition-colors"
                     >
                       <X className="h-4 w-4" />
                     </button>
