@@ -25,6 +25,8 @@ import { validateFIXMessage } from "@/lib/fixParser";
 import TagDetailsModal from "@/components/TagDetailsModal";
 import SohVisualizer from "@/components/SohVisualizer";
 import { getWorkspaceSession } from "@/lib/workspaceSession";
+import Overlay from '@/components/Overlay';
+import PageTitle from '@/components/PageTitle';
 
 export default function InterpreterPage() {
   const [messages, setMessages] = useState([
@@ -185,7 +187,8 @@ export default function InterpreterPage() {
   }, [messages, isLoaded]);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const list = chatEndRef.current?.parentElement; // only the list, not the page
+    list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
   // Ping API to check connection status
@@ -521,24 +524,11 @@ export default function InterpreterPage() {
   return (
     <div
       className="flex flex-col gap-1.5 relative"
-      style={{ height: 'calc(100dvh - 110px)' }}
+      style={{ height: 'calc(100dvh - 110px - var(--related-tools))' }}
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 shrink-0">
-        <div className="space-y-1">
-          <h1 className="text-xl font-bold tracking-tight flex items-center gap-2" style={{ color: 'var(--foreground)' }}>
-            <div
-              className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0"
-              style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}
-            >
-              <Brain className="h-4 w-4" style={{ color: 'var(--primary)' }} />
-            </div>
-            FIXi Interpreter
-          </h1>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            AI-powered FIX protocol diagnostics engine and dictionary lookup.
-          </p>
-        </div>
+        <PageTitle icon={Brain} title="FIXi Interpreter" description="AI-powered FIX protocol diagnostics engine and dictionary lookup." />
 
         {/* Status bar */}
         <div
@@ -896,10 +886,7 @@ export default function InterpreterPage() {
 
       {/* Model Details Modal */}
       {modelDetails && (
-        <div 
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 select-text"
-          onClick={() => setModelDetails(null)}
-        >
+        <Overlay onClose={() => setModelDetails(null)} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text">
           <div 
             className="relative w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
@@ -1007,7 +994,7 @@ export default function InterpreterPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
     </div>
   );
