@@ -40,6 +40,7 @@ import {
 import { toPng } from "html-to-image";
 import { validateFIXMessage } from "@/lib/fixParser";
 import { useSharedLog } from "@/lib/useSharedLog";
+import PageTitle from '@/components/PageTitle';
 
 /* ----------------------
    Predefined Industry Scenario Logs
@@ -1588,14 +1589,7 @@ function FlowchartPage() {
     <div className="space-y-6">
       {/* Header */}
       <div className="fx-page-header">
-        <div className="space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--foreground)' }}>
-            Flowchart Sequence Maker
-          </h1>
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Create transaction diagrams manually, load pre-defined templates, or auto-generate visual chronological layouts directly from FIX logs.
-          </p>
-        </div>
+        <PageTitle icon={Network} title="Flowchart Sequence Maker" description="Create transaction diagrams manually, load pre-defined templates, or auto-generate visual chronological layouts directly from FIX logs." />
       </div>
 
       {/* Mobile Toolbar */}
