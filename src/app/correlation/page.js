@@ -30,7 +30,7 @@ import RowPager from '@/components/RowPager';
 import { validateFIXMessage } from '@/lib/fixParser';
 import SohVisualizer from '@/components/SohVisualizer';
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import Workspace, { EmptyState } from '@/components/Workspace';
 
 const DEFAULT_LOGS = 
 `// Hop 1: Inbound Client Gateway (CLIENT_ABC <-> GW_LAYER)
@@ -498,8 +498,7 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
   if (!chain) return null;
 
   return (
-    <Overlay onClose={onClose} className="bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-      {/* Backdrop */}
+    <Overlay docked>
 
       {/* Slide-in sidebar from right */}
       <div
@@ -1081,11 +1080,11 @@ export default function MultiHopCorrelationPage() {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-6">
-
-      {/* Header */}
-      <PageHeader icon={Network} title="Multi-Hop Correlation Tracker" description="Load logs, auto-discover sessions, trace individual transaction journeys across hops, and manually link unmatched orders." >
-        <div className="flex gap-2 flex-wrap">
+    <Workspace
+      id="correlation"
+      icon={Network} title="Multi-Hop Correlation Tracker" description="Load logs, auto-discover sessions, trace individual transaction journeys across hops, and manually link unmatched orders."
+      actions={<>
+<div className="flex gap-2 flex-wrap">
           {rawLogs.trim().length > 0 && (
             <button
               onClick={() => setShowManualLink(true)}
@@ -1115,9 +1114,8 @@ export default function MultiHopCorrelationPage() {
             </button>
           )}
         </div>
-      </PageHeader>
-
-      {/* Main Workspace */}
+      </>}
+      left={<>
       <LogSource
         log={rawLogs.trim() ? { text: rawLogs, name: sourceName || 'Loaded log' } : null}
         detail={`${fixLineCount.toLocaleString('en-US')} FIX messages`}
@@ -1128,11 +1126,8 @@ export default function MultiHopCorrelationPage() {
         extensions={['.log', '.txt', '.fix', '.csv', '.logx']}
       />
 
-      {rawLogs.trim() && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-in fade-in duration-300">
-          <div className="lg:col-span-5 space-y-4">
-          {/* Session & Hop Configurator */}
-          <div className="fx-card p-4 space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+        {rawLogs.trim() && (
+          <div className="rounded-xl border p-4 space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: 'var(--border)' }}>
               <div>
                 <span className="fx-section-label" style={{ color: 'var(--primary)' }}>Session & Hops Configurator</span>
@@ -1218,10 +1213,25 @@ export default function MultiHopCorrelationPage() {
               </div>
             )}
           </div>
-        </div>
+        )}
+      </>}
+      right={selectedChain && (
+        <TraceSidebar
+          chain={selectedChain}
+          manualLinks={manualLinks}
+          allMessages={allParsedMessages}
+          onClose={() => { setSelectedChainId(null); }}
+          onInspectMessage={(msg) => setInspectedMessage(msg)}
+        />
+      )}
+      rightTitle={null}
+      onCloseRight={() => setSelectedChainId(null)}
+    >
 
-        {/* Right: Chains Table (7/12) */}
-        <div className="lg:col-span-7 space-y-6">
+      {!rawLogs.trim() && <EmptyState icon={Network} title="Load a log to trace orders">Each order is followed across every hop, with the delay at each step.</EmptyState>}
+      {rawLogs.trim() && (
+        <div>
+        <div>
           <div className="fx-card" style={{ background: 'var(--card)', borderColor: 'var(--border)', overflow: 'hidden' }}>
 
             {/* ── Card Header ── */}
@@ -1396,7 +1406,7 @@ export default function MultiHopCorrelationPage() {
               >
                 <Info className="h-3 w-3 mt-0.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
                 <p className="text-xs font-mono leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                  Click a row or <strong className="font-semibold">Trace</strong> to open the sidebar and inspect hop-by-hop messages.
+                  Click a row or <strong className="font-semibold">Trace</strong> to inspect hop-by-hop messages.
                   {manualLinks.length === 0 && ' If orders are unlinked, use the Manual Link button.'}
                 </p>
               </div>
@@ -1407,17 +1417,6 @@ export default function MultiHopCorrelationPage() {
 
       </div>
     )}
-
-      {/* Trace Sidebar */}
-      {selectedChain && (
-        <TraceSidebar
-          chain={selectedChain}
-          manualLinks={manualLinks}
-          allMessages={allParsedMessages}
-          onClose={() => { setSelectedChainId(null); }}
-          onInspectMessage={(msg) => setInspectedMessage(msg)}
-        />
-      )}
 
       {/* Message Inspection Modal */}
       {inspectedMessage && (
@@ -1437,6 +1436,6 @@ export default function MultiHopCorrelationPage() {
           onClose={() => setShowManualLink(false)}
         />
       )}
-    </div>
+    </Workspace>
   );
 }
