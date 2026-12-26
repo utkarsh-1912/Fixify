@@ -31,7 +31,7 @@ import {
 } from '@/lib/portfolioEngine';
 import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import Workspace from '@/components/Workspace';
 import Stats from '@/components/Stats';
 
 // Default list of symbols to scanner
@@ -678,25 +678,11 @@ export default function MultiAlgoStudio() {
   const mockSymbols = Object.values(marketData).filter((d) => d && d.isMock).map((d) => d.symbol);
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      
-      {/* Data-quality banners: simulated prices must never pass for live quotes */}
-      {mockSymbols.length > 0 && (
-        <div role="alert" className="p-3 rounded-xl border text-xs font-sans" style={{ background: 'color-mix(in srgb, var(--warn) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--warn) 35%, transparent)', color: 'var(--warn)' }}>
-          <strong>Simulated prices:</strong> live data was unavailable for {mockSymbols.join(', ')}. Signals, backtests and the
-          order assistant for these symbols run on generated data and must not be used for trading decisions.
-        </div>
-      )}
-      {dataError && (
-        <div role="status" className="p-3 rounded-xl border text-xs font-sans" style={{ background: 'color-mix(in srgb, var(--bad) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--bad) 35%, transparent)', color: 'var(--bad)' }}>
-          {dataError}
-        </div>
-      )}
-
-      {/* Header */}
-      <PageHeader icon={LineChart} title="Multi-Algo Trade Studio" description="Scan markets with SMA cross, RSI, MACD, and Bollinger strategies concurrently. Execute simulated trades and track performance." onInfo={() => setInfoModalOpen(true)} >
-
-        <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
+    <Workspace
+      id="algo"
+      icon={LineChart} title="Multi-Algo Trade Studio" description="Scan markets with SMA cross, RSI, MACD, and Bollinger strategies concurrently. Execute simulated trades and track performance." onInfo={() => setInfoModalOpen(true)}
+      actions={<>
+<div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
           <select
             value={range}
             onChange={(e) => setRange(e.target.value)}
@@ -717,37 +703,8 @@ export default function MultiAlgoStudio() {
             <span>Scan Updates</span>
           </button>
         </div>
-      </PageHeader>
-
-      {tradeActionMessage && (
-        <div
-          className="p-3.5 rounded-xl border flex items-center gap-2.5 text-xs animate-in slide-in-from-top-4 duration-300"
-          style={{
-            background: 'color-mix(in srgb, var(--ok) 8%, transparent)',
-            borderColor: 'color-mix(in srgb, var(--ok) 30%, transparent)',
-            color: 'var(--ok)'
-          }}
-        >
-          <Check className="h-4 w-4 shrink-0" />
-          <span>{tradeActionMessage.text}</span>
-        </div>
-      )}
-
-      {/* Top Overview Cards */}
-      <Stats
-        items={[
-          { label: 'Buy signals', value: signalsSummary.buyCount },
-          { label: 'Sell signals', value: signalsSummary.sellCount },
-          { label: 'Neutral (hold)', value: signalsSummary.holdCount },
-          { label: `Simulated P&L (${openPortfolioStats.pnlPercent}%)`, value: `${openPortfolioStats.totalPnl >= 0 ? '+' : ''}$${openPortfolioStats.totalPnl.toLocaleString()}`, tone: openPortfolioStats.totalPnl >= 0 ? 'ok' : 'bad' },
-        ]}
-      />
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        {/* Left Column: Config Panel */}
-        <div className="lg:col-span-3 space-y-6">
-          
+      </>}
+      left={<>
           {/* Symbols Search & Autocomplete */}
           <div className="p-5 rounded-xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <h2 className="fx-section-label border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -973,11 +930,51 @@ export default function MultiAlgoStudio() {
 
             </div>
           </div>
+      </>}
+      leftTitle="Scanner" leftWidth={300}
+    >
 
+      {/* Data-quality banners: simulated prices must never pass for live quotes */}
+      {mockSymbols.length > 0 && (
+        <div role="alert" className="p-3 rounded-xl border text-xs font-sans" style={{ background: 'color-mix(in srgb, var(--warn) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--warn) 35%, transparent)', color: 'var(--warn)' }}>
+          <strong>Simulated prices:</strong> live data was unavailable for {mockSymbols.join(', ')}. Signals, backtests and the
+          order assistant for these symbols run on generated data and must not be used for trading decisions.
         </div>
+      )}
+      {dataError && (
+        <div role="status" className="p-3 rounded-xl border text-xs font-sans" style={{ background: 'color-mix(in srgb, var(--bad) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--bad) 35%, transparent)', color: 'var(--bad)' }}>
+          {dataError}
+        </div>
+      )}
+
+      {tradeActionMessage && (
+        <div
+          className="p-3.5 rounded-xl border flex items-center gap-2.5 text-xs animate-in slide-in-from-top-4 duration-300"
+          style={{
+            background: 'color-mix(in srgb, var(--ok) 8%, transparent)',
+            borderColor: 'color-mix(in srgb, var(--ok) 30%, transparent)',
+            color: 'var(--ok)'
+          }}
+        >
+          <Check className="h-4 w-4 shrink-0" />
+          <span>{tradeActionMessage.text}</span>
+        </div>
+      )}
+
+      {/* Top Overview Cards */}
+      <Stats
+        items={[
+          { label: 'Buy signals', value: signalsSummary.buyCount },
+          { label: 'Sell signals', value: signalsSummary.sellCount },
+          { label: 'Neutral (hold)', value: signalsSummary.holdCount },
+          { label: `Simulated P&L (${openPortfolioStats.pnlPercent}%)`, value: `${openPortfolioStats.totalPnl >= 0 ? '+' : ''}$${openPortfolioStats.totalPnl.toLocaleString()}`, tone: openPortfolioStats.totalPnl >= 0 ? 'ok' : 'bad' },
+        ]}
+      />
+
+      <div>
 
         {/* Right Column: Trading Cockpit & Charts */}
-        <div className="lg:col-span-9 space-y-6">
+        <div className="space-y-4">
           
           {/* Main Tickers matrix table */}
           <div className="rounded-xl border overflow-hidden" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
@@ -1975,6 +1972,6 @@ export default function MultiAlgoStudio() {
         </Overlay>
       )}
 
-    </div>
+    </Workspace>
   );
 }
