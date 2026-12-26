@@ -37,7 +37,7 @@ import {
 import { toPng } from "html-to-image";
 import { validateFIXMessage } from "@/lib/fixParser";
 import { useSharedLog } from "@/lib/useSharedLog";
-import PageHeader from '@/components/PageHeader';
+import Workspace from '@/components/Workspace';
 
 /* ----------------------
    Predefined Industry Scenario Logs
@@ -1583,14 +1583,19 @@ function FlowchartPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <PageHeader icon={Network} title="Flowchart Sequence Maker" description="Create transaction diagrams manually, load pre-defined templates, or auto-generate visual chronological layouts directly from FIX logs." >
-      </PageHeader>
+    <Workspace
+      id="flowchart"
+      icon={Network} title="Flowchart Sequence Maker" description="Create transaction diagrams manually, load pre-defined templates, or auto-generate visual chronological layouts directly from FIX logs."
+      left={<>
+        {isDesktop && <div className="flex flex-col space-y-4 select-none">{renderLeftPanelContent()}</div>}
+      </>}
+      right={isDesktop && <div className="flex h-full flex-col">{renderRightPanelContent()}</div>}
+      leftTitle="Tools" leftWidth={260} rightTitle="Properties" rightWidth={300} flush
+    >
 
       {/* Mobile Toolbar */}
       {!isDesktop && (
-        <div className="flex justify-between items-center gap-3 p-3 bg-[var(--card)] border border-[var(--border)] rounded-xl">
+        <div className="flex justify-between items-center gap-3 p-3 bg-[var(--card)] border-b border-[var(--border)]">
           <button
             onClick={() => setIsLeftDrawerOpen(true)}
             className="fx-btn-secondary"
@@ -1616,50 +1621,13 @@ function FlowchartPage() {
         </div>
       )}
 
-      {/* Workspace Area */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <>
         
-        {/* Left Control Panel (Width 2/12) */}
-        {isDesktop ? (
-          <aside
-            className="lg:col-span-2 flex flex-col p-4 rounded-xl space-y-4 select-none lg:max-h-[75vh] lg:overflow-y-auto scrollbar-thin"
-            style={{ border: '1px solid var(--border)', background: 'var(--card)' }}
-          >
-            {renderLeftPanelContent()}
-          </aside>
-        ) : (
-          <>
-            {isLeftDrawerOpen && (
-              <>
-                {/* Backdrop */}
-                <div 
-                  className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
-                  onClick={() => setIsLeftDrawerOpen(false)}
-                />
-                {/* Slide-over */}
-                <aside
-                  className="fixed inset-y-0 left-0 z-50 w-[290px] max-w-[80vw] bg-[var(--background)] border-r border-[var(--border)] p-4 flex flex-col space-y-4 overflow-y-auto"
-                >
-                  <div className="flex justify-between items-center pb-2 border-b border-[var(--border)] shrink-0">
-                    <span className="font-bold text-xs text-[var(--text-muted)] uppercase tracking-wider">Tools & Palette</span>
-                    <button 
-                      onClick={() => setIsLeftDrawerOpen(false)}
-                      className="p-1 hover:text-[var(--primary)] text-[var(--text-muted)] transition-colors"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-                  {renderLeftPanelContent()}
-                </aside>
-              </>
-            )}
-          </>
-        )}
  
         {/* Center Drawing Canvas (Width 7/12) */}
         <section
-          className="col-span-1 lg:col-span-7 h-[75vh] rounded-xl overflow-hidden relative shadow-inner"
-          style={{ border: '1px solid var(--border)', background: 'var(--background)' }}
+          aria-label="Diagram"
+          className="relative h-[75vh] overflow-hidden lg:h-auto lg:flex-1"
           ref={reactFlowWrapper}
         >
           <ReactFlow
@@ -1747,17 +1715,31 @@ function FlowchartPage() {
           )}
         </section>
 
-        {/* Right Properties Drawer (Width 3/12) */}
-        {isDesktop ? (
-          <aside
-            className="lg:col-span-3 p-4 rounded-xl flex flex-col justify-start max-h-[75vh] overflow-hidden"
-            style={{ border: '1px solid var(--border)', background: 'var(--card)' }}
-          >
-            {renderRightPanelContent()}
-          </aside>
-        ) : (
-          <>
-            {isRightDrawerOpen && (
+            {!isDesktop && isLeftDrawerOpen && (
+              <>
+                {/* Backdrop */}
+                <div 
+                  className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+                  onClick={() => setIsLeftDrawerOpen(false)}
+                />
+                {/* Slide-over */}
+                <aside
+                  className="fixed inset-y-0 left-0 z-50 w-[290px] max-w-[80vw] bg-[var(--background)] border-r border-[var(--border)] p-4 flex flex-col space-y-4 overflow-y-auto"
+                >
+                  <div className="flex justify-between items-center pb-2 border-b border-[var(--border)] shrink-0">
+                    <span className="font-bold text-xs text-[var(--text-muted)] uppercase tracking-wider">Tools & Palette</span>
+                    <button 
+                      onClick={() => setIsLeftDrawerOpen(false)}
+                      className="p-1 hover:text-[var(--primary)] text-[var(--text-muted)] transition-colors"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  {renderLeftPanelContent()}
+                </aside>
+              </>
+            )}
+            {!isDesktop && isRightDrawerOpen && (
               <>
                 {/* Backdrop */}
                 <div 
@@ -1781,10 +1763,8 @@ function FlowchartPage() {
                 </aside>
               </>
             )}
-          </>
-        )}
-      </div>
-    </div>
+      </>
+    </Workspace>
   );
 }
 
