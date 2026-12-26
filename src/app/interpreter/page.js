@@ -25,7 +25,7 @@ import TagDetailsModal from "@/components/TagDetailsModal";
 import SohVisualizer from "@/components/SohVisualizer";
 import { getWorkspaceSession } from "@/lib/workspaceSession";
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import Workspace from '@/components/Workspace';
 
 export default function InterpreterPage() {
   const [messages, setMessages] = useState([
@@ -521,14 +521,11 @@ export default function InterpreterPage() {
   };
 
   return (
-    <div
-      className="flex flex-col gap-4 relative"
-      style={{ height: 'calc(100dvh - 110px)' }}
-    >
-      {/* Header */}
-      <PageHeader icon={Brain} title="FIXi Interpreter" description="AI-powered FIX protocol diagnostics engine and dictionary lookup." >
-
-        {/* Status bar */}
+    <Workspace
+      id="interpreter"
+      icon={Brain} title="FIXi Interpreter" description="AI-powered FIX protocol diagnostics engine and dictionary lookup."
+      actions={<>
+{/* Status bar */}
         <div
           className="flex items-center gap-3 px-3 py-1.5 rounded-lg text-xs font-mono select-none"
           style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
@@ -552,10 +549,86 @@ export default function InterpreterPage() {
             <span>Clear Chat</span>
           </button>
         </div>
-      </PageHeader>
+      </>}
+      right={showSidebar && (
+              <div
+                className="space-y-4"
+                style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
+              >
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+                  <div className="flex items-center gap-2 text-xs font-bold font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                    <Sparkles className="h-4 w-4 text-[var(--primary)]" />
+                    <span>Prompt Assistant</span>
+                  </div>
+                  <button 
+                    type="button" 
+                    onClick={() => setShowSidebar(false)}
+                    className="text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors p-0.5 rounded-lg"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* Recommendation Engine Algorithm Selector */}
+                <div className="space-y-1.5">
+                  <span className="fx-section-label">Engine Algorithm:</span>
+                  <div className="flex items-center gap-1 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)]" style={{ borderColor: 'var(--border)' }}>
+                    {['history', 'markets', 'dialect', 'flow'].map((algo) => (
+                      <button
+                        key={algo}
+                        type="button"
+                        onClick={() => setSuggestionAlgo(algo)}
+                        className={`flex-1 py-1 text-xs font-mono font-bold uppercase rounded transition-all ${
+                          suggestionAlgo === algo 
+                            ? 'bg-[var(--primary)] text-[var(--background)] font-extrabold shadow-sm' 
+                            : 'text-[var(--text-muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]'
+                        }`}
+                      >
+                        {algo}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  Recommended diagnostic lookups computed dynamically based on the active engine selection:
+                </p>
+
+                <div className="flex flex-col gap-2.5 pt-1">
+                  {getDynamicSuggestions().map((s, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setInput(s.query);
+                        sendQuery(s.query);
+                        if (window.innerWidth < 1024) setShowSidebar(false); // Close mobile drawer on select
+                      }}
+                      disabled={loading}
+                      className="text-left p-3 rounded-xl border transition-all text-xs font-mono hover:-translate-y-0.5 group flex items-start justify-between gap-2"
+                      style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
+                      onMouseEnter={e => {
+                        e.currentTarget.style.borderColor = 'var(--primary-border)';
+                        e.currentTarget.style.background = 'var(--card-hover)';
+                      }}
+                      onMouseLeave={e => {
+                        e.currentTarget.style.borderColor = 'var(--border)';
+                        e.currentTarget.style.background = 'var(--background)';
+                      }}
+                    >
+                      <span className="text-[var(--foreground)] leading-relaxed">{s.label}</span>
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-40 group-hover:opacity-100 transition-opacity mt-0.5" style={{ color: 'var(--primary)' }} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+      )}
+      rightTitle={null}
+      onCloseRight={() => setShowSidebar(false)}
+      flush
+    >
 
       {/* Main chat window container */}
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 items-stretch">
+      <div className="flex min-h-[60vh] flex-1 flex-col lg:min-h-0">
         
         {/* Chat stream area */}
         <div className="flex-1 flex flex-col min-h-0 space-y-2">
@@ -576,8 +649,7 @@ export default function InterpreterPage() {
           )}
 
           <div
-            className="flex-1 overflow-y-auto p-4 space-y-4 rounded-xl min-h-0"
-            style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
+            className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0"
           >
             {messages.map((msg, idx) => {
               const isUser = msg.role === "user";
@@ -727,104 +799,12 @@ export default function InterpreterPage() {
           </div>
         </div>
 
-        {/* Togglable Sidebar: Suggestions & Reference Quick-chips */}
-        {showSidebar && (
-          <>
-            {/* Backdrop overlay for mobile drawer */}
-            <div 
-              className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[9998] animate-fade-in"
-              onClick={() => setShowSidebar(false)}
-            />
-            <div 
-              className="fixed inset-y-0 right-0 w-full max-w-xs sm:max-w-sm lg:relative lg:inset-auto lg:h-full lg:w-80 flex flex-col gap-4 shrink-0 justify-between transition-all z-[9999] lg:z-auto animate-in slide-in-from-right duration-200 border-l lg:border-none"
-              style={{ 
-                background: 'var(--card)', 
-                borderColor: 'var(--border)' 
-              }}
-            >
-              <div
-                className="p-5 rounded-xl lg:rounded-none border lg:border-none flex-1 space-y-4 overflow-y-auto"
-                style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-              >
-                <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
-                  <div className="flex items-center gap-2 text-xs font-bold font-mono uppercase tracking-wider text-[var(--text-muted)]">
-                    <Sparkles className="h-4 w-4 text-[var(--primary)]" />
-                    <span>Prompt Assistant</span>
-                  </div>
-                  <button 
-                    type="button" 
-                    onClick={() => setShowSidebar(false)}
-                    className="text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors p-0.5 rounded-lg"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {/* Recommendation Engine Algorithm Selector */}
-                <div className="space-y-1.5">
-                  <span className="fx-section-label">Engine Algorithm:</span>
-                  <div className="flex items-center gap-1 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)]" style={{ borderColor: 'var(--border)' }}>
-                    {['history', 'markets', 'dialect', 'flow'].map((algo) => (
-                      <button
-                        key={algo}
-                        type="button"
-                        onClick={() => setSuggestionAlgo(algo)}
-                        className={`flex-1 py-1 text-xs font-mono font-bold uppercase rounded transition-all ${
-                          suggestionAlgo === algo 
-                            ? 'bg-[var(--primary)] text-[var(--background)] font-extrabold shadow-sm' 
-                            : 'text-[var(--text-muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]'
-                        }`}
-                      >
-                        {algo}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                  Recommended diagnostic lookups computed dynamically based on the active engine selection:
-                </p>
-
-                <div className="flex flex-col gap-2.5 pt-1">
-                  {getDynamicSuggestions().map((s, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => {
-                        setInput(s.query);
-                        sendQuery(s.query);
-                        if (window.innerWidth < 1024) setShowSidebar(false); // Close mobile drawer on select
-                      }}
-                      disabled={loading}
-                      className="text-left p-3 rounded-xl border transition-all text-xs font-mono hover:-translate-y-0.5 group flex items-start justify-between gap-2"
-                      style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-                      onMouseEnter={e => {
-                        e.currentTarget.style.borderColor = 'var(--primary-border)';
-                        e.currentTarget.style.background = 'var(--card-hover)';
-                      }}
-                      onMouseLeave={e => {
-                        e.currentTarget.style.borderColor = 'var(--border)';
-                        e.currentTarget.style.background = 'var(--background)';
-                      }}
-                    >
-                      <span className="text-[var(--foreground)] leading-relaxed">{s.label}</span>
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-40 group-hover:opacity-100 transition-opacity mt-0.5" style={{ color: 'var(--primary)' }} />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </>
-        )}
       </div>
 
       {/* Input bar */}
       <form
         onSubmit={handleSubmit}
-        className="flex gap-2 items-center p-2 rounded-xl shrink-0"
-        style={{ 
-          background: 'var(--card)', 
-          border: '1px solid var(--border)',
-        }}
+        className="flex shrink-0 items-center gap-2 border-t border-[var(--border)] bg-[var(--card)] p-3"
       >
         <button
           type="button"
@@ -994,6 +974,6 @@ export default function InterpreterPage() {
           </div>
         </Overlay>
       )}
-    </div>
+    </Workspace>
   );
 }
