@@ -27,7 +27,8 @@ import RowPager from '@/components/RowPager';
 import SohVisualizer from '@/components/SohVisualizer';
 import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import MessageDetails from '@/components/MessageDetails';
+import Workspace, { EmptyState } from '@/components/Workspace';
 
 // ─── Audit Rule Definitions ──────────────────────────────────────────────────
 const AUDIT_RULES = [
@@ -727,6 +728,7 @@ export default function SecurityAuditorPage() {
   const [findingsSearch, setFindingsSearch] = useState('');
   const [inspectorSearch, setInspectorSearch] = useState('');
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+  const [selectedFinding, setSelectedFinding] = useState(null); // shown in the details pane
 
   // Restore cache on mount
   useEffect(() => {
@@ -778,6 +780,7 @@ export default function SecurityAuditorPage() {
   };
 
   const handleLoad = (text, name) => {
+    setSelectedFinding(null);
     setRawLogs(text);
     setFileName(name);
     setSelectedMsgIndex(null);
@@ -785,6 +788,7 @@ export default function SecurityAuditorPage() {
   };
 
   const handleClear = () => {
+    setSelectedFinding(null);
     setRawLogs('');
     setFileName('');
     setAuditedMessages([]);
@@ -853,11 +857,11 @@ export default function SecurityAuditorPage() {
   ];
 
   return (
-    <div className="space-y-6">
-
-      {/* Page Header */}
-      <PageHeader icon={ShieldAlert} title="FIX Security Auditor" description="Scan session logs for replay attacks, plaintext credentials, SOH injection &amp; hijacking risks." >
-        {hasAuditRun && (
+    <Workspace
+      id="security"
+      icon={ShieldAlert} title="FIX Security Auditor" description="Scan session logs for replay attacks, plaintext credentials, SOH injection &amp; hijacking risks."
+      actions={<>
+{hasAuditRun && (
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setIsConfigModalOpen(true)}
@@ -873,8 +877,8 @@ export default function SecurityAuditorPage() {
             </button>
           </div>
         )}
-      </PageHeader>
-
+      </>}
+      left={<>
       <LogSource
         log={hasAuditRun ? { text: rawLogs, name: fileName || 'Loaded log' } : null}
         detail={`${auditedMessages.length.toLocaleString('en-US')} messages`}
@@ -884,12 +888,8 @@ export default function SecurityAuditorPage() {
         placeholder="Paste FIX logs, one message per line…"
       />
 
-      {hasAuditRun && (
-        <div className="animate-in fade-in duration-300">
-          <div className="space-y-4 flex flex-col min-w-0">
-            {/* Executive Overview Banner */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 shrink-0 relative z-30">
-
+        {hasAuditRun && (
+          <section aria-label="Summary" className="space-y-3">
               {/* Compliance Gauge */}
               <div
                 onClick={() => setFindingsFilter('all')}
@@ -995,16 +995,36 @@ export default function SecurityAuditorPage() {
                   <span className="text-xs block mt-0.5" style={{ color: 'var(--text-muted)' }}>Replays · injections · jumps</span>
                 </div>
               </div>
-            </div>
+          </section>
+        )}
+      </>}
+      right={selectedFinding && (
+        <>
+          <section aria-label="Finding" className="space-y-2 text-sm">
+            <SeverityBadge sev={selectedFinding.severity} />
+            <h3 className="font-semibold">{selectedFinding.title}</h3>
+            <p className="text-[var(--text-muted)]">{selectedFinding.desc}</p>
+            <p><strong>Fix:</strong> {selectedFinding.remediation}</p>
+          </section>
+          <MessageDetails text={rawLogs.split(/\r?\n/)[selectedFinding.line - 1] || ''} />
+        </>
+      )}
+      rightTitle={selectedFinding && `Line ${selectedFinding.line}`}
+      onCloseRight={() => setSelectedFinding(null)}
+    >
 
+      {!hasAuditRun && <EmptyState icon={ShieldAlert} title="Load a log to audit it">You get a grade, every finding with its fix, and the message behind each one.</EmptyState>}
+      {hasAuditRun && (
+        <div className="animate-in fade-in duration-300">
+          <div className="space-y-4 flex flex-col min-w-0">
             {/* Tabbed Panel */}
             <div
               className="flex flex-col rounded-xl overflow-hidden min-h-0"
               style={{
                 background: 'var(--card)',
                 border: '1px solid var(--border)',
-                height: 'calc(100vh - 280px)',
-                minHeight: '550px'
+                height: 'calc(100dvh - 11.5rem)',
+                minHeight: '480px'
               }}
             >
               {/* Tab Bar */}
@@ -1133,7 +1153,9 @@ export default function SecurityAuditorPage() {
                             <RowPager items={filteredFindings} pageSize={200} colSpan={4}>{v => (
                               <tr
                                 key={v.id}
-                                className="transition-colors"
+                                onClick={() => setSelectedFinding(v)}
+                                aria-selected={selectedFinding?.id === v.id}
+                                className="cursor-pointer transition-colors"
                                 style={{ borderBottom: '1px solid var(--border-subtle)' }}
                                 onMouseEnter={e => e.currentTarget.style.background = 'var(--primary-faint)'}
                                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
@@ -1379,6 +1401,6 @@ export default function SecurityAuditorPage() {
         exchangeVenue={exchangeVenue}
         setExchangeVenue={setExchangeVenue}
       />
-    </div>
+    </Workspace>
   );
 }
