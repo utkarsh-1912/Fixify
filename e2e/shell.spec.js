@@ -64,8 +64,11 @@ test('compare filters fields, opens tag details and survives a reload', async ({
   await result.getByRole('button', { name: /^Different/ }).click();
   await expect(result.locator('tbody tr')).toHaveCount(2);
   await result.getByRole('button', { name: 'Details of tag 54' }).click();
-  await expect(page.locator('dialog.fx-overlay')).toContainText('54');
+  const details = page.getByRole('complementary', { name: 'Details' });
+  await expect(details).toContainText('54');
+  await expect(result).toBeVisible(); // beside the results, not over them
   await page.keyboard.press('Escape');
+  await expect(details).toHaveCount(0);
   await page.reload();
   await expect(result).toBeVisible();
   await expect(page.locator('textarea').nth(0)).toHaveValue(A);
