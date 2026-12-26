@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { getTagName } from '@/lib/fixParser';
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import Workspace from '@/components/Workspace';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const DYNAMIC_FIELDS_BY_MSGTYPE = {
@@ -71,7 +71,6 @@ export default function PayloadGeneratorPage() {
   const [msgSeqNum, setMsgSeqNum] = useState(1);
   const [autoSendingTime, setAutoSendingTime] = useState(true);
   const [sendingTimeManual, setSendingTimeManual] = useState('');
-  const [showSetup, setShowSetup] = useState(true);
   
   // Dynamic fields by message type
   const [bodyFields, setBodyFields] = useState(() => {
@@ -145,7 +144,6 @@ export default function PayloadGeneratorPage() {
     setCustomFields([]);
     setFormatTab('soh');
     setCopied(false);
-    setShowSetup(true);
   };
 
   // Compose standard + dynamic + custom fields list
@@ -347,29 +345,17 @@ export default function PayloadGeneratorPage() {
   const allPassed = activeChecks.every(c => c.passed);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <PageHeader icon={Layers} title="FIX Message Generator" description="Compose valid test FIX messages with real-time length audits, checksum validation, and dynamic schema forms." onInfo={() => setInfoModalOpen(true)} >
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={() => setShowSetup(!showSetup)}
-            className="fx-btn-secondary"
-            title="Toggle configuration sidebar"
-          >
-            <Settings className="h-3.5 w-3.5" />
-            <span>{showSetup ? 'Hide Controls' : 'Show Controls'}</span>
-          </button>
+    <Workspace
+      id="generator"
+      icon={Layers} title="FIX Message Generator" description="Compose valid test FIX messages with real-time length audits, checksum validation, and dynamic schema forms." onInfo={() => setInfoModalOpen(true)}
+      actions={<>
+<div className="flex items-center gap-2 shrink-0">
           <button onClick={handleReset} className="fx-btn-secondary">
             <RotateCcw className="h-3.5 w-3.5" /> <span>Reset</span>
           </button>
         </div>
-      </PageHeader>
-
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Panel: Form controls */}
-        {showSetup && (
-          <div className="lg:col-span-5 space-y-5">
+      </>}
+      left={<>
             {/* Card 1: FIX Version & MsgType */}
             <div
               className="p-5 rounded-xl border space-y-4"
@@ -593,11 +579,123 @@ export default function PayloadGeneratorPage() {
                 </div>
               )}
             </div>
-          </div>
-        )}
+      </>}
+      right={<>
+          {/* Card 6: Real-Time Audit Panels */}
+            
+            {/* BodyLength (Tag 9) Audit */}
+            <div
+              className="p-5 rounded-xl border space-y-3 flex flex-col justify-between"
+              style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="fx-section-label">Tag 9: BodyLength</span>
+                  <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-ok/10 text-ok border border-ok/30">
+                    {compiled.bodyLength} bytes
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                  Length is calculated by counting all characters in the body string starting immediately after the Tag 9 delimiter (the start of MsgType <code className="font-mono text-xs text-[var(--foreground)]">35=</code>) up to and including the delimiter of the tag right before Checksum.
+                </p>
+              </div>
 
-        {/* Right Panel: Output & Real-Time Auditing */}
-        <div className={showSetup ? "lg:col-span-7 space-y-6" : "lg:col-span-12 space-y-6"}>
+              <div
+                className="p-2.5 rounded-lg border font-mono text-xs break-all leading-normal"
+                style={{ background: 'var(--background)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+              >
+                <span className="font-bold text-[var(--foreground)]">Counted string:</span>
+                <div className="mt-1 truncate">{compiled.bodyStr.replace(/\x01/g, '•')}</div>
+              </div>
+            </div>
+
+            {/* Checksum (Tag 10) Audit */}
+            <div
+              className="p-5 rounded-xl border space-y-3 flex flex-col justify-between"
+              style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
+            >
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="fx-section-label">Tag 10: Checksum</span>
+                  <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-ok/10 text-ok border border-ok/30">
+                    10={compiled.checksum}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                  Computed by summing the ASCII binary byte values of all characters in the message up to (but not including) the Tag 10 key (<code className="font-mono text-xs text-[var(--foreground)]">10=</code>). The sum is then modulo 256 and zero-padded to three digits.
+                </p>
+              </div>
+
+              <div
+                className="p-2.5 rounded-lg border font-mono text-xs flex items-center justify-between"
+                style={{ background: 'var(--background)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+              >
+                <span>Sum calculation:</span>
+                <span className="font-bold text-[var(--foreground)]">
+                  {(() => {
+                    let total = 0;
+                    for (let i = 0; i < compiled.partialMsg.length; i++) {
+                      total += compiled.partialMsg.charCodeAt(i);
+                    }
+                    return `${total} % 256 = ${total % 256}`;
+                  })()}
+                </span>
+              </div>
+            </div>
+
+
+          {/* Card 7: Conformance & Structure Audit */}
+          <div
+            className="p-5 rounded-xl border space-y-4"
+            style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
+          >
+            <div className="flex items-center justify-between border-b pb-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--foreground)' }}>
+                  Protocol Conformance Auditor
+                </span>
+              </div>
+              <span className={`text-xs font-mono font-bold uppercase px-2 py-0.5 rounded ${allPassed ? 'bg-ok/10 text-ok border border-ok/30' : 'bg-bad/10 text-bad border border-bad/30'}`}>
+                {allPassed ? 'Valid Schema' : 'Mandatory Missing'}
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {activeChecks.map((check, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-start gap-3 p-3 rounded-xl transition-all"
+                  style={{
+                    background: 'var(--background)',
+                    border: `1px solid ${check.passed ? 'var(--border-subtle)' : 'rgba(239, 68, 68, 0.15)'}`
+                  }}
+                >
+                  <div className="mt-0.5 shrink-0">
+                    {check.passed ? (
+                      <ShieldCheck className="h-4 w-4 text-ok" />
+                    ) : (
+                      <ShieldAlert className="h-4 w-4 text-bad animate-pulse" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-bold leading-tight" style={{ color: check.passed ? 'var(--foreground)' : '#ef4444' }}>
+                      {check.label}
+                    </div>
+                    <div className="text-xs mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>
+                      {check.desc}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+      </>}
+      leftTitle="Message" rightTitle="Checks" leftWidth={380} rightWidth={340}
+    >
+
+      {/* Main Grid */}
+      <div>
+        <div>
           {/* Card 5: Computed Output */}
           <div
             className="rounded-xl border overflow-hidden"
@@ -704,116 +802,6 @@ export default function PayloadGeneratorPage() {
             </div>
           </div>
 
-          {/* Card 6: Real-Time Audit Panels */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            
-            {/* BodyLength (Tag 9) Audit */}
-            <div
-              className="p-5 rounded-xl border space-y-3 flex flex-col justify-between"
-              style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="fx-section-label">Tag 9: BodyLength</span>
-                  <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-ok/10 text-ok border border-ok/30">
-                    {compiled.bodyLength} bytes
-                  </span>
-                </div>
-                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-                  Length is calculated by counting all characters in the body string starting immediately after the Tag 9 delimiter (the start of MsgType <code className="font-mono text-xs text-[var(--foreground)]">35=</code>) up to and including the delimiter of the tag right before Checksum.
-                </p>
-              </div>
-
-              <div
-                className="p-2.5 rounded-lg border font-mono text-xs break-all leading-normal"
-                style={{ background: 'var(--background)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
-              >
-                <span className="font-bold text-[var(--foreground)]">Counted string:</span>
-                <div className="mt-1 truncate">{compiled.bodyStr.replace(/\x01/g, '•')}</div>
-              </div>
-            </div>
-
-            {/* Checksum (Tag 10) Audit */}
-            <div
-              className="p-5 rounded-xl border space-y-3 flex flex-col justify-between"
-              style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="fx-section-label">Tag 10: Checksum</span>
-                  <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-ok/10 text-ok border border-ok/30">
-                    10={compiled.checksum}
-                  </span>
-                </div>
-                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-                  Computed by summing the ASCII binary byte values of all characters in the message up to (but not including) the Tag 10 key (<code className="font-mono text-xs text-[var(--foreground)]">10=</code>). The sum is then modulo 256 and zero-padded to three digits.
-                </p>
-              </div>
-
-              <div
-                className="p-2.5 rounded-lg border font-mono text-xs flex items-center justify-between"
-                style={{ background: 'var(--background)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
-              >
-                <span>Sum calculation:</span>
-                <span className="font-bold text-[var(--foreground)]">
-                  {(() => {
-                    let total = 0;
-                    for (let i = 0; i < compiled.partialMsg.length; i++) {
-                      total += compiled.partialMsg.charCodeAt(i);
-                    }
-                    return `${total} % 256 = ${total % 256}`;
-                  })()}
-                </span>
-              </div>
-            </div>
-
-          </div>
-
-          {/* Card 7: Conformance & Structure Audit */}
-          <div
-            className="p-5 rounded-xl border space-y-4"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <div className="flex items-center justify-between border-b pb-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--foreground)' }}>
-                  Protocol Conformance Auditor
-                </span>
-              </div>
-              <span className={`text-xs font-mono font-bold uppercase px-2 py-0.5 rounded ${allPassed ? 'bg-ok/10 text-ok border border-ok/30' : 'bg-bad/10 text-bad border border-bad/30'}`}>
-                {allPassed ? 'Valid Schema' : 'Mandatory Missing'}
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {activeChecks.map((check, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-start gap-3 p-3 rounded-xl transition-all"
-                  style={{
-                    background: 'var(--background)',
-                    border: `1px solid ${check.passed ? 'var(--border-subtle)' : 'rgba(239, 68, 68, 0.15)'}`
-                  }}
-                >
-                  <div className="mt-0.5 shrink-0">
-                    {check.passed ? (
-                      <ShieldCheck className="h-4 w-4 text-ok" />
-                    ) : (
-                      <ShieldAlert className="h-4 w-4 text-bad animate-pulse" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-bold leading-tight" style={{ color: check.passed ? 'var(--foreground)' : '#ef4444' }}>
-                      {check.label}
-                    </div>
-                    <div className="text-xs mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>
-                      {check.desc}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
 
         </div>
       </div>
@@ -861,6 +849,6 @@ export default function PayloadGeneratorPage() {
           </div>
         </Overlay>
       )}
-    </div>
+    </Workspace>
   );
 }
