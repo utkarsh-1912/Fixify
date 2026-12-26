@@ -22,7 +22,7 @@ import LogTextarea from "@/components/LogTextarea";
 import SohVisualizer from "@/components/SohVisualizer";
 import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import Workspace, { EmptyState } from '@/components/Workspace';
 import Pager from '@/components/Pager';
 import DropArea from '@/components/DropArea';
 import LogSource from '@/components/LogSource';
@@ -972,12 +972,11 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
   };
 
   return (
-    <div className="space-y-6">
-      
-      {/* Title */}
-      <PageHeader icon={ArrowRightLeft} title="Missing Fills Analyzer" description="Compare raw FIX logs against a blotter report (CSV/Excel) to instantly isolate missing executions." >
-        
-        <div className="flex items-center gap-2">
+    <Workspace
+      id="fills"
+      icon={ArrowRightLeft} title="Missing Fills Analyzer" description="Compare raw FIX logs against a blotter report (CSV/Excel) to instantly isolate missing executions."
+      actions={<>
+<div className="flex items-center gap-2">
           {matchedResults.length === 0 && (
             <button
               onClick={handleLoadDemo}
@@ -1004,14 +1003,8 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
             Reset All
           </button>
         </div>
-      </PageHeader>
-
-      {matchedResults.length === 0 ? (
-        <div className="space-y-6">
-          
-          {/* Data Imports Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          
+      </>}
+      left={<>
           {/* Column 1: Blotter Data */}
           {blotterRows.length === 0 ? (
             <SourceBox label="Blotter" title="1. Blotter" mode={blotterInputMode} onMode={setBlotterInputMode}>
@@ -1033,7 +1026,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
               )}
             </SourceBox>
           ) : (
-              <div className="space-y-4">
+              <div className="ws-group">
                 <SourceSummary label="Blotter" name={blotterFileName} detail={`${blotterRows.length.toLocaleString('en-US')} rows`} onChange={() => loadBlotter('', '')} />
                 {/* Column Mappings */}
                 <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
@@ -1047,7 +1040,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                     </span>
                   </div>
                   
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="grid grid-cols-2 gap-3 text-xs">
                     {TARGET_FIELDS.map(field => (
                       <div key={field.key} className="flex flex-col gap-1">
                         <span className="text-[var(--text-muted)] font-medium">{field.label}:</span>
@@ -1070,7 +1063,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
           )}
 
           {/* Column 2: FIX Log Data */}
-          <div className="min-w-0 space-y-4">
+          <div className="ws-group">
             <LogSource
               label="FIX log"
               title="2. FIX log"
@@ -1082,7 +1075,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
             />
 
             {fixRawText.trim() && (
-              <div className="space-y-4">
+              <div className="ws-group">
                 {/* Match Engine Settings */}
                 <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
                   <h3 className="text-xs font-semibold text-[var(--foreground)] flex items-center gap-1.5">
@@ -1153,7 +1146,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                   </div>
                 </div>
 
-                <div>
+                <div className="p-4">
                   <button
                     onClick={handleAnalyze}
                     disabled={isAnalyzing || blotterRows.length === 0}
@@ -1173,8 +1166,173 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
               </div>
             )}
           </div>
-        </div>
-      </div>
+      </>}
+      right={selectedResultItem && (
+        <Overlay docked>
+          <div
+            className="fixed inset-y-0 right-0 w-full sm:w-[500px] shadow-2xl z-50 flex flex-col bg-[var(--card)] border-l"
+            style={{
+              borderColor: 'var(--border)',
+            }}
+          >
+            {/* Inspector header */}
+            <div
+              className="flex items-center justify-between px-6 py-4 border-b shrink-0"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <div>
+                <h3 className="text-base font-bold text-[var(--foreground)]">
+                  Execution Details
+                </h3>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5 font-mono">
+                  {selectedResultItem.matchReason}
+                </p>
+              </div>
+              <button 
+                onClick={() => setSelectedResultItem(null)} 
+                className="h-8 w-8 rounded-lg flex items-center justify-center transition-all cursor-pointer hover:bg-[var(--card-hover)]"
+                style={{ border: '1px solid var(--border)', color: 'var(--text-muted)' }}
+                onMouseEnter={e => e.currentTarget.style.color = 'var(--foreground)'}
+                onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Scrollable Content */}
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+              
+              {/* Comparisons */}
+              <div className="space-y-4">
+                
+                {selectedResultItem.type === "matched" && (
+                  <div className="space-y-3.5">
+                    <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block">Comparison Matrix</span>
+                    
+                    <div className="space-y-2 text-xs sm:text-xs font-mono">
+                      <div className="grid grid-cols-3 pb-1 text-[var(--text-muted)] border-b text-xs sm:text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
+                        <span>Field</span>
+                        <span>FIX Log</span>
+                        <span>Blotter</span>
+                      </div>
+                      {[
+                        { label: "Exec ID", fix: selectedResultItem.fix.execId, blotter: selectedResultItem.blotter.execId },
+                        { label: "Symbol", fix: selectedResultItem.fix.symbol, blotter: selectedResultItem.blotter.symbol },
+                        { label: "Qty", fix: selectedResultItem.fix.qty, blotter: selectedResultItem.blotter.qty },
+                        { label: "Price", fix: selectedResultItem.fix.price, blotter: selectedResultItem.blotter.price },
+                        { label: "Market", fix: selectedResultItem.fix.lastMkt, blotter: selectedResultItem.blotter.lastMkt },
+                        { 
+                          label: "Time (UTC)", 
+                          fix: selectedResultItem.fix.timestamp ? formatUTC(selectedResultItem.fix.timestamp) : 'N/A', 
+                          blotter: selectedResultItem.blotter.timestampObj ? formatUTC(selectedResultItem.blotter.timestampObj) : 'N/A' 
+                        },
+                        { 
+                          label: "Time (Raw)", 
+                          fix: selectedResultItem.fix.timeStr, 
+                          blotter: selectedResultItem.blotter.timestamp 
+                        },
+                        { label: "LogicNode", fix: 'N/A', blotter: selectedResultItem.blotter.logicNode },
+                        { 
+                          label: "NodeTime (UTC)", 
+                          fix: 'N/A', 
+                          blotter: selectedResultItem.blotter.logicNodeTimeObj ? formatUTC(selectedResultItem.blotter.logicNodeTimeObj) : 'N/A' 
+                        },
+                        { 
+                          label: "NodeTime (Raw)", 
+                          fix: 'N/A', 
+                          blotter: selectedResultItem.blotter.logicNodeTime 
+                        }
+                      ].map((row, idx) => {
+                        const isDiscrepancy = row.fix !== 'N/A' && row.blotter !== 'N/A' && String(row.fix).toLowerCase() !== String(row.blotter).toLowerCase();
+                        return (
+                          <div key={idx} className="grid grid-cols-3 py-1 font-mono items-center text-xs sm:text-xs">
+                            <span className="text-[var(--text-muted)]">{row.label}</span>
+                            <span className="text-[var(--foreground)] truncate pr-2">{row.fix}</span>
+                            <span className={`truncate ${isDiscrepancy ? 'text-warn font-bold' : 'text-[var(--text-muted)]'}`}>
+                              {row.blotter || 'N/A'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {selectedResultItem.type === "missing" && (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-1.5 text-xs text-bad font-semibold bg-bad/10 p-2.5 rounded border border-bad/30">
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      This fill is missing in your blotter database.
+                    </div>
+
+                    <div className="space-y-2 text-xs font-mono">
+                      <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">Extracted FIX Tags</span>
+                      <div className="p-3 rounded-lg text-[var(--foreground)] space-y-1 bg-[var(--background)]">
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">ExecID (17):</span> <span>{selectedResultItem.fix.execId}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Symbol (55):</span> <span>{selectedResultItem.fix.symbol}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">LastQty (32):</span> <span>{selectedResultItem.fix.qty}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">LastPx (31):</span> <span>{selectedResultItem.fix.price}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">OrderID (37):</span> <span>{selectedResultItem.fix.orderId || 'N/A'}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">ClOrdID (11):</span> <span>{selectedResultItem.fix.clOrdId || 'N/A'}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">LastMkt (30):</span> <span>{selectedResultItem.fix.lastMkt || 'N/A'}</span></div>
+                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Time (52):</span> <span className="truncate max-w-[180px]">{selectedResultItem.fix.timeStr}</span></div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 text-xs">
+                      <button
+                        className="flex items-center gap-1.5 w-full text-left"
+                        onClick={() => setShowDetailPayload(p => !p)}
+                      >
+                        {showDetailPayload
+                          ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
+                          : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
+                        }
+                        <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Raw FIX Message (Line {selectedResultItem.fix.lineIndex})</span>
+                      </button>
+                      {showDetailPayload && (
+                        <div className="p-3 rounded-lg text-xs font-mono break-all max-h-36 overflow-y-auto bg-[var(--background)]">
+                          <SohVisualizer content={selectedResultItem.fix.rawMessage} />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {selectedResultItem.type === "unmapped" && (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-1.5 text-xs text-warn font-semibold bg-warn/10 p-2.5 rounded border border-warn/30">
+                      <HelpCircle className="h-4 w-4 shrink-0" />
+                      Blotter record has no matching FIX message.
+                    </div>
+
+                    <div className="space-y-2 text-xs font-mono">
+                      <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">Imported Blotter Values</span>
+                      <div className="p-3 rounded-lg text-[var(--foreground)] space-y-1.5 bg-[var(--background)]">
+                        {Object.entries(selectedResultItem.blotter.row).map(([key, val]) => (
+                          <div key={key} className="flex justify-between gap-4 font-mono">
+                            <span className="text-[var(--text-muted)] truncate max-w-[120px]">{key}:</span> 
+                            <span className="text-[var(--foreground)] break-all">{String(val)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+              </div>
+            </div>
+          </div>
+        </Overlay>
+      )}
+      leftTitle="Sources" leftWidth={400} rightTitle={null}
+      onCloseRight={() => setSelectedResultItem(null)}
+    >
+
+      {matchedResults.length === 0 ? (
+        <EmptyState icon={ArrowRightLeft} title="Add a blotter and a FIX log">
+          Every fill in the log is looked up in the blotter. Load both on the left, then press Run Missing Fills Match.
+        </EmptyState>
       ) : (
         /* Results Section */
         <div className="space-y-6">
@@ -1384,166 +1542,6 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
         </div>
       )}
 
-      {/* Floating Inspector Panel */}
-      {selectedResultItem && (
-        <Overlay onClose={() => setSelectedResultItem(null)} className="bg-black/60 backdrop-blur-sm transition-opacity duration-200">
-          <div
-            className="fixed inset-y-0 right-0 w-full sm:w-[500px] shadow-2xl z-50 flex flex-col bg-[var(--card)] border-l"
-            style={{
-              borderColor: 'var(--border)',
-            }}
-          >
-            {/* Inspector header */}
-            <div
-              className="flex items-center justify-between px-6 py-4 border-b shrink-0"
-              style={{ borderColor: 'var(--border)' }}
-            >
-              <div>
-                <h3 className="text-base font-bold text-[var(--foreground)]">
-                  Execution Details
-                </h3>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5 font-mono">
-                  {selectedResultItem.matchReason}
-                </p>
-              </div>
-              <button 
-                onClick={() => setSelectedResultItem(null)} 
-                className="h-8 w-8 rounded-lg flex items-center justify-center transition-all cursor-pointer hover:bg-[var(--card-hover)]"
-                style={{ border: '1px solid var(--border)', color: 'var(--text-muted)' }}
-                onMouseEnter={e => e.currentTarget.style.color = 'var(--foreground)'}
-                onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-              
-              {/* Comparisons */}
-              <div className="space-y-4">
-                
-                {selectedResultItem.type === "matched" && (
-                  <div className="space-y-3.5">
-                    <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block">Comparison Matrix</span>
-                    
-                    <div className="space-y-2 text-xs sm:text-xs font-mono">
-                      <div className="grid grid-cols-3 pb-1 text-[var(--text-muted)] border-b text-xs sm:text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
-                        <span>Field</span>
-                        <span>FIX Log</span>
-                        <span>Blotter</span>
-                      </div>
-                      {[
-                        { label: "Exec ID", fix: selectedResultItem.fix.execId, blotter: selectedResultItem.blotter.execId },
-                        { label: "Symbol", fix: selectedResultItem.fix.symbol, blotter: selectedResultItem.blotter.symbol },
-                        { label: "Qty", fix: selectedResultItem.fix.qty, blotter: selectedResultItem.blotter.qty },
-                        { label: "Price", fix: selectedResultItem.fix.price, blotter: selectedResultItem.blotter.price },
-                        { label: "Market", fix: selectedResultItem.fix.lastMkt, blotter: selectedResultItem.blotter.lastMkt },
-                        { 
-                          label: "Time (UTC)", 
-                          fix: selectedResultItem.fix.timestamp ? formatUTC(selectedResultItem.fix.timestamp) : 'N/A', 
-                          blotter: selectedResultItem.blotter.timestampObj ? formatUTC(selectedResultItem.blotter.timestampObj) : 'N/A' 
-                        },
-                        { 
-                          label: "Time (Raw)", 
-                          fix: selectedResultItem.fix.timeStr, 
-                          blotter: selectedResultItem.blotter.timestamp 
-                        },
-                        { label: "LogicNode", fix: 'N/A', blotter: selectedResultItem.blotter.logicNode },
-                        { 
-                          label: "NodeTime (UTC)", 
-                          fix: 'N/A', 
-                          blotter: selectedResultItem.blotter.logicNodeTimeObj ? formatUTC(selectedResultItem.blotter.logicNodeTimeObj) : 'N/A' 
-                        },
-                        { 
-                          label: "NodeTime (Raw)", 
-                          fix: 'N/A', 
-                          blotter: selectedResultItem.blotter.logicNodeTime 
-                        }
-                      ].map((row, idx) => {
-                        const isDiscrepancy = row.fix !== 'N/A' && row.blotter !== 'N/A' && String(row.fix).toLowerCase() !== String(row.blotter).toLowerCase();
-                        return (
-                          <div key={idx} className="grid grid-cols-3 py-1 font-mono items-center text-xs sm:text-xs">
-                            <span className="text-[var(--text-muted)]">{row.label}</span>
-                            <span className="text-[var(--foreground)] truncate pr-2">{row.fix}</span>
-                            <span className={`truncate ${isDiscrepancy ? 'text-warn font-bold' : 'text-[var(--text-muted)]'}`}>
-                              {row.blotter || 'N/A'}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {selectedResultItem.type === "missing" && (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-1.5 text-xs text-bad font-semibold bg-bad/10 p-2.5 rounded border border-bad/30">
-                      <AlertCircle className="h-4 w-4 shrink-0" />
-                      This fill is missing in your blotter database.
-                    </div>
-
-                    <div className="space-y-2 text-xs font-mono">
-                      <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">Extracted FIX Tags</span>
-                      <div className="p-3 rounded-lg text-[var(--foreground)] space-y-1 bg-[var(--background)]">
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">ExecID (17):</span> <span>{selectedResultItem.fix.execId}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Symbol (55):</span> <span>{selectedResultItem.fix.symbol}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">LastQty (32):</span> <span>{selectedResultItem.fix.qty}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">LastPx (31):</span> <span>{selectedResultItem.fix.price}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">OrderID (37):</span> <span>{selectedResultItem.fix.orderId || 'N/A'}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">ClOrdID (11):</span> <span>{selectedResultItem.fix.clOrdId || 'N/A'}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">LastMkt (30):</span> <span>{selectedResultItem.fix.lastMkt || 'N/A'}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Time (52):</span> <span className="truncate max-w-[180px]">{selectedResultItem.fix.timeStr}</span></div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 text-xs">
-                      <button
-                        className="flex items-center gap-1.5 w-full text-left"
-                        onClick={() => setShowDetailPayload(p => !p)}
-                      >
-                        {showDetailPayload
-                          ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
-                          : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                        }
-                        <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Raw FIX Message (Line {selectedResultItem.fix.lineIndex})</span>
-                      </button>
-                      {showDetailPayload && (
-                        <div className="p-3 rounded-lg text-xs font-mono break-all max-h-36 overflow-y-auto bg-[var(--background)]">
-                          <SohVisualizer content={selectedResultItem.fix.rawMessage} />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {selectedResultItem.type === "unmapped" && (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-1.5 text-xs text-warn font-semibold bg-warn/10 p-2.5 rounded border border-warn/30">
-                      <HelpCircle className="h-4 w-4 shrink-0" />
-                      Blotter record has no matching FIX message.
-                    </div>
-
-                    <div className="space-y-2 text-xs font-mono">
-                      <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">Imported Blotter Values</span>
-                      <div className="p-3 rounded-lg text-[var(--foreground)] space-y-1.5 bg-[var(--background)]">
-                        {Object.entries(selectedResultItem.blotter.row).map(([key, val]) => (
-                          <div key={key} className="flex justify-between gap-4 font-mono">
-                            <span className="text-[var(--text-muted)] truncate max-w-[120px]">{key}:</span> 
-                            <span className="text-[var(--foreground)] break-all">{String(val)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-              </div>
-            </div>
-          </div>
-        </Overlay>
-      )}
-
       {/* Criteria & Session Filters Modal */}
       {isCriteriaModalOpen && (
         <Overlay onClose={() => setIsCriteriaModalOpen(false)} dismissable={false} className="flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-100">
@@ -1710,6 +1708,6 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
         </Overlay>
       )}
 
-    </div>
+    </Workspace>
   );
 }
