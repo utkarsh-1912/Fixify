@@ -9,7 +9,6 @@ import {
   FileText,
   Upload,
   Layers,
-  Settings,
   Lock,
   Download,
   Info,
@@ -20,7 +19,7 @@ import Panel from '@/components/Panel';
 import Stats from '@/components/Stats';
 import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import Workspace, { EmptyState } from '@/components/Workspace';
 
 // Browsers choke on rendering / copying giant strings in the DOM, so large results are previewed
 // and only the download / copy actions touch the full text.
@@ -38,7 +37,6 @@ export default function LogSanitizerPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [progress, setProgress] = useState(0);
-  const [showSetup, setShowSetup] = useState(true);
   const [fileName, setFileName] = useState('');
   const [infoModalOpen, setInfoModalOpen] = useState(false);
 
@@ -74,7 +72,6 @@ export default function LogSanitizerPage() {
     setSaltVal('');
     setStats({ messageCount: 0, fieldsMasked: 0, byteReduction: 0 });
     setCopied(false);
-    setShowSetup(true);
     setFileName('');
     setErrorMsg('');
   };
@@ -84,7 +81,6 @@ export default function LogSanitizerPage() {
     setFileName(name);
     setOutputText('');
     setErrorMsg('');
-    setShowSetup(true);
   };
 
   const handleSanitize = () => {
@@ -144,7 +140,6 @@ export default function LogSanitizerPage() {
         notes.push(`${result.skippedLines} line(s) were not FIX messages and were passed through unchanged.`);
       }
       setErrorMsg(notes.join(' '));
-      setShowSetup(false);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -319,28 +314,19 @@ export default function LogSanitizerPage() {
   );
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <PageHeader icon={ScanEyeIcon} title="Log Sanitizer &amp; Anonymizer" description="Mask credentials, client identifiers, prices, and sizes in raw logs. Auto-recalculates checksums and lengths." onInfo={() => setInfoModalOpen(true)} >
-        <div className="flex items-center gap-2 shrink-0">
-          {isProcessed && (
-            <button
-              onClick={() => setShowSetup(!showSetup)}
-              className="fx-btn-secondary"
-              title="Toggle configuration sidebar"
-            >
-              <Settings className="h-3.5 w-3.5" />
-              <span>{showSetup ? 'Hide Settings' : 'Show Settings'}</span>
-            </button>
-          )}
+    <Workspace
+      id="sanitizer"
+      icon={ScanEyeIcon} title="Log Sanitizer &amp; Anonymizer" description="Mask credentials, client identifiers, prices, and sizes in raw logs. Auto-recalculates checksums and lengths." onInfo={() => setInfoModalOpen(true)}
+      actions={<>
+<div className="flex items-center gap-2 shrink-0">
           {(inputText || isProcessed) && (
             <button onClick={handleReset} className="fx-btn-secondary">
               <RotateCcw className="h-3.5 w-3.5" /> <span>Reset</span>
             </button>
           )}
         </div>
-      </PageHeader>
-
+      </>}
+      left={<>
       <LogSource
         log={inputText.trim() ? { text: inputText, name: fileName || 'Loaded log' } : null}
         detail={inputText.length < 1024 * 1024 ? `${Math.ceil(inputText.length / 1024)} KB` : `${(inputText.length / (1024 * 1024)).toFixed(1)} MB`}
@@ -351,16 +337,17 @@ export default function LogSanitizerPage() {
         placeholder="Paste raw FIX logs here..."
       />
 
+        {renderSetupPanel()}
+      </>}
+    >
+
       {!isProcessed ? (
-        renderSetupPanel()
+        <EmptyState icon={ScanEyeIcon} title={inputText.trim() ? 'Ready to sanitize' : 'Load a log to sanitize'}>
+          {inputText.trim() ? 'Check what to mask on the left, then press Sanitize Raw Logs.' : 'The masked copy appears here. Checksums and lengths are recalculated.'}
+        </EmptyState>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-in fade-in duration-200">
-          {showSetup && (
-            <div className="lg:col-span-4 space-y-6">
-              {renderSetupPanel()}
-            </div>
-          )}
-          <div className={showSetup ? "lg:col-span-8 space-y-6" : "lg:col-span-12 space-y-6"}>
+        <div className="space-y-4">
+          <div className="space-y-4">
             {/* Card 3: Anonymization stats */}
             <Stats
               items={[
@@ -400,7 +387,7 @@ export default function LogSanitizerPage() {
               {/* Content Textarea */}
               <div className="p-5">
                 <pre
-                  className="w-full min-h-[300px] max-h-[500px] overflow-y-auto p-4 rounded-xl border font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-all"
+                  className="w-full min-h-[300px] p-4 rounded-xl border font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-all"
                   style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
                 >
                   {outputText.length > PREVIEW_CHARS ? outputText.slice(0, PREVIEW_CHARS) : outputText}
@@ -459,7 +446,7 @@ export default function LogSanitizerPage() {
           </div>
         </Overlay>
       )}
-    </div>
+    </Workspace>
   );
 }
 
