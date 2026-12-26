@@ -10,7 +10,7 @@ import {
   PencilIcon,
 } from "@heroicons/react/24/outline";
 import { PenTool } from 'lucide-react';
-import PageHeader from '@/components/PageHeader';
+import Workspace from '@/components/Workspace';
 
 export default function WhiteboardPage() {
   const canvasRef = useRef(null);
@@ -25,7 +25,6 @@ export default function WhiteboardPage() {
 
   const undoStack = useRef([]);
   const redoStack = useRef([]);
-  const imageBackup = useRef(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
   // ✅ init once & load saved states
@@ -55,6 +54,7 @@ export default function WhiteboardPage() {
       const img = new Image();
       img.onload = () => {
         if (!canvasRef.current) return; // page was left before the image finished loading
+        growCanvas(img.width, img.height); // it may have been drawn in a larger window
         ctx.drawImage(img, 0, 0);
         saveState(); // push loaded state to undoStack
       };
@@ -65,8 +65,13 @@ export default function WhiteboardPage() {
 
     setIsLoaded(true);
 
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const observer = new ResizeObserver(resizeCanvas);
+    observer.observe(canvas.parentElement);
+    window.addEventListener("resize", resizeCanvas);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", resizeCanvas);
+    };
   }, []);
 
   // Save settings on change
@@ -98,62 +103,29 @@ export default function WhiteboardPage() {
     }
   }, [color, lineWidth]);
 
-  const handleResize = () => {
-    backupCanvas();
-    resizeCanvas();
-    restoreBackup();
-  };
-
-  // ✅ backup & restore use ImageData
-  const backupCanvas = () => {
-    const canvas = canvasRef.current;
-    if (!canvas || canvas.width < 1 || canvas.height < 1) return;
-    imageBackup.current = ctxRef.current.getImageData(0, 0, canvas.width, canvas.height);
-  };
-
-  const restoreBackup = () => {
-    if (!imageBackup.current) return;
-    ctxRef.current.putImageData(imageBackup.current, 0, 0);
-  };
-
-  // ✅ resize without distortion
+  // Fit the canvas to its pane, or to the window in fullscreen. It only grows, so nothing drawn is cropped or
+  // scaled when a pane or the window gets smaller; the pane scrolls instead.
   const resizeCanvas = () => {
     const canvas = canvasRef.current;
-    const temp = document.createElement("canvas");
-    const tempCtx = temp.getContext("2d");
+    const ctx = ctxRef.current;
+    if (!canvas || !ctx) return;
+    const pane = canvas.parentElement;
+    const full = canvas.dataset.fullscreen === "true";
+    growCanvas(full ? window.innerWidth : pane.clientWidth, full ? window.innerHeight : pane.clientHeight);
+  };
 
-    // backup before resize
-    temp.width = canvas.width;
-    temp.height = canvas.height;
-    tempCtx.drawImage(canvas, 0, 0);
-
-    if (fullscreen) {
-      canvas.width = Math.max(1, window.innerWidth);
-      canvas.height = Math.max(1, window.innerHeight);
-      canvas.style.position = "fixed";
-      canvas.style.left = "0";
-      canvas.style.top = "0";
-      canvas.style.zIndex = "40";
-    } else {
-      canvas.width = Math.max(1, Math.round(window.innerWidth * 0.9));
-      canvas.height = Math.max(1, Math.round(window.innerHeight * 0.75));
-      canvas.style.position = "static";
-      canvas.style.zIndex = "1";
-    }
-
-    // restore scaled content
-    if (temp.width < 1 || temp.height < 1) return;
-    ctxRef.current.drawImage(
-      temp,
-      0,
-      0,
-      temp.width,
-      temp.height,
-      0,
-      0,
-      canvas.width,
-      canvas.height
-    );
+  const growCanvas = (minWidth, minHeight) => {
+    const canvas = canvasRef.current;
+    const ctx = ctxRef.current;
+    const width = Math.max(1, canvas.width, minWidth);
+    const height = Math.max(1, canvas.height, minHeight);
+    if (width === canvas.width && height === canvas.height) return;
+    const drawing = canvas.width && canvas.height ? ctx.getImageData(0, 0, canvas.width, canvas.height) : null;
+    const { strokeStyle, fillStyle, lineWidth: penWidth, lineCap, font } = ctx; // setting the size resets these
+    canvas.width = width;
+    canvas.height = height;
+    Object.assign(ctx, { strokeStyle, fillStyle, lineWidth: penWidth, lineCap, font });
+    if (drawing) ctx.putImageData(drawing, 0, 0);
   };
 
   // ✅ always recalc bounding rect
@@ -255,19 +227,16 @@ export default function WhiteboardPage() {
   };
 
   const toggleFullscreen = () => {
-    backupCanvas();
     setFullscreen((prev) => !prev);
-    requestAnimationFrame(() => {
-      resizeCanvas();
-      restoreBackup();
-    });
+    requestAnimationFrame(resizeCanvas);
   };
 
   return (
-    <div className="flex min-h-screen flex-col gap-6 relative">
-      {/* Header */}
-      <PageHeader icon={PenTool} title="Whiteboard" >
-        <button
+    <Workspace
+      id="draw"
+      icon={PenTool} title="Whiteboard"
+      actions={<>
+<button
           onClick={toggleFullscreen}
           className="flex items-center gap-1.5 px-4 py-2 bg-[var(--card-hover)] hover:bg-[var(--card-hover)] text-[var(--foreground)] font-semibold rounded-lg shadow text-xs font-mono transition-colors"
         >
@@ -281,11 +250,10 @@ export default function WhiteboardPage() {
             </>
           )}
         </button>
-      </PageHeader>
-
-      {/* Toolbox (normal mode) */}
+      </>}
+      left={<>
       {!fullscreen && (
-        <div className="flex flex-wrap gap-4 items-center bg-[var(--card)] p-4 rounded-xl border border-[var(--border)] font-mono text-xs text-[var(--foreground)]">
+        <div className="flex flex-col gap-4 bg-[var(--card)] p-4 rounded-xl border border-[var(--border)] font-mono text-xs text-[var(--foreground)]">
           <div className="flex items-center gap-2">
             <span className="text-[var(--text-muted)]">Tool:</span>
             <select
@@ -339,18 +307,23 @@ export default function WhiteboardPage() {
             </button>
           </div>
 
-          <div className="flex items-center gap-2 ml-auto">
-            <button onClick={clearCanvas} className="px-3 py-1.5 bg-bad hover:bg-bad text-white font-bold rounded-lg flex items-center gap-1 shadow">
-              <TrashIcon className="w-4 h-4" /> <span className="hidden sm:inline">Clear</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={clearCanvas} className="px-3 py-1.5 bg-bad hover:bg-bad text-[var(--background)] font-bold rounded-lg flex items-center gap-1 shadow">
+              <TrashIcon className="w-4 h-4" /> <span className="inline">Clear</span>
             </button>
             <button onClick={downloadCanvas} className="px-3 py-1.5 bg-[var(--card-hover)] hover:bg-[var(--card-hover)] text-[var(--foreground)] font-bold rounded-lg flex items-center gap-1 shadow">
-              <ArrowPathIcon className="w-4 h-4" /> <span className="hidden sm:inline">Save PNG</span>
+              <ArrowPathIcon className="w-4 h-4" /> <span className="inline">Save PNG</span>
             </button>
           </div>
         </div>
       )}
+      </>}
+      leftTitle="Tools" leftWidth={260}
+      flush
+    >
 
       {/* Canvas */}
+      <div className="h-[75vh] overflow-auto lg:h-auto lg:min-h-0 lg:flex-1">
       <canvas
         ref={canvasRef}
         onMouseDown={handleStart}
@@ -360,10 +333,10 @@ export default function WhiteboardPage() {
         onTouchStart={handleStart}
         onTouchMove={handleMove}
         onTouchEnd={handleEnd}
-        className={`border border-[var(--border)] rounded-xl shadow bg-[var(--background)] cursor-crosshair ${
-          fullscreen ? "fixed inset-0 z-40 touch-none bg-[var(--background)]" : ""
-        }`}
+        data-fullscreen={fullscreen}
+        className={`block cursor-crosshair bg-[var(--background)] ${fullscreen ? "fixed inset-0 z-40 touch-none" : ""}`}
       />
+      </div>
 
       {/* Floating toolbox in fullscreen */}
       {fullscreen && (
@@ -410,6 +383,6 @@ export default function WhiteboardPage() {
           </button>
         </div>
       )}
-    </div>
+    </Workspace>
   );
 }
