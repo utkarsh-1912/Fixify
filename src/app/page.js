@@ -39,7 +39,7 @@ import LogTextarea from "@/components/LogTextarea";
 import RowPager from "@/components/RowPager";
 import Overlay from '@/components/Overlay';
 import { FileCog } from 'lucide-react';
-import PageHeader from '@/components/PageHeader';
+import Workspace, { EmptyState } from '@/components/Workspace';
 import DropArea from '@/components/DropArea';
 import MessagePreview from '@/components/MessagePreview';
 import SourceBox, { SourceSummary } from '@/components/SourceBox';
@@ -1962,11 +1962,11 @@ export default function LogsProcessorPage() {
   const failedSeqs = (seqs) => (seqs?.length ? `Seq ${seqs.slice(0, 3).join(', ')}${seqs.length > 3 ? '…' : ''}` : undefined);
 
   return (
-    <div className="space-y-6">
-
-      {/* Page Header */}
-      <PageHeader icon={FileCog} title="FIX Logs Processor" description="Upload session logs and sort chronologically by order flow priority using the FIX protocol standard." >
-        {files.length > 0 && (
+    <Workspace
+      id="logs"
+      icon={FileCog} title="FIX Logs Processor" description="Upload session logs and sort chronologically by order flow priority using the FIX protocol standard."
+      actions={<>
+{files.length > 0 && (
           <div className="flex items-center gap-2 shrink-0">
             <button onClick={clearAll} className="fx-btn-secondary">
               <RefreshCw className="h-3.5 w-3.5" /> <span className="inline">Reset</span>
@@ -1976,217 +1976,14 @@ export default function LogsProcessorPage() {
             </button>
           </div>
         )}
-      </PageHeader>
-
-      {sourceBox}
-
-      {isProcessed && (
-        <>
-          <Stats
-            items={[
-              { label: 'Total Messages', value: stats.totalMessages },
-              { label: 'Validation Rate', value: `${((stats.validMessages / stats.totalMessages) * 100).toFixed(1)}%` },
-              { label: 'Checksum Errors', value: stats.checksumErrors, tone: stats.checksumErrors ? 'bad' : 'ok', hint: failedSeqs(stats.checksumFailedSeqs), onClick: stats.checksumErrors > 0 ? () => setActiveErrorType('checksum') : undefined },
-              { label: 'Length Errors', value: stats.bodyLengthErrors, tone: stats.bodyLengthErrors ? 'bad' : 'ok', hint: failedSeqs(stats.bodyLengthFailedSeqs), onClick: stats.bodyLengthErrors > 0 ? () => setActiveErrorType('length') : undefined },
-            ]}
-          />
-
-          <div>
-            <div>
-              <div
-                className="rounded-xl overflow-hidden"
-                style={{ border: '1px solid var(--border)', background: 'var(--card)' }}
-              >
-                {/* Output panel header */}
-                <div
-                  className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
-                >
-                  <h2 className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
-                    Processed Logs View
-                  </h2>
-                  <div className="flex flex-col gap-1 items-end relative w-full sm:w-80">
-                    <div className="relative w-full">
-                      <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none" style={{ color: 'var(--text-muted)' }}>
-                        <Search className="h-3.5 w-3.5" />
-                      </span>
-                      <input
-                        type="text"
-                        placeholder="Filter messages (e.g. 35=D)..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs font-mono"
-                        style={{
-                          background: 'var(--card)',
-                          border: '1px solid var(--border)',
-                          color: 'var(--foreground)',
-                          outline: 'none',
-                        }}
-                        onFocus={e => e.target.style.borderColor = 'var(--primary)'}
-                        onBlur={e => e.target.style.borderColor = 'var(--border)'}
-                      />
-                    </div>
-                    <span className="text-xs text-[var(--text-muted)] font-mono text-right w-full block">
-                      FQL: <span className="text-[var(--primary)] font-semibold">35=D and 55=AAPL</span> or <span className="text-[var(--primary)] font-semibold">44 &gt; 150</span>
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-5">
-                  {files.length > 0 ? (
-                    <div className="space-y-3">
-                      {files.map((fileObj, fIdx) => {
-                        const filteredLines = fileObj.parsedLines.filter((l) =>
-                          evaluateFQL(l.content, searchTerm, delimiter)
-                        );
-                        return (
-                          <details
-                            key={fileObj.name}
-                            open={!!openFiles[fileObj.name]}
-                            onToggle={(e) => {
-                              const isOpen = e.currentTarget.open;
-                              setOpenFiles(prev => ({
-                                ...prev,
-                                [fileObj.name]: isOpen
-                              }));
-                            }}
-                            className="group rounded-xl overflow-hidden"
-                            style={{ border: '1px solid var(--border)' }}
-                          >
-                            <summary
-                              className="flex items-center justify-between px-4 py-3 cursor-pointer list-none select-none transition-all"
-                              style={{ background: 'var(--background)' }}
-                              onMouseEnter={e => e.currentTarget.style.background = 'var(--card-hover)'}
-                              onMouseLeave={e => e.currentTarget.style.background = 'var(--background)'}
-                            >
-                              <div className="flex items-center gap-2 text-sm font-semibold font-mono" style={{ color: 'var(--foreground)' }}>
-                                <FileText className="h-4 w-4" style={{ color: 'var(--primary)' }} />
-                                <span>{fileObj.name}</span>
-                                <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>
-                                  ({filteredLines.length} msgs)
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <button
-                                  onClick={(e) => { e.preventDefault(); downloadFile(fileObj); }}
-                                  className="p-1.5 rounded-lg transition-all"
-                                  title="Download file"
-                                  style={{ color: 'var(--text-muted)' }}
-                                  onMouseEnter={e => { e.stopPropagation(); e.currentTarget.style.color = 'var(--foreground)'; }}
-                                  onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
-                                >
-                                  <Download className="h-4 w-4" />
-                                </button>
-                                <ChevronDown
-                                  className="h-4 w-4 group-open:rotate-180 transition-transform duration-200"
-                                  style={{ color: 'var(--text-muted)' }}
-                                />
-                              </div>
-                            </summary>
-
-                            <div className="p-3" style={{ borderTop: '1px solid var(--border)' }}>
-                              {filteredLines.length === 0 ? (
-                                <p className="text-xs text-center py-6 italic" style={{ color: 'var(--text-muted)' }}>
-                                  No messages matching filter.
-                                </p>
-                              ) : (
-                                <div className="font-mono text-xs leading-relaxed max-h-96 overflow-y-auto space-y-0.5 pr-1">
-                                  <RowPager items={filteredLines} pageSize={1000} focusIndex={selectedLineInfo ? filteredLines.findIndex((l) => l.id === selectedLineInfo.id) : -1}>{(lineObj, lineIdx) => {
-                                    const hasErr = lineObj.validation && !lineObj.validation.isValid;
-                                    const isSelected = selectedLineInfo?.id === lineObj.id;
-                                    const isHighlighted = highlightedLineId === lineObj.id;
-                                    return (
-                                      <div
-                                        key={lineObj.id}
-                                        id={`main-msg-${lineObj.id}`}
-                                        onClick={() => {
-                                          lastClickSourceRef.current = 'main';
-                                          setSelectedLineInfo(lineObj);
-                                        }}
-                                        className="group/line flex items-start gap-3 px-0.5 sm:px-1 md:px-2 py-1.5 rounded-lg cursor-pointer transition-all duration-350"
-                                        style={{
-                                          background: isHighlighted
-                                            ? 'var(--primary-faint)'
-                                            : isSelected
-                                              ? 'var(--primary-faint)'
-                                              : hasErr
-                                                ? 'color-mix(in srgb, var(--bad) 5%, transparent)'
-                                                : 'transparent',
-                                          border: isHighlighted
-                                            ? '1px solid var(--primary)'
-                                            : isSelected
-                                              ? '1px solid var(--primary-border)'
-                                              : hasErr
-                                                ? '1px solid color-mix(in srgb, var(--bad) 15%, transparent)'
-                                                : '1px solid transparent',
-                                          color: isHighlighted
-                                            ? 'var(--primary)'
-                                            : isSelected 
-                                              ? 'var(--primary)' 
-                                              : hasErr 
-                                                ? 'var(--bad)' 
-                                                : 'var(--text-muted)',
-                                          boxShadow: isHighlighted ? '0 0 12px var(--primary-border)' : 'none',
-                                          transform: isHighlighted ? 'scale(1.01)' : 'scale(1)',
-                                        }}
-                                      >
-                                        <span className="text-xs min-w-[15px] text-right mt-0.5 select-none" style={{ color: 'var(--text-faint)' }}>
-                                          {lineIdx + 1}
-                                        </span>
-                                        <span className="mt-1.5 select-none">
-                                          {hasErr ? (
-                                            <span className="block w-1.5 h-1.5 rounded-full bg-bad animate-pulse" />
-                                          ) : (
-                                            <span
-                                              className="block w-1.5 h-1.5 rounded-full transition-colors"
-                                              style={{ background: isSelected ? 'var(--primary)' : 'var(--border)' }}
-                                            />
-                                          )}
-                                        </span>
-                                        <span className="break-all flex-1" style={{ color: isSelected ? 'var(--primary)' : 'var(--foreground)' }}>
-                                          {lineObj.content}
-                                        </span>
-                                        <span
-                                          className="opacity-0 group-hover/line:opacity-100 transition-opacity shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded text-xs"
-                                          style={{ background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--primary)' }}
-                                        >
-                                          <Eye className="h-3 w-3" /> <span className="hidden sm:inline">Inspect</span>
-                                        </span>
-                                      </div>
-                                    );
-                                  }}</RowPager>
-                                </div>
-                              )}
-                            </div>
-                          </details>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div
-                      className="flex flex-col items-center justify-center py-20 rounded-xl"
-                      style={{ border: '2px dashed var(--border)' }}
-                    >
-                      <FileText className="h-12 w-12 mb-4" style={{ color: 'var(--text-faint)' }} />
-                      <p className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>
-                        No log files uploaded yet
-                      </p>
-                      <p className="text-xs mt-1 text-center max-w-xs" style={{ color: 'var(--text-faint)' }}>
-                        Drag and drop a FIX trading session log or paste raw messages in the panel on the left.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* Floating Inspector Panel */}
-      {selectedLineInfo && (
+      </>}
+      left={<>
+        {sourceBox}
+      </>}
+      right={selectedLineInfo && (
+        <Overlay docked>
         <div
-          className="fixed inset-y-0 right-0 w-full sm:w-[480px] shadow-2xl z-50 flex flex-col"
+          className="flex flex-col"
           style={{
             background: 'var(--card)',
             borderLeft: '1px solid var(--border)',
@@ -2487,6 +2284,215 @@ export default function LogsProcessorPage() {
             )}
           </div>
         </div>
+        </Overlay>
+      )}
+      rightTitle={null}
+      onCloseRight={() => setSelectedLineInfo(null)}
+    >
+
+      {!isProcessed && <EmptyState icon={FileCog} title={isProcessing || isRestoring ? 'Reading messages…' : 'Load a log to begin'}>Messages are checked and put in order. Click one to see its fields, its order and the message flow.</EmptyState>}
+
+      {isProcessed && (
+        <>
+          <Stats
+            items={[
+              { label: 'Total Messages', value: stats.totalMessages },
+              { label: 'Validation Rate', value: `${((stats.validMessages / stats.totalMessages) * 100).toFixed(1)}%` },
+              { label: 'Checksum Errors', value: stats.checksumErrors, tone: stats.checksumErrors ? 'bad' : 'ok', hint: failedSeqs(stats.checksumFailedSeqs), onClick: stats.checksumErrors > 0 ? () => setActiveErrorType('checksum') : undefined },
+              { label: 'Length Errors', value: stats.bodyLengthErrors, tone: stats.bodyLengthErrors ? 'bad' : 'ok', hint: failedSeqs(stats.bodyLengthFailedSeqs), onClick: stats.bodyLengthErrors > 0 ? () => setActiveErrorType('length') : undefined },
+            ]}
+          />
+
+          <div>
+            <div>
+              <div
+                className="rounded-xl overflow-hidden"
+                style={{ border: '1px solid var(--border)', background: 'var(--card)' }}
+              >
+                {/* Output panel header */}
+                <div
+                  className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
+                >
+                  <h2 className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
+                    Processed Logs View
+                  </h2>
+                  <div className="flex flex-col gap-1 items-end relative w-full sm:w-80">
+                    <div className="relative w-full">
+                      <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none" style={{ color: 'var(--text-muted)' }}>
+                        <Search className="h-3.5 w-3.5" />
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="Filter messages (e.g. 35=D)..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs font-mono"
+                        style={{
+                          background: 'var(--card)',
+                          border: '1px solid var(--border)',
+                          color: 'var(--foreground)',
+                          outline: 'none',
+                        }}
+                        onFocus={e => e.target.style.borderColor = 'var(--primary)'}
+                        onBlur={e => e.target.style.borderColor = 'var(--border)'}
+                      />
+                    </div>
+                    <span className="text-xs text-[var(--text-muted)] font-mono text-right w-full block">
+                      FQL: <span className="text-[var(--primary)] font-semibold">35=D and 55=AAPL</span> or <span className="text-[var(--primary)] font-semibold">44 &gt; 150</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-5">
+                  {files.length > 0 ? (
+                    <div className="space-y-3">
+                      {files.map((fileObj, fIdx) => {
+                        const filteredLines = fileObj.parsedLines.filter((l) =>
+                          evaluateFQL(l.content, searchTerm, delimiter)
+                        );
+                        return (
+                          <details
+                            key={fileObj.name}
+                            open={!!openFiles[fileObj.name]}
+                            onToggle={(e) => {
+                              const isOpen = e.currentTarget.open;
+                              setOpenFiles(prev => ({
+                                ...prev,
+                                [fileObj.name]: isOpen
+                              }));
+                            }}
+                            className="group rounded-xl overflow-hidden"
+                            style={{ border: '1px solid var(--border)' }}
+                          >
+                            <summary
+                              className="flex items-center justify-between px-4 py-3 cursor-pointer list-none select-none transition-all"
+                              style={{ background: 'var(--background)' }}
+                              onMouseEnter={e => e.currentTarget.style.background = 'var(--card-hover)'}
+                              onMouseLeave={e => e.currentTarget.style.background = 'var(--background)'}
+                            >
+                              <div className="flex items-center gap-2 text-sm font-semibold font-mono" style={{ color: 'var(--foreground)' }}>
+                                <FileText className="h-4 w-4" style={{ color: 'var(--primary)' }} />
+                                <span>{fileObj.name}</span>
+                                <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>
+                                  ({filteredLines.length} msgs)
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  onClick={(e) => { e.preventDefault(); downloadFile(fileObj); }}
+                                  className="p-1.5 rounded-lg transition-all"
+                                  title="Download file"
+                                  style={{ color: 'var(--text-muted)' }}
+                                  onMouseEnter={e => { e.stopPropagation(); e.currentTarget.style.color = 'var(--foreground)'; }}
+                                  onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+                                >
+                                  <Download className="h-4 w-4" />
+                                </button>
+                                <ChevronDown
+                                  className="h-4 w-4 group-open:rotate-180 transition-transform duration-200"
+                                  style={{ color: 'var(--text-muted)' }}
+                                />
+                              </div>
+                            </summary>
+
+                            <div className="p-3" style={{ borderTop: '1px solid var(--border)' }}>
+                              {filteredLines.length === 0 ? (
+                                <p className="text-xs text-center py-6 italic" style={{ color: 'var(--text-muted)' }}>
+                                  No messages matching filter.
+                                </p>
+                              ) : (
+                                <div className="font-mono text-xs leading-relaxed max-h-96 overflow-y-auto space-y-0.5 pr-1">
+                                  <RowPager items={filteredLines} pageSize={1000} focusIndex={selectedLineInfo ? filteredLines.findIndex((l) => l.id === selectedLineInfo.id) : -1}>{(lineObj, lineIdx) => {
+                                    const hasErr = lineObj.validation && !lineObj.validation.isValid;
+                                    const isSelected = selectedLineInfo?.id === lineObj.id;
+                                    const isHighlighted = highlightedLineId === lineObj.id;
+                                    return (
+                                      <div
+                                        key={lineObj.id}
+                                        id={`main-msg-${lineObj.id}`}
+                                        onClick={() => {
+                                          lastClickSourceRef.current = 'main';
+                                          setSelectedLineInfo(lineObj);
+                                        }}
+                                        className="group/line flex items-start gap-3 px-0.5 sm:px-1 md:px-2 py-1.5 rounded-lg cursor-pointer transition-all duration-350"
+                                        style={{
+                                          background: isHighlighted
+                                            ? 'var(--primary-faint)'
+                                            : isSelected
+                                              ? 'var(--primary-faint)'
+                                              : hasErr
+                                                ? 'color-mix(in srgb, var(--bad) 5%, transparent)'
+                                                : 'transparent',
+                                          border: isHighlighted
+                                            ? '1px solid var(--primary)'
+                                            : isSelected
+                                              ? '1px solid var(--primary-border)'
+                                              : hasErr
+                                                ? '1px solid color-mix(in srgb, var(--bad) 15%, transparent)'
+                                                : '1px solid transparent',
+                                          color: isHighlighted
+                                            ? 'var(--primary)'
+                                            : isSelected 
+                                              ? 'var(--primary)' 
+                                              : hasErr 
+                                                ? 'var(--bad)' 
+                                                : 'var(--text-muted)',
+                                          boxShadow: isHighlighted ? '0 0 12px var(--primary-border)' : 'none',
+                                          transform: isHighlighted ? 'scale(1.01)' : 'scale(1)',
+                                        }}
+                                      >
+                                        <span className="text-xs min-w-[15px] text-right mt-0.5 select-none" style={{ color: 'var(--text-faint)' }}>
+                                          {lineIdx + 1}
+                                        </span>
+                                        <span className="mt-1.5 select-none">
+                                          {hasErr ? (
+                                            <span className="block w-1.5 h-1.5 rounded-full bg-bad animate-pulse" />
+                                          ) : (
+                                            <span
+                                              className="block w-1.5 h-1.5 rounded-full transition-colors"
+                                              style={{ background: isSelected ? 'var(--primary)' : 'var(--border)' }}
+                                            />
+                                          )}
+                                        </span>
+                                        <span className="break-all flex-1" style={{ color: isSelected ? 'var(--primary)' : 'var(--foreground)' }}>
+                                          {lineObj.content}
+                                        </span>
+                                        <span
+                                          className="opacity-0 group-hover/line:opacity-100 transition-opacity shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded text-xs"
+                                          style={{ background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--primary)' }}
+                                        >
+                                          <Eye className="h-3 w-3" /> <span className="hidden sm:inline">Inspect</span>
+                                        </span>
+                                      </div>
+                                    );
+                                  }}</RowPager>
+                                </div>
+                              )}
+                            </div>
+                          </details>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div
+                      className="flex flex-col items-center justify-center py-20 rounded-xl"
+                      style={{ border: '2px dashed var(--border)' }}
+                    >
+                      <FileText className="h-12 w-12 mb-4" style={{ color: 'var(--text-faint)' }} />
+                      <p className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>
+                        No log files uploaded yet
+                      </p>
+                      <p className="text-xs mt-1 text-center max-w-xs" style={{ color: 'var(--text-faint)' }}>
+                        Drag and drop a FIX trading session log or paste raw messages in the panel on the left.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
       )}
 
       {/* Shared Tag Details Modal */}
@@ -2526,7 +2532,7 @@ export default function LogsProcessorPage() {
           chain={getClOrdChain()}
         />
       )}
-    </div>
+    </Workspace>
   );
 }
 
