@@ -22,7 +22,7 @@ import {
   ChevronUp
 } from "lucide-react";
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import Workspace from '@/components/Workspace';
 
 const templates = {
   python: `# Standard template to parse a FIX message in Python
@@ -393,10 +393,8 @@ export default function CodeRunnerPage() {
     display: 'grid',
     gridTemplateColumns: `${leftWidth}% ${leftWidth === 0 ? '0px' : '6px'} 1fr`,
     background: 'var(--border)',
-    border: '1px solid var(--border)',
-    borderRadius: '0.75rem',
     overflow: 'hidden',
-    height: isFocusMode ? 'calc(100vh - 75px)' : '66vh',
+    height: '100%',
     position: 'relative'
   } : {
     display: 'flex',
@@ -497,21 +495,15 @@ export default function CodeRunnerPage() {
   );
 
   return (
-    <div className={isFocusMode ? "fixed inset-0 z-[99999] bg-[var(--background)] p-3 flex flex-col space-y-3 overflow-hidden" : "space-y-6"}>
-      {/* Header / Toolbar */}
-      {isFocusMode ? (
-        <div className="fx-toolbar shrink-0" style={{ border: 'none', background: 'transparent', padding: '4px 0' }}>
-          {renderToolbar()}
-        </div>
-      ) : (
-        <PageHeader icon={Terminal} title="Code Sandbox" description="Write FIX parser templates in Python, C++, or Java and execute with stdin streams." >
-
-          <div className="fx-toolbar">
-            {renderToolbar()}
-          </div>
-        </PageHeader>
-      )}
-
+    <Workspace
+      id="code"
+      icon={Terminal}
+      title="Code Sandbox"
+      description="Write FIX parser templates in Python, C++, or Java and execute with stdin streams."
+      actions={renderToolbar()}
+      className={isFocusMode ? 'ws-focus' : ''}
+      flush
+    >
       {/* Editor & Console Grid Layout */}
       {layoutPaneCount === 4 ? (
         <div style={containerStyle}>
@@ -1149,6 +1141,6 @@ export default function CodeRunnerPage() {
           </div>
         </Overlay>
       )}
-    </div>
+    </Workspace>
   );
 }
