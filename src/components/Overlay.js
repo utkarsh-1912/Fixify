@@ -6,8 +6,13 @@ import { useLayoutEffect, useRef } from 'react';
  * Full-screen layer for popups and drawers, built on the native modal <dialog>: Escape closes it, focus
  * stays inside and returns afterwards, and the page behind is inert. Render it only while open.
  * `className` styles the backdrop and places the children; `dismissable={false}` ignores backdrop clicks.
+ * `docked` shows the children in a workspace pane instead, beside the results.
  */
-export default function Overlay({ onClose, dismissable = true, label, className = '', children }) {
+export default function Overlay({ docked = false, ...props }) {
+  return docked ? <div className="ws-docked">{props.children}</div> : <Modal {...props} />;
+}
+
+function Modal({ onClose, dismissable = true, label, className = '', children }) {
   const ref = useRef(null);
 
   // A layout effect cleans up while the dialog is still in the page; closing it later would not return focus.

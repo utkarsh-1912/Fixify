@@ -52,10 +52,10 @@ const Footer = () => {
       )}
 
       <footer
-        className="py-4 px-6 text-xs font-mono"
+        className="px-4 py-1.5 text-xs font-mono"
         style={{ borderTop: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text-muted)' }}
       >
-        <div className="max-w-screen-2xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <div className="flex items-center gap-2">
             <span>© {currentYear}</span>
             <Link

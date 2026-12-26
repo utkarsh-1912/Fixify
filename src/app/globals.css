@@ -514,3 +514,69 @@ body.theme-matrix .matrix-mono-text {
   mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 70%, transparent 100%);
   opacity: 0.12;
 }
+/* ─── Workspace: the screen every tool uses (components/Workspace.js) ──── */
+@layer components {
+  main:has(> .ws) { max-width: none !important; padding: 0 !important; display: flex; flex-direction: column; }
+  .ws { display: flex; flex: 1 1 0%; flex-direction: column; min-width: 0; min-height: 0; }
+  .ws-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+    min-height: 3.25rem; padding: 0.5rem 1rem; border-bottom: 1px solid var(--border); background: var(--card);
+  }
+  .ws-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .ws-toggle { display: inline-flex; padding: 0.5rem; border-radius: 0.5rem; color: var(--text-muted); cursor: pointer; }
+  .ws-toggle:hover, .ws-toggle[aria-pressed='true'] { color: var(--foreground); background: var(--card-hover); }
+  .ws.ws-row { flex-direction: row; }
+  .ws.ws-focus { position: fixed; inset: 0; z-index: 200; background: var(--background); }
+  .ws-body { display: flex; flex: 1 1 0%; flex-direction: column; min-width: 0; min-height: 0; }
+  .ws-side { min-width: 0; background: var(--card); border-bottom: 1px solid var(--border); }
+  .ws-right { border-top: 1px solid var(--border); }
+  .ws-side-title {
+    display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; padding: 0.25rem 0.5rem 0.25rem 1rem;
+    border-bottom: 1px solid var(--border); font-size: 0.8125rem; font-weight: 600;
+  }
+  .ws-side-body > * { padding: 1rem; }
+  .ws-side-body > * + * { border-top: 1px solid var(--border); }
+  .ws-main { flex: 1 1 0%; min-width: 0; min-height: 0; padding: 1rem; }
+  .ws-main:not(.ws-flush) > * + * { margin-top: 1rem; }
+  .ws-main.ws-flush { padding: 0; display: flex; flex-direction: column; }
+  .ws-divider { display: none; }
+}
+/* A block in a side pane is a section of the pane, not a card inside it. */
+.ws-side-body > .rounded-xl, .ws-side-body > section { border-width: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.ws-side-body > * + .rounded-xl, .ws-side-body > * + section { border-top: 1px solid var(--border); }
+
+.ws-side .min-h-64 { min-height: 9rem; }
+/* One inset, not a box inside a box */
+.ws-side-body > section[aria-label] > .border-b:first-child { border-bottom: 0; min-height: 0; padding: 0 0 0.75rem; }
+.ws-side-body > section[aria-label] > .p-5 { padding: 0; }
+.ws-side select { min-width: 0; max-width: 100%; }
+/* Several blocks that a page groups in one element */
+.ws-side-body > .ws-group { padding: 0; }
+.ws-group > .rounded-xl, .ws-group > section, .ws-group .ws-group > .rounded-xl { border-width: 0; border-radius: 0; background: transparent; }
+.ws-group > * + *, .ws-side-body > .ws-group > * + * { border-top: 1px solid var(--border); }
+/* A popup shown in the details pane fills it. */
+.ws-side-body > .ws-docked { height: 100%; padding: 0; }
+.ws-docked > * {
+  position: static !important; width: 100% !important; max-width: none !important; height: 100%; max-height: none !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; animation: none !important;
+}
+
+@media (min-width: 1024px) {
+  /* The window is the frame: panes scroll, the page does not. */
+  body:has(.ws) { height: 100dvh; min-height: 0; overflow: hidden; }
+  body:has(.ws) > div:has(> main), body:has(.ws) main { min-height: 0; }
+  .ws-toggle { flex: none; }
+  .ws-body { flex-direction: row; }
+  .ws-side { flex: none; width: var(--ws-width); max-width: 45vw; border-block: 0; display: flex; flex-direction: column; min-height: 0; }
+  .ws-side-body { flex: 1 1 0%; min-height: 0; overflow-y: auto; }
+  .ws-side.ws-hidden { display: none; }
+  .ws-main { overflow: auto; }
+  .ws-divider { display: block; flex: none; width: 5px; margin-inline: -2px; z-index: 5; cursor: col-resize; touch-action: none; background: linear-gradient(var(--border), var(--border)) center / 1px 100% no-repeat; }
+  .ws-divider:hover, .ws-divider:focus-visible { background: var(--primary); outline: none; }
+}
+@media (max-width: 1023px) {
+  .ws-actions > .ws-toggle { display: none; }
+  .ws-bar > :first-child { flex-basis: 100% !important; }
+  /* The selected item covers the page; its close button returns to the results. */
+  .ws-item { position: fixed; inset: 0; z-index: 60; overflow-y: auto; border: 0; }
+}

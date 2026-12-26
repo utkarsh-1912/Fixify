@@ -1,13 +1,13 @@
 import { Info } from 'lucide-react';
 
-/** The heading of every tool: icon, name, one-line description, and an optional help button. */
-export default function PageTitle({ icon: Icon, title, description, onInfo, extra, className = '' }) {
+/** The heading of every tool: icon, name, one-line description, and an optional help button. `compact` puts it on one line. */
+export default function PageTitle({ icon: Icon, title, description, onInfo, extra, compact = false, className = '' }) {
   return (
-    <div className={`space-y-1.5 ${className}`}>
-      <h1 className="flex flex-wrap items-center gap-2.5 text-2xl font-bold tracking-tight text-[var(--foreground)]">
+    <div className={`${compact ? 'flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1' : 'space-y-1.5'} ${className}`}>
+      <h1 className={`flex flex-wrap items-center font-bold tracking-tight text-[var(--foreground)] ${compact ? 'gap-2 text-base' : 'gap-2.5 text-2xl'}`}>
         {Icon && (
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--primary-border)] bg-[var(--primary-faint)]">
-            <Icon className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
+          <span className={`flex shrink-0 items-center justify-center border border-[var(--primary-border)] bg-[var(--primary-faint)] ${compact ? 'h-7 w-7 rounded-lg' : 'h-9 w-9 rounded-xl'}`}>
+            <Icon className={`${compact ? 'h-4 w-4' : 'h-5 w-5'} text-[var(--primary)]`} aria-hidden="true" />
           </span>
         )}
         <span>{title}</span>
@@ -18,7 +18,7 @@ export default function PageTitle({ icon: Icon, title, description, onInfo, extr
         )}
         {extra}
       </h1>
-      {description && <p className="text-sm text-[var(--text-muted)]">{description}</p>}
+      {description && <p className={`text-[var(--text-muted)] ${compact ? 'min-w-0 flex-1 basis-64 text-xs lg:truncate' : 'text-sm'}`} title={compact && typeof description === 'string' ? description : undefined}>{description}</p>}
     </div>
   );
 }
