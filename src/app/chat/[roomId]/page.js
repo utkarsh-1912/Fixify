@@ -1083,8 +1083,7 @@ export default function RoomChatPage({ params }) {
   // ────────────────────────────────────────────────────────────────
   return (
     <div
-      className="flex max-w-screen-2xl mx-auto items-stretch relative gap-0 lg:gap-6"
-      style={{ height: "calc(100dvh - 100px)" }}
+      className="ws ws-row relative h-[calc(100dvh-100px)] items-stretch lg:h-auto"
     >
 
       {/* ── MOBILE SIDEBAR BACKDROP ── */}
@@ -1099,8 +1098,8 @@ export default function RoomChatPage({ params }) {
       <aside
         className={[
           "flex flex-col gap-4 p-4 overflow-y-auto",
-          // Desktop: static in flex row with rounded card
-          "lg:static lg:translate-x-0 lg:w-72 lg:max-h-full lg:shrink-0 lg:z-auto lg:rounded-xl",
+          // Desktop: a full-height pane
+          "lg:static lg:translate-x-0 lg:w-72 lg:shrink-0 lg:z-auto lg:!border-y-0 lg:!border-l-0",
           // Mobile: fixed full-height drawer from left (no rounding on mobile)
           "fixed inset-y-0 left-0 z-40 w-[280px] max-w-[85vw] rounded-none",
           "transition-transform duration-300 ease-in-out",
@@ -1112,7 +1111,7 @@ export default function RoomChatPage({ params }) {
       </aside>
 
       {/* ── RIGHT COLUMN: Active Chat Room Panel ── */}
-      <section className="flex-1 flex flex-col h-full gap-0 sm:gap-3 relative min-w-0">
+      <section className="flex-1 flex flex-col min-h-0 gap-0 sm:gap-3 sm:p-3 relative min-w-0">
 
         {/* ─── HEADER BAR ─── */}
         <div
