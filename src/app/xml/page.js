@@ -20,7 +20,7 @@ import {
   ShieldCheck
 } from "lucide-react";
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import Workspace from '@/components/Workspace';
 import Tabs from '@/components/Tabs';
 
 /* ─── Helper Functions ─────────────────────────────────────────────────── */
@@ -547,11 +547,8 @@ export default function XMLFormatterPage() {
 
   const leftPanelStyle = isDesktop ? {
     background: 'var(--card)',
-    border: '1px solid var(--border)',
-    borderRight: 'none',
-    borderRadius: '1rem 0 0 1rem',
-    height: 'calc(100vh - 240px)',
-    minHeight: '500px',
+    borderRight: '1px solid var(--border)',
+    minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden'
@@ -567,10 +564,7 @@ export default function XMLFormatterPage() {
 
   const rightPanelStyle = isDesktop ? {
     background: 'var(--card)',
-    border: '1px solid var(--border)',
-    borderRadius: '0 1rem 1rem 0',
-    height: 'calc(100vh - 240px)',
-    minHeight: '500px',
+    minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden'
@@ -587,29 +581,11 @@ export default function XMLFormatterPage() {
   const hasSanitization = sanitizerLog.sohCount > 0 || sanitizerLog.ctrlCount > 0;
 
   return (
-    <div 
-      className="space-y-6 relative select-none pb-8"
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-    >
-      {/* File Drag Overlay */}
-      {isDragging && (
-        <div className="absolute inset-0 bg-[var(--background)] backdrop-blur-md border-2 border-dashed border-[var(--primary)] rounded-xl flex flex-col items-center justify-center z-50 transition-all duration-300">
-          <div className="h-16 w-16 rounded-full bg-[var(--primary-faint)] border border-[var(--primary-border)] flex items-center justify-center mb-4 animate-bounce">
-            <Upload className="h-8 w-8 text-[var(--primary)]" />
-          </div>
-          <h3 className="text-lg font-bold text-[var(--foreground)] font-sans">Import XML file</h3>
-          <p className="text-xs text-[var(--text-muted)] mt-1 font-sans">
-            Drop your file to import and format it instantly.
-          </p>
-        </div>
-      )}
-
-      {/* Page Header */}
-      <PageHeader icon={Braces} title="XML Formatter" description="Beautify, validate, and minify XML message schemas." >
-
-        {/* Header Actions Tray */}
+    <Workspace
+      id="xml"
+      icon={Braces} title="XML Formatter" description="Beautify, validate, and minify XML message schemas."
+      actions={<>
+{/* Header Actions Tray */}
         <div className="flex items-center gap-2 self-start md:self-center shrink-0">
           {/* Header File Upload */}
           <input 
@@ -628,10 +604,30 @@ export default function XMLFormatterPage() {
 
           <Tabs label="Formatter engine" options={[{ id: 'dom', label: 'DOM Parser' }, { id: 'regex', label: 'Regex Walk' }]} value={formatMode} onChange={setFormatMode} />
         </div>
-      </PageHeader>
+      </>}
+      flush
+    >
 
       {/* Grid Container */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-0 gap-6 select-text">
+      <div
+        className="relative grid grid-cols-1 gap-4 p-4 lg:h-full lg:grid-cols-2 lg:gap-0 lg:p-0"
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+      {/* File Drag Overlay */}
+      {isDragging && (
+        <div className="absolute inset-0 bg-[var(--background)] backdrop-blur-md border-2 border-dashed border-[var(--primary)] rounded-xl flex flex-col items-center justify-center z-50 transition-all duration-300">
+          <div className="h-16 w-16 rounded-full bg-[var(--primary-faint)] border border-[var(--primary-border)] flex items-center justify-center mb-4 animate-bounce">
+            <Upload className="h-8 w-8 text-[var(--primary)]" />
+          </div>
+          <h3 className="text-lg font-bold text-[var(--foreground)] font-sans">Import XML file</h3>
+          <p className="text-xs text-[var(--text-muted)] mt-1 font-sans">
+            Drop your file to import and format it instantly.
+          </p>
+        </div>
+      )}
+
         
         {/* Raw XML Input Panel */}
         <div style={leftPanelStyle}>
@@ -1022,6 +1018,6 @@ export default function XMLFormatterPage() {
           </div>
         </Overlay>
       )}
-    </div>
+    </Workspace>
   );
 }
