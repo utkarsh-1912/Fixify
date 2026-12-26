@@ -290,15 +290,15 @@ export default function BinaryDecoderPage() {
       label: 'Encoding Scheme',
       value: encoding.toUpperCase(),
       icon: Cpu,
-      color: '#fb923c',
+      color: 'var(--warn)',
       bg: 'rgba(251,146,60,0.08)'
     },
     {
       label: 'Decoder Status',
       value: parseErrors.length > 0 ? 'Warnings' : 'Conformant',
       icon: parseErrors.length > 0 ? AlertTriangle : CheckCircle,
-      color: parseErrors.length > 0 ? '#f87171' : 'var(--primary)',
-      bg: parseErrors.length > 0 ? 'rgba(239,68,68,0.08)' : 'var(--primary-faint)'
+      color: parseErrors.length > 0 ? 'var(--bad)' : 'var(--primary)',
+      bg: parseErrors.length > 0 ? 'color-mix(in srgb, var(--bad) 8%, transparent)' : 'var(--primary-faint)'
     }
   ];
 
@@ -681,22 +681,22 @@ export default function BinaryDecoderPage() {
                     {activeTab === 'fields' && (
                       <div className="space-y-4">
                         <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
-                          <table className="w-full text-left text-xs border-collapse">
+                          <table className="fx-table">
                             <thead>
-                              <tr className="border-b border-[var(--border)] bg-[var(--background)] text-[var(--text-muted)] text-xs uppercase font-bold tracking-wider font-mono">
-                                <th className="px-4 py-3 font-sans">Tag</th>
-                                <th className="px-4 py-3 font-sans">Field</th>
-                                <th className="px-3 py-3 font-sans">Hex</th>
-                                <th className="px-4 py-3 text-right font-sans">Value</th>
+                              <tr>
+                                <th>Tag</th>
+                                <th>Field</th>
+                                <th>Hex</th>
+                                <th className="text-right">Value</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[var(--border)] font-mono text-xs">
+                            <tbody>
                               {encoding === 'sbe' && headerFields.map((h, idx) => (
                                 <tr key={`header-${idx}`} className="bg-[var(--card)] text-[var(--text-muted)] border-b border-[var(--border)]">
-                                  <td className="px-4 py-2.5 font-bold">H</td>
-                                  <td className="px-4 py-2.5 font-sans font-medium">{h.name.replace('Header: ', '')}</td>
-                                  <td className="px-3 py-2.5 text-xs tracking-tight">{h.rawHex}</td>
-                                  <td className="px-4 py-2.5 text-right font-semibold text-[var(--text-muted)]">{h.value}</td>
+                                  <td className="font-bold">H</td>
+                                  <td className="font-medium">{h.name.replace('Header: ', '')}</td>
+                                  <td className="tracking-tight">{h.rawHex}</td>
+                                  <td className="text-right font-semibold text-[var(--text-muted)]">{h.value}</td>
                                 </tr>
                               ))}
 
@@ -728,10 +728,10 @@ export default function BinaryDecoderPage() {
                                       } : {}}
                                       className={`transition-colors duration-100 ${isHovered ? '' : 'hover:bg-[var(--card-hover)] text-[var(--foreground)]'} ${field.status === 'error' ? 'bg-bad/5 text-bad' : ''}`}
                                     >
-                                      <td className="px-4 py-3 font-bold" style={{ color: 'var(--primary)' }}>{field.tag}</td>
-                                      <td className="px-4 py-3 font-sans font-medium text-[var(--foreground)]">{field.name}</td>
-                                      <td className="px-3 py-3 text-xs text-[var(--text-muted)] tracking-tighter">{field.rawHex}</td>
-                                      <td className="px-4 py-3 text-right font-bold text-[var(--foreground)]">{field.value}</td>
+                                      <td className="font-bold" style={{ color: 'var(--primary)' }}>{field.tag}</td>
+                                      <td className="font-medium text-[var(--foreground)]">{field.name}</td>
+                                      <td className="text-[var(--text-muted)] tracking-tighter">{field.rawHex}</td>
+                                      <td className="text-right font-bold text-[var(--foreground)]">{field.value}</td>
                                     </tr>
                                   );
                                 })

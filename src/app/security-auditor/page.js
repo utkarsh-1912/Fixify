@@ -497,18 +497,18 @@ const DEMO_LOGS =
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function getGradeInfo(score) {
-  if (score >= 90) return { grade: 'A', color: '#22c55e', ringColor: '#16a34a', text: 'Secure Compliance' };
+  if (score >= 90) return { grade: 'A', color: 'var(--ok)', ringColor: '#16a34a', text: 'Secure Compliance' };
   if (score >= 80) return { grade: 'B', color: '#a855f7', ringColor: '#7c3aed', text: 'Moderate Risk' };
-  if (score >= 70) return { grade: 'C', color: '#eab308', ringColor: '#ca8a04', text: 'Significant Vulnerability' };
+  if (score >= 70) return { grade: 'C', color: 'var(--warn)', ringColor: '#ca8a04', text: 'Significant Vulnerability' };
   if (score >= 60) return { grade: 'D', color: '#f97316', ringColor: '#ea580c', text: 'High Risk' };
-  return { grade: 'F', color: '#ef4444', ringColor: '#dc2626', text: 'Critical Danger' };
+  return { grade: 'F', color: 'var(--bad)', ringColor: '#dc2626', text: 'Critical Danger' };
 }
 
 function SeverityBadge({ sev }) {
   const map = {
-    Critical: { bg: 'rgba(239,68,68,0.12)', color: '#ef4444', border: 'rgba(239,68,68,0.25)' },
+    Critical: { bg: 'color-mix(in srgb, var(--bad) 12%, transparent)', color: 'var(--bad)', border: 'color-mix(in srgb, var(--bad) 25%, transparent)' },
     High: { bg: 'rgba(249,115,22,0.12)', color: '#f97316', border: 'rgba(249,115,22,0.25)' },
-    Medium: { bg: 'rgba(234,179,8,0.12)', color: '#eab308', border: 'rgba(234,179,8,0.25)' },
+    Medium: { bg: 'color-mix(in srgb, var(--warn) 12%, transparent)', color: 'var(--warn)', border: 'color-mix(in srgb, var(--warn) 25%, transparent)' },
     Low: { bg: 'rgba(99,102,241,0.12)', color: '#818cf8', border: 'rgba(99,102,241,0.25)' },
   };
   const s = map[sev] || map.Low;
@@ -960,7 +960,7 @@ export default function SecurityAuditorPage() {
                 className="p-4 rounded-xl flex flex-col justify-between cursor-pointer transition-all hover:scale-[1.01]"
                 style={{ 
                   background: 'var(--card)', 
-                  border: `2px solid ${findingsFilter === 'critical' ? '#ef4444' : 'var(--border)'}` 
+                  border: `2px solid ${findingsFilter === 'critical' ? 'var(--bad)' : 'var(--border)'}` 
                 }}
               >
                 <div className="flex items-center justify-between">
@@ -981,7 +981,7 @@ export default function SecurityAuditorPage() {
                 className="p-4 rounded-xl flex flex-col justify-between cursor-pointer transition-all hover:scale-[1.01]"
                 style={{ 
                   background: 'var(--card)', 
-                  border: `2px solid ${findingsFilter === 'high_med' ? '#eab308' : 'var(--border)'}` 
+                  border: `2px solid ${findingsFilter === 'high_med' ? 'var(--warn)' : 'var(--border)'}` 
                 }}
               >
                 <div className="flex items-center justify-between">
@@ -1119,11 +1119,11 @@ export default function SecurityAuditorPage() {
                       </div>
                     ) : (
                       <div className="flex-1 overflow-y-auto min-h-0 pr-1">
-                        <table className="w-full text-xs">
-                          <thead className="sticky top-0" style={{ background: 'var(--card)' }}>
-                            <tr style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                        <table className="fx-table">
+                          <thead className="sticky top-0">
+                            <tr>
                               {['Line', 'Severity', 'Category', 'Vulnerability & Remediation'].map(h => (
-                                <th key={h} className="py-2 pr-3 text-left font-mono font-bold text-xs uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                                <th key={h}>
                                   {h}
                                 </th>
                               ))}
@@ -1138,16 +1138,16 @@ export default function SecurityAuditorPage() {
                                 onMouseEnter={e => e.currentTarget.style.background = 'var(--primary-faint)'}
                                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                               >
-                                <td className="py-2.5 pr-3 font-mono font-bold text-xs whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                                <td className="font-bold whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                                   L{v.line}
                                 </td>
-                                <td className="py-2.5 pr-3 whitespace-nowrap">
+                                <td className="whitespace-nowrap">
                                   <SeverityBadge sev={v.severity} />
                                 </td>
-                                <td className="py-2.5 pr-3 font-mono text-xs whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                                <td className="whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                                   {v.category}
                                 </td>
-                                <td className="py-2.5 pr-2">
+                                <td>
                                   <div className="font-semibold text-xs" style={{ color: 'var(--foreground)' }}>{v.title}</div>
                                   <div className="text-xs mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{v.desc}</div>
                                   <div className="text-xs mt-1 flex items-start gap-1" style={{ color: '#f97316' }}>
@@ -1248,8 +1248,8 @@ export default function SecurityAuditorPage() {
                                   key={i}
                                   className="rounded-lg px-3 py-2 transition-all"
                                   style={{
-                                    border: `1px solid ${warning ? 'rgba(239,68,68,0.3)' : 'var(--border-subtle)'}`,
-                                    background: warning ? 'rgba(239,68,68,0.05)' : 'var(--background)',
+                                    border: `1px solid ${warning ? 'color-mix(in srgb, var(--bad) 30%, transparent)' : 'var(--border-subtle)'}`,
+                                    background: warning ? 'color-mix(in srgb, var(--bad) 5%, transparent)' : 'var(--background)',
                                   }}
                                 >
                                   <div className="flex items-center justify-between gap-2">
@@ -1343,7 +1343,7 @@ export default function SecurityAuditorPage() {
                               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold font-mono transition-all shrink-0"
                               style={{
                                 border: '1px solid var(--border)',
-                                color: copiedSetting === set.key ? '#22c55e' : 'var(--text-muted)',
+                                color: copiedSetting === set.key ? 'var(--ok)' : 'var(--text-muted)',
                                 background: copiedSetting === set.key ? 'color-mix(in srgb, var(--ok) 10%, transparent)' : 'transparent',
                               }}
                             >

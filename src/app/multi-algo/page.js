@@ -990,25 +990,25 @@ export default function MultiAlgoStudio() {
               </span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="fx-table">
                 <thead>
-                  <tr className="border-b text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono bg-[var(--background)]" style={{ borderColor: 'var(--border-subtle)' }}>
-                    <th className="p-3">Symbol</th>
-                    <th className="p-3 text-right">Price</th>
-                    <th className="p-3 text-right">24H Change</th>
-                    <th className="p-3 text-center">Sentiment Signal</th>
-                    <th className="p-3 text-center">Algo Votes (SMA / RSI / MACD / BB)</th>
-                    <th className="p-3 text-right">Entry Range</th>
-                    <th className="p-3 text-right">Target (SL / TP)</th>
+                  <tr>
+                    <th>Symbol</th>
+                    <th className="text-right">Price</th>
+                    <th className="text-right">24H Change</th>
+                    <th className="text-center">Sentiment Signal</th>
+                    <th className="text-center">Algo Votes (SMA / RSI / MACD / BB)</th>
+                    <th className="text-right">Entry Range</th>
+                    <th className="text-right">Target (SL / TP)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border)]" style={{ color: 'var(--foreground)' }}>
+                <tbody style={{ color: 'var(--foreground)' }}>
                   {symbols.map(sym => {
                     const data = analyzedResults[sym];
                     if (!data) {
                       return (
-                        <tr key={sym} className="text-xs">
-                          <td className="p-3 font-mono font-bold">{sym}</td>
+                        <tr key={sym}>
+                          <td className="font-bold">{sym}</td>
                           <td colSpan="6" className="p-3 text-[var(--text-muted)] text-center">Loading market data...</td>
                         </tr>
                       );
@@ -1034,28 +1034,28 @@ export default function MultiAlgoStudio() {
                         onClick={() => setSelectedSymbol(sym)}
                         className={`text-xs cursor-pointer hover:bg-[var(--card-hover)] transition-colors ${selectedSymbol === sym ? 'bg-[var(--primary-faint)]/50 font-semibold' : ''}`}
                       >
-                        <td className="p-3">
+                        <td>
                           <div className="font-mono font-bold">{sym}</div>
                           <div className="text-xs text-[var(--text-muted)] truncate max-w-[130px]">{data.name}</div>
                         </td>
-                        <td className="p-3 text-right font-mono font-bold">
+                        <td className="text-right font-bold">
                           ${(data.price || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
-                        <td className={`p-3 text-right font-mono ${changeColor}`}>
+                        <td className={`text-right ${changeColor}`}>
                           {(data.changePercent || 0) >= 0 ? '+' : ''}${(data.changePercent || 0).toFixed(2)}%
                         </td>
-                        <td className="p-3 text-center">
+                        <td className="text-center">
                           <span className={`px-2 py-0.5 rounded font-mono font-bold text-xs ${
-                            sig.sentiment === 'STRONG BUY' ? 'bg-ok text-white' :
+                            sig.sentiment === 'STRONG BUY' ? 'bg-ok text-[var(--background)]' :
                             sig.sentiment === 'BUY' ? 'bg-ok/10 text-ok border border-ok/30' :
-                            sig.sentiment === 'STRONG SELL' ? 'bg-bad text-white' :
+                            sig.sentiment === 'STRONG SELL' ? 'bg-bad text-[var(--background)]' :
                             sig.sentiment === 'SELL' ? 'bg-bad/10 text-bad border border-bad/30' :
                             'bg-[var(--card-hover)] text-[var(--text-muted)]'
                           }`}>
                             {sig.sentiment || 'HOLD'} ({sig.confidence || 50}%)
                           </span>
                         </td>
-                        <td className="p-3">
+                        <td>
                           <div className="flex items-center justify-center gap-3">
                             {getVoteDot('sma')}
                             {getVoteDot('rsi')}
@@ -1063,10 +1063,10 @@ export default function MultiAlgoStudio() {
                             {getVoteDot('bb')}
                           </div>
                         </td>
-                        <td className="p-3 text-right font-mono text-[var(--text-muted)]">
+                        <td className="text-right text-[var(--text-muted)]">
                           ${rec.entryMin} - ${rec.entryMax}
                         </td>
-                        <td className="p-3 text-right font-mono">
+                        <td className="text-right">
                           <span className="text-bad font-semibold">${rec.sl}</span>
                           <span className="text-[var(--text-muted)] mx-1">/</span>
                           <span className="text-ok font-semibold">${rec.tp}</span>
@@ -1163,34 +1163,34 @@ export default function MultiAlgoStudio() {
                           No trades triggered under the active parameter settings.
                         </div>
                       ) : (
-                        <table className="w-full text-left border-collapse text-xs font-mono">
+                        <table className="fx-table">
                           <thead>
-                            <tr className="border-b border-[var(--border)] bg-[var(--card)] text-[var(--text-muted)]">
-                              <th className="p-2">Type</th>
-                              <th className="p-2">Entry Date</th>
-                              <th className="p-2 text-right">Entry Price</th>
-                              <th className="p-2">Exit Date</th>
-                              <th className="p-2 text-right">Exit Price</th>
-                              <th className="p-2 text-right">P&amp;L</th>
-                              <th className="p-2">Trigger Outcome</th>
+                            <tr>
+                              <th>Type</th>
+                              <th>Entry Date</th>
+                              <th className="text-right">Entry Price</th>
+                              <th>Exit Date</th>
+                              <th className="text-right">Exit Price</th>
+                              <th className="text-right">P&amp;L</th>
+                              <th>Trigger Outcome</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[var(--border)] text-[var(--text-muted)]">
+                          <tbody>
                             {(selectedDetails?.backtest?.trades || []).map((t, idx) => (
-                              <tr key={idx} className="hover:bg-[var(--card-hover)]">
-                                <td className="p-2">
+                              <tr key={idx}>
+                                <td>
                                   <span className={`px-1 py-0.2 rounded font-bold ${t.action === 'BUY' ? 'bg-ok/10 text-ok' : 'bg-bad/10 text-bad'}`}>
                                     {t.action}
                                   </span>
                                 </td>
-                                <td className="p-2">{t.entryTime}</td>
-                                <td className="p-2 text-right">${t.entryPrice.toFixed(2)}</td>
-                                <td className="p-2">{t.exitTime}</td>
-                                <td className="p-2 text-right">${t.exitPrice.toFixed(2)}</td>
+                                <td>{t.entryTime}</td>
+                                <td className="text-right">${t.entryPrice.toFixed(2)}</td>
+                                <td>{t.exitTime}</td>
+                                <td className="text-right">${t.exitPrice.toFixed(2)}</td>
                                 <td className={`p-2 text-right font-bold ${t.pnl >= 0 ? 'text-ok' : 'text-bad'}`}>
                                   {t.pnl >= 0 ? '+' : ''}${t.pnl.toFixed(2)}
                                 </td>
-                                <td className="p-2">
+                                <td>
                                   <span className={`px-1.5 py-0.2 rounded text-xs font-bold ${
                                     t.reason === 'Take Profit' ? 'bg-ok/10 text-ok' :
                                     t.reason === 'Stop Loss' ? 'bg-bad/10 text-bad' :
@@ -1297,7 +1297,7 @@ export default function MultiAlgoStudio() {
 
                           {/* SMAs */}
                           {config.activeAlgos.sma && chartProps.smaShortPoints && (
-                            <polyline points={chartProps.smaShortPoints} fill="none" stroke="#fbbf24" strokeWidth="1.2" className="opacity-80" />
+                            <polyline points={chartProps.smaShortPoints} fill="none" stroke="var(--warn)" strokeWidth="1.2" className="opacity-80" />
                           )}
                           {config.activeAlgos.sma && chartProps.smaLongPoints && (
                             <polyline points={chartProps.smaLongPoints} fill="none" stroke="#60a5fa" strokeWidth="1.2" className="opacity-80" />
@@ -1324,7 +1324,7 @@ export default function MultiAlgoStudio() {
                                 y1={chartProps.getY(selectedDetails.signals.recommendation.tp)}
                                 x2={chartProps.width - chartProps.paddingRight}
                                 y2={chartProps.getY(selectedDetails.signals.recommendation.tp)}
-                                stroke="#10b981"
+                                stroke="var(--ok)"
                                 strokeWidth="1.5"
                                 strokeDasharray="4,4"
                               />
@@ -1333,7 +1333,7 @@ export default function MultiAlgoStudio() {
                                 y={chartProps.getY(selectedDetails.signals.recommendation.tp) - 4}
                                 className="text-[8px] font-mono font-bold"
                                 textAnchor="end"
-                                fill="#10b981"
+                                fill="var(--ok)"
                               >
                                 TARGET TP: ${selectedDetails.signals.recommendation.tp}
                               </text>
@@ -1344,7 +1344,7 @@ export default function MultiAlgoStudio() {
                                 y1={chartProps.getY(selectedDetails.signals.recommendation.sl)}
                                 x2={chartProps.width - chartProps.paddingRight}
                                 y2={chartProps.getY(selectedDetails.signals.recommendation.sl)}
-                                stroke="#ef4444"
+                                stroke="var(--bad)"
                                 strokeWidth="1.5"
                                 strokeDasharray="4,4"
                               />
@@ -1353,7 +1353,7 @@ export default function MultiAlgoStudio() {
                                 y={chartProps.getY(selectedDetails.signals.recommendation.sl) - 4}
                                 className="text-[8px] font-mono font-bold"
                                 textAnchor="end"
-                                fill="#ef4444"
+                                fill="var(--bad)"
                               >
                                 STOP LOSS: ${selectedDetails.signals.recommendation.sl}
                               </text>
@@ -1371,7 +1371,7 @@ export default function MultiAlgoStudio() {
                                 cx={sm.x}
                                 cy={sm.y}
                                 r="4"
-                                fill={sm.type === 'BUY' ? '#10b981' : '#ef4444'}
+                                fill={sm.type === 'BUY' ? 'var(--ok)' : 'var(--bad)'}
                                 stroke="var(--card)"
                                 strokeWidth="1.5"
                               />
@@ -1380,7 +1380,7 @@ export default function MultiAlgoStudio() {
                                 y={sm.type === 'BUY' ? sm.y + 12 : sm.y - 8}
                                 className="text-[8px] font-mono font-bold"
                                 textAnchor="middle"
-                                fill={sm.type === 'BUY' ? '#10b981' : '#ef4444'}
+                                fill={sm.type === 'BUY' ? 'var(--ok)' : 'var(--bad)'}
                               >
                                 {sm.type}
                               </text>
@@ -1397,7 +1397,7 @@ export default function MultiAlgoStudio() {
                             y1={chartProps.getRsiY(70)}
                             x2={chartProps.width - chartProps.paddingRight}
                             y2={chartProps.getRsiY(70)}
-                            stroke="#ef4444"
+                            stroke="var(--bad)"
                             strokeWidth="1"
                             strokeDasharray="3,3"
                           />
@@ -1406,7 +1406,7 @@ export default function MultiAlgoStudio() {
                             y1={chartProps.getRsiY(30)}
                             x2={chartProps.width - chartProps.paddingRight}
                             y2={chartProps.getRsiY(30)}
-                            stroke="#10b981"
+                            stroke="var(--ok)"
                             strokeWidth="1"
                             strokeDasharray="3,3"
                           />
@@ -1435,7 +1435,7 @@ export default function MultiAlgoStudio() {
                               width={bar.w}
                               height={bar.h}
                               fill={bar.positive ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.45)'}
-                              stroke={bar.positive ? '#10b981' : '#ef4444'}
+                              stroke={bar.positive ? 'var(--ok)' : 'var(--bad)'}
                               strokeWidth="0.5"
                             />
                           ))}
@@ -1444,7 +1444,7 @@ export default function MultiAlgoStudio() {
                             <polyline points={chartProps.macdPoints} fill="none" stroke="#60a5fa" strokeWidth="1.5" />
                           )}
                           {chartProps.signalPoints && (
-                            <polyline points={chartProps.signalPoints} fill="none" stroke="#fbbf24" strokeWidth="1.5" />
+                            <polyline points={chartProps.signalPoints} fill="none" stroke="var(--warn)" strokeWidth="1.5" />
                           )}
                         </>
                       )}
@@ -1498,7 +1498,7 @@ export default function MultiAlgoStudio() {
                         {chartMode === 'price' && (
                           <>
                             {config.activeAlgos.sma && selectedDetails.signals?.historyArrays?.smaShort && (
-                              <div className="flex justify-between gap-4 text-[#fbbf24]">
+                              <div className="flex justify-between gap-4 text-warn">
                                 <span>SMA({config.smaShortPeriod}):</span>
                                 <span>
                                   {selectedDetails.signals.historyArrays.smaShort[hoverIndex] 
@@ -1541,7 +1541,7 @@ export default function MultiAlgoStudio() {
                                   : 'N/A'}
                               </span>
                             </div>
-                            <div className="flex justify-between gap-4 text-[#fbbf24]">
+                            <div className="flex justify-between gap-4 text-warn">
                               <span>Signal:</span>
                               <span>
                                 {selectedDetails.signals.historyArrays.macd.signalLine[hoverIndex]
@@ -1675,34 +1675,34 @@ export default function MultiAlgoStudio() {
                 </div>
               ) : (
                 <div className="overflow-x-auto border rounded-xl" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <table className="w-full text-left border-collapse">
+                  <table className="fx-table">
                     <thead>
-                      <tr className="border-b text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono bg-[var(--background)]" style={{ borderColor: 'var(--border-subtle)' }}>
-                        <th className="p-3">Asset</th>
-                        <th className="p-3">Net Position</th>
-                        <th className="p-3 text-right">Avg Entry Px (Cost Basis)</th>
-                        <th className="p-3 text-right">Current Price</th>
-                        <th className="p-3 text-right">Market Value</th>
-                        <th className="p-3 text-right">Unrealized MTM PnL</th>
-                        <th className="p-3 text-right">Return %</th>
+                      <tr>
+                        <th>Asset</th>
+                        <th>Net Position</th>
+                        <th className="text-right">Avg Entry Px (Cost Basis)</th>
+                        <th className="text-right">Current Price</th>
+                        <th className="text-right">Market Value</th>
+                        <th className="text-right">Unrealized MTM PnL</th>
+                        <th className="text-right">Return %</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--border)] text-xs" style={{ color: 'var(--foreground)' }}>
+                    <tbody style={{ color: 'var(--foreground)' }}>
                       {(portfolioData?.positions || []).map((pos, idx) => (
-                        <tr key={idx} className="hover:bg-[var(--card-hover)]">
-                          <td className="p-3 font-mono font-bold">{pos.symbol}</td>
-                          <td className="p-3 font-mono">
+                        <tr key={idx}>
+                          <td className="font-bold">{pos.symbol}</td>
+                          <td>
                             <span className={`px-2 py-0.5 rounded text-xs font-bold ${pos.netQty > 0 ? 'bg-ok/10 text-ok border border-ok/30' : pos.netQty < 0 ? 'bg-bad/10 text-bad border border-bad/30' : 'text-[var(--text-muted)]'}`}>
                               {pos.netQty > 0 ? `LONG +${pos.netQty}` : pos.netQty < 0 ? `SHORT ${pos.netQty}` : 'FLAT'}
                             </span>
                           </td>
-                          <td className="p-3 text-right font-mono">${(pos.avgEntryPrice || 0).toFixed(2)}</td>
-                          <td className="p-3 text-right font-mono">${(pos.currentPrice || 0).toFixed(2)}</td>
-                          <td className="p-3 text-right font-mono">${(pos.marketValue || 0).toFixed(2)}</td>
-                          <td className={`p-3 text-right font-mono font-bold ${(pos.unrealizedPnL || 0) >= 0 ? 'text-ok' : 'text-bad'}`}>
+                          <td className="text-right">${(pos.avgEntryPrice || 0).toFixed(2)}</td>
+                          <td className="text-right">${(pos.currentPrice || 0).toFixed(2)}</td>
+                          <td className="text-right">${(pos.marketValue || 0).toFixed(2)}</td>
+                          <td className={`text-right font-bold ${(pos.unrealizedPnL || 0) >= 0 ? 'text-ok' : 'text-bad'}`}>
                             {(pos.unrealizedPnL || 0) >= 0 ? '+' : ''}${(pos.unrealizedPnL || 0).toFixed(2)}
                           </td>
-                          <td className={`p-3 text-right font-mono font-bold ${(pos.returnPct || 0) >= 0 ? 'text-ok' : 'text-bad'}`}>
+                          <td className={`text-right font-bold ${(pos.returnPct || 0) >= 0 ? 'text-ok' : 'text-bad'}`}>
                             {(pos.returnPct || 0) >= 0 ? '+' : ''}${(pos.returnPct || 0).toFixed(2)}%
                           </td>
                         </tr>

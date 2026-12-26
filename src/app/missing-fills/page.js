@@ -1249,16 +1249,16 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
 
               {/* Table Container */}
               <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--border)' }}>
-                <table className="w-full text-xs text-left font-mono">
+                <table className="fx-table">
                   <thead>
-                    <tr style={{ background: 'var(--background)', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-                      <th className="py-3 px-4 font-semibold">Type</th>
-                      <th className="py-3 px-4 font-semibold">Symbol</th>
-                      <th className="py-3 px-4 font-semibold">ExecID</th>
-                      <th className="py-3 px-4 font-semibold">Qty</th>
-                      <th className="py-3 px-4 font-semibold">Price</th>
-                      <th className="py-3 px-4 font-semibold">Time</th>
-                      <th className="py-3 px-4 font-semibold text-right">Action</th>
+                    <tr>
+                      <th>Type</th>
+                      <th>Symbol</th>
+                      <th>ExecID</th>
+                      <th>Qty</th>
+                      <th>Price</th>
+                      <th>Time</th>
+                      <th className="text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1297,7 +1297,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                               boxShadow: isSelected ? 'inset 2px 0 0 var(--primary)' : 'none'
                             }}
                           >
-                            <td className="py-2.5 px-4">
+                            <td>
                               {item.type === "missing" ? (
                                 <span className="bg-bad/10 text-bad px-1.5 py-0.5 rounded text-xs font-bold border border-bad/30">
                                   Missing
@@ -1312,19 +1312,19 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                                 </span>
                               )}
                             </td>
-                            <td className="py-2.5 px-4 font-bold text-[var(--foreground)]">
+                            <td className="font-bold text-[var(--foreground)]">
                               {item.fix?.symbol || item.blotter?.symbol || 'N/A'}
                             </td>
-                            <td className="py-2.5 px-4 text-[var(--text-muted)] truncate max-w-[120px]" title={item.fix?.execId || item.blotter?.execId}>
+                            <td className="text-[var(--text-muted)] truncate max-w-[120px]" title={item.fix?.execId || item.blotter?.execId}>
                               {item.fix?.execId || item.blotter?.execId || 'N/A'}
                             </td>
-                            <td className="py-2.5 px-4 text-[var(--foreground)]">
+                            <td className="text-[var(--foreground)]">
                               {item.fix?.qty || item.blotter?.qty}
                             </td>
-                            <td className="py-2.5 px-4 text-[var(--foreground)] font-semibold">
+                            <td className="text-[var(--foreground)] font-semibold">
                               {item.fix?.price || item.blotter?.price}
                             </td>
-                            <td className="py-2.5 px-4 text-[var(--text-muted)]">
+                            <td className="text-[var(--text-muted)]">
                               {item.fix?.timestamp 
                                 ? item.fix.timestamp.toISOString().split('T')[1].replace('Z', '') 
                                 : item.blotter?.timestampObj 
@@ -1332,7 +1332,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                                   : item.blotter?.timestamp || 'N/A'
                               }
                             </td>
-                            <td className="py-2.5 px-4 text-right">
+                            <td className="text-right">
                               <div className="flex items-center justify-end gap-1 ml-auto">
                                 <button
                                   onClick={(e) => {

@@ -716,7 +716,7 @@ function ControlField({ control, param, value, onChange, errors, dirty, disabled
   const isDirty = dirty?.[control.paramRef];
   const baseInput = 'fx-input w-full text-xs';
   const inputStyle = {
-    borderColor: hasError ? '#ef4444' : isDirty ? 'var(--primary-faint)' : undefined,
+    borderColor: hasError ? 'var(--bad)' : isDirty ? 'var(--primary-faint)' : undefined,
     opacity: disabled ? 0.5 : undefined,
     pointerEvents: disabled ? 'none' : undefined,
   };
@@ -740,7 +740,7 @@ function ControlField({ control, param, value, onChange, errors, dirty, disabled
   ).filter(e => e.enumID);
 
   const wrapStyle = {
-    borderLeft: hasError ? '2px solid #ef4444' : isDirty ? '2px solid var(--primary)' : param?.required ? '2px solid var(--primary-border)' : '2px solid transparent',
+    borderLeft: hasError ? '2px solid var(--bad)' : isDirty ? '2px solid var(--primary)' : param?.required ? '2px solid var(--primary-border)' : '2px solid transparent',
     paddingLeft: '10px',
     opacity: disabled ? 0.6 : undefined,
   };
@@ -1187,13 +1187,13 @@ function ParameterMapTable({ parameters, values, search, setSearch }) {
         )}
       </div>
       <div className='overflow-y-auto' style={{ maxHeight: '250px' }}>
-        <table className='w-full text-xs font-mono'>
-          <thead>
-            <tr style={{ background: 'var(--background)', color: 'var(--text-muted)', position: 'sticky', top: 0 }}>
-              <th className='px-2 py-1 text-left font-semibold'>Name</th>
-              <th className='px-2 py-1 text-left font-semibold'>Tag</th>
-              <th className='px-2 py-1 text-left font-semibold'>Type</th>
-              <th className='px-2 py-1 text-left font-semibold'>Value</th>
+        <table className="fx-table fx-table-compact">
+          <thead className="sticky top-0">
+            <tr>
+              <th>Name</th>
+              <th>Tag</th>
+              <th>Type</th>
+              <th>Value</th>
             </tr>
           </thead>
           <tbody>
@@ -1203,11 +1203,11 @@ function ParameterMapTable({ parameters, values, search, setSearch }) {
               const val = p.constValue || values[p.name] || '';
               const shortType = p.type.replace('_t', '').replace('UTCTimestamp', 'Time').replace('Percentage', 'Pct');
               return (
-                <tr key={i} className='hover:bg-[var(--primary-faint)] transition-colors' style={{ borderTop: '1px solid var(--border)' }}>
-                  <td className='px-2 py-1 font-semibold truncate max-w-[90px]' style={{ color: 'var(--foreground)' }} title={p.name}>{p.name}</td>
-                  <td className='px-2 py-1' style={{ color: 'var(--primary)' }}>{p.fixTag || '—'}</td>
-                  <td className='px-2 py-1 text-xs text-[var(--text-muted)]'>{shortType}</td>
-                  <td className='px-2 py-1 max-w-[70px] truncate' style={{ color: val ? '#34d399' : 'var(--border)' }} title={val}>
+                <tr key={i} className="hover:bg-[var(--primary-faint)] transition-colors" style={{ borderTop: '1px solid var(--border)' }}>
+                  <td className="font-semibold truncate max-w-[90px]" style={{ color: 'var(--foreground)' }} title={p.name}>{p.name}</td>
+                  <td style={{ color: 'var(--primary)' }}>{p.fixTag || '—'}</td>
+                  <td className="text-[var(--text-muted)]">{shortType}</td>
+                  <td className="max-w-[70px] truncate" style={{ color: val ? 'var(--ok)' : 'var(--border)' }} title={val}>
                     {val || '—'}
                   </td>
                 </tr>
@@ -1449,7 +1449,7 @@ function ValidationTreeInspector({ rules, values }) {
               className='px-1 rounded text-xs font-bold'
               style={{
                 background: node.passed ? 'color-mix(in srgb, var(--ok) 10%, transparent)' : 'color-mix(in srgb, var(--bad) 10%, transparent)',
-                color: node.passed ? '#10b981' : '#f87171'
+                color: node.passed ? 'var(--ok)' : 'var(--bad)'
               }}
             >
               {node.logicOperator}
@@ -1475,10 +1475,10 @@ function ValidationTreeInspector({ rules, values }) {
 
     return (
       <div key={field + '-' + operator} className='ml-3 mt-1 font-mono text-xs flex items-center gap-1.5'>
-        <span style={{ color: passed ? '#10b981' : '#f87171' }}>
+        <span style={{ color: passed ? 'var(--ok)' : 'var(--bad)' }}>
           {passed ? '✔' : '✘'}
         </span>
-        <span style={{ color: passed ? 'var(--foreground)' : '#f87171' }}>{label}</span>
+        <span style={{ color: passed ? 'var(--foreground)' : 'var(--bad)' }}>{label}</span>
         {isSkipped && <span className='text-[var(--text-muted)] text-xs'>(skipped)</span>}
       </div>
     );
@@ -1507,7 +1507,7 @@ function ValidationTreeInspector({ rules, values }) {
               onClick={() => toggleRule(idx)}
             >
               <div className='flex items-start gap-1.5'>
-                <span className='mt-0.5' style={{ color: telemetry.passed ? '#10b981' : '#f87171' }}>
+                <span className='mt-0.5' style={{ color: telemetry.passed ? 'var(--ok)' : 'var(--bad)' }}>
                   {telemetry.passed ? <CheckCircle2 className='h-3.5 w-3.5 shrink-0' /> : <AlertTriangle className='h-3.5 w-3.5 shrink-0' />}
                 </span>
                 <span className='font-medium leading-tight' style={{ color: 'var(--foreground)' }}>
@@ -2388,7 +2388,7 @@ export default function ATDLRendererPage() {
                     <div className='h-full rounded-full transition-all duration-500'
                       style={{
                         width: vpCount > 0 ? Math.round((filledCount / vpCount) * 100) + '%' : '0%',
-                        background: filledCount === vpCount && vpCount > 0 ? '#10b981' : 'var(--primary)',
+                        background: filledCount === vpCount && vpCount > 0 ? 'var(--ok)' : 'var(--primary)',
                       }}
                     />
                   </div>

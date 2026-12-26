@@ -1190,7 +1190,7 @@ export default function AirSharePage() {
                 <button
                   onClick={handleDownloadBatchZip}
                   className="fx-btn-primary animate-fadeIn"
-                  style={{ background: "#10b981", borderColor: "#10b981" }}
+                  style={{ background: "var(--ok)", borderColor: "var(--ok)" }}
                 >
                   <Download className="h-3.5 w-3.5" /> <span>Download ZIP ({selectedItemIds.length})</span>
                 </button>
@@ -1291,7 +1291,7 @@ export default function AirSharePage() {
                                 </span>
                               )}
                               {item.isP2P && (
-                                <span className="text-xs font-mono font-bold px-1.5 py-0.2 rounded border" style={{ background: "color-mix(in srgb, var(--ok) 10%, transparent)", borderColor: "color-mix(in srgb, var(--ok) 30%, transparent)", color: "#10b981" }}>
+                                <span className="text-xs font-mono font-bold px-1.5 py-0.2 rounded border" style={{ background: "color-mix(in srgb, var(--ok) 10%, transparent)", borderColor: "color-mix(in srgb, var(--ok) 30%, transparent)", color: "var(--ok)" }}>
                                   WebRTC P2P
                                 </span>
                               )}
@@ -1326,7 +1326,7 @@ export default function AirSharePage() {
                                 )}
                               </span>
                               <div className="w-16 h-1.5 rounded-full overflow-hidden relative" style={{ background: "var(--border)" }}>
-                                <div className="h-full transition-all duration-300" style={{ width: `${p2pTransfer.progress}%`, background: p2pTransfer.status === "completed" ? "#10b981" : "var(--primary)" }} />
+                                <div className="h-full transition-all duration-300" style={{ width: `${p2pTransfer.progress}%`, background: p2pTransfer.status === "completed" ? "var(--ok)" : "var(--primary)" }} />
                               </div>
                             </div>
                           )}
@@ -1370,7 +1370,7 @@ export default function AirSharePage() {
                                 <button
                                   onClick={() => handleOpenFile(item)}
                                   className="px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1 text-xs font-semibold cursor-pointer"
-                                  style={{ background: "color-mix(in srgb, var(--ok) 10%, transparent)", borderColor: "color-mix(in srgb, var(--ok) 30%, transparent)", color: "#10b981" }}
+                                  style={{ background: "color-mix(in srgb, var(--ok) 10%, transparent)", borderColor: "color-mix(in srgb, var(--ok) 30%, transparent)", color: "var(--ok)" }}
                                   title="Open and view file preview"
                                 >
                                   <ExternalLink className="h-3.5 w-3.5" /> <span>Open</span>
@@ -1605,11 +1605,11 @@ export default function AirSharePage() {
                     : "var(--primary-border)",
                 color:
                   p2pTransfer.status === "completed"
-                    ? "#10b981"
+                    ? "var(--ok)"
                     : p2pTransfer.status === "failed"
-                    ? "#ef4444"
+                    ? "var(--bad)"
                     : p2pTransfer.status === "paused"
-                    ? "#f59e0b"
+                    ? "var(--warn)"
                     : "var(--primary)"
               }}
             >

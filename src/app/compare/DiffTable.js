@@ -19,28 +19,28 @@ export default function DiffTable({ rows, pair, onSelectTag, wrap = false }) {
   const open = (row, version) => onSelectTag({ tag: row.tag, version, val1: row.val1, val2: row.val2, mappedVal1: row.mappedVal1, mappedVal2: row.mappedVal2 });
   return (
     <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
-      <table className="w-full min-w-[700px] text-left font-mono text-xs">
-        <thead className="border-b border-[var(--border)] bg-[var(--background)] text-[var(--text-muted)]">
-          <tr>{['Tag', 'Field Name', 'Message 1', 'Message 2', 'Count', 'Status'].map((h) => <th key={h} className="px-4 py-2.5 font-semibold">{h}</th>)}</tr>
+      <table className="fx-table min-w-[700px]">
+        <thead>
+          <tr>{['Tag', 'Field Name', 'Message 1', 'Message 2', 'Count', 'Status'].map((h) => <th key={h}>{h}</th>)}</tr>
         </thead>
-        <tbody>
+        <tbody className="text-[var(--foreground)]">
           {rows.map((row) => {
             const status = STATUS[row.status];
             const cell = (value, all, meaning, version) => (
-              <td className="px-4 py-2.5 hover:text-[var(--primary)]" onClick={(e) => { if (value !== '—') { e.stopPropagation(); open(row, version); } }}>
+              <td className="hover:text-[var(--primary)]" onClick={(e) => { if (value !== '—') { e.stopPropagation(); open(row, version); } }}>
                 <Value value={value} all={all} meaning={meaning} wrap={wrap} />
               </td>
             );
             return (
               <tr key={row.tag} onClick={() => open(row, row.status === 'missingIn1' ? pair.version2 : pair.version1)} className={`cursor-pointer border-b border-[var(--border-subtle)] hover:bg-[var(--card-hover)] ${status.row}`}>
-                <td className="px-4 py-2.5 font-bold">
+                <td className="font-bold">
                   <button type="button" className="cursor-pointer" aria-label={`Details of tag ${row.tag}`}>{row.tag}</button>
                 </td>
-                <td className="px-4 py-2.5 text-[var(--text-muted)]">{row.tagName}</td>
+                <td className="text-[var(--text-muted)]">{row.tagName}</td>
                 {cell(row.val1, row.values1, row.mappedVal1, pair.version1)}
                 {cell(row.val2, row.values2, row.mappedVal2, pair.version2)}
-                <td className="px-4 py-2.5 text-[var(--text-muted)]">{row.occurrences}</td>
-                <td className="px-4 py-2.5"><span className={status.badge}>{status.label}</span></td>
+                <td className="text-[var(--text-muted)]">{row.occurrences}</td>
+                <td><span className={status.badge}>{status.label}</span></td>
               </tr>
             );
           })}

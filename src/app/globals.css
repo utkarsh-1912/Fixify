@@ -352,18 +352,24 @@ body.font-family-serif { font-family: Georgia, Cambria, "Times New Roman", Times
 :root { --ok: #34d399; --warn: #fbbf24; --bad: #f87171; }
 body.theme-light, body.theme-corporate { --ok: #047857; --warn: #b45309; --bad: #b91c1c; }
 
-.fx-table { width: 100%; text-align: left; font-size: 0.75rem; font-family: var(--font-mono); }
-.fx-table th {
-  padding: 0.75rem 1rem;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--text-muted);
-  background: var(--background);
-  border-bottom: 1px solid var(--border);
+/* In a layer, so a cell can still set its own colour, width or alignment. */
+@layer components {
+  .fx-table { width: 100%; text-align: left; font-size: 0.75rem; font-family: var(--font-mono); }
+  .fx-table th {
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--text-muted);
+    background: var(--background);
+    border-bottom: 1px solid var(--border);
+  }
+  .fx-table tbody { color: var(--text-muted); }
+  .fx-table td { padding: 0.625rem 1rem; border-bottom: 1px solid var(--border-subtle); }
+  .fx-table tbody tr:last-child td { border-bottom: 0; }
+  .fx-table tbody tr:hover { background: var(--card-hover); }
+  /* For side panels and other narrow places */
+  .fx-table-compact th, .fx-table-compact td { padding: 0.5rem 0.75rem; }
 }
-.fx-table td { padding: 0.625rem 1rem; color: var(--text-muted); border-bottom: 1px solid var(--border-subtle); }
-.fx-table tbody tr:last-child td { border-bottom: 0; }
-.fx-table tbody tr:hover { background: var(--card-hover); }
 
 /* Dividers */
 .fx-divider { border-top: 1px solid var(--border); }

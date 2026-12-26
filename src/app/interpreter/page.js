@@ -539,7 +539,7 @@ export default function InterpreterPage() {
             ) : (
               <WifiOff className="h-3.5 w-3.5 text-bad" />
             )}
-            <span style={{ color: hfConnected ? 'var(--primary)' : '#f87171' }}>
+            <span style={{ color: hfConnected ? 'var(--primary)' : 'var(--bad)' }}>
               AI: {hfConnected ? 'Online' : 'Offline'}
             </span>
           </div>
@@ -666,11 +666,11 @@ export default function InterpreterPage() {
                     {/* Tag Breakdown Table */}
                     {!isUser && msg.table && (
                       <div className="overflow-x-auto rounded-xl mt-3" style={{ border: '1px solid var(--border)' }}>
-                        <table className="w-full text-xs font-mono min-w-[480px]">
+                        <table className="fx-table fx-table-compact min-w-[480px]">
                           <thead>
-                            <tr style={{ background: 'var(--background)', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
+                            <tr>
                               {['Tag', 'Field Name', 'Value', 'Mapped Meaning'].map(h => (
-                                <th key={h} className="py-2 px-3 text-left font-semibold">{h}</th>
+                                <th key={h}>{h}</th>
                               ))}
                             </tr>
                           </thead>
@@ -686,10 +686,10 @@ export default function InterpreterPage() {
                                 style={{ borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
                                 className="hover:bg-[var(--card-hover)] "
                               >
-                                <td className="py-2 px-3 font-bold" style={{ color: 'var(--primary)' }}>{tag}</td>
-                                <td className="py-2 px-3" style={{ color: 'var(--text-muted)' }}>{tagName}</td>
-                                <td className="py-2 px-3 font-semibold" style={{ color: 'var(--foreground)' }}>{value}</td>
-                                <td className="py-2 px-3" style={{ color: 'var(--foreground)' }}>{mappedValue}</td>
+                                <td className="font-bold" style={{ color: 'var(--primary)' }}>{tag}</td>
+                                <td style={{ color: 'var(--text-muted)' }}>{tagName}</td>
+                                <td className="font-semibold" style={{ color: 'var(--foreground)' }}>{value}</td>
+                                <td style={{ color: 'var(--foreground)' }}>{mappedValue}</td>
                               </tr>
                             ))}
                           </tbody>

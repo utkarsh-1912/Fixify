@@ -346,8 +346,8 @@ export default function LiveStreamingPage() {
           const y = (h - paddingBottom) - (val / 50) * chartHeight;
           return (
             <g key={val}>
-              <line x1={paddingLeft} y1={y} x2={w - paddingRight} y2={y} stroke="#18181b" strokeWidth="1" strokeDasharray="3 3" />
-              <text x={paddingLeft - 5} y={y + 3} textAnchor="end" fill="#52525b" className="text-[8px] font-mono font-semibold">
+              <line x1={paddingLeft} y1={y} x2={w - paddingRight} y2={y} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />
+              <text x={paddingLeft - 5} y={y + 3} textAnchor="end" fill="var(--text-muted)" className="text-[8px] font-mono font-semibold">
                 {val}ms
               </text>
             </g>
@@ -378,8 +378,8 @@ export default function LiveStreamingPage() {
                   cx={xPos}
                   cy={yPos}
                   r={pt.isGap ? "3.5" : "2.5"}
-                  fill={pt.isGap ? "#ef4444" : "var(--background)"}
-                  stroke={pt.isGap ? "#ef4444" : "var(--primary)"}
+                  fill={pt.isGap ? "var(--bad)" : "var(--background)"}
+                  stroke={pt.isGap ? "var(--bad)" : "var(--primary)"}
                   strokeWidth="1.5"
                   className="transition-all cursor-pointer hover:scale-150"
                   onMouseEnter={() => {
@@ -397,7 +397,7 @@ export default function LiveStreamingPage() {
           </>
         ) : null}
         
-        <text x={paddingLeft + chartWidth / 2} y={h - 3} textAnchor="middle" fill="#52525b" className="text-[8px] font-mono font-semibold uppercase tracking-wider">
+        <text x={paddingLeft + chartWidth / 2} y={h - 3} textAnchor="middle" fill="var(--text-muted)" className="text-[8px] font-mono font-semibold uppercase tracking-wider">
           Chronological Message Sequence Timeline (Last 30)
         </text>
       </svg>
@@ -411,7 +411,7 @@ export default function LiveStreamingPage() {
               style={{
                 borderColor: sessionState === "ESTABLISHED" ? 'color-mix(in srgb, var(--ok) 30%, transparent)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'color-mix(in srgb, var(--warn) 30%, transparent)' : 'var(--border)',
                 background: sessionState === "ESTABLISHED" ? 'color-mix(in srgb, var(--ok) 8%, transparent)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'color-mix(in srgb, var(--warn) 8%, transparent)' : 'var(--background)',
-                color: sessionState === "ESTABLISHED" ? '#22c55e' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? '#eab308' : sessionState === "INACTIVE_TIMEOUT" ? '#ef4444' : 'var(--text-muted)'
+                color: sessionState === "ESTABLISHED" ? 'var(--ok)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'var(--warn)' : sessionState === "INACTIVE_TIMEOUT" ? 'var(--bad)' : 'var(--text-muted)'
               }}
             >
               <span className={`h-1.5 w-1.5 rounded-full ${sessionState === "ESTABLISHED" ? 'bg-ok animate-pulse' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'bg-warn animate-pulse' : sessionState === "INACTIVE_TIMEOUT" ? 'bg-bad animate-ping' : 'bg-[var(--border)]'}`} />
@@ -756,7 +756,7 @@ export default function LiveStreamingPage() {
                           </span>
                         )}
                         <span>Seq #{log.seqNum}</span>
-                        <span style={{ color: log.latency > 25 ? '#ef4444' : log.latency > 12 ? '#fbbf24' : 'var(--primary)' }}>+{log.latency}ms</span>
+                        <span style={{ color: log.latency > 25 ? 'var(--bad)' : log.latency > 12 ? 'var(--warn)' : 'var(--primary)' }}>+{log.latency}ms</span>
                       </div>
                     </div>
                     <div className="flex items-start gap-1">

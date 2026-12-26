@@ -1171,7 +1171,7 @@ export default function LogsProcessorPage() {
               } else if (lowerStatus.includes('partial') || lowerStatus === '1' || lowerStatus === 'b') {
                 statusColor = "#60a5fa";
               } else if (lowerStatus.includes('fill') || lowerStatus === '2') {
-                statusColor = "#34d399";
+                statusColor = "var(--ok)";
               } else if (
                 lowerStatus.includes('cancel') || 
                 lowerStatus.includes('reject') || 
@@ -1181,9 +1181,9 @@ export default function LogsProcessorPage() {
                 ordStatus === '3' || ordStatus === 'C' || ordStatus === '4' || ordStatus === '8' ||
                 execType === '3' || execType === 'C' || execType === '4' || execType === '8'
               ) {
-                statusColor = "#f87171";
+                statusColor = "var(--bad)";
               } else {
-                statusColor = "#fb923c";
+                statusColor = "var(--warn)";
               }
             }
             
@@ -1928,7 +1928,7 @@ export default function LogsProcessorPage() {
                         onClick={() => removeFile(f.name)}
                         className="transition-colors"
                         style={{ color: 'var(--text-muted)' }}
-                        onMouseEnter={e => e.currentTarget.style.color = '#f87171'}
+                        onMouseEnter={e => e.currentTarget.style.color = 'var(--bad)'}
                         onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -2124,7 +2124,7 @@ export default function LogsProcessorPage() {
                                             : isSelected 
                                               ? 'var(--primary)' 
                                               : hasErr 
-                                                ? '#ef4444' 
+                                                ? 'var(--bad)' 
                                                 : 'var(--text-muted)',
                                           boxShadow: isHighlighted ? '0 0 12px var(--primary-border)' : 'none',
                                           transform: isHighlighted ? 'scale(1.01)' : 'scale(1)',
@@ -2359,7 +2359,7 @@ export default function LogsProcessorPage() {
                             <span 
                               className="text-xs font-mono shrink-0 px-1.5 border-l"
                               style={{ 
-                                color: displayedTags.length > 0 ? 'var(--text-muted)' : '#f87171',
+                                color: displayedTags.length > 0 ? 'var(--text-muted)' : 'var(--bad)',
                                 borderColor: 'var(--border)'
                               }}
                             >
@@ -2397,12 +2397,12 @@ export default function LogsProcessorPage() {
                     </div>
                   </div>
                   <div className="overflow-x-auto rounded-xl" style={{ border: '1px solid var(--border)' }}>
-                    <table className="w-full text-xs font-mono min-w-[320px]">
+                    <table className="fx-table fx-table-compact min-w-[320px]">
                       <thead>
-                        <tr style={{ background: 'var(--background)', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-                          <th className="py-2.5 px-3 text-left font-semibold">Tag</th>
-                          <th className="py-2.5 px-3 text-left font-semibold">Field Name</th>
-                          <th className="py-2.5 px-3 text-left font-semibold">Value</th>
+                        <tr>
+                          <th>Tag</th>
+                          <th>Field Name</th>
+                          <th>Value</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2424,15 +2424,15 @@ export default function LogsProcessorPage() {
                                 className="hover:bg-[var(--card-hover)] "
                               >
                                 <td
-                                  className="py-2 px-3 font-bold"
+                                  className="font-bold"
                                   style={{ color: isCrucial ? 'var(--primary)' : 'var(--foreground)' }}
                                 >
                                   {t.tag}
                                 </td>
-                                <td className="py-2 px-3" style={{ color: 'var(--text-muted)' }}>
+                                <td style={{ color: 'var(--text-muted)' }}>
                                   {t.name}
                                 </td>
-                                <td className="py-2 px-3 truncate max-w-[130px]" style={{ color: 'var(--foreground)' }} title={t.val}>
+                                <td className="truncate max-w-[130px]" style={{ color: 'var(--foreground)' }} title={t.val}>
                                   {t.meaning !== t.val ? (
                                     <span
                                       className="underline decoration-dotted"

@@ -187,19 +187,16 @@ export default function CustomDialectPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-xs font-mono text-left">
-                  <thead
-                    className="text-xs uppercase tracking-wider"
-                    style={{ background: "var(--background)", borderBottom: "1px solid var(--border)", color: "var(--text-muted)" }}
-                  >
+                <table className="fx-table">
+                  <thead>
                     <tr>
-                      <th className="py-2.5 px-3">Tag</th>
-                      <th className="py-2.5 px-3">Name</th>
-                      <th className="py-2.5 px-3">Type</th>
-                      <th className="py-2.5 px-3">Enum Values</th>
+                      <th>Tag</th>
+                      <th>Name</th>
+                      <th>Type</th>
+                      <th>Enum Values</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y" style={{ divideColor: 'var(--border-subtle)' }}>
+                  <tbody>
                     {filteredFields.length === 0 ? (
                       <tr>
                         <td colSpan={4} className="py-6 text-center text-[var(--text-muted)] italic">
@@ -208,11 +205,11 @@ export default function CustomDialectPage() {
                       </tr>
                     ) : (
                       filteredFields.map(f => (
-                        <tr key={f.tag} className="hover:bg-[var(--card-hover)]  transition-colors">
-                          <td className="py-2.5 px-3 font-bold text-[var(--primary)]">#{f.tag}</td>
-                          <td className="py-2.5 px-3 font-semibold text-[var(--foreground)]">{f.name}</td>
-                          <td className="py-2.5 px-3" style={{ color: 'var(--text-muted)' }}>{f.type}</td>
-                          <td className="py-2.5 px-3">
+                        <tr key={f.tag} className="transition-colors">
+                          <td className="font-bold text-[var(--primary)]">#{f.tag}</td>
+                          <td className="font-semibold text-[var(--foreground)]">{f.name}</td>
+                          <td style={{ color: 'var(--text-muted)' }}>{f.type}</td>
+                          <td>
                             {f.values && f.values.length > 0 ? (
                               <div className="flex flex-wrap gap-1 max-w-[300px]">
                                 {f.values.map((v, idx) => (

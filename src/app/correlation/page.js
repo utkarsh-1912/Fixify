@@ -188,12 +188,12 @@ function MessageInspectModal({ msg, onClose }) {
               className="overflow-x-auto rounded-xl"
               style={{ border: '1px solid var(--border)' }}
             >
-              <table className="w-full text-xs font-mono min-w-[320px]">
+              <table className="fx-table fx-table-compact min-w-[320px]">
                 <thead>
-                  <tr style={{ background: 'var(--background)', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-                    <th className="py-2.5 px-3 text-left font-semibold">Tag</th>
-                    <th className="py-2.5 px-3 text-left font-semibold">Field Name</th>
-                    <th className="py-2.5 px-3 text-left font-semibold">Value</th>
+                  <tr>
+                    <th>Tag</th>
+                    <th>Field Name</th>
+                    <th>Value</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -209,15 +209,15 @@ function MessageInspectModal({ msg, onClose }) {
                         className="hover:bg-[var(--card-hover)] "
                       >
                         <td
-                          className="py-2 px-3 font-bold"
+                          className="font-bold"
                           style={{ color: isCrucial ? 'var(--primary)' : 'var(--foreground)' }}
                         >
                           {t.tag}
                         </td>
-                        <td className="py-2 px-3" style={{ color: 'var(--text-muted)' }}>
+                        <td style={{ color: 'var(--text-muted)' }}>
                           {t.name}
                         </td>
-                        <td className="py-2 px-3 truncate max-w-[160px]" style={{ color: 'var(--foreground)' }} title={t.val}>
+                        <td className="truncate max-w-[160px]" style={{ color: 'var(--foreground)' }} title={t.val}>
                           {t.meaning && t.meaning !== t.val ? (
                             <span
                               className="underline decoration-dotted"
@@ -624,7 +624,7 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
                         style={{
                           background: delay === null ? 'var(--background)' : delay > 8 ? 'color-mix(in srgb, var(--bad) 10%, transparent)' : 'var(--background)',
                           borderColor: delay === null ? 'var(--border)' : delay > 8 ? 'color-mix(in srgb, var(--bad) 30%, transparent)' : 'var(--border)',
-                          color: delay === null ? 'var(--text-muted)' : delay > 8 ? '#f87171' : 'var(--primary)'
+                          color: delay === null ? 'var(--text-muted)' : delay > 8 ? 'var(--bad)' : 'var(--primary)'
                         }}
                       >
                         {delay !== null ? `+${delay}ms` : '···'}
@@ -1283,18 +1283,15 @@ export default function MultiHopCorrelationPage() {
 
             {/* ── Table ── */}
             <div className="overflow-x-auto" style={{ maxHeight: '480px', overflowY: 'auto' }}>
-              <table className="w-full text-left border-collapse" style={{ color: 'var(--foreground)' }}>
-                <thead>
-                  <tr
-                    className="border-b sticky top-0 z-10"
-                    style={{ borderColor: 'var(--border)', background: 'var(--background)' }}
-                  >
-                    <th className="py-2.5 pl-5 pr-3 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Base ClOrdID</th>
-                    <th className="py-2.5 px-3 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Symbol</th>
-                    <th className="py-2.5 px-3 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Hop Delays</th>
-                    <th className="py-2.5 px-3 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Total RTT</th>
-                    <th className="py-2.5 px-3 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Status</th>
-                    <th className="py-2.5 pl-3 pr-5 text-xs font-bold uppercase tracking-widest text-right" style={{ color: 'var(--text-muted)' }}>Trace</th>
+              <table className="fx-table" style={{ color: 'var(--foreground)' }}>
+                <thead className="sticky top-0">
+                  <tr>
+                    <th>Base ClOrdID</th>
+                    <th>Symbol</th>
+                    <th>Hop Delays</th>
+                    <th>Total RTT</th>
+                    <th>Status</th>
+                    <th className="text-right">Trace</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1319,17 +1316,17 @@ export default function MultiHopCorrelationPage() {
                           }}
                         >
                           {/* ClOrdID */}
-                          <td className="py-3 pl-4 pr-3 font-mono text-xs font-semibold group-hover:text-[var(--primary)] transition-colors" style={{ color: 'var(--foreground)' }}>
+                          <td className="font-semibold group-hover:text-[var(--primary)] transition-colors" style={{ color: 'var(--foreground)' }}>
                             {c.clOrdID}
                           </td>
                           {/* Symbol */}
-                          <td className="py-3 px-3 text-xs font-mono">
+                          <td>
                             <span className="px-1.5 py-0.5 rounded text-xs font-bold" style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--foreground)' }}>
                               {c.symbol}
                             </span>
                           </td>
                           {/* Hop delays */}
-                          <td className="py-3 px-3">
+                          <td>
                             <div className="flex items-center gap-1 flex-wrap">
                               {c.latencies.length === 0
                                 ? <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>—</span>
@@ -1352,14 +1349,14 @@ export default function MultiHopCorrelationPage() {
                             </div>
                           </td>
                           {/* RTT */}
-                          <td className="py-3 px-3 text-xs font-mono font-semibold">
+                          <td className="font-semibold">
                             {c.totalRtt !== null
                               ? <span style={{ color: 'var(--primary)' }}>{c.totalRtt} ms</span>
                               : <span style={{ color: 'var(--text-muted)' }}>—</span>
                             }
                           </td>
                           {/* Status badge */}
-                          <td className="py-3 px-3">
+                          <td>
                             {c.hasBottleneck
                               ? <span className="badge-danger">Bottleneck</span>
                               : c.isComplete
@@ -1368,7 +1365,7 @@ export default function MultiHopCorrelationPage() {
                             }
                           </td>
                           {/* Trace button */}
-                          <td className="py-3 pl-3 pr-5 text-right">
+                          <td className="text-right">
                             <button
                               onClick={e => { e.stopPropagation(); handleSelectChain(c); }}
                               title="Open trace sidebar"
