@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { getTagName, getValueMeaning } from '@/lib/fixParser';
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import Workspace, { EmptyState } from '@/components/Workspace';
 import DropArea from '@/components/DropArea';
 import SourceBox from '@/components/SourceBox';
 import { readTextFile } from '@/lib/readTextFile';
@@ -2115,12 +2115,11 @@ export default function ATDLRendererPage() {
   const atdlVersion = parsed?.version || '';
 
   return (
-    <div style={{ background: 'var(--background)', color: 'var(--foreground)' }}>
-      <div className={`space-y-6 transition-opacity duration-300 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
-
-        {/* ── Page Header ── */}
-        <PageHeader icon={UserCog} title="FIXatdl Renderer" description="Parse strategy XML templates, evaluate validation rules, and generate FIX wire parameters" >
-          {isValid && (
+    <Workspace
+      id="atdl"
+      icon={UserCog} title="FIXatdl Renderer" description="Parse strategy XML templates, evaluate validation rules, and generate FIX wire parameters"
+      actions={<>
+{isValid && (
             <div className='flex items-center gap-1.5 shrink-0'>
               <button onClick={handleReset} className='fx-btn-secondary'>
                 <RotateCcw className='h-3 w-3' /> Reset
@@ -2130,11 +2129,10 @@ export default function ATDLRendererPage() {
               </button>
             </div>
           )}
-        </PageHeader>
-
-        {/* Workspace Tab Bar */}
+      </>}
+      left={<>
         {tabs.length > 0 && (
-          <div className='flex flex-wrap items-center gap-1.5 border-b pb-2' style={{ borderColor: 'var(--border)' }}>
+          <div className='flex flex-wrap items-center gap-1.5 ' style={{ borderColor: 'var(--border)' }}>
             {tabs.map((tab) => {
               const isActive = tab.id === activeTabId;
               return (
@@ -2202,7 +2200,6 @@ export default function ATDLRendererPage() {
           </div>
         )}
 
-        {/* ── Input Card ── */}
         {!isValid && (
           <SourceBox
             label="Strategy"
@@ -2248,7 +2245,6 @@ export default function ATDLRendererPage() {
           </SourceBox>
         )}
 
-        {/* ── Loaded file banner ── */}
         {isValid && (
           <div className='flex items-center gap-2 p-2 rounded-lg border'
             style={{ borderColor: 'var(--primary-faint)', background: 'var(--primary-faint)' }}
@@ -2274,21 +2270,7 @@ export default function ATDLRendererPage() {
           </div>
         )}
 
-        <XmlContentModal
-          isOpen={showXmlModal}
-          onClose={() => setShowXmlModal(false)}
-          content={xmlInput}
-          onChange={setXmlInput}
-          onParse={(content) => { handleParse(content); setShowXmlModal(false); }}
-          errors={parseErrors}
-          parsed={parsed}
-        />
-
-        {/* ── Main Renderer ── */}
         {isValid && activeStrategy && (
-          <div className='space-y-4'>
-
-            {/* Strategy selector card */}
             <div className='rounded-xl border bg-[var(--card)] border-[var(--border)] overflow-hidden'>
               <div className='px-3.5 py-2.5 flex flex-wrap items-center gap-2.5 bg-[var(--background)] border-b border-[var(--border)]'>
                 <Layers className='h-3.5 w-3.5 shrink-0' style={{ color: 'var(--primary)' }} />
@@ -2404,62 +2386,10 @@ export default function ATDLRendererPage() {
                 </div>
               )}
             </div>
-
-            {/* Two-column layout */}
-            <div className='grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-4'>
-
-              {/* Left: Form panels */}
-              <div className='space-y-4'>
-
-                {/* Validation failures summary */}
-                {Object.keys(validationErrors).filter(k => k.startsWith('_strategy_edit_')).length > 0 && (
-                  <div className='p-3 rounded-lg border space-y-1.5'
-                    style={{ background: 'color-mix(in srgb, var(--bad) 4%, transparent)', borderColor: 'color-mix(in srgb, var(--bad) 15%, transparent)' }}
-                  >
-                    <div className='flex items-center gap-1.5 text-xs font-bold text-bad'>
-                      <AlertTriangle className='h-3.5 w-3.5 shrink-0' />
-                      <span>Strategy Rules validation failures</span>
-                    </div>
-                    <ul className='list-disc list-inside text-xs space-y-0.5 text-bad font-mono pl-0.5'>
-                      {Object.entries(validationErrors)
-                        .filter(([k]) => k.startsWith('_strategy_edit_'))
-                        .map(([k, msg]) => <li key={k}>{msg}</li>)}
-                    </ul>
-                  </div>
-                )}
-
-                {activeStrategy.groups.map((group, i) => (
-                  <div key={i} id={'atdl-panel-' + i}>
-                    <PanelGroup group={group} values={effectiveValues} onChange={handleValueChange} errors={validationErrors} dirty={dirty} />
-                  </div>
-                ))}
-
-                {/* Form Action Buttons */}
-                <div className='flex flex-wrap gap-2 pt-1'>
-                  <button onClick={handleValidate} className='fx-btn-primary'>
-                    <CheckCircle2 className='h-3.5 w-3.5' /> Validate &amp; Preview FIX
-                  </button>
-                  <button onClick={handleReset} className='fx-btn-secondary'>
-                    <RotateCcw className='h-3.5 w-3.5' /> Reset Fields
-                  </button>
-                  {/* Mobile-only status */}
-                  {fixParts.length > 0 && errCount === 0 && (
-                    <span className='sm:hidden px-2.5 py-1.5 rounded border text-xs font-semibold flex items-center gap-1 border-ok/20 text-ok bg-ok/5'
-                    >
-                      <CheckCircle2 className='h-3 w-3' /> Valid
-                    </span>
-                  )}
-                  {errCount > 0 && (
-                    <span className='sm:hidden px-2.5 py-1.5 rounded border text-xs font-semibold flex items-center gap-1 border-bad/20 text-bad bg-bad/5'
-                    >
-                      <AlertTriangle className='h-3 w-3' /> {errCount} error{errCount > 1 ? 's' : ''}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Right Sidebar */}
-              <div className='space-y-4'>
+        )}
+      </>}
+      right={isValid && activeStrategy && (
+              <div className="ws-group">
 
                 {/* Card 1: FIX to Form Synchronizer */}
                 <div className='rounded-xl border overflow-hidden bg-[var(--card)] border-[var(--border)]'>
@@ -2649,10 +2579,72 @@ export default function ATDLRendererPage() {
                 </div>
 
               </div>
-            </div>
-          </div>
+      )}
+      leftTitle="Strategy" rightTitle="FIX message"
+      className={isLoaded ? '' : 'opacity-0'}
+    >
+
+        <XmlContentModal
+          isOpen={showXmlModal}
+          onClose={() => setShowXmlModal(false)}
+          content={xmlInput}
+          onChange={setXmlInput}
+          onParse={(content) => { handleParse(content); setShowXmlModal(false); }}
+          errors={parseErrors}
+          parsed={parsed}
+        />
+
+        {!isValid && <EmptyState icon={UserCog} title="Load a strategy to render it">The order form appears here, and the FIX message it produces on the right.</EmptyState>}
+        {isValid && activeStrategy && (
+              <div className='space-y-4'>
+
+                {/* Validation failures summary */}
+                {Object.keys(validationErrors).filter(k => k.startsWith('_strategy_edit_')).length > 0 && (
+                  <div className='p-3 rounded-lg border space-y-1.5'
+                    style={{ background: 'color-mix(in srgb, var(--bad) 4%, transparent)', borderColor: 'color-mix(in srgb, var(--bad) 15%, transparent)' }}
+                  >
+                    <div className='flex items-center gap-1.5 text-xs font-bold text-bad'>
+                      <AlertTriangle className='h-3.5 w-3.5 shrink-0' />
+                      <span>Strategy Rules validation failures</span>
+                    </div>
+                    <ul className='list-disc list-inside text-xs space-y-0.5 text-bad font-mono pl-0.5'>
+                      {Object.entries(validationErrors)
+                        .filter(([k]) => k.startsWith('_strategy_edit_'))
+                        .map(([k, msg]) => <li key={k}>{msg}</li>)}
+                    </ul>
+                  </div>
+                )}
+
+                {activeStrategy.groups.map((group, i) => (
+                  <div key={i} id={'atdl-panel-' + i}>
+                    <PanelGroup group={group} values={effectiveValues} onChange={handleValueChange} errors={validationErrors} dirty={dirty} />
+                  </div>
+                ))}
+
+                {/* Form Action Buttons */}
+                <div className='flex flex-wrap gap-2 pt-1'>
+                  <button onClick={handleValidate} className='fx-btn-primary'>
+                    <CheckCircle2 className='h-3.5 w-3.5' /> Validate &amp; Preview FIX
+                  </button>
+                  <button onClick={handleReset} className='fx-btn-secondary'>
+                    <RotateCcw className='h-3.5 w-3.5' /> Reset Fields
+                  </button>
+                  {/* Mobile-only status */}
+                  {fixParts.length > 0 && errCount === 0 && (
+                    <span className='sm:hidden px-2.5 py-1.5 rounded border text-xs font-semibold flex items-center gap-1 border-ok/20 text-ok bg-ok/5'
+                    >
+                      <CheckCircle2 className='h-3 w-3' /> Valid
+                    </span>
+                  )}
+                  {errCount > 0 && (
+                    <span className='sm:hidden px-2.5 py-1.5 rounded border text-xs font-semibold flex items-center gap-1 border-bad/20 text-bad bg-bad/5'
+                    >
+                      <AlertTriangle className='h-3 w-3' /> {errCount} error{errCount > 1 ? 's' : ''}
+                    </span>
+                  )}
+                </div>
+              </div>
         )}
-      </div>
-    </div>
+    </Workspace>
   );
 }
