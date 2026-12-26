@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { parseQuickFixXml, clearCustomDialectCache, getCustomDialect } from '@/lib/dialect';
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import Workspace from '@/components/Workspace';
 import DropArea from '@/components/DropArea';
 import SourceBox from '@/components/SourceBox';
 import { readTextFile } from '@/lib/readTextFile';
@@ -65,14 +65,10 @@ export default function CustomDialectPage() {
   }) || [];
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <PageHeader icon={BookOpen} title="Custom XML Dialect Schema" description="Upload custom QuickFIX XML dictionaries to dynamically translate counterparty-specific tags (e.g. range 5000–9999) inside parsed log views." onInfo={() => setInfoModalOpen(true)} >
-      </PageHeader>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Management & Ingestion */}
-        <div className="lg:col-span-4 space-y-6">
+    <Workspace
+      id="dialect"
+      icon={BookOpen} title="Custom XML Dialect Schema" description="Upload custom QuickFIX XML dictionaries to dynamically translate counterparty-specific tags (e.g. range 5000–9999) inside parsed log views." onInfo={() => setInfoModalOpen(true)}
+      left={<>
           <SourceBox label="Schema" mode={inputMode} onMode={setInputMode}>
             {/* Success and Error messages */}
             {successMsg && (
@@ -138,10 +134,12 @@ export default function CustomDialectPage() {
               </div>
             )}
           </SourceBox>
-        </div>
+      </>}
+      leftTitle="Schema"
+    >
 
-        {/* Right Column: Custom Fields Explorer */}
-        <div className="lg:col-span-8 space-y-6">
+      <div>
+        <div>
           <div
             className="p-5 rounded-xl border space-y-4"
             style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
@@ -281,6 +279,6 @@ export default function CustomDialectPage() {
           </div>
         </Overlay>
       )}
-    </div>
+    </Workspace>
   );
 }
