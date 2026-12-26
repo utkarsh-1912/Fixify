@@ -11,7 +11,8 @@ import Pager from "@/components/Pager";
 import Panel from "@/components/Panel";
 import Stats from "@/components/Stats";
 import Tabs from "@/components/Tabs";
-import ToolPage from "@/components/ToolPage";
+import MessageDetails from "@/components/MessageDetails";
+import Workspace, { EmptyState, PaneSection } from "@/components/Workspace";
 
 const MEASURES = [{ id: "hop", label: "Hop latency (52 to 60)" }, { id: "rtt", label: "Round trip (RTT)" }];
 const DISTRIBUTIONS = [{ id: "stddev", label: "Std dev" }, { id: "cdf", label: "Percentiles" }];
@@ -61,6 +62,7 @@ export default function LatencyDashboard() {
   const [isDragging, setIsDragging] = useState(false);
 
   // Pagination states
+  const [selected, setSelected] = useState(null); // the message shown in the details pane
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
@@ -90,6 +92,7 @@ export default function LatencyDashboard() {
   const processLatencyLogs = useCallback((rawLogsText, name) => {
     if (!rawLogsText.trim()) return;
     setLog({ text: rawLogsText, name });
+    setSelected(null);
     setLoading(true);
 
     if (isWorkspaceSharingEnabled()) {
@@ -865,7 +868,8 @@ export default function LatencyDashboard() {
   );
 
   return (
-    <ToolPage
+    <Workspace
+      id="latency"
       icon={Activity}
       title="Latency Hop Dashboard"
       description="Measures the gap between SendingTime (52) and TransactTime (60), and the round trip from order to response."
@@ -875,7 +879,7 @@ export default function LatencyDashboard() {
           <button type="button" onClick={clearAll} className="fx-btn-secondary" disabled={loading}><RotateCcw className="h-4 w-4" /> Reset</button>
         </>
       )}
-    >
+      left={<>
       <LogSource
         log={log}
         detail={`${stats.totalMessages.toLocaleString("en-US")} messages`}
@@ -884,6 +888,32 @@ export default function LatencyDashboard() {
         busy={loading}
         placeholder="Paste FIX messages with SendingTime (52) and TransactTime (60)…"
       />
+        {parsedData.length > 0 && (
+          <PaneSection title="Chart">
+            <Tabs label="Measure" options={MEASURES} value={activeTab} onChange={setActiveTab} />
+            <div className="space-y-3 text-xs text-[var(--text-muted)]">
+              <label className="flex items-center justify-between gap-2">
+                Chart limit
+                <select value={percentileScale} onChange={(e) => setPercentileScale(e.target.value)} className="fx-input cursor-pointer">
+                  <option value="max">Slowest message</option>
+                  <option value="99">99th percentile</option>
+                  <option value="95">95th percentile</option>
+                  <option value="90">90th percentile</option>
+                </select>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2">
+                <input type="checkbox" checked={hideOutliersFromTable} onChange={(e) => setHideOutliersFromTable(e.target.checked)} className="h-4 w-4 cursor-pointer accent-[var(--primary)]" />
+                Hide messages above the limit
+              </label>
+            </div>
+          </PaneSection>
+        )}
+      </>}
+      right={selected && <MessageDetails text={selected.content} />}
+      rightTitle={selected && `${selected.msgTypeName} #${selected.seqNum}`}
+      onCloseRight={() => setSelected(null)}
+    >
+      {!log && <EmptyState icon={Activity} title="Load a log to measure it">You get the delay of every message, the round trip of every order, and charts that show the slow ones.</EmptyState>}
 
       {log && !loading && parsedData.length === 0 && (
         <p role="status" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-5 py-10 text-center text-sm text-[var(--text-muted)]">
@@ -902,26 +932,7 @@ export default function LatencyDashboard() {
             ]}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <Tabs label="Measure" options={MEASURES} value={activeTab} onChange={setActiveTab} />
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--text-muted)]">
-              <label className="flex items-center gap-2">
-                Chart limit
-                <select value={percentileScale} onChange={(e) => setPercentileScale(e.target.value)} className="fx-input cursor-pointer">
-                  <option value="max">Slowest message</option>
-                  <option value="99">99th percentile</option>
-                  <option value="95">95th percentile</option>
-                  <option value="90">90th percentile</option>
-                </select>
-              </label>
-              <label className="flex cursor-pointer items-center gap-2">
-                <input type="checkbox" checked={hideOutliersFromTable} onChange={(e) => setHideOutliersFromTable(e.target.checked)} className="h-4 w-4 cursor-pointer accent-[var(--primary)]" />
-                Hide messages above the limit
-              </label>
-            </div>
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
             <Panel icon={Activity} title={CHART_TITLES.timeline} actions={expand("timeline")}>
               {renderSVGChart()}
             </Panel>
@@ -965,7 +976,7 @@ export default function LatencyDashboard() {
                 </thead>
                 <tbody>
                   {paginatedLogs.map((m) => (
-                    <tr key={m.id}>
+                    <tr key={m.id} onClick={() => setSelected(m)} aria-selected={selected?.id === m.id} className="cursor-pointer">
                       <td>#{m.seqNum}</td>
                       <td className="whitespace-nowrap"><span className="text-[var(--foreground)]">{m.msgTypeName}</span> ({m.msgType})</td>
                       <td className="max-w-40 truncate" title={m.clOrdId}>{m.clOrdId || "—"}</td>
@@ -1007,6 +1018,6 @@ export default function LatencyDashboard() {
           </Panel>
         </Overlay>
       )}
-    </ToolPage>
+    </Workspace>
   );
 }
