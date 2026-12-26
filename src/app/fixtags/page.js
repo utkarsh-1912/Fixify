@@ -22,7 +22,7 @@ import fix43 from "@/data/FIX/FIX43.json";
 import fix44 from '@/data/FIX/FIX44.json';
 import fix50 from '@/data/FIX/FIX50.json';
 import fixt11 from '@/data/FIX/FIXT11.json';
-import PageHeader from '@/components/PageHeader';
+import Workspace from '@/components/Workspace';
 
 const DICT_VERSIONS = [
   { value: "FIX.4.0", label: "FIX 4.0", data: fix40 },
@@ -207,25 +207,25 @@ export default function FIXDictionaryPage() {
   }, [filteredFields, currentPage, pageSize, effectivePageSize]);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <PageHeader icon={BookOpen} title="FIX Dictionary Explorer" description="Lookup tag specifications, data types, usage notes, and allowed enum values across standard & custom dialects." >
-        <div className="flex items-center gap-2 shrink-0">
+    <Workspace
+      id="dictionary"
+      icon={BookOpen} title="FIX Dictionary Explorer" description="Lookup tag specifications, data types, usage notes, and allowed enum values across standard & custom dialects."
+      actions={<>
+<div className="flex items-center gap-2 shrink-0">
           <Link href="/custom-dialect" className="fx-btn-secondary">
             <Upload className="h-3.5 w-3.5" />
             <span>Manage Custom Dialect</span>
           </Link>
         </div>
-      </PageHeader>
-
-      {/* Toolbar Filter */}
+      </>}
+      left={<>
       <div
         className="flex flex-col gap-3 p-4 rounded-xl items-stretch"
         style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
       >
-        <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center">
+        <div className="flex flex-col gap-3">
           {/* Search */}
-          <div className="relative flex-1">
+          <div className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
             <input
               ref={searchInputRef}
@@ -239,7 +239,7 @@ export default function FIXDictionaryPage() {
           </div>
 
           {/* Version dropdown */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider shrink-0">FIX Version:</span>
             <select
               value={selectedVersion}
@@ -255,7 +255,7 @@ export default function FIXDictionaryPage() {
         </div>
 
         {/* Category Chips Filter */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-[var(--border)] text-xs font-mono">
+        <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[var(--border)] text-xs font-mono">
           {[
             { id: "all", label: "All Tags" },
             { id: "header", label: "Header / Trailer" },
@@ -279,6 +279,20 @@ export default function FIXDictionaryPage() {
           ))}
         </div>
       </div>
+      </>}
+      right={activeTag && (
+        <TagDetailsModal
+          docked
+          tag={activeTag}
+          version={selectedVersion}
+          isOpen={!!activeTag}
+          onClose={() => setActiveTag(null)}
+          onTagSelect={setActiveTag}
+        />
+      )}
+      leftTitle="Search" leftWidth={300} rightTitle={null}
+      onCloseRight={() => setActiveTag(null)}
+    >
 
       {/* Stats indicators */}
       <div className="flex items-center justify-between text-xs font-mono px-1" style={{ color: 'var(--text-muted)' }}>
@@ -289,7 +303,7 @@ export default function FIXDictionaryPage() {
 
       {/* Grid List with Improvised Cards */}
       {displayedFields.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-3">
           {displayedFields.map((f) => {
             const hasEnums = f.values && f.values.length > 0;
             const isCopied = copiedTag === f.tag;
@@ -461,16 +475,6 @@ export default function FIXDictionaryPage() {
         )}
       </div>
 
-      {/* Shared Tag Details Modal */}
-      {activeTag && (
-        <TagDetailsModal
-          tag={activeTag}
-          version={selectedVersion}
-          isOpen={!!activeTag}
-          onClose={() => setActiveTag(null)}
-          onTagSelect={setActiveTag}
-        />
-      )}
-    </div>
+    </Workspace>
   );
 }
