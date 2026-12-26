@@ -41,7 +41,7 @@ import {
 import { validateFIXMessage } from "@/lib/fixParser";
 import { shareToFixDrop, fetchFixDropRoom, fetchWebRTCSignals, sendWebRTCSignal } from "@/lib/fixDropService";
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import Workspace, { EmptyState } from '@/components/Workspace';
 import DropArea from '@/components/DropArea';
 import SourceBox from '@/components/SourceBox';
 
@@ -944,12 +944,11 @@ export default function AirSharePage() {
   };
 
   return (
-    <div className="space-y-6">
-
-      {/* Header Banner matching Fixify global design system */}
-      <PageHeader icon={Shredder} title="FixDrop Instant Transfer" description="Instant cross-device file & log sharing for FIX logs, PDF, Word, Excel, Images, Video & ZIP archives." onInfo={() => setInfoModalOpen(true)} >
-
-        {/* Top Right Controls: Sync Stream -> Reset -> Separator -> QR -> Separator -> Room PIN */}
+    <Workspace
+      id="airshare"
+      icon={Shredder} title="FixDrop Instant Transfer" description="Instant cross-device file & log sharing for FIX logs, PDF, Word, Excel, Images, Video & ZIP archives." onInfo={() => setInfoModalOpen(true)}
+      actions={<>
+{/* Top Right Controls: Sync Stream -> Reset -> Separator -> QR -> Separator -> Room PIN */}
         <div className="flex items-center gap-2.5 p-2.5 rounded-xl border" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
 
           {/* 2. Reset Room Button */}
@@ -1003,10 +1002,9 @@ export default function AirSharePage() {
             </button>
           </div>
         </div>
-      </PageHeader>
-
-      {/* STAGE 1: INPUT PAYLOAD (EXACT CARD ARCHITECTURE FROM /latency) */}
-      {stage === 1 && (
+      </>}
+      left={<>
+      {stage === 1 ? (
           <SourceBox
             label="Payload"
             mode={inputMode}
@@ -1094,9 +1092,18 @@ export default function AirSharePage() {
                 <ArrowRight className="h-4 w-4" />
               </button>
           </SourceBox>
+      ) : (
+        <section aria-label="Payload" className="space-y-3 text-sm">
+          <p className="text-[var(--text-muted)]">{stage === 2 ? 'Choose how to share the payload, then send it.' : 'Your room is open. Share another item, or go back to change the payload.'}</p>
+          <button type="button" onClick={() => setStage(1)} className="fx-btn-secondary">Back to input</button>
+        </section>
       )}
+      </>}
+      leftTitle="Payload"
+    >
 
-      {/* STAGE 2: PROCESS & REVIEW */}
+      {stage === 1 && <EmptyState icon={Shredder} title="Share a file or text">Add it on the left, or join a room with its PIN. Shared items appear here.</EmptyState>}
+
       {stage === 2 && (
         <div className="p-6 rounded-xl border space-y-6 animate-fadeIn" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
           <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--border)" }}>
@@ -1779,6 +1786,6 @@ export default function AirSharePage() {
         </Overlay>
       )}
 
-    </div>
+    </Workspace>
   );
 }
