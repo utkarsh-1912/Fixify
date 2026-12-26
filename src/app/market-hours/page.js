@@ -18,7 +18,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import Workspace, { EmptyState } from '@/components/Workspace';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CONSTANTS & CONFIGURATION
@@ -1509,27 +1509,9 @@ const renderTimeline = () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   return (
-    <div className="fx-page space-y-4">
-      <style>{`
-        @keyframes pulse-ring {
-          0% { r: 8; opacity: 0.6; }
-          100% { r: 22; opacity: 0; }
-        }
-        @keyframes live-pulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.4; }
-        }
-        @keyframes fadeIn {
-          from { opacity: 0; transform: scale(0.98); }
-          to { opacity: 1; transform: scale(1); }
-        }
-        .animate-fadeIn {
-          animation: fadeIn 0.15s ease-out forwards;
-        }
-      `}</style>
-
-      {/* Header Banner */}
-      <PageHeader icon={Globe2} title="Global Market Hours" description={<span className="flex flex-wrap items-center gap-3"><span className="flex items-center gap-1.5">
+    <Workspace
+      id="markets"
+      icon={Globe2} title="Global Market Hours" description={<span className="flex flex-wrap items-center gap-3"><span className="flex items-center gap-1.5">
               <span className="inline-block w-2 h-2 rounded-full" style={{ background: SESSION_COLORS.regular, animation: "live-pulse 1.5s ease-in-out infinite" }} />
               <span className="text-xs font-bold tracking-wider uppercase text-ok">LIVE</span>
             </span><span className="font-mono text-xs text-[var(--foreground)] flex items-center gap-1 bg-[var(--card)] px-2 py-0.5 rounded border border-[var(--border)]" suppressHydrationWarning>
@@ -1538,9 +1520,9 @@ const renderTimeline = () => {
             </span><span className="font-mono text-xs text-[var(--foreground)] flex items-center gap-1 bg-[var(--card)] px-2 py-0.5 rounded border border-[var(--border)]" suppressHydrationWarning>
               <MapPin className="h-3 w-3 text-ok" />
               Local: {mounted ? formatLocalTime(currentTime) : "00:00:00 AM"}
-            </span></span>} >
-
-        {/* Clean Header Summary */}
+            </span></span>}
+      actions={<>
+{/* Clean Header Summary */}
         <div className="flex flex-wrap items-center gap-4 text-xs font-mono px-3.5 py-2 rounded-xl" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-ok" />
@@ -1563,16 +1545,35 @@ const renderTimeline = () => {
             <span className="text-[var(--text-muted)]">Closed</span>
           </div>
         </div>
-      </PageHeader>
+      </>}
+      left={<>
+        {renderFilters()}
+      </>}
+      leftTitle="Filter" leftWidth={300}
+    >
 
-      {/* Streamlined Filter Bar */}
-      {renderFilters()}
-
+      <style>{`
+        @keyframes pulse-ring {
+          0% { r: 8; opacity: 0.6; }
+          100% { r: 22; opacity: 0; }
+        }
+        @keyframes live-pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.4; }
+        }
+        @keyframes fadeIn {
+          from { opacity: 0; transform: scale(0.98); }
+          to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fadeIn {
+          animation: fadeIn 0.15s ease-out forwards;
+        }
+      `}</style>
       {/* View Content */}
       {viewMode === "globe" ? renderGlobe() : renderTimeline()}
 
       {/* Market Knowledgebase Modal */}
       {renderMarketModal()}
-    </div>
+    </Workspace>
   );
 }
