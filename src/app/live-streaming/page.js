@@ -9,13 +9,11 @@ import {
   ShieldAlert,
   Activity,
   ChevronRight,
-  ChevronDown,
   RotateCcw,
   Settings,
   X,
   Maximize2,
   AlertCircle,
-  FileText,
 } from 'lucide-react';
 import { validateFIXMessage } from '@/lib/fixParser';
 import {
@@ -24,9 +22,9 @@ import {
 } from '@/lib/feedEngine';
 
 const EMPTY_STATS = { receivedCount: 0, gapDetections: 0, avgLatency: 0, p95: 0, p99: 0 };
-import SohVisualizer from "@/components/SohVisualizer";
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import MessageDetails from '@/components/MessageDetails';
+import Workspace from '@/components/Workspace';
 
 export default function LiveStreamingPage() {
   const [isRunning, setIsRunning] = useState(false);
@@ -52,7 +50,6 @@ export default function LiveStreamingPage() {
   
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirmCountdown, setConfirmCountdown] = useState(10);
-  const [showPayload, setShowPayload] = useState(false);
 
   // Alert Rules Engine configuration states
   const [latencyThreshold, setLatencyThreshold] = useState("20");
@@ -405,9 +402,9 @@ export default function LiveStreamingPage() {
   };
 
   return (
-    <div className="space-y-6 relative">
-      {/* Header with Connection Status */}
-      <PageHeader icon={Radio} title="Live Session Socket Feed Simulator" description="Monitor dynamic real-time simulated FIX session traffic and observe processing sequence gaps." extra={<div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-mono font-bold ml-1.5 transition-all uppercase tracking-wider"
+    <Workspace
+      id="live"
+      icon={Radio} title="Live Session Socket Feed Simulator" description="Monitor dynamic real-time simulated FIX session traffic and observe processing sequence gaps." extra={<div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-mono font-bold ml-1.5 transition-all uppercase tracking-wider"
               style={{
                 borderColor: sessionState === "ESTABLISHED" ? 'color-mix(in srgb, var(--ok) 30%, transparent)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'color-mix(in srgb, var(--warn) 30%, transparent)' : 'var(--border)',
                 background: sessionState === "ESTABLISHED" ? 'color-mix(in srgb, var(--ok) 8%, transparent)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'color-mix(in srgb, var(--warn) 8%, transparent)' : 'var(--background)',
@@ -416,11 +413,8 @@ export default function LiveStreamingPage() {
             >
               <span className={`h-1.5 w-1.5 rounded-full ${sessionState === "ESTABLISHED" ? 'bg-ok animate-pulse' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'bg-warn animate-pulse' : sessionState === "INACTIVE_TIMEOUT" ? 'bg-bad animate-ping' : 'bg-[var(--border)]'}`} />
               {sessionState === "INACTIVE_TIMEOUT" ? "STOPPED (TIMEOUT)" : sessionState}
-            </div>} >
-      </PageHeader>      <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
-        
-        {/* Left Side Control Panels: Settings & Alerts */}
-        <div className="lg:col-span-1 space-y-5 h-fit">
+            </div>}
+      left={<>
           {/* Connection Control Console */}
           <div
             className="p-5 rounded-xl border space-y-4"
@@ -607,10 +601,25 @@ export default function LiveStreamingPage() {
               </div>
             )}
           </div>
-        </div>
-
+      </>}
+      right={selectedLogMsg && (
+        <>
+          <section aria-label="Message" className="grid grid-cols-2 gap-3 text-xs text-[var(--text-muted)]">
+            <div>Name: <span className="font-semibold text-[var(--foreground)]">{selectedLogMsg.msgName}</span></div>
+            <div>Time: <span className="text-[var(--foreground)]">{selectedLogMsg.time}</span></div>
+            <div>MsgType: <span className="text-[var(--foreground)]">{selectedLogMsg.msgType}</span></div>
+            <div>Latency: <span className="font-semibold text-[var(--foreground)]">+{selectedLogMsg.latency}ms</span></div>
+          </section>
+          <MessageDetails text={selectedLogMsg.raw} />
+        </>
+      )}
+      leftTitle="Connection" leftWidth={300} rightTitle={selectedLogMsg && `Message #${selectedLogMsg.seqNum}`}
+      onCloseRight={() => setSelectedLogMsg(null)}
+    >
+      <div>
+        
         {/* Real-time Streaming Graph and Console Panel */}
-        <div className="lg:col-span-3 space-y-4 w-full">
+        <div className="w-full space-y-4">
           
           {/* Real-time latency chart */}
           <div
@@ -670,7 +679,7 @@ export default function LiveStreamingPage() {
           {/* Scrolling log console */}
           <div
             className="p-5 rounded-xl border space-y-3 flex flex-col animate-in fade-in duration-300"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)', height: '42vh' }}
+            style={{ background: 'var(--card)', borderColor: 'var(--border)', height: 'max(20rem, calc(100dvh - 25rem))' }}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
@@ -737,10 +746,10 @@ export default function LiveStreamingPage() {
                 }).map((log, idx) => (
                   <div 
                     key={idx} 
-                    onClick={() => { setSelectedLogMsg(log); setShowPayload(false); }}
+                    onClick={() => { setSelectedLogMsg(log); }}
                     className={`space-y-0.5 border-b pb-1 last:border-0 hover:bg-[var(--card-hover)] p-1.5 rounded-lg transition-all cursor-pointer border-transparent ${log.isAlert ? 'bg-bad/10 border-l-2 border-l-bad' : ''}`} 
                     style={{ borderColor: 'var(--border-subtle)' }}
-                    title="Click to view message tags details modal"
+                    title="Show this message's fields"
                   >
                     <div className="flex items-center justify-between text-[var(--text-muted)] text-xs">
                       <span>{log.time}</span>
@@ -774,77 +783,6 @@ export default function LiveStreamingPage() {
         </div>
       </div>
 
-      {/* ─── MODAL 1: Message Details Inspector ────────────────────────── */}
-      {selectedLogMsg && (
-        <Overlay onClose={() => setSelectedLogMsg(null)} className="bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-xl rounded-xl border flex flex-col max-h-[75vh] animate-in zoom-in-95 duration-200" style={{ background: 'var(--card)', borderColor: 'var(--border)' }} onClick={e => e.stopPropagation()}>
-            <div className="p-4 border-b flex justify-between items-center" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2">
-                <FileText className="h-4.5 w-4.5 text-[var(--primary)]" />
-                <h3 className="text-xs font-bold font-mono uppercase tracking-wider text-[var(--foreground)]">
-                  Message Details (Seq #{selectedLogMsg.seqNum})
-                </h3>
-              </div>
-              <button onClick={() => setSelectedLogMsg(null)} className="p-1 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            
-            <div className="p-4 space-y-4 overflow-y-auto">
-              <div className="grid grid-cols-2 gap-3 text-xs font-mono border-b pb-3" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
-                <div>Name: <span className="font-bold text-[var(--foreground)]">{selectedLogMsg.msgName}</span></div>
-                <div>Time: <span className="text-[var(--foreground)]">{selectedLogMsg.time}</span></div>
-                <div>MsgType: <span className="text-[var(--foreground)]">Tag 35={selectedLogMsg.msgType}</span></div>
-                <div>Latency: <span className="text-[var(--primary)] font-bold">+{selectedLogMsg.latency}ms</span></div>
-              </div>
-
-              <div className="space-y-1">
-                <button
-                  className="flex items-center gap-1.5 w-full text-left"
-                  onClick={() => setShowPayload(p => !p)}
-                >
-                  {showPayload
-                    ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
-                    : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                  }
-                  <span className="fx-section-label">Raw Payload</span>
-                </button>
-                {showPayload && (
-                  <div className="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] select-all overflow-y-auto max-h-36">
-                    <SohVisualizer content={selectedLogMsg.raw} />
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="fx-section-label">Parsed tag-value mappings:</span>
-                <div className="border border-[var(--border)] rounded-lg overflow-hidden">
-                  <div className="grid grid-cols-4 bg-[var(--background)] p-2 text-xs font-mono text-[var(--text-muted)] font-bold border-b border-[var(--border)]">
-                    <div>Tag</div>
-                    <div>Field Name</div>
-                    <div>Value</div>
-                    <div>Description/Meaning</div>
-                  </div>
-                  <div className="divide-y divide-[var(--border)] text-xs max-h-48 overflow-y-auto">
-                    {(() => {
-                      const parsed = validateFIXMessage(selectedLogMsg.raw);
-                      if (!parsed || !parsed.tagList) return <div className="p-3 text-center text-[var(--text-muted)] italic">No tags parsed</div>;
-                      return parsed.tagList.map(tagItem => (
-                        <div key={tagItem.tag} className="grid grid-cols-4 p-2 font-mono hover:bg-[var(--card-hover)]">
-                          <div className="font-bold text-[var(--primary)]">{tagItem.tag}</div>
-                          <div className="text-[var(--text-muted)]">{tagItem.name}</div>
-                          <div className="text-[var(--foreground)] break-all pr-1 select-all">{tagItem.val}</div>
-                          <div className="text-[var(--text-muted)] italic">{tagItem.meaning || '-'}</div>
-                        </div>
-                      ));
-                    })()}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </Overlay>
-      )}
 
       {/* ─── MODAL 2: Expanded Chart Overlay ────────────────────────── */}
       {chartExpanded && (
@@ -940,6 +878,6 @@ export default function LiveStreamingPage() {
           </div>
         </Overlay>
       )}
-    </div>
+    </Workspace>
   );
 }
