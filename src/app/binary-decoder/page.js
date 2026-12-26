@@ -22,7 +22,7 @@ import { hexToBytes, bytesToHex, decodeSBE, decodeFAST, decodeAsciiFix, encodeSB
 import { PRESETS } from '@/lib/binaryPresets';
 import { buildFixMessage, SOH } from '@/lib/fixWire';
 import Overlay from '@/components/Overlay';
-import PageHeader from '@/components/PageHeader';
+import Workspace, { EmptyState } from '@/components/Workspace';
 import DropArea from '@/components/DropArea';
 import SourceBox from '@/components/SourceBox';
 
@@ -399,12 +399,11 @@ export default function BinaryDecoderPage() {
   );
 
   return (
-    <div className="space-y-6 select-none">
-      
-      {/* Page Header */}
-      <PageHeader icon={Cpu} title="Binary Decoder" description="Professional high-frequency trading diagnostic sandbox. Decode, modify, and re-compile binary market data frames dynamically." onInfo={() => setInfoModalOpen(true)} >
-
-        {/* Coupled stats and preset selectors in header - no separate stats dashboard or success sections */}
+    <Workspace
+      id="binary"
+      icon={Cpu} title="Binary Decoder" description="Professional high-frequency trading diagnostic sandbox. Decode, modify, and re-compile binary market data frames dynamically." onInfo={() => setInfoModalOpen(true)}
+      actions={<>
+{/* Coupled stats and preset selectors in header - no separate stats dashboard or success sections */}
         {isDecoded && (
           <div className="flex flex-wrap items-center gap-2">
             
@@ -463,12 +462,19 @@ export default function BinaryDecoderPage() {
 
           </div>
         )}
-      </PageHeader>
+      </>}
+      left={<>
+        {sourceBox}
+      </>}
+      leftTitle="Message" leftWidth={400}
+    >
 
       {/* Conditional Layout Toggling (Similar to home/latency page) */}
       {!isDecoded ? (
-        <div className="space-y-6">
-          {sourceBox}
+        <div className="space-y-4">
+          {parseErrors.length === 0 && !successMsg && (
+            <EmptyState icon={Cpu} title="Decode a binary message">Paste hex or open a file on the left. The bytes and the decoded fields appear here, linked to each other.</EmptyState>
+          )}
 
           {parseErrors.length > 0 && (
             <div className="p-4 rounded-xl border border-bad/10 bg-bad/5 text-bad text-xs flex items-start gap-2.5 shadow-md animate-in slide-in-from-top-1">
@@ -509,16 +515,8 @@ export default function BinaryDecoderPage() {
           )}
 
           {/* Diagnostics Workspace Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 select-text animate-in fade-in duration-300">
-            
-            {/* LEFT COLUMN: Input Form */}
-            <div className="lg:col-span-5 space-y-6 flex flex-col">
-              
-              {sourceBox}
-            </div>
-
-            {/* RIGHT COLUMN: Output Diagnostics */}
-            <div className="lg:col-span-7 space-y-6">
+          <div className="select-text">
+            <div className="space-y-4">
 
               <div className="space-y-6">
                 
@@ -983,6 +981,6 @@ export default function BinaryDecoderPage() {
         </Overlay>
       )}
 
-    </div>
+    </Workspace>
   );
 }
