@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import Overlay from '@/components/Overlay';
 import { LayoutGrid } from 'lucide-react';
-import PageHeader from '@/components/PageHeader';
+import Workspace from '@/components/Workspace';
 
 // Seed data with realistic FIX conformance milestones, subtasks, priorities, and history
 const initialTasks = [];
@@ -780,10 +780,11 @@ export default function KanbanPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Page header */}
-      <PageHeader icon={LayoutGrid} title="Kanban Tasks" description="Track implementation progress, conformance milestones, and team swimlanes." >
-        <div className="flex items-center gap-3">
+    <Workspace
+      id="tasks"
+      icon={LayoutGrid} title="Kanban Tasks" description="Track implementation progress, conformance milestones, and team swimlanes."
+      actions={<>
+<div className="flex items-center gap-3">
           <button
             onClick={() => setSettingsOpen(true)}
             className="fx-btn-secondary text-xs font-semibold cursor-pointer shrink-0"
@@ -799,15 +800,14 @@ export default function KanbanPage() {
             <Plus className="h-4 w-4" /> <span className="inline">New Task</span>
           </button>
         </div>
-      </PageHeader>
-
-      {/* Search & Filter Toolbar */}
+      </>}
+      left={<>
       <div
-        className="flex flex-col sm:flex-row gap-3 p-3.5 rounded-xl items-stretch sm:items-center"
+        className="flex flex-col gap-3 p-3.5 rounded-xl items-stretch"
         style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
       >
         {/* Search Input */}
-        <div className="relative flex-1">
+        <div className="relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--text-muted)]" />
           <input
             type="text"
@@ -829,7 +829,7 @@ export default function KanbanPage() {
 
         {/* Priority Filter */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider hidden md:inline">Priority:</span>
+          <span className="text-xs font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider ">Priority:</span>
           <select
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
@@ -850,10 +850,13 @@ export default function KanbanPage() {
             className="text-xs font-bold font-mono px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--card-hover)] text-[var(--text-muted)] flex items-center gap-1 transition-colors cursor-pointer"
             title="Clear Filters"
           >
-            <Trash2 className="h-3 w-3" /> <span className="hidden sm:inline">Clear Filters</span>
+            <Trash2 className="h-3 w-3" /> <span>Clear Filters</span>
           </button>
         )}
       </div>
+      </>}
+      leftTitle="Filter" leftWidth={260}
+    >
 
       {/* Grid Canvas */}
       {/* Desktop Grid Board (hidden on mobile/tablet) */}
@@ -1050,7 +1053,7 @@ export default function KanbanPage() {
           setTasks={setTasks}
         />
       )}
-    </div>
+    </Workspace>
   );
 }
 
