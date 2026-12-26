@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { Columns, GitCompare, Layers, RefreshCw } from 'lucide-react';
-import PageTitle from '@/components/PageTitle';
+import Workspace, { EmptyState } from '@/components/Workspace';
 import TagDetailsModal from '@/components/TagDetailsModal';
 import { compareMessages } from '@/lib/compareEngine';
 import { useSharedLog } from '@/lib/useSharedLog';
@@ -53,14 +53,16 @@ export default function ComparePage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="fx-page-header flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-        <PageTitle icon={GitCompare} title="Message Comparator" description="Compare messages field by field, or two files of any kind." />
-        <button type="button" onClick={reset} className="fx-btn-secondary shrink-0" title="Reset"><RefreshCw className="h-3.5 w-3.5" /> Reset</button>
-      </div>
-
-      <div className="fx-toolbar">
-        <div className="flex flex-wrap items-center gap-4">
+    <Workspace
+      id="compare"
+      leftWidth={420}
+      icon={GitCompare}
+      title="Message Comparator"
+      description="Compare messages field by field, or two files of any kind."
+      actions={<button type="button" onClick={reset} className="fx-btn-secondary shrink-0" title="Reset"><RefreshCw className="h-3.5 w-3.5" /> Reset</button>}
+      left={<>
+      <section aria-label="Comparison" className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="fx-tab-group">
             {MODES.map((m) => (
               <button key={m.id} type="button" aria-pressed={mode === m.id} onClick={() => setMode(m.id)} className={`fx-tab${mode === m.id ? ' active' : ''}`}>
@@ -87,9 +89,8 @@ export default function ComparePage() {
         <button type="button" onClick={run} disabled={!ready || busy} className="fx-btn-primary" title={byMessage ? 'Run Comparison' : 'Compare Files'}>
           <GitCompare className="h-3.5 w-3.5" /> {busy ? 'Comparing…' : 'Compare'}
         </button>
-      </div>
+      </section>
 
-      <div className="grid gap-5 md:grid-cols-2">
         {byMessage ? (
           <>
             <LogInput key="m1" label="FIX Message 1" value={msg1} onChange={setMsg1} placeholder="8=FIX.4.2|9=65|35=D|11=ORDER_001|…" delimiter={delimiter} />
@@ -101,12 +102,18 @@ export default function ComparePage() {
             <LogInput key="f2" label="File 2" value={log2} fileName={name2} onChange={(text, name = '') => { setLog2(text); setName2(name); }} source={source2} onSource={setSource2} sharedLog={sharedLog} placeholder="Paste the content here…" />
           </>
         )}
-      </div>
-
+      </>}
+      right={activeTag && <TagDetailsModal docked {...activeTag} isOpen onClose={() => setActiveTag(null)} onTagSelect={(tag) => setActiveTag({ ...activeTag, tag })} />}
+      rightTitle={null}
+      onCloseRight={() => setActiveTag(null)}
+    >
+      {(byMessage ? pairs.length === 0 : !files) && (
+        <EmptyState icon={GitCompare} title={byMessage ? 'Add two messages to compare' : 'Add two files to compare'}>
+          {byMessage ? 'Every field is lined up, with the differences marked. Click a field to see what it means.' : 'Any text files work. Two FIX logs also get a view by order.'}
+        </EmptyState>
+      )}
       {byMessage && pairs.length > 0 && <MessageReport pairs={pairs} index={Math.min(pairIndex, pairs.length - 1)} onIndex={setPairIndex} delimiter={delimiter} onSelectTag={setActiveTag} />}
       {!byMessage && files && <FileReport files={files} onSelectTag={setActiveTag} />}
-
-      {activeTag && <TagDetailsModal {...activeTag} isOpen onClose={() => setActiveTag(null)} onTagSelect={(tag) => setActiveTag({ ...activeTag, tag })} />}
-    </div>
+    </Workspace>
   );
 }
