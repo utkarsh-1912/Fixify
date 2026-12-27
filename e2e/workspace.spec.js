@@ -20,7 +20,7 @@ test('panes resize and hide, and stay that way', async ({ page }) => {
   const input = page.locator('.ws-left');
   const width = async () => (await input.boundingBox()).width;
   const before = await width();
-  const edge = page.getByRole('separator', { name: 'Resize input' });
+  const edge = page.getByRole('separator', { name: 'Resize log and settings' });
   const box = await edge.boundingBox();
   await page.mouse.move(box.x + 2, box.y + 200);
   await page.mouse.down();
@@ -32,11 +32,11 @@ test('panes resize and hide, and stay that way', async ({ page }) => {
   await page.reload();
   await expect.poll(width).toBe(after);
 
-  await page.getByTitle('Hide input').click();
+  await page.getByTitle('Hide log and settings').click();
   await expect(input).toBeHidden();
   await page.reload();
   await expect(input).toBeHidden();
-  await page.getByTitle('Show input').click();
+  await page.getByTitle('Show log and settings').click();
   await expect(input).toBeVisible();
 });
 

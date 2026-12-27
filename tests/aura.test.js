@@ -1,6 +1,6 @@
-import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { answerQuestion } from '@/lib/aura/engine';
+import { suggestQuestions } from '@/lib/aura/suggestions';
 import { TOPICS } from '@/lib/aura/topics';
 import { answerFromLog } from '@/lib/aura/logAnswers';
 import { QUESTIONS, passes } from './auraQuestions';
@@ -27,8 +27,9 @@ describe('AURA answers in plain words', () => {
 
 describe('the assistant page', () => {
   it('only suggests questions AURA can answer', () => {
-    const page = fs.readFileSync('src/lib/aura/suggestions.js', 'utf8');
-    const asked = [...page.matchAll(/query: ["']([^"'$]+)["']/g)].map((m) => m[1]).filter((q) => !q.startsWith('8=FIX') && !/ my log/.test(q));
+    // Every subject, and what recent questions about sessions, orders and rejects lead to.
+    const asked = [suggestQuestions('markets'), suggestQuestions('flow'), suggestQuestions('dialect'), suggestQuestions('history'), suggestQuestions('history', ['logon']), suggestQuestions('history', ['order 38']), suggestQuestions('history', ['reject'])]
+      .flat().map((q) => q.query).filter((q) => !q.startsWith('8=FIX'));
     expect(asked.length).toBeGreaterThan(15);
     expect(asked.filter((q) => !answerQuestion(q).known)).toEqual([]);
   });

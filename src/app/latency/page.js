@@ -150,7 +150,7 @@ export default function LatencyPage() {
   const pageSize = size === 'all' ? Math.max(1, rows.length) : size;
   const reset = () => { setLog(null); setResult(NOTHING); setSelected(null); setQuery(''); };
   const chart = (id) => (id === 'timeline' ? <Timeline points={points} limit={limit} zoom={zoom} onZoom={setZoom} onOpen={(p) => { setLarge(null); open(p); }} /> : id === 'spread' ? <Spread values={values} /> : <Percentiles values={values} />);
-  const enlarge = (id) => <button type="button" onClick={() => setLarge(id)} className="fx-icon-btn" title={`Enlarge ${TITLES[id].toLowerCase()}`} aria-label={`Enlarge ${TITLES[id].toLowerCase()}`}><Maximize2 aria-hidden="true" /></button>;
+  const enlarge = (id) => <button type="button" onClick={() => setLarge(id)} className="fx-icon-btn" title={`Expand ${TITLES[id].toLowerCase()}`} aria-label={`Expand ${TITLES[id].toLowerCase()}`}><Maximize2 aria-hidden="true" /></button>;
   const time = (t) => (t ? t.formattedTime : '');
 
   return (
@@ -158,7 +158,7 @@ export default function LatencyPage() {
       id="latency" icon={Activity} title="Latency" description="How long each message and each order's round trip took, and which were slow."
       actions={log && <>
         <button type="button" title="Download as CSV" aria-label="Download as CSV" onClick={exportCSV} className="fx-icon-btn" disabled={loading || !messages.length}><Download aria-hidden="true" /></button>
-        <button type="button" title="Start over" aria-label="Start over" onClick={reset} className="fx-icon-btn" disabled={loading}><RotateCcw aria-hidden="true" /></button>
+        <button type="button" title="Reset" aria-label="Reset" onClick={reset} className="fx-icon-btn" disabled={loading}><RotateCcw aria-hidden="true" /></button>
       </>}
       left={<>
         <LogSource log={log} detail={`${(stats.totalMessages || 0).toLocaleString('en-US')} messages`} onLoad={load} sample={SAMPLE_LATENCY_LOGS} busy={loading} placeholder="Paste FIX messages with SendingTime (52) and TransactTime (60)…" />
