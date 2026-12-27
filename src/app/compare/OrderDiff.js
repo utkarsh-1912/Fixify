@@ -101,7 +101,7 @@ function FieldsPopup({ item, onClose, onSelectTag }) {
       <div className="flex max-h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
         <div className="flex items-center border-b border-[var(--border)] px-6 py-4 text-sm font-bold">
           {messageName(item.m1 ?? item.m2)}
-          <button type="button" onClick={onClose} aria-label="Close" className="ml-auto cursor-pointer text-[var(--text-muted)]"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} aria-label="Close" className="fx-icon-btn ml-auto"><X className="h-4 w-4" /></button>
         </div>
         <div className="overflow-y-auto p-6"><DiffTable rows={groupByTag(pair.tagDiff.full)} pair={pair} onSelectTag={onSelectTag} wrap /></div>
       </div>

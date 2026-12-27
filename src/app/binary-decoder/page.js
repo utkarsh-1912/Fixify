@@ -323,7 +323,7 @@ export default function BinaryDecoderPage() {
                           setXmlTemplate(PRESETS.fast_opra.schema);
                         }
                       }}
-                      className="w-full bg-[var(--background)] border border-[var(--border)] rounded-xl px-3 py-2.5 text-xs font-mono text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)] cursor-pointer"
+                      className="fx-input w-full font-mono"
                     >
                       <option value="sbe">SBE — Simple Binary Encoding</option>
                       <option value="fast">FAST — FIX Adapted for Streaming</option>
@@ -348,7 +348,7 @@ export default function BinaryDecoderPage() {
                         onChange={(e) => setHexInput(e.target.value)}
                         placeholder="Paste hex data stream here (e.g. 2400650001000300... or ASCII Hex)"
                         rows={5}
-                        className="w-full bg-[var(--background)] border border-[var(--border)] rounded-xl p-3 text-xs font-mono focus:outline-none focus:border-[var(--primary)] text-[var(--foreground)] placeholder-[var(--text-faint)]"
+                        className="fx-input w-full font-mono"
                       />
                       <button
                         onClick={formatHexInput}
@@ -387,7 +387,7 @@ export default function BinaryDecoderPage() {
                         onChange={(e) => setXmlTemplate(e.target.value)}
                         rows={6}
                         placeholder="Paste SBE/FAST XML layout schemas here..."
-                        className="w-full bg-[var(--background)] border border-[var(--border)] rounded-xl p-3 text-xs font-mono focus:outline-none focus:border-[var(--primary)] text-[var(--foreground)] placeholder-[var(--text-faint)]"
+                        className="fx-input w-full font-mono"
                       />
                     </div>
                   )}
@@ -425,7 +425,7 @@ export default function BinaryDecoderPage() {
               {/* Clicking this button triggers the detailed modal containing all success info and metrics */}
               <button
                 onClick={() => setStatsModalOpen(true)}
-                className="p-1 hover:bg-[var(--card-hover)] rounded transition-all text-[var(--text-muted)] hover:text-[var(--primary)] cursor-pointer"
+                className="fx-icon-btn"
                 title="View detailed payload metrics"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
@@ -437,7 +437,7 @@ export default function BinaryDecoderPage() {
               <select
                 value={activePreset}
                 onChange={(e) => handlePresetSelect(e.target.value)}
-                className="bg-[var(--background)] border border-[var(--border)] rounded-xl px-2.5 py-1.5 text-xs font-mono text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)] min-w-36 cursor-pointer"
+                className="fx-input font-mono min-w-36"
               >
                 <option value="" disabled>-- Select Preset --</option>
                 {Object.keys(PRESETS).map(key => (
@@ -535,9 +535,9 @@ export default function BinaryDecoderPage() {
                     <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)]">
                       <span>Bytes {hexPageStart}–{hexPageEnd - 1} of {payloadBytes.length}</span>
                       <span className="flex items-center gap-1.5">
-                        <button disabled={hexPage === 0} onClick={() => setHexPage((p) => Math.max(0, p - 1))} className="px-2 py-0.5 bg-[var(--card)] rounded border border-[var(--border)] disabled:opacity-40">Prev</button>
+                        <button disabled={hexPage === 0} onClick={() => setHexPage((p) => Math.max(0, p - 1))} className="fx-btn-secondary fx-btn-sm">Prev</button>
                         <span>{Math.min(hexPage, hexPageCount - 1) + 1} / {hexPageCount}</span>
-                        <button disabled={hexPage >= hexPageCount - 1} onClick={() => setHexPage((p) => Math.min(hexPageCount - 1, p + 1))} className="px-2 py-0.5 bg-[var(--card)] rounded border border-[var(--border)] disabled:opacity-40">Next</button>
+                        <button disabled={hexPage >= hexPageCount - 1} onClick={() => setHexPage((p) => Math.min(hexPageCount - 1, p + 1))} className="fx-btn-secondary fx-btn-sm">Next</button>
                       </span>
                     </div>
                   )}
@@ -605,12 +605,7 @@ export default function BinaryDecoderPage() {
                                         onChange={e => setByteEditValue(e.target.value.substring(0,2))}
                                         onBlur={saveByteEdit}
                                         onKeyDown={e => e.key === 'Enter' && saveByteEdit()}
-                                        style={{
-                                          background: 'var(--background)',
-                                          color: 'var(--primary)',
-                                          borderColor: 'var(--primary-border)'
-                                        }}
-                                        className="w-full font-mono text-xs text-center border rounded focus:outline-none"
+                                        className="fx-input w-full font-mono text-center"
                                         autoFocus
                                       />
                                     ) : isBytePresent ? (
@@ -638,37 +633,22 @@ export default function BinaryDecoderPage() {
                 <div className="border border-[var(--border)] rounded-xl bg-[var(--background)] overflow-hidden shadow-xl">
                   
                   {/* Tabs selection */}
-                  <div className="grid grid-cols-3 border-b border-[var(--border)] bg-[var(--card)] text-center text-xs">
+                  <div className="fx-tab-group m-3">
                     <button
                       onClick={() => setActiveTab('fields')}
-                      style={activeTab === 'fields' ? {
-                        color: 'var(--primary)',
-                        borderBottomColor: 'var(--primary)',
-                        borderBottomWidth: '2px'
-                      } : {}}
-                      className={`py-3.5 font-bold cursor-pointer transition-all border-r border-[var(--border)] ${activeTab === 'fields' ? 'bg-[var(--background)] font-extrabold' : 'text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
+                      className={`fx-tab flex-1 justify-center ${activeTab === 'fields' ? 'active' : ''}`}
                     >
                       Decoded Fields
                     </button>
                     <button
                       onClick={() => setActiveTab('form')}
-                      style={activeTab === 'form' ? {
-                        color: 'var(--primary)',
-                        borderBottomColor: 'var(--primary)',
-                        borderBottomWidth: '2px'
-                      } : {}}
-                      className={`py-3.5 font-bold cursor-pointer transition-all border-r border-[var(--border)] ${activeTab === 'form' ? 'bg-[var(--background)] font-extrabold' : 'text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
+                      className={`fx-tab flex-1 justify-center ${activeTab === 'form' ? 'active' : ''}`}
                     >
                       Payload Compiler
                     </button>
                     <button
                       onClick={() => setActiveTab('pmap')}
-                      style={activeTab === 'pmap' ? {
-                        color: 'var(--primary)',
-                        borderBottomColor: 'var(--primary)',
-                        borderBottomWidth: '2px'
-                      } : {}}
-                      className={`py-3.5 font-bold cursor-pointer transition-all ${activeTab === 'pmap' ? 'bg-[var(--background)] font-extrabold' : 'text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
+                      className={`fx-tab flex-1 justify-center ${activeTab === 'pmap' ? 'active' : ''}`}
                     >
                       FAST PMap / Context
                     </button>
@@ -771,7 +751,7 @@ export default function BinaryDecoderPage() {
                                   <input
                                     value={builderValues[bKey] ?? ''}
                                     onChange={e => setBuilderValues({ ...builderValues, [bKey]: e.target.value })}
-                                    className="bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs font-mono text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)] w-44 text-right"
+                                    className="fx-input font-mono w-44 text-right"
                                   />
                                 </div>
                               );
@@ -822,7 +802,7 @@ export default function BinaryDecoderPage() {
                                       setHistoryCount(count);
                                       handleDecode(count);
                                     }}
-                                    className="px-2 py-0.5 bg-[var(--card)] hover:bg-[var(--card-hover)] text-[var(--text-muted)] rounded border border-[var(--border)] text-xs cursor-pointer"
+                                    className="fx-btn-secondary fx-btn-sm"
                                   >
                                     Prev
                                   </button>
@@ -833,7 +813,7 @@ export default function BinaryDecoderPage() {
                                       setHistoryCount(count);
                                       handleDecode(count);
                                     }}
-                                    className="px-2 py-0.5 bg-[var(--card)] hover:bg-[var(--card-hover)] text-[var(--text-muted)] rounded border border-[var(--border)] text-xs cursor-pointer"
+                                    className="fx-btn-secondary fx-btn-sm"
                                   >
                                     Next
                                   </button>

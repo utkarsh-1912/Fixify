@@ -204,10 +204,7 @@ export default function SettingsModal({ isOpen, onClose }) {
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-lg flex items-center justify-center transition-all"
-            style={{ color: 'var(--text-muted)', border: '1px solid var(--border)' }}
-            onMouseEnter={e => e.currentTarget.style.color = 'var(--foreground)'}
-            onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+            className="fx-icon-btn"
           >
             <X className="h-4 w-4" />
           </button>
@@ -437,7 +434,7 @@ export default function SettingsModal({ isOpen, onClose }) {
             <div className="pt-1">
               <button
                 onClick={handleClearCache}
-                className="w-full py-2 px-3 text-xs font-semibold flex items-center justify-center gap-2 rounded-xl transition-all border border-bad/30 text-bad bg-bad/10 hover:bg-bad/10"
+                className="fx-btn-secondary w-full text-bad"
               >
                 <Trash2 className="h-3.5 w-3.5" /> Clear Workspace Cache
               </button>

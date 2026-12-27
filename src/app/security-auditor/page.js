@@ -218,8 +218,8 @@ export default function SecurityAuditorPage() {
       description="Find leaked credentials, replays, injected fields and hijacked sessions in a log."
       actions={audit?.messages.length > 0 && <>
         <CopyButton label="Copy report" text={() => reportOf(audit)} />
-        <button type="button" disabled={!found} onClick={() => downloadCsv(audit.findings)} className="fx-btn-primary"><Download className="h-4 w-4" /> Export CSV</button>
-        <button type="button" onClick={reset} className="fx-btn-secondary"><RotateCcw className="h-4 w-4" /> Reset</button>
+        <button title="Export CSV" type="button" disabled={!found} onClick={() => downloadCsv(audit.findings)} className="fx-btn-primary"><Download className="h-4 w-4" /> Export CSV</button>
+        <button title="Reset" type="button" onClick={reset} className="fx-btn-secondary"><RotateCcw className="h-4 w-4" /> Reset</button>
       </>}
       left={<>
         <LogSource log={log} detail={audit ? plural(audit.messages.length, 'message') : ''} onLoad={load} sample={DEMO_LOGS} action="Audit" placeholder="Paste FIX logs, one message per line…" />

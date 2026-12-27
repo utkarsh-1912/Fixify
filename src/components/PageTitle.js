@@ -12,7 +12,7 @@ export default function PageTitle({ icon: Icon, title, description, onInfo, extr
         )}
         <span>{title}</span>
         {onInfo && (
-          <button type="button" onClick={onInfo} title={`About ${title}`} aria-label={`About ${title}`} className="cursor-pointer rounded-lg p-1 text-[var(--text-muted)] hover:text-[var(--foreground)]">
+          <button type="button" onClick={onInfo} title={`About ${title}`} aria-label={`About ${title}`} className="fx-icon-btn">
             <Info className="h-4 w-4" />
           </button>
         )}

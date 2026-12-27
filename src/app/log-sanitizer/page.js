@@ -320,7 +320,7 @@ export default function LogSanitizerPage() {
       actions={<>
 <div className="flex items-center gap-2 shrink-0">
           {(inputText || isProcessed) && (
-            <button onClick={handleReset} className="fx-btn-secondary">
+            <button title="Reset" onClick={handleReset} className="fx-btn-secondary">
               <RotateCcw className="h-3.5 w-3.5" /> <span>Reset</span>
             </button>
           )}

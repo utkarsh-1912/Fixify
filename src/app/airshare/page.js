@@ -954,8 +954,7 @@ export default function AirSharePage() {
           {/* 2. Reset Room Button */}
           <button
             onClick={() => setSharedItems([])}
-            className="p-1 rounded-lg transition-all hover:scale-105 cursor-pointer flex items-center justify-center"
-            style={{ color: "var(--text-muted)" }}
+            className="fx-icon-btn"
             title="Reset Room Payloads & Files"
           >
             <Trash2 className="h-4 w-4" />
@@ -967,8 +966,7 @@ export default function AirSharePage() {
           {/* 3. QR Code Button (Icon only, no text) */}
           <button
             onClick={() => setShowQrModal(true)}
-            className="p-1 rounded-lg transition-all hover:scale-105 cursor-pointer flex items-center justify-center"
-            style={{  color: "var(--text-muted)" }}
+            className="fx-icon-btn"
             title="Scan Mobile QR Code"
           >
             <QrCode className="h-4 w-4" />
@@ -989,13 +987,12 @@ export default function AirSharePage() {
                 setPinCode(val);
               }}
               placeholder="PIN"
-              className="w-12 text-center font-bold font-mono outline-none rounded border py-0.5"
-              style={{ background: "var(--background)", borderColor: "var(--border)", color: "var(--primary)" }}
+              className="fx-input w-12 !px-2 text-center font-mono"
+             
             />
             <button
               onClick={generateNewPin}
-              className="p-1 rounded transition-all hover:scale-105 cursor-pointer flex items-center justify-center border ml-0.5"
-              style={{ borderColor: "var(--primary-faint)", color: "var(--primary)" }}
+              className="fx-icon-btn ml-0.5"
               title="Generate New Room PIN"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -1055,8 +1052,7 @@ export default function AirSharePage() {
                             </div>
                             <button
                               onClick={() => setStagedFiles(stagedFiles.filter((_, i) => i !== idx))}
-                              className="p-1 rounded transition-colors"
-                              style={{ color: "var(--text-muted)" }}
+                              className="fx-icon-btn"
                             >
                               <X className="h-4 w-4" />
                             </button>
@@ -1072,14 +1068,10 @@ export default function AirSharePage() {
                     value={payloadText}
                     onChange={(e) => setPayloadText(e.target.value)}
                     placeholder="Paste FIX logs with tags, JSON, code snippet, or notes..."
-                    className="w-full h-64 p-4 rounded-xl resize-none text-xs font-mono outline-none"
-                    style={{
-                      background: "var(--background)",
-                      border: "1px solid var(--border)",
-                      color: "var(--foreground)"
-                    }}
-                    onFocus={e => e.target.style.borderColor = "var(--primary)"}
-                    onBlur={e => e.target.style.borderColor = "var(--border)"}
+                    className="fx-input w-full h-64 resize-none font-mono"
+                   
+                   
+                   
                   />
                 </div>
               )}
@@ -1185,8 +1177,7 @@ export default function AirSharePage() {
               </h2>
               <button
                 onClick={refreshActiveStream}
-                className="p-1 rounded-lg transition-all hover:scale-105 cursor-pointer flex items-center justify-center border"
-                style={{ background: "var(--background)", borderColor: "var(--border)", color: "var(--primary)" }}
+                className="fx-icon-btn"
                 title={`Sync Active Room Stream #${pinCode} & Fetch New Files`}
               >
                 <RotateCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
@@ -1346,8 +1337,7 @@ export default function AirSharePage() {
                                     if (typeof window !== "undefined") localStorage.setItem("fixify-compare-msg1", item.content);
                                     window.location.href = "/compare";
                                   }}
-                                  className="px-2 py-1 rounded-lg transition-all border flex items-center gap-1 text-xs font-semibold cursor-pointer"
-                                  style={{ background: "var(--primary-faint)", borderColor: "var(--primary-border)", color: "var(--primary)" }}
+                                  className="fx-btn-secondary fx-btn-sm"
                                 >
                                   <GitCompare className="h-3 w-3" /> <span>Compare</span>
                                 </button>
@@ -1355,8 +1345,7 @@ export default function AirSharePage() {
                                   onClick={() => {
                                     window.location.href = `/interpreter?q=${encodeURIComponent("Explain this FIX log message in detail: " + item.content)}`;
                                   }}
-                                  className="px-2 py-1 rounded-lg transition-all border flex items-center gap-1 text-xs font-semibold cursor-pointer"
-                                  style={{ background: "var(--primary-faint)", borderColor: "var(--primary-border)", color: "var(--primary)" }}
+                                  className="fx-btn-secondary fx-btn-sm"
                                 >
                                   <Brain className="h-3 w-3" /> <span>FIXi AI</span>
                                 </button>
@@ -1366,8 +1355,7 @@ export default function AirSharePage() {
                             {item.type === "text" ? (
                               <button
                                 onClick={() => handleCopy(item.id, item.content)}
-                                className="px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 text-xs cursor-pointer border"
-                                style={{ color: "var(--text-muted)", borderColor: "var(--border)" }}
+                                className="fx-btn-secondary fx-btn-sm"
                               >
                                 {copiedId === item.id ? <Check className="h-3.5 w-3.5" style={{ color: "var(--primary)" }} /> : <Copy className="h-3.5 w-3.5" />}
                                 <span>{copiedId === item.id ? "Copied!" : "Copy"}</span>
@@ -1376,8 +1364,7 @@ export default function AirSharePage() {
                               <div className="flex items-center gap-1.5">
                                 <button
                                   onClick={() => handleOpenFile(item)}
-                                  className="px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1 text-xs font-semibold cursor-pointer"
-                                  style={{ background: "color-mix(in srgb, var(--ok) 10%, transparent)", borderColor: "color-mix(in srgb, var(--ok) 30%, transparent)", color: "var(--ok)" }}
+                                  className="fx-btn-secondary fx-btn-sm"
                                   title="Open and view file preview"
                                 >
                                   <ExternalLink className="h-3.5 w-3.5" /> <span>Open</span>
@@ -1395,8 +1382,7 @@ export default function AirSharePage() {
                             ) : item.isP2P ? (
                               <button
                                 onClick={() => handleP2PDownload(item)}
-                                className="px-3 py-1 rounded-lg border transition-all flex items-center gap-1 text-xs font-semibold cursor-pointer"
-                                style={{ background: "var(--primary-faint)", borderColor: "var(--primary-border)", color: "var(--primary)" }}
+                                className="fx-btn-secondary fx-btn-sm"
                               >
                                 <Download className="h-3.5 w-3.5 animate-pulse" /> <span>P2P Download</span>
                               </button>
@@ -1414,8 +1400,7 @@ export default function AirSharePage() {
                             {(!item.senderId || item.senderId === myPeerId.current) && (
                               <button
                                 onClick={() => handleDeleteItem(item.id)}
-                                className="p-1.5 rounded-lg transition-all cursor-pointer hover:text-bad border md:border-0"
-                                style={{ color: "var(--text-muted)", borderColor: "var(--border)" }}
+                                className="fx-icon-btn hover:text-bad"
                                 title="Delete Payload"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -1498,7 +1483,7 @@ export default function AirSharePage() {
               <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
                 <QrCode className="h-4 w-4" style={{ color: "var(--primary)" }} /> Mobile Camera QR Scan
               </h3>
-              <button onClick={() => setShowQrModal(false)} className="p-1 rounded-lg cursor-pointer" style={{ color: "var(--text-muted)" }}>
+              <button onClick={() => setShowQrModal(false)} className="fx-icon-btn">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1519,8 +1504,7 @@ export default function AirSharePage() {
               <p className="text-xs" style={{ color: "var(--text-muted)" }}>Scan with any phone camera to open AirShare room #{pinCode}.</p>
               <button
                 onClick={handleCopyLink}
-                className="w-full py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-                style={{ background: "var(--background)", borderColor: "var(--border)", color: "var(--foreground)" }}
+                className="fx-btn-secondary w-full"
               >
                 {copiedLink ? <Check className="h-3.5 w-3.5" style={{ color: "var(--primary)" }} /> : <Copy className="h-3.5 w-3.5" style={{ color: "var(--text-muted)" }} />}
                 <span>{copiedLink ? "Link Copied!" : "Copy Direct Room Link"}</span>
@@ -1559,8 +1543,7 @@ export default function AirSharePage() {
             </h4>
             <button
               onClick={() => setP2pTransfer(null)}
-              className="p-1 rounded-lg transition-all hover:bg-background cursor-pointer"
-              style={{ color: "var(--text-muted)" }}
+              className="fx-icon-btn"
               title="Close Toaster"
             >
               <X className="h-3.5 w-3.5" />
@@ -1658,8 +1641,7 @@ export default function AirSharePage() {
               </div>
               <button
                 onClick={() => setShowAddModal(false)}
-                className="p-1 rounded-lg transition-all hover:bg-background cursor-pointer"
-                style={{ color: "var(--text-muted)" }}
+                className="fx-icon-btn"
                 title="Close Modal"
               >
                 <X className="h-4 w-4" />
@@ -1667,28 +1649,16 @@ export default function AirSharePage() {
             </div>
 
             {/* Input Mode Selector */}
-            <div className="flex rounded-xl p-1 border gap-1" style={{ background: "var(--background)", borderColor: "var(--border)" }}>
+            <div className="fx-tab-group">
               <button
                 onClick={() => setInputMode("paste")}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
- inputMode === "paste" ? "bg-card shadow-sm" : ""
- }`}
-                style={{
-                  color: inputMode === "paste" ? "var(--primary)" : "var(--text-muted)",
-                  background: inputMode === "paste" ? "var(--card)" : "transparent"
-                }}
+                className={`fx-tab flex-1 justify-center ${inputMode === "paste" ? 'active' : ''}`}
               >
                 <FileText className="h-3.5 w-3.5" /> <span>Paste FIX Text</span>
               </button>
               <button
                 onClick={() => setInputMode("file")}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
- inputMode === "file" ? "bg-card shadow-sm" : ""
- }`}
-                style={{
-                  color: inputMode === "file" ? "var(--primary)" : "var(--text-muted)",
-                  background: inputMode === "file" ? "var(--card)" : "transparent"
-                }}
+                className={`fx-tab flex-1 justify-center ${inputMode === "file" ? 'active' : ''}`}
               >
                 <UploadCloud className="h-3.5 w-3.5" /> <span>Drop Files</span>
               </button>
@@ -1743,8 +1713,7 @@ export default function AirSharePage() {
                         </div>
                         <button
                           onClick={() => setStagedFiles((prev) => prev.filter((f) => f.id !== file.id))}
-                          className="p-1 rounded-lg hover:text-bad cursor-pointer"
-                          style={{ color: "var(--text-muted)" }}
+                          className="fx-icon-btn hover:text-bad"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1759,8 +1728,7 @@ export default function AirSharePage() {
             <div className="flex items-center justify-end gap-3 border-t pt-3" style={{ borderColor: "var(--border)" }}>
               <button
                 onClick={() => setShowAddModal(false)}
-                className="px-4 py-2 text-xs font-semibold cursor-pointer rounded-xl border"
-                style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
+                className="fx-btn-secondary"
               >
                 Cancel
               </button>

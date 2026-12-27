@@ -451,7 +451,7 @@ export default function LiveStreamingPage() {
                   value={profile}
                   onChange={(e) => setProfile(e.target.value)}
                   disabled={isRunning}
-                  className="w-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 outline-none focus:border-[var(--primary)] text-[var(--foreground)]"
+                  className="fx-input w-full font-mono"
                 >
                   <option value="order-gateway">Order Routing (Balanced)</option>
                   <option value="market-data">Market Data Feed (Fast)</option>
@@ -467,7 +467,7 @@ export default function LiveStreamingPage() {
                   value={wsUrl}
                   onChange={(e) => setWsUrl(e.target.value)}
                   disabled={isRunning}
-                  className="w-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 outline-none focus:border-[var(--primary)] text-[var(--foreground)]"
+                  className="fx-input w-full font-mono"
                   placeholder="ws://localhost:8080"
                 />
               </div>
@@ -531,7 +531,7 @@ export default function LiveStreamingPage() {
                 type="number"
                 value={latencyThreshold}
                 onChange={(e) => setLatencyThreshold(e.target.value)}
-                className="w-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 outline-none focus:border-[var(--primary)] text-[var(--foreground)]"
+                className="fx-input w-full font-mono"
                 placeholder="e.g. 25"
               />
             </div>
@@ -543,7 +543,7 @@ export default function LiveStreamingPage() {
                 type="text"
                 value={regexPattern}
                 onChange={(e) => setRegexPattern(e.target.value)}
-                className="w-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 outline-none focus:border-[var(--primary)] text-[var(--foreground)]"
+                className="fx-input w-full font-mono"
                 placeholder="e.g. 39=8"
               />
             </div>
@@ -626,7 +626,7 @@ export default function LiveStreamingPage() {
                 <button
                   onClick={() => setChartExpanded(true)}
                   title="Expand Chart View"
-                  className="p-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
+                  className="fx-icon-btn"
                 >
                   <Maximize2 className="h-3 w-3" />
                 </button>
@@ -684,8 +684,7 @@ export default function LiveStreamingPage() {
                 <select
                   value={filterMsgType}
                   onChange={e => setFilterMsgType(e.target.value)}
-                  className="px-2 py-0.5 rounded text-xs font-mono outline-none border"
-                  style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                  className="fx-input font-mono"
                 >
                   <option value="ALL">All Types</option>
                   <option value="D">35=D (New Order)</option>
@@ -699,8 +698,8 @@ export default function LiveStreamingPage() {
                   value={filterQuery}
                   onChange={e => setFilterQuery(e.target.value)}
                   placeholder="Filter string..."
-                  className="px-2 py-0.5 rounded text-xs font-mono outline-none border w-28 sm:w-36"
-                  style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                  className="fx-input font-mono w-28 sm:w-36"
+                 
                 />
 
                 <label className="flex items-center gap-1 text-xs cursor-pointer" style={{ color: 'var(--text-muted)' }}>
@@ -789,7 +788,7 @@ export default function LiveStreamingPage() {
                   Latency Timeline Analysis View (Log Scale Details)
                 </span>
               </div>
-              <button onClick={() => setChartExpanded(false)} className="p-1 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]">
+              <button onClick={() => setChartExpanded(false)} className="fx-icon-btn">
                 <X className="h-4.5 w-4.5" />
               </button>
             </div>

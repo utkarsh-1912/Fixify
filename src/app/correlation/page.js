@@ -144,8 +144,7 @@ function MessageInspectModal({ msg, onClose }) {
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] "
-            style={{ color: 'var(--text-muted)' }}
+            className="fx-icon-btn"
           >
             <X className="h-4 w-4" />
           </button>
@@ -353,8 +352,7 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] "
-            style={{ color: 'var(--text-muted)' }}
+            className="fx-icon-btn"
           >
             <X className="h-4 w-4" />
           </button>
@@ -437,12 +435,7 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
           <button
             onClick={handleAdd}
             disabled={!selectedA || !selectedB || selectedA.id === selectedB.id}
-            className="w-full py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
-            style={{
-              background: 'var(--primary-faint)',
-              border: '1px solid var(--primary-border)',
-              color: 'var(--primary)',
-            }}
+            className="fx-btn-secondary w-full disabled:cursor-not-allowed"
           >
             <Plus className="h-3.5 w-3.5" />
             Link These Messages into Same Chain
@@ -476,8 +469,7 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
                       </span>
                       <button
                         onClick={() => onRemoveLink(i)}
-                        className="shrink-0 p-0.5 rounded hover:bg-bad/10 transition-all"
-                        style={{ color: 'var(--text-muted)' }}
+                        className="fx-icon-btn shrink-0"
                       >
                         <Unlink className="h-3 w-3" />
                       </button>
@@ -546,16 +538,14 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
                 a.click();
                 URL.revokeObjectURL(url);
               }}
-              className="p-1.5 rounded-lg hover:bg-[var(--card-hover)] text-xs font-semibold flex items-center gap-1 border"
-              style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}
+              className="fx-btn-secondary fx-btn-sm"
               title="Export Trace Report"
             >
               <Download className="h-3.5 w-3.5" /> Export
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-[var(--card-hover)]"
-              style={{ color: 'var(--text-muted)' }}
+              className="fx-icon-btn"
             >
               <X className="h-4 w-4" />
             </button>
@@ -1088,7 +1078,7 @@ export default function MultiHopCorrelationPage() {
           {rawLogs.trim().length > 0 && (
             <button
               onClick={() => setShowManualLink(true)}
-              className="fx-btn-secondary"
+              title="Link two orders by hand" className="fx-btn-secondary fx-keep-text"
               style={{ color: manualLinks.length > 0 ? 'var(--primary)' : undefined }}
             >
               <Link2 className="h-3.5 w-3.5" />
@@ -1105,7 +1095,7 @@ export default function MultiHopCorrelationPage() {
           )}
 
           {rawLogs.trim().length > 0 && (
-            <button
+            <button title="Reset"
               onClick={handleClearAll}
               className="fx-btn-secondary"
             >
@@ -1187,16 +1177,14 @@ export default function MultiHopCorrelationPage() {
                           <button
                             disabled={idx === 0 || !cfg.enabled}
                             onClick={() => moveConfigUp(idx)}
-                            className="p-1 rounded disabled:opacity-20"
-                            style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
+                            className="fx-icon-btn"
                           >
                             <ArrowUp className="h-3 w-3" style={{ color: 'var(--foreground)' }} />
                           </button>
                           <button
                             disabled={idx === connectionsConfig.length - 1 || !cfg.enabled}
                             onClick={() => moveConfigDown(idx)}
-                            className="p-1 rounded disabled:opacity-20"
-                            style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
+                            className="fx-icon-btn"
                           >
                             <ArrowDown className="h-3 w-3" style={{ color: 'var(--foreground)' }} />
                           </button>
@@ -1258,8 +1246,8 @@ export default function MultiHopCorrelationPage() {
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
                     placeholder="Search ClOrdID or Symbol…"
-                    className="w-full pl-7 pr-7 py-1.5 rounded-lg text-xs font-mono outline-none border transition-colors"
-                    style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                    className="fx-input w-full !pl-7 !pr-7 font-mono"
+                   
                   />
                   {searchTerm && (
                     <button

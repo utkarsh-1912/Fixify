@@ -201,7 +201,7 @@ export default function ChatLobbyPage() {
                         }
                         router.push(`/chat/${room}`);
                       }}
-                      className="text-xs font-mono px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--text-muted)] hover:text-[var(--primary)] hover:border-[var(--primary-border)] transition-all cursor-pointer"
+                      className="fx-btn-secondary fx-btn-sm"
                       title={`Instant connect to channel #${room}`}
                     >
                       # {room}

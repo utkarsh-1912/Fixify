@@ -716,8 +716,7 @@ export default function MultiAlgoStudio() {
           <select
             value={range}
             onChange={(e) => setRange(e.target.value)}
-            className="flex-1 sm:flex-none px-3 py-1.5 border rounded-xl text-xs font-semibold cursor-pointer outline-none transition-colors focus:border-[var(--primary)]"
-            style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+            className="fx-input flex-1"
           >
             <option value="1mo">1 Month History</option>
             <option value="3mo">3 Months History</option>
@@ -726,7 +725,7 @@ export default function MultiAlgoStudio() {
             <option value="2y">2 Years History</option>
             <option value="5y">5 Years History</option>
           </select>
-          <button
+          <button title="Scan Updates"
             onClick={() => fetchMarketData(symbols, range)}
             className="fx-btn-secondary shrink-0"
             disabled={loading}
@@ -756,8 +755,8 @@ export default function MultiAlgoStudio() {
                     setShowRecommendations(true);
                   }}
                   onFocus={() => setShowRecommendations(true)}
-                  className="w-full pl-9 pr-4 py-1.5 text-xs font-mono rounded-xl outline-none border focus:border-[var(--primary)]"
-                  style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                  className="fx-input w-full !pl-9 font-mono"
+                 
                 />
               </div>
 
@@ -823,7 +822,7 @@ export default function MultiAlgoStudio() {
                       e.stopPropagation();
                       handleRemoveSymbol(sym);
                     }}
-                    className="p-1 text-[var(--text-muted)] hover:text-bad transition-colors cursor-pointer"
+                    className="fx-icon-btn hover:text-bad"
                   >
                     <Trash className="h-3.5 w-3.5" />
                   </button>
@@ -925,8 +924,8 @@ export default function MultiAlgoStudio() {
                     max="20"
                     value={config.smaShortPeriod}
                     onChange={(e) => handleConfigChange('smaShortPeriod', parseInt(e.target.value) || 10)}
-                    className="w-full px-2.5 py-1 text-xs border rounded-lg font-mono outline-none focus:border-[var(--primary)]"
-                    style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                    className="fx-input w-full font-mono"
+                   
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -937,8 +936,8 @@ export default function MultiAlgoStudio() {
                     max="60"
                     value={config.smaLongPeriod}
                     onChange={(e) => handleConfigChange('smaLongPeriod', parseInt(e.target.value) || 30)}
-                    className="w-full px-2.5 py-1 text-xs border rounded-lg font-mono outline-none focus:border-[var(--primary)]"
-                    style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                    className="fx-input w-full font-mono"
+                   
                   />
                 </div>
               </div>
@@ -1661,7 +1660,7 @@ export default function MultiAlgoStudio() {
                     </button>
                     <button
                       onClick={() => handleOpenFixTradeAssistant(selectedSymbol, 'SELL', selectedDetails.price)}
-                      className="flex-1 bg-bad/10 hover:bg-bad/10 text-bad border border-bad/30 font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                      className="fx-btn-secondary flex-1 text-bad"
                     >
                       <ArrowBigDownDashIcon className="h-3.5 w-3.5 transform" />
                       <span>SELL Order</span>
@@ -1778,8 +1777,8 @@ export default function MultiAlgoStudio() {
                   value={rawExecutionReportInput}
                   onChange={e => setRawExecutionReportInput(e.target.value)}
                   placeholder="Paste 35=8 Execution Reports to ingest fills (e.g. 8=FIX.4.4|35=8|49=EXEC|11=ORD1|17=EX1|150=F|39=2|55=AAPL|54=1|32=100|31=180.50|...)"
-                  className="flex-1 p-2 rounded-xl text-xs font-mono border outline-none bg-[var(--background)] text-[var(--foreground)] resize-none"
-                  style={{ borderColor: 'var(--border-subtle)' }}
+                  className="fx-input flex-1 font-mono resize-none"
+                 
                 />
                 <button
                   onClick={handleImportExecutionReport}
@@ -1816,7 +1815,7 @@ export default function MultiAlgoStudio() {
                   <p className="text-xs text-[var(--text-muted)]">Configure order parameters to generate valid FIX 35=D wire payload.</p>
                 </div>
               </div>
-              <button onClick={() => setTradeAssistantOpen(false)} className="p-1.5 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)]">
+              <button onClick={() => setTradeAssistantOpen(false)} className="fx-icon-btn">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1830,8 +1829,8 @@ export default function MultiAlgoStudio() {
                     type="text"
                     value={assistantOrderParams.symbol}
                     onChange={e => setAssistantOrderParams(prev => ({ ...prev, symbol: e.target.value }))}
-                    className="w-full p-2 mt-1 rounded-xl border text-xs font-mono bg-[var(--background)] text-[var(--foreground)]"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="fx-input w-full mt-1 font-mono"
+                   
                   />
                 </div>
 
@@ -1840,8 +1839,7 @@ export default function MultiAlgoStudio() {
                   <select
                     value={assistantOrderParams.side}
                     onChange={e => setAssistantOrderParams(prev => ({ ...prev, side: e.target.value }))}
-                    className="w-full p-2 mt-1 rounded-xl border text-xs font-mono bg-[var(--background)] text-[var(--foreground)]"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="fx-input w-full mt-1 font-mono"
                   >
                     <option value="BUY">1 — BUY</option>
                     <option value="SELL">2 — SELL</option>
@@ -1854,8 +1852,8 @@ export default function MultiAlgoStudio() {
                     type="number"
                     value={assistantOrderParams.qty}
                     onChange={e => setAssistantOrderParams(prev => ({ ...prev, qty: parseFloat(e.target.value) || 0 }))}
-                    className="w-full p-2 mt-1 rounded-xl border text-xs font-mono bg-[var(--background)] text-[var(--foreground)]"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="fx-input w-full mt-1 font-mono"
+                   
                   />
                 </div>
 
@@ -1866,8 +1864,8 @@ export default function MultiAlgoStudio() {
                     step="0.01"
                     value={assistantOrderParams.price}
                     onChange={e => setAssistantOrderParams(prev => ({ ...prev, price: parseFloat(e.target.value) || 0 }))}
-                    className="w-full p-2 mt-1 rounded-xl border text-xs font-mono bg-[var(--background)] text-[var(--foreground)]"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="fx-input w-full mt-1 font-mono"
+                   
                   />
                 </div>
 
@@ -1876,8 +1874,7 @@ export default function MultiAlgoStudio() {
                   <select
                     value={assistantOrderParams.ordType}
                     onChange={e => setAssistantOrderParams(prev => ({ ...prev, ordType: e.target.value }))}
-                    className="w-full p-2 mt-1 rounded-xl border text-xs font-mono bg-[var(--background)] text-[var(--foreground)]"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="fx-input w-full mt-1 font-mono"
                   >
                     <option value="1">1 — Market</option>
                     <option value="2">2 — Limit</option>
@@ -1891,8 +1888,8 @@ export default function MultiAlgoStudio() {
                     type="text"
                     value={assistantOrderParams.clOrdId}
                     onChange={e => setAssistantOrderParams(prev => ({ ...prev, clOrdId: e.target.value }))}
-                    className="w-full p-2 mt-1 rounded-xl border text-xs font-mono bg-[var(--background)] text-[var(--foreground)]"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="fx-input w-full mt-1 font-mono"
+                   
                   />
                 </div>
               </div>
@@ -1925,16 +1922,14 @@ export default function MultiAlgoStudio() {
             <div className="p-5 border-t flex items-center justify-between gap-3" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
               <button
                 onClick={() => setTradeAssistantOpen(false)}
-                className="px-4 py-2 rounded-xl text-xs font-mono font-semibold border"
-                style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
+                className="fx-btn-secondary"
               >
                 Cancel
               </button>
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => handleDispatchFixOrder(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-mono font-semibold border transition-all flex items-center gap-1.5"
-                  style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                  className="fx-btn-secondary"
                 >
                   <Copy className="h-3.5 w-3.5" />
                   <span>{copiedPayload ? 'Copied!' : 'Copy Wire Payload Only'}</span>
@@ -1967,7 +1962,7 @@ export default function MultiAlgoStudio() {
               </div>
               <button
                 onClick={() => setInfoModalOpen(false)}
-                className="text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
+                className="fx-icon-btn"
               >
                 <X className="h-5 w-5" />
               </button>

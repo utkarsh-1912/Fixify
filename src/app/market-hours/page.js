@@ -34,7 +34,7 @@ function StatusMark({ status }) {
 
 function PinButton({ market, pinned, onPin }) {
   return (
-    <button type="button" aria-pressed={pinned} aria-label={`Pin ${market.name}`} title={pinned ? 'Unpin' : 'Pin to the top'} onClick={() => onPin(market.id)} className="relative z-10 cursor-pointer rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--card-hover)] hover:text-[var(--foreground)]">
+    <button type="button" aria-pressed={pinned} aria-label={`Pin ${market.name}`} title={pinned ? 'Unpin' : 'Pin to the top'} onClick={() => onPin(market.id)} className="fx-icon-btn relative z-10">
       <Star className={`h-4 w-4 ${pinned ? 'fill-[var(--primary)] text-[var(--primary)]' : ''}`} />
     </button>
   );

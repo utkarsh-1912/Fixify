@@ -82,7 +82,7 @@ export default function ComparePage() {
           {byMessage && (
             <label className="fx-section-label flex items-center gap-2">
               Delimiter
-              <input type="text" value={delimiter} onChange={(e) => setDelimiter(e.target.value)} placeholder="Auto" maxLength={10} title="For example | or SOH. Leave empty to detect it." className="fx-input w-14 py-1.5 text-center" />
+              <input type="text" value={delimiter} onChange={(e) => setDelimiter(e.target.value)} placeholder="Auto" maxLength={10} title="For example | or SOH. Leave empty to detect it." className="fx-input w-14 !px-2 py-1.5 text-center" />
             </label>
           )}
         </div>

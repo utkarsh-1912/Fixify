@@ -875,8 +875,8 @@ export default function LatencyDashboard() {
       description="Measures the gap between SendingTime (52) and TransactTime (60), and the round trip from order to response."
       actions={log && (
         <>
-          <button type="button" onClick={exportCSV} className="fx-btn-primary" disabled={loading || parsedData.length === 0}><Download className="h-4 w-4" /> Export CSV</button>
-          <button type="button" onClick={clearAll} className="fx-btn-secondary" disabled={loading}><RotateCcw className="h-4 w-4" /> Reset</button>
+          <button title="Export CSV" type="button" onClick={exportCSV} className="fx-btn-primary" disabled={loading || parsedData.length === 0}><Download className="h-4 w-4" /> Export CSV</button>
+          <button title="Reset" type="button" onClick={clearAll} className="fx-btn-secondary" disabled={loading}><RotateCcw className="h-4 w-4" /> Reset</button>
         </>
       )}
       left={<>

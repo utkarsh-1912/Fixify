@@ -162,14 +162,10 @@ export default function CustomDialectPage() {
                     placeholder="Search by tag number or name..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-9 pr-3 py-1.5 rounded-lg text-xs font-mono outline-none"
-                    style={{
-                      background: "var(--background)",
-                      border: "1px solid var(--border)",
-                      color: "var(--foreground)"
-                    }}
-                    onFocus={e => e.target.style.borderColor = "var(--primary)"}
-                    onBlur={e => e.target.style.borderColor = "var(--border)"}
+                    className="fx-input w-full !pl-9 font-mono"
+                   
+                   
+                   
                   />
                 </div>
               )}

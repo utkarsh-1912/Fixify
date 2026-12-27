@@ -971,7 +971,7 @@ export default function RoomChatPage({ params }) {
         {/* Close button — mobile only */}
         <button
           onClick={() => setIsSidebarOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
+          className="fx-icon-btn lg:hidden"
           title="Close sidebar"
         >
           <X className="h-4 w-4" />
@@ -1123,7 +1123,7 @@ export default function RoomChatPage({ params }) {
             {/* Hamburger — mobile only */}
             <button
               onClick={() => setIsSidebarOpen(true)}
-              className="lg:hidden p-1.5 rounded-xl hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors shrink-0"
+              className="fx-icon-btn lg:hidden shrink-0"
               title="Open channels sidebar"
             >
               <Menu className="h-5 w-5" />
@@ -1219,7 +1219,7 @@ export default function RoomChatPage({ params }) {
             <div className="relative sm:hidden">
               <button
                 onClick={() => setShowHeaderMenu(!showHeaderMenu)}
-                className="p-1.5 rounded-xl hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
+                className="fx-icon-btn"
                 title="More options"
               >
                 <MoreVertical className="h-5 w-5" />
@@ -1381,7 +1381,7 @@ export default function RoomChatPage({ params }) {
                             {isApplied && typeof window !== 'undefined' && hasBackup(localStorage) && (
                               <button
                                 onClick={() => handleUndoImport(m.id)}
-                                className="w-full py-1 px-3 rounded-lg text-xs font-bold border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] cursor-pointer"
+                                className="fx-btn-secondary fx-btn-sm w-full"
                               >
                                 Undo import (restore my previous data)
                               </button>
@@ -1441,7 +1441,7 @@ export default function RoomChatPage({ params }) {
                       {/* Toggle Pin button */}
                       <button
                         onClick={(e) => { e.stopPropagation(); handleTogglePin(m.id); }}
-                        className="p-1 hover:bg-[var(--card-hover)] rounded transition-colors mr-0.5"
+                        className="fx-icon-btn mr-0.5"
                         title={m.isPinned ? "Unpin message" : "Pin message"}
                       >
                         <Pin className={`h-3 w-3 ${m.isPinned ? "fill-[var(--primary)] text-[var(--primary)]" : "text-[var(--text-muted)] hover:text-[var(--foreground)]"}`} />
@@ -1466,7 +1466,7 @@ export default function RoomChatPage({ params }) {
                             setActiveReactionMsgId(activeReactionMsgId === m.id ? null : m.id);
                             setReactionSearch("");
                           }}
-                          className="hover:scale-125 transition-transform text-xs px-1 text-[var(--text-muted)] hover:text-[var(--primary)] font-bold"
+                          className="fx-icon-btn"
                           title="React with custom emoji"
                         >
                           +
@@ -1485,7 +1485,7 @@ export default function RoomChatPage({ params }) {
                                 value={reactionSearch}
                                 onChange={(e) => setReactionSearch(e.target.value)}
                                 onClick={(e) => e.stopPropagation()}
-                                className="w-full px-2 py-1 bg-[var(--background)] border border-[var(--border)] rounded-lg text-xs font-mono text-[var(--foreground)] outline-none focus:border-ok"
+                                className="fx-input w-full font-mono"
                               />
                               <div className="grid grid-cols-6 gap-1.5 max-h-24 overflow-y-auto pr-1">
                                 {(reactionSearch.trim()
@@ -1542,7 +1542,7 @@ export default function RoomChatPage({ params }) {
                 setIsEmojiPickerOpen(!isEmojiPickerOpen);
                 setEmojiSearch("");
               }}
-              className="p-1.5 sm:p-2 rounded-xl transition-all hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]"
+              className="fx-icon-btn"
               title="Add emoji"
             >
               <Smile className="h-5 w-5" />
@@ -1555,7 +1555,7 @@ export default function RoomChatPage({ params }) {
               onClick={() => {
                 setShowStateShareModal(!showStateShareModal);
               }}
-              className="p-1.5 sm:p-2 rounded-xl transition-all hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]"
+              className="fx-icon-btn"
               title="Share Workspace State"
             >
               <Share2 className="h-5 w-5" />
@@ -1615,7 +1615,7 @@ export default function RoomChatPage({ params }) {
 
                   <button
                     onClick={handleShareState}
-                    className="w-full py-2 bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--background)] font-bold rounded-lg text-xs transition-colors cursor-pointer"
+                    className="fx-btn-primary w-full"
                   >
                     Send Encrypted State
                   </button>
@@ -1666,7 +1666,7 @@ export default function RoomChatPage({ params }) {
                     placeholder="Search emoji..."
                     value={emojiSearch}
                     onChange={(e) => setEmojiSearch(e.target.value)}
-                    className="w-full px-2 py-1.5 sm:py-1 bg-[var(--background)] border border-[var(--border)] rounded-lg text-xs font-mono text-[var(--foreground)] outline-none focus:border-ok shrink-0"
+                    className="fx-input w-full font-mono shrink-0"
                   />
 
                   {/* Emoji Grid */}
@@ -1730,7 +1730,7 @@ export default function RoomChatPage({ params }) {
                 </span>
                 <button
                   onClick={() => setShowPinnedDrawer(false)}
-                  className="p-1.5 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
+                  className="fx-icon-btn"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1794,7 +1794,7 @@ export default function RoomChatPage({ params }) {
                 </span>
                 <button
                   onClick={() => setShowInfoDrawer(false)}
-                  className="p-1.5 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
+                  className="fx-icon-btn"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1873,8 +1873,7 @@ export default function RoomChatPage({ params }) {
                   <select
                     value={soundType}
                     onChange={(e) => handleSoundTypeChange(e.target.value)}
-                    className="flex-1 text-xs font-mono bg-[var(--background)] border rounded px-2.5 py-1.5"
-                    style={{ borderColor: "var(--border)", color: "var(--foreground)" }}
+                    className="fx-input flex-1 font-mono"
                     title="Select sound effect profile"
                   >
                     <option value="chime">Chime Effect</option>
@@ -1884,8 +1883,7 @@ export default function RoomChatPage({ params }) {
 
                   <button
                     onClick={toggleMute}
-                    className="px-3 rounded-lg border transition-colors hover:bg-[var(--card-hover)] flex items-center justify-center shrink-0"
-                    style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
+                    className="fx-btn-secondary shrink-0"
                     title={isMuted ? "Unmute sounds" : "Mute sounds"}
                   >
                     {isMuted ? <VolumeX className="h-4 w-4 text-bad" /> : <Volume2 className="h-4 w-4 text-[var(--primary)]" />}

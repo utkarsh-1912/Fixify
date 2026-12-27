@@ -238,7 +238,7 @@ export default function WhiteboardPage() {
       actions={<>
 <button
           onClick={toggleFullscreen}
-          className="flex items-center gap-1.5 px-4 py-2 bg-[var(--card-hover)] hover:bg-[var(--card-hover)] text-[var(--foreground)] font-semibold rounded-lg shadow text-xs transition-colors"
+          title="Fullscreen" aria-label="Toggle fullscreen" className="fx-btn-secondary"
         >
           {fullscreen ? (
             <>
@@ -259,7 +259,7 @@ export default function WhiteboardPage() {
             <select
               value={tool}
               onChange={(e) => setTool(e.target.value)}
-              className="border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2.5 py-1.5 rounded-lg outline-none focus:border-ok"
+              className="fx-input"
             >
               <option value="pen">Pen</option>
               <option value="text">Text</option>
@@ -272,7 +272,7 @@ export default function WhiteboardPage() {
               placeholder="Enter text"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              className="border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2.5 py-1.5 rounded-lg outline-none focus:border-ok"
+              className="fx-input"
             />
           )}
 
@@ -299,19 +299,19 @@ export default function WhiteboardPage() {
           </div>
 
           <div className="flex items-center gap-1 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)]">
-            <button onClick={undo} className="p-1.5 hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] rounded" title="Undo">
+            <button onClick={undo} className="fx-icon-btn" title="Undo">
               <ArrowUturnLeftIcon className="w-4 h-4" />
             </button>
-            <button onClick={redo} className="p-1.5 hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] rounded" title="Redo">
+            <button onClick={redo} className="fx-icon-btn" title="Redo">
               <ArrowUturnRightIcon className="w-4 h-4" />
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={clearCanvas} className="px-3 py-1.5 bg-bad hover:bg-bad text-[var(--background)] font-bold rounded-lg flex items-center gap-1 shadow">
+            <button onClick={clearCanvas} className="fx-btn-secondary">
               <TrashIcon className="w-4 h-4" /> <span className="inline">Clear</span>
             </button>
-            <button onClick={downloadCanvas} className="px-3 py-1.5 bg-[var(--card-hover)] hover:bg-[var(--card-hover)] text-[var(--foreground)] font-bold rounded-lg flex items-center gap-1 shadow">
+            <button onClick={downloadCanvas} className="fx-btn-secondary">
               <ArrowPathIcon className="w-4 h-4" /> <span className="inline">Save PNG</span>
             </button>
           </div>
@@ -365,20 +365,20 @@ export default function WhiteboardPage() {
             title="Line Width"
           />
           <hr className="border-[var(--border)]" />
-          <button onClick={undo} className="p-2 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]" title="Undo">
+          <button onClick={undo} className="fx-icon-btn" title="Undo">
             <ArrowUturnLeftIcon className="w-5 h-5" />
           </button>
-          <button onClick={redo} className="p-2 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]" title="Redo">
+          <button onClick={redo} className="fx-icon-btn" title="Redo">
             <ArrowUturnRightIcon className="w-5 h-5" />
           </button>
           <hr className="border-[var(--border)]" />
-          <button onClick={clearCanvas} className="p-2 rounded text-bad hover:bg-bad/10" title="Clear Canvas">
+          <button onClick={clearCanvas} className="fx-icon-btn text-bad" title="Clear Canvas">
             <TrashIcon className="w-5 h-5" />
           </button>
-          <button onClick={downloadCanvas} className="p-2 rounded text-[var(--text-muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]" title="Download Canvas">
+          <button onClick={downloadCanvas} className="fx-icon-btn" title="Download Canvas">
             <ArrowPathIcon className="w-5 h-5" />
           </button>
-          <button onClick={toggleFullscreen} className="p-2 rounded text-[var(--text-muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]" title="Exit Fullscreen">
+          <button onClick={toggleFullscreen} className="fx-icon-btn" title="Exit Fullscreen">
             <XMarkIcon className="w-5 h-5" />
           </button>
         </div>

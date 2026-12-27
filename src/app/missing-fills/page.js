@@ -986,7 +986,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
             </button>
           )}
           {matchedResults.length > 0 && filteredResults.length > 0 && (
-            <button
+            <button title="Export CSV"
               onClick={handleExportCSV}
               className="fx-btn-primary"
             >
@@ -1047,8 +1047,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                         <select
                           value={columnMappings[field.key]}
                           onChange={(e) => setColumnMappings(prev => ({ ...prev, [field.key]: e.target.value }))}
-                          className="px-2 py-1.5 rounded border outline-none bg-[var(--card)] text-[var(--foreground)] font-mono text-xs"
-                          style={{ borderColor: 'var(--border)' }}
+                          className="fx-input font-mono"
                         >
                           <option value="">-- Skip Field --</option>
                           {blotterHeaders.map(header => (
@@ -1088,8 +1087,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                       <select
                         value={execIdMatchType}
                         onChange={(e) => setExecIdMatchType(e.target.value)}
-                        className="px-2 py-1 rounded border outline-none bg-[var(--card)] text-[var(--foreground)] font-mono text-xs cursor-pointer"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="fx-input font-mono"
                       >
                         <option value="partial">Partial Match (Drop Copy / Substring)</option>
                         <option value="exact">Exact Match (Strict)</option>
@@ -1120,8 +1118,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                         value={matchTolerance}
                         onChange={(e) => setMatchTolerance(Number(e.target.value))}
                         disabled={!allowFuzzyMatch}
-                        className="px-2 py-1 rounded border outline-none bg-[var(--card)] text-[var(--foreground)] font-mono text-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="fx-input font-mono disabled:cursor-not-allowed"
                       >
                         <option value={0}>Exact Second</option>
                         <option value={2}>Within 2s</option>
@@ -1137,8 +1134,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                       <span className="text-[var(--text-muted)] font-medium shrink-0">Pass-Through / Criteria:</span>
                       <button
                         onClick={() => setIsCriteriaModalOpen(true)}
-                        className="px-2 py-1.5 bg-[var(--primary-faint)] border rounded hover:opacity-90 font-bold cursor-pointer text-xs"
-                        style={{ borderColor: 'var(--primary)', color: 'var(--foreground)' }}
+                        className="fx-btn-secondary fx-btn-sm"
                       >
                         Filters ({selectedSessions.length === availableSessions.length ? 'All' : `${selectedSessions.length}/${availableSessions.length}`} Sessions)
                       </button>
@@ -1190,10 +1186,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
               </div>
               <button 
                 onClick={() => setSelectedResultItem(null)} 
-                className="h-8 w-8 rounded-lg flex items-center justify-center transition-all cursor-pointer hover:bg-[var(--card-hover)]"
-                style={{ border: '1px solid var(--border)', color: 'var(--text-muted)' }}
-                onMouseEnter={e => e.currentTarget.style.color = 'var(--foreground)'}
-                onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+                className="fx-icon-btn"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1396,8 +1389,8 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                       placeholder="Filter by Symbol / ExecID..."
                       value={searchQuery}
                       onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                      className="pl-8 pr-3 py-1.5 rounded-lg border bg-[var(--background)] outline-none text-xs text-[var(--foreground)] placeholder-zinc-600 focus:border-[var(--primary)] transition-all font-mono w-full sm:w-44"
-                      style={{ borderColor: 'var(--border)' }}
+                      className="fx-input !pl-8 font-mono w-full sm:w-44"
+                     
                     />
                   </div>
 
@@ -1498,8 +1491,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                                     investigate(clOrdId, "/latency");
                                   }}
                                   disabled={!clOrdId}
-                                  className="px-2 py-0.5 rounded text-xs font-mono font-semibold flex items-center gap-1 border transition-all disabled:opacity-30"
-                                  style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--primary)' }}
+                                  className="fx-btn-secondary fx-btn-sm"
                                   title="Investigate in Latency Hop Dashboard"
                                 >
                                   <ExternalLink className="h-3 w-3" /> Latency
@@ -1510,8 +1502,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                                     investigate(clOrdId, "/correlation");
                                   }}
                                   disabled={!clOrdId}
-                                  className="px-2 py-0.5 rounded text-xs font-mono font-semibold flex items-center gap-1 border transition-all disabled:opacity-30"
-                                  style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                                  className="fx-btn-secondary fx-btn-sm"
                                   title="Investigate in Sequence Topology Correlation Engine"
                                 >
                                   <ExternalLink className="h-3 w-3" /> Correlation
@@ -1562,7 +1553,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
               </div>
               <button 
                 onClick={() => setIsCriteriaModalOpen(false)} 
-                className="p-1 hover:bg-[var(--card-hover)] rounded text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
+                className="fx-icon-btn"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1627,8 +1618,8 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                   placeholder="Enter specific Order IDs (comma-separated)..."
                   value={filterOrderId}
                   onChange={(e) => setFilterOrderId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border bg-[var(--background)] outline-none text-xs text-[var(--foreground)] placeholder-[var(--text-muted)] focus:border-[var(--primary)] transition-all font-mono"
-                  style={{ borderColor: 'var(--border)' }}
+                  className="fx-input w-full font-mono"
+                 
                 />
                 <span className="text-xs text-[var(--text-muted)] block">Leave blank to process all execution reports. Matches tags 37 or 11.</span>
               </div>
@@ -1699,7 +1690,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                   setIsCriteriaModalOpen(false);
                   handleAnalyze(); // Re-run analysis with the new criteria
                 }}
-                className="px-4 py-2 bg-[var(--primary)] text-[var(--background)] font-bold rounded-lg text-xs hover:opacity-90 transition-opacity cursor-pointer shadow"
+                className="fx-btn-primary"
               >
                 Apply & Analyze
               </button>

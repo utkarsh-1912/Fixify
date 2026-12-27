@@ -239,8 +239,8 @@ export default function AboutPage() {
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search capabilities..."
-              className="w-full pl-8 pr-3 py-2 sm:py-1.5 rounded-xl text-xs font-mono outline-none border transition-colors"
-              style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+              className="fx-input w-full !pl-8 font-mono"
+             
             />
           </div>
         </div>

@@ -212,7 +212,7 @@ export default function FIXDictionaryPage() {
       icon={BookOpen} title="FIX Dictionary Explorer" description="Lookup tag specifications, data types, usage notes, and allowed enum values across standard & custom dialects."
       actions={<>
 <div className="flex items-center gap-2 shrink-0">
-          <Link href="/custom-dialect" className="fx-btn-secondary">
+          <Link title="Manage Custom Dialect" href="/custom-dialect" className="fx-btn-secondary">
             <Upload className="h-3.5 w-3.5" />
             <span>Manage Custom Dialect</span>
           </Link>
@@ -233,8 +233,8 @@ export default function FIXDictionaryPage() {
               placeholder="Search by Tag ID (e.g. 35, 11), Field Name (e.g. ClOrdID), or Data Type..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-[var(--background)] border border-[var(--border)] focus:border-[var(--primary)] outline-none rounded-xl text-xs font-mono text-[var(--foreground)] transition-colors"
-              style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
+              className="fx-input w-full !pl-10 font-mono"
+             
             />
           </div>
 
@@ -244,8 +244,7 @@ export default function FIXDictionaryPage() {
             <select
               value={selectedVersion}
               onChange={(e) => setSelectedVersion(e.target.value)}
-              className="px-3.5 py-2 border border-[var(--border)] rounded-xl text-xs font-mono outline-none cursor-pointer text-[var(--foreground)] focus:border-[var(--primary)]"
-              style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
+              className="fx-input font-mono"
             >
               {versionsList.map((v) => (
                 <option key={v.value} value={v.value}>{v.label}</option>
@@ -393,7 +392,7 @@ export default function FIXDictionaryPage() {
             <select
               value={pageSize}
               onChange={(e) => setPageSize(e.target.value === "all" ? "all" : Number(e.target.value))}
-              className="px-2 py-1 border border-[var(--border)] rounded-lg text-xs font-mono outline-none cursor-pointer text-[var(--foreground)] bg-[var(--card)] focus:border-[var(--primary)]"
+              className="fx-input font-mono"
             >
               <option value={30}>30</option>
               <option value={60}>60</option>
@@ -409,8 +408,7 @@ export default function FIXDictionaryPage() {
             <button
               onClick={() => setCurrentPage(1)}
               disabled={currentPage === 1}
-              className="hidden sm:inline-flex items-center justify-center p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-[var(--foreground)] transition-colors"
-              style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
+              className="fx-icon-btn hidden sm:inline-flex"
               title="First Page"
             >
               <ChevronsLeft className="h-4 w-4" />
@@ -418,8 +416,7 @@ export default function FIXDictionaryPage() {
             <button
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-[var(--foreground)] transition-colors flex items-center justify-center"
-              style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
+              className="fx-icon-btn"
               title="Previous Page"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -448,8 +445,7 @@ export default function FIXDictionaryPage() {
             <button
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-[var(--foreground)] transition-colors flex items-center justify-center"
-              style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
+              className="fx-icon-btn"
               title="Next Page"
             >
               <ChevronRight className="h-4 w-4" />
@@ -457,8 +453,7 @@ export default function FIXDictionaryPage() {
             <button
               onClick={() => setCurrentPage(totalPages)}
               disabled={currentPage === totalPages}
-              className="hidden sm:inline-flex items-center justify-center p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-[var(--foreground)] transition-colors"
-              style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
+              className="fx-icon-btn hidden sm:inline-flex"
               title="Last Page"
             >
               <ChevronsRight className="h-4 w-4" />

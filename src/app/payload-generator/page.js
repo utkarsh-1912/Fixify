@@ -219,7 +219,7 @@ export default function PayloadGeneratorPage() {
                     <div className="flex items-center justify-between gap-1">
                       <span className="truncate text-xs text-[var(--text-muted)]" title={`${f.name} (${f.tag})`}>{f.name} ({f.tag})</span>
                       {optional && (
-                        <button type="button" aria-label={`Remove ${f.name}`} onClick={() => { const { [f.tag]: _removed, ...rest } = draft.values; edit({ values: rest }); }} className="text-[var(--text-muted)] hover:text-bad"><X className="h-3.5 w-3.5" /></button>
+                        <button type="button" aria-label={`Remove ${f.name}`} onClick={() => { const { [f.tag]: _removed, ...rest } = draft.values; edit({ values: rest }); }} className="fx-icon-btn hover:text-bad"><X className="h-3.5 w-3.5" /></button>
                       )}
                     </div>
                     {f.tag === '60' && autoTime
@@ -240,12 +240,12 @@ export default function PayloadGeneratorPage() {
           {spec.groups.map((g) => {
             const rows = draft.groups[g.counter] ?? [];
             return (
-              <PaneSection key={g.counter} title={`${g.name} (${g.counter})`} actions={<button type="button" onClick={() => setRows(g.counter, [...rows, rows.at(-1) ?? defaults.groups[g.counter][0]])} className="fx-btn-secondary"><Plus className="h-3.5 w-3.5" /> Add entry</button>}>
+              <PaneSection key={g.counter} title={`${g.name} (${g.counter})`} actions={<button title="Add entry" type="button" onClick={() => setRows(g.counter, [...rows, rows.at(-1) ?? defaults.groups[g.counter][0]])} className="fx-btn-secondary"><Plus className="h-3.5 w-3.5" /> Add entry</button>}>
                 {rows.map((row, i) => (
                   <div key={i} className="space-y-2 rounded-lg border border-[var(--border)] p-3">
                     <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
                       Entry {i + 1}
-                      <button type="button" aria-label={`Remove entry ${i + 1}`} onClick={() => setRows(g.counter, rows.filter((_, n) => n !== i))} className="hover:text-bad"><Trash2 className="h-3.5 w-3.5" /></button>
+                      <button type="button" aria-label={`Remove entry ${i + 1}`} onClick={() => setRows(g.counter, rows.filter((_, n) => n !== i))} className="fx-icon-btn hover:text-bad"><Trash2 className="h-3.5 w-3.5" /></button>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       {g.fields.map((f) => (
@@ -266,7 +266,7 @@ export default function PayloadGeneratorPage() {
               <div key={f.id} className="flex items-center gap-2">
                 <input aria-label="Tag number" placeholder="Tag" value={f.tag} onChange={(e) => setExtra(extra.map((x) => (x.id === f.id ? { ...x, tag: e.target.value } : x)))} className="fx-input w-20" />
                 <input aria-label="Value" placeholder="Value" value={f.val} onChange={(e) => setExtra(extra.map((x) => (x.id === f.id ? { ...x, val: e.target.value } : x)))} className="fx-input min-w-0 flex-1" />
-                <button type="button" aria-label="Remove field" onClick={() => setExtra(extra.filter((x) => x.id !== f.id))} className="p-1.5 text-[var(--text-muted)] hover:text-bad"><Trash2 className="h-3.5 w-3.5" /></button>
+                <button type="button" aria-label="Remove field" onClick={() => setExtra(extra.filter((x) => x.id !== f.id))} className="fx-icon-btn hover:text-bad"><Trash2 className="h-3.5 w-3.5" /></button>
               </div>
             ))}
           </PaneSection>

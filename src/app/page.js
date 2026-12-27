@@ -974,8 +974,7 @@ export default function LogsProcessorPage() {
                 <span className="font-bold text-[var(--foreground)]">{clOrdIds[0]}</span>
                 <button
                   onClick={() => setIsClOrdChainModalOpen(true)}
-                  className="p-1 rounded transition-all flex items-center justify-center hover:bg-[var(--card-hover)]"
-                  style={{ color: 'var(--primary)' }}
+                  className="fx-icon-btn"
                   title="View ClOrdID Chain"
                 >
                   <Info className="h-3.5 w-3.5 inline cursor-pointer" />
@@ -991,7 +990,7 @@ export default function LogsProcessorPage() {
                   <select
                     value={selectedOrderIdFilter}
                     onChange={(e) => setSelectedOrderIdFilter(e.target.value)}
-                    className="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] outline-none focus:border-[var(--primary)] text-xs font-mono cursor-pointer"
+                    className="fx-input font-mono"
                   >
                     <option value="all">All Order IDs ({orderIds.length})</option>
                     {orderIds.map(oid => (
@@ -1011,8 +1010,7 @@ export default function LogsProcessorPage() {
                 <span className="font-bold text-[var(--foreground)]">{allocIds[0]}</span>
                 <button
                   onClick={() => setIsClOrdChainModalOpen(true)}
-                  className="p-1 rounded transition-all flex items-center justify-center hover:bg-[var(--card-hover)]"
-                  style={{ color: 'var(--primary)' }}
+                  className="fx-icon-btn"
                   title="View AllocID Chain"
                 >
                   <Info className="h-3.5 w-3.5 inline cursor-pointer" />
@@ -1027,8 +1025,7 @@ export default function LogsProcessorPage() {
                 <span className="font-bold text-[var(--foreground)]">{ioiIds[0]}</span>
                 <button
                   onClick={() => setIsClOrdChainModalOpen(true)}
-                  className="p-1 rounded transition-all flex items-center justify-center hover:bg-[var(--card-hover)]"
-                  style={{ color: 'var(--primary)' }}
+                  className="fx-icon-btn"
                   title="View IOIid Chain"
                 >
                   <Info className="h-3.5 w-3.5 inline cursor-pointer" />
@@ -1053,12 +1050,7 @@ export default function LogsProcessorPage() {
                   setFlowPageSize(val === "all" ? "all" : Number(val));
                   setFlowPage(1);
                 }}
-                className="px-1.5 py-0.5 rounded outline-none focus:border-[var(--primary)] text-xs font-mono cursor-pointer border"
-                style={{
-                  background: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--foreground)'
-                }}
+                className="fx-input font-mono"
               >
                 {[5, 10, 20, 50, 100].map(sz => (
                   <option key={sz} value={sz}>{sz}</option>
@@ -1071,12 +1063,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(1)}
                 disabled={currentPage === 1}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
-                style={{
-                  background: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--foreground)'
-                }}
+                className="fx-icon-btn"
                 title="First Page"
               >
                 <ChevronsLeft className="h-3 w-3" />
@@ -1084,12 +1071,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
-                style={{
-                  background: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--foreground)'
-                }}
+                className="fx-icon-btn"
                 title="Previous Page"
               >
                 <ChevronLeft className="h-3 w-3" />
@@ -1100,12 +1082,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
-                style={{
-                  background: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--foreground)'
-                }}
+                className="fx-icon-btn"
                 title="Next Page"
               >
                 <ChevronRight className="h-3 w-3" />
@@ -1113,12 +1090,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(totalPages)}
                 disabled={currentPage === totalPages}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
-                style={{
-                  background: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--foreground)'
-                }}
+                className="fx-icon-btn"
                 title="Last Page"
               >
                 <ChevronsRight className="h-3 w-3" />
@@ -1427,8 +1399,7 @@ export default function LogsProcessorPage() {
                   <span className="font-bold text-[var(--foreground)]">{clOrdIds[0]}</span>
                   <button
                     onClick={() => setIsClOrdChainModalOpen(true)}
-                    className="p-1 rounded transition-all flex items-center justify-center hover:bg-[var(--card-hover)]"
-                    style={{ color: 'var(--primary)' }}
+                    className="fx-icon-btn"
                     title="View ClOrdID Chain"
                   >
                     <Info className="h-3.5 w-3.5 inline cursor-pointer" />
@@ -1444,7 +1415,7 @@ export default function LogsProcessorPage() {
                     <select
                       value={selectedOrderIdFilter}
                       onChange={(e) => setSelectedOrderIdFilter(e.target.value)}
-                      className="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] outline-none focus:border-[var(--primary)] text-xs font-mono cursor-pointer"
+                      className="fx-input font-mono"
                     >
                       <option value="all">All ({orderIds.length})</option>
                       {orderIds.map(oid => (
@@ -1464,8 +1435,7 @@ export default function LogsProcessorPage() {
                   <span className="font-bold text-[var(--foreground)]">{allocIds[0]}</span>
                   <button
                     onClick={() => setIsClOrdChainModalOpen(true)}
-                    className="p-1 rounded transition-all flex items-center justify-center hover:bg-[var(--card-hover)]"
-                    style={{ color: 'var(--primary)' }}
+                    className="fx-icon-btn"
                     title="View AllocID Chain"
                   >
                     <Info className="h-3.5 w-3.5 inline cursor-pointer" />
@@ -1480,8 +1450,7 @@ export default function LogsProcessorPage() {
                   <span className="font-bold text-[var(--foreground)]">{ioiIds[0]}</span>
                   <button
                     onClick={() => setIsClOrdChainModalOpen(true)}
-                    className="p-1 rounded transition-all flex items-center justify-center hover:bg-[var(--card-hover)]"
-                    style={{ color: 'var(--primary)' }}
+                    className="fx-icon-btn"
                     title="View IOIid Chain"
                   >
                     <Info className="h-3.5 w-3.5 inline cursor-pointer" />
@@ -1513,12 +1482,7 @@ export default function LogsProcessorPage() {
                   setFlowPageSize(val === "all" ? "all" : Number(val));
                   setFlowPage(1);
                 }}
-                className="px-1.5 py-0.5 rounded outline-none focus:border-[var(--primary)] text-xs font-mono cursor-pointer border"
-                style={{
-                  background: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--foreground)'
-                }}
+                className="fx-input font-mono"
               >
                 {[5, 10, 20, 50, 100].map(sz => (
                   <option key={sz} value={sz}>{sz}</option>
@@ -1531,12 +1495,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(1)}
                 disabled={currentPage === 1}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
-                style={{
-                  background: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--foreground)'
-                }}
+                className="fx-icon-btn"
                 title="First Page"
               >
                 <ChevronsLeft className="h-3 w-3" />
@@ -1544,12 +1503,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
-                style={{
-                  background: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--foreground)'
-                }}
+                className="fx-icon-btn"
                 title="Previous Page"
               >
                 <ChevronLeft className="h-3 w-3" />
@@ -1560,12 +1514,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
-                style={{
-                  background: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--foreground)'
-                }}
+                className="fx-icon-btn"
                 title="Next Page"
               >
                 <ChevronRight className="h-3 w-3" />
@@ -1573,12 +1522,7 @@ export default function LogsProcessorPage() {
               <button
                 onClick={() => setFlowPage(totalPages)}
                 disabled={currentPage === totalPages}
-                className="p-1 rounded transition-all flex items-center justify-center border disabled:opacity-30 hover:bg-[var(--card-hover)] "
-                style={{
-                  background: 'var(--card)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--foreground)'
-                }}
+                className="fx-icon-btn"
                 title="Last Page"
               >
                 <ChevronsRight className="h-3 w-3" />
@@ -1800,7 +1744,7 @@ export default function LogsProcessorPage() {
           <button
             onClick={() => setFlowZoom(prev => Math.min(2.0, Number((prev + 0.1).toFixed(1))))}
             disabled={flowZoom >= 2.0}
-            className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--foreground)] disabled:opacity-30 transition-colors flex items-center justify-center"
+            className="fx-icon-btn"
             title="Zoom In (Increase Width)"
           >
             <ZoomIn className="h-3 w-3" />
@@ -1811,7 +1755,7 @@ export default function LogsProcessorPage() {
           <button
             onClick={() => setFlowZoom(prev => Math.max(0.4, Number((prev - 0.1).toFixed(1))))}
             disabled={flowZoom <= 0.4}
-            className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--foreground)] disabled:opacity-30 transition-colors flex items-center justify-center"
+            className="fx-icon-btn"
             title="Zoom Out (Reduce Width)"
           >
             <ZoomOut className="h-3 w-3" />
@@ -1819,7 +1763,7 @@ export default function LogsProcessorPage() {
           {flowZoom !== 1.0 && (
             <button
               onClick={() => setFlowZoom(1.0)}
-              className="p-0.5 rounded text-[var(--primary)] hover:text-[var(--foreground)] transition-colors flex items-center justify-center"
+              className="fx-icon-btn"
               title="Reset Zoom"
             >
               <RefreshCw className="h-3 w-3" />
@@ -1936,10 +1880,7 @@ export default function LogsProcessorPage() {
                       </span>
                       <button
                         onClick={() => removeFile(f.name)}
-                        className="transition-colors"
-                        style={{ color: 'var(--text-muted)' }}
-                        onMouseEnter={e => e.currentTarget.style.color = 'var(--bad)'}
-                        onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+                        className="fx-icon-btn"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -2014,10 +1955,7 @@ export default function LogsProcessorPage() {
             </div>
             <button
               onClick={() => setSelectedLineInfo(null)}
-              className="h-8 w-8 rounded-lg flex items-center justify-center transition-all"
-              style={{ border: '1px solid var(--border)', color: 'var(--text-muted)' }}
-              onMouseEnter={e => e.currentTarget.style.color = 'var(--foreground)'}
-              onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+              className="fx-icon-btn"
             >
               ✕
             </button>
@@ -2025,21 +1963,21 @@ export default function LogsProcessorPage() {
 
           {/* Tab Selector */}
           {(selectedLineInfo.clOrdID || selectedLineInfo.validation?.tags?.['37'] || selectedLineInfo.validation?.tags?.['70'] || selectedLineInfo.validation?.tags?.['72'] || selectedLineInfo.validation?.tags?.['23'] || selectedLineInfo.validation?.tags?.['26']) && (
-            <div className="flex border-b border-[var(--border)] shrink-0 bg-[var(--background)]">
+            <div className="fx-tab-group m-3 mb-0 shrink-0">
               <button
-                className={`flex-1 py-3 text-xs sm:text-xs font-semibold border-b-2 transition-all ${inspectorTab === 'details' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
+                className={`fx-tab flex-1 justify-center ${inspectorTab === 'details' ? 'active' : ''}`}
                 onClick={() => setInspectorTab('details')}
               >
                 Details
               </button>
               <button
-                className={`flex-1 py-3 text-xs sm:text-xs font-semibold border-b-2 transition-all ${inspectorTab === 'lifecycle' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
+                className={`fx-tab flex-1 justify-center ${inspectorTab === 'lifecycle' ? 'active' : ''}`}
                 onClick={() => setInspectorTab('lifecycle')}
               >
                 Timeline
               </button>
               <button
-                className={`flex-1 py-3 text-xs sm:text-xs font-semibold border-b-2 transition-all ${inspectorTab === 'sequence' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
+                className={`fx-tab flex-1 justify-center ${inspectorTab === 'sequence' ? 'active' : ''}`}
                 onClick={() => setInspectorTab('sequence')}
               >
                 Sequence Flow
@@ -2179,10 +2117,7 @@ export default function LogsProcessorPage() {
                               setTagSearchQuery("");
                               setShowTagSearch(false);
                             }} 
-                            className="p-1 rounded shrink-0 cursor-pointer hover:bg-[var(--primary-faint)] transition-colors"
-                            style={{
-                              color: 'var(--text-muted)'
-                            }}
+                            className="fx-icon-btn shrink-0"
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -2191,12 +2126,7 @@ export default function LogsProcessorPage() {
                         <button
                           onClick={() => setShowTagSearch(true)}
                           title="Search Fields"
-                          className="p-1 rounded transition-all border cursor-pointer hover:bg-[var(--primary-faint)]"
-                          style={{
-                            borderColor: 'var(--border)',
-                            backgroundColor: 'transparent',
-                            color: 'var(--text-muted)'
-                          }}
+                          className="fx-icon-btn"
                         >
                           <Search className="h-3.5 w-3.5" />
                         </button>
@@ -2346,15 +2276,10 @@ export default function LogsProcessorPage() {
                         placeholder="Filter messages (e.g. 35=D)..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs font-mono"
-                        style={{
-                          background: 'var(--card)',
-                          border: '1px solid var(--border)',
-                          color: 'var(--foreground)',
-                          outline: 'none',
-                        }}
-                        onFocus={e => e.target.style.borderColor = 'var(--primary)'}
-                        onBlur={e => e.target.style.borderColor = 'var(--border)'}
+                        className="fx-input w-full !pl-8 font-mono"
+                       
+                       
+                       
                       />
                     </div>
                     <span className="text-xs text-[var(--text-muted)] font-mono text-right w-full block">
@@ -2400,11 +2325,8 @@ export default function LogsProcessorPage() {
                               <div className="flex items-center gap-2">
                                 <button
                                   onClick={(e) => { e.preventDefault(); downloadFile(fileObj); }}
-                                  className="p-1.5 rounded-lg transition-all"
+                                  className="fx-icon-btn"
                                   title="Download file"
-                                  style={{ color: 'var(--text-muted)' }}
-                                  onMouseEnter={e => { e.stopPropagation(); e.currentTarget.style.color = 'var(--foreground)'; }}
-                                  onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
                                 >
                                   <Download className="h-4 w-4" />
                                 </button>
@@ -2571,8 +2493,7 @@ function ClOrdIdChainModal({ isOpen, onClose, chain: sessionsData }) {
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] "
-            style={{ color: 'var(--text-muted)' }}
+            className="fx-icon-btn"
           >
             <X className="h-4 w-4" />
           </button>

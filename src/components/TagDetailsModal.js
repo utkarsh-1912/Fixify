@@ -121,8 +121,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] "
-            style={{ color: 'var(--text-muted)' }}
+            className="fx-icon-btn"
           >
             <X className="h-4 w-4" />
           </button>
@@ -193,7 +192,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
                       type="button"
                       onClick={() => onTagSelect && onTagSelect(t)}
                       disabled={!onTagSelect}
-                      className="px-2 py-0.5 text-xs rounded-lg border flex items-center gap-1 transition-all text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--text-muted)] bg-[var(--card)] hover:text-[var(--foreground)] select-none font-mono hover:scale-105"
+                      className="fx-btn-secondary fx-btn-sm"
                     >
                       <Hash className="h-2.5 w-2.5 text-[var(--primary)]" />
                       <span>{t}</span>
@@ -269,7 +268,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
                         placeholder="Filter allowed values..."
                         value={enumSearch}
                         onChange={(e) => setEnumSearch(e.target.value)}
-                        className="px-2 py-1 bg-[var(--background)] border border-[var(--border)] focus:border-[var(--primary)] outline-none rounded-lg text-xs font-mono text-[var(--foreground)] w-full sm:w-44 transition-all"
+                        className="fx-input font-mono w-full sm:w-44"
                       />
                     )}
                   </div>

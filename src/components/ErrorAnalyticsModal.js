@@ -60,8 +60,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] "
-            style={{ color: 'var(--text-muted)' }}
+            className="fx-icon-btn"
           >
             <X className="h-4 w-4" />
           </button>
@@ -98,7 +97,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
                       <div className="flex items-center gap-1.5">
                         <button
                           onClick={() => handleCopy(line.id, line.content)}
-                          className="px-2 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--text-muted)] bg-[var(--card)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-all flex items-center gap-1 select-none"
+                          className="fx-btn-secondary fx-btn-sm"
                         >
                           {isCopied ? (
                             <>
@@ -114,8 +113,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
                         </button>
                         <button
                           onClick={() => onInspect(line)}
-                          className="px-2 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)] hover:text-[var(--foreground)] transition-all flex items-center gap-1 select-none font-bold"
-                          style={{ borderColor: 'var(--primary-border)' }}
+                          className="fx-btn-secondary fx-btn-sm"
                         >
                           <Eye className="h-3 w-3" />
                           <span className="text-xs">Inspect</span>

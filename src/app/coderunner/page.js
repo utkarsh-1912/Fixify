@@ -417,11 +417,10 @@ export default function CodeRunnerPage() {
   };
 
   const renderToolbar = () => (
-    <div className="flex flex-wrap items-center gap-4 w-full justify-between sm:justify-start">
-      <div className="flex flex-wrap items-center gap-4">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 w-full justify-between sm:justify-start">
+      <div className="flex items-center gap-2 sm:gap-4">
         {/* Layout panes selector */}
         <div className="flex items-center gap-2">
-          <span className="fx-section-label md:hidden">Layout:</span>
           <div className="fx-tab-group">
             <button
               type="button"
@@ -444,8 +443,9 @@ export default function CodeRunnerPage() {
 
         {/* Language selector */}
         <div className="flex items-center gap-2 md:border-l border-[var(--border)] md:pl-4">
-          <span className="fx-section-label">Language:</span>
+          <span className="fx-section-label hidden sm:inline" aria-hidden="true">Language:</span>
           <select
+            aria-label="Language"
             value={lang}
             onChange={(e) => {
               const selected = e.target.value;
@@ -499,7 +499,7 @@ export default function CodeRunnerPage() {
         <button
           type="button"
           onClick={() => setIsFocusMode(false)}
-          className="p-1.5 rounded-lg border border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)] transition-all cursor-pointer hover:bg-[var(--primary-border)] shrink-0 ml-auto"
+          className="fx-icon-btn shrink-0 ml-auto"
           title="Exit Focus Mode (Fullscreen)"
         >
           <Minimize2 className="h-3.5 w-3.5" />
@@ -543,14 +543,14 @@ export default function CodeRunnerPage() {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={switchToThreePaneLayout}
-                    className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                    className="fx-icon-btn"
                     title="Switch to 3-pane layout"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => setActiveModal('description')}
-                    className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                    className="fx-icon-btn"
                     title="Open in Fullscreen"
                   >
                     <Maximize2 className="h-3.5 w-3.5" />
@@ -614,14 +614,14 @@ export default function CodeRunnerPage() {
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setEditorHeight(0)}
-                      className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                      className="fx-icon-btn"
                       title="Collapse Source Editor"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => setActiveModal('editor')}
-                      className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                      className="fx-icon-btn"
                       title="Open in Fullscreen"
                     >
                       <Maximize2 className="h-3.5 w-3.5" />
@@ -685,14 +685,14 @@ export default function CodeRunnerPage() {
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => setEditorHeight(100)}
-                        className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                        className="fx-icon-btn"
                         title="Collapse Input/Output Console"
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
                       </button>
                       <button
                         onClick={() => setActiveModal('stdin')}
-                        className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                        className="fx-icon-btn"
                         title="Open in Fullscreen"
                       >
                         <Maximize2 className="h-3.5 w-3.5" />
@@ -740,14 +740,14 @@ export default function CodeRunnerPage() {
                       )}
                       <button
                         onClick={() => setEditorHeight(100)}
-                        className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                        className="fx-icon-btn"
                         title="Collapse Input/Output Console"
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
                       </button>
                       <button
                         onClick={() => setActiveModal('output')}
-                        className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                        className="fx-icon-btn"
                         title="Open in Fullscreen"
                       >
                         <Maximize2 className="h-3.5 w-3.5" />
@@ -831,14 +831,14 @@ export default function CodeRunnerPage() {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={switchToFourPaneLayout}
-                    className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                    className="fx-icon-btn"
                     title="Switch to 4-pane layout"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => setActiveModal('editor')}
-                    className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                    className="fx-icon-btn"
                     title="Open in Fullscreen"
                   >
                     <Maximize2 className="h-3.5 w-3.5" />
@@ -920,14 +920,14 @@ export default function CodeRunnerPage() {
                     )}
                     <button
                       onClick={() => setEditorHeight(0)}
-                      className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                      className="fx-icon-btn"
                       title="Collapse Console Output"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => setActiveModal('output')}
-                      className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                      className="fx-icon-btn"
                       title="Open in Fullscreen"
                     >
                       <Maximize2 className="h-3.5 w-3.5" />
@@ -986,14 +986,14 @@ export default function CodeRunnerPage() {
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setEditorHeight(100)}
-                      className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                      className="fx-icon-btn"
                       title="Collapse Stdin Stream"
                     >
                       <ChevronDown className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => setActiveModal('stdin')}
-                      className="p-1 hover:text-[var(--primary)] transition-colors text-[var(--text-muted)]"
+                      className="fx-icon-btn"
                       title="Open in Fullscreen"
                     >
                       <Maximize2 className="h-3.5 w-3.5" />
@@ -1086,10 +1086,7 @@ export default function CodeRunnerPage() {
               </span>
               <button
                 onClick={() => setActiveModal(null)}
-                className="h-8 w-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all"
-                style={{ border: '1px solid var(--border)', color: 'var(--text-muted)' }}
-                onMouseEnter={e => e.currentTarget.style.color = 'var(--foreground)'}
-                onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+                className="fx-icon-btn"
               >
                 ✕
               </button>

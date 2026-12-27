@@ -570,7 +570,7 @@ export default function InterpreterPage() {
                   <button 
                     type="button" 
                     onClick={() => setShowSidebar(false)}
-                    className="text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors p-0.5 rounded-lg"
+                    className="fx-icon-btn"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -912,8 +912,7 @@ export default function InterpreterPage() {
               </div>
               <button
                 onClick={() => setModelDetails(null)}
-                className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] mt-1"
-                style={{ color: 'var(--text-muted)' }}
+                className="fx-icon-btn mt-1"
               >
                 <X className="h-4 w-4" />
               </button>

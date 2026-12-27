@@ -102,7 +102,7 @@ function InlineLabel({ node, updateLabel }) {
           setEditing(false);
         }
       }}
-      className="px-1 py-0.5 text-xs text-[var(--foreground)] border border-[var(--border)] rounded bg-[var(--background)] outline-none w-full"
+      className="fx-input w-full"
     />
   ) : (
     <div
@@ -1149,7 +1149,7 @@ function FlowchartPage() {
             <input
               value={node.data.label || ""}
               onChange={(e) => updateNodeLabel(node.id, e.target.value)}
-              className="w-full px-2.5 py-1.5 border border-[var(--border)] bg-[var(--background)] rounded-xl text-xs text-[var(--foreground)] outline-none focus:border-ok"
+              className="fx-input w-full"
             />
           </div>
 
@@ -1194,7 +1194,7 @@ function FlowchartPage() {
                     placeholder="Search tags (e.g. 55, Symbol, Buy)..."
                     value={tagSearchQuery}
                     onChange={(e) => { setTagSearchQuery(e.target.value); setTagPage(0); }}
-                    className="w-full pl-7 pr-3 py-1.5 bg-[var(--background)] border border-[var(--border)] rounded-lg text-xs font-mono text-[var(--foreground)] outline-none focus:border-ok"
+                    className="fx-input w-full !pl-7 font-mono"
                   />
                 </div>
 
@@ -1205,8 +1205,7 @@ function FlowchartPage() {
                       <button
                         key={ft.tag}
                         onClick={() => { setTagSearchQuery(ft.tag); setTagPage(0); }}
-                        className="text-xs font-mono font-bold px-1.5 py-0.5 rounded border transition-colors"
-                        style={{ background: 'color-mix(in srgb, var(--ok) 5%, transparent)', borderColor: 'color-mix(in srgb, var(--ok) 20%, transparent)', color: 'var(--foreground)' }}
+                        className="fx-btn-secondary fx-btn-sm"
                       >
                         {ft.tag} · {ft.label}
                       </button>
@@ -1253,7 +1252,7 @@ function FlowchartPage() {
                     <button
                       onClick={() => setTagPage(p => Math.max(0, p - 1))}
                       disabled={safePage === 0}
-                      className="text-xs font-mono px-2 py-0.5 rounded border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] disabled:opacity-30 transition-colors"
+                      className="fx-btn-secondary fx-btn-sm"
                     >
                       ‹ Prev
                     </button>
@@ -1263,7 +1262,7 @@ function FlowchartPage() {
                     <button
                       onClick={() => setTagPage(p => Math.min(totalPages - 1, p + 1))}
                       disabled={safePage >= totalPages - 1}
-                      className="text-xs font-mono px-2 py-0.5 rounded border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] disabled:opacity-30 transition-colors"
+                      className="fx-btn-secondary fx-btn-sm"
                     >
                       Next ›
                     </button>
@@ -1287,7 +1286,7 @@ function FlowchartPage() {
               value={selectedEdge.label || ""}
               onChange={(e) => updateEdgeLabel(selectedEdge.id, e.target.value)}
               placeholder="Add flow description..."
-              className="w-full px-2.5 py-1.5 border border-[var(--border)] bg-[var(--background)] rounded-xl text-xs text-[var(--foreground)] outline-none focus:border-ok font-sans"
+              className="fx-input w-full"
             />
           </div>
         </div>
@@ -1328,7 +1327,7 @@ function FlowchartPage() {
             }
             if (!isDesktop) setIsLeftDrawerOpen(false);
           }}
-          className="w-full px-2 py-1.5 border border-[var(--border)] bg-[var(--background)] rounded-lg text-xs font-mono text-[var(--foreground)] outline-none focus:border-[var(--primary)] cursor-pointer"
+          className="fx-input w-full font-mono"
         >
           <option value="" disabled>Load scenario...</option>
           <optgroup label="Industry Templates" className="bg-[var(--background)] text-[var(--foreground)]">
@@ -1520,8 +1519,7 @@ function FlowchartPage() {
             resetChart();
             if (!isDesktop) setIsLeftDrawerOpen(false);
           }}
-          className="w-full px-3 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
-          style={{ border: '1px solid color-mix(in srgb, var(--bad) 20%, transparent)', background: 'color-mix(in srgb, var(--bad) 5%, transparent)', color: 'var(--bad)' }}
+          className="fx-btn-secondary w-full text-bad"
         >
           <Trash2 className="h-3.5 w-3.5" /> <span className="inline">Clear</span>
         </button>
@@ -1540,7 +1538,7 @@ function FlowchartPage() {
           {selectedNode && (
             <button
               onClick={deleteSelected}
-              className="w-full py-2 bg-bad hover:bg-bad font-bold rounded-xl text-white text-xs transition-colors flex items-center justify-center gap-1.5 shrink-0"
+              className="fx-btn-secondary w-full shrink-0"
             >
               <Trash2 className="h-4 w-4" /> <span className="inline">Delete Component</span>
             </button>
@@ -1548,7 +1546,7 @@ function FlowchartPage() {
           {selectedEdge && (
             <button
               onClick={deleteSelectedEdge}
-              className="w-full py-2 bg-bad hover:bg-bad font-bold rounded-xl text-white text-xs transition-colors flex items-center justify-center gap-1.5 shrink-0"
+              className="fx-btn-secondary w-full shrink-0"
             >
               <Trash2 className="h-4 w-4" /> <span className="inline">Delete Connection</span>
             </button>
@@ -1671,7 +1669,7 @@ function FlowchartPage() {
               <button
                 onClick={handleStepBackward}
                 disabled={playbackIndex <= 0}
-                className="p-1 hover:bg-[var(--card-hover)] rounded disabled:opacity-20 disabled:pointer-events-none transition-colors"
+                className="fx-icon-btn"
                 title="Step Backward"
               >
                 <SkipBack className="h-3 w-3 text-[var(--foreground)]" />
@@ -1679,8 +1677,7 @@ function FlowchartPage() {
               
               <button
                 onClick={handlePlayPause}
-                className="h-5.5 w-5.5 rounded flex items-center justify-center transition-all bg-[var(--primary)] text-[var(--background)] hover:opacity-90 shrink-0"
-                style={{ background: 'var(--primary)', color: '#000000' }}
+                className="fx-btn-primary w-5.5 shrink-0"
                 title={isPlaying ? "Pause" : "Play Replay"}
               >
                 {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -1689,7 +1686,7 @@ function FlowchartPage() {
               <button
                 onClick={handleStepForward}
                 disabled={playbackIndex >= getSortedSequenceNodeIds().length - 1}
-                className="p-1 hover:bg-[var(--card-hover)] rounded disabled:opacity-20 disabled:pointer-events-none transition-colors"
+                className="fx-icon-btn"
                 title="Step Forward"
               >
                 <SkipForward className="h-3 w-3 text-[var(--foreground)]" />
@@ -1700,7 +1697,7 @@ function FlowchartPage() {
               <button
                 onClick={handleStop}
                 disabled={playbackIndex === -1}
-                className="p-1 hover:bg-[var(--card-hover)] rounded disabled:opacity-20 disabled:pointer-events-none transition-colors"
+                className="fx-icon-btn"
                 title="Stop & Reset"
               >
                 <Square className="h-3 w-3 text-[var(--foreground)]" />
@@ -1730,7 +1727,7 @@ function FlowchartPage() {
                     <span className="font-bold text-xs text-[var(--text-muted)] ">Tools & Palette</span>
                     <button 
                       onClick={() => setIsLeftDrawerOpen(false)}
-                      className="p-1 hover:text-[var(--primary)] text-[var(--text-muted)] transition-colors"
+                      className="fx-icon-btn"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -1754,7 +1751,7 @@ function FlowchartPage() {
                     <span className="font-bold text-xs text-[var(--text-muted)] ">Properties & Layout</span>
                     <button 
                       onClick={() => setIsRightDrawerOpen(false)}
-                      className="p-1 hover:text-[var(--primary)] text-[var(--text-muted)] transition-colors"
+                      className="fx-icon-btn"
                     >
                       <X className="h-4 w-4" />
                     </button>

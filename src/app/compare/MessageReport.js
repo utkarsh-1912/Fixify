@@ -137,7 +137,7 @@ export default function MessageReport({ pairs, index, onIndex, delimiter, onSele
           <div className="flex max-h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
             <div className="flex items-center gap-2 border-b border-[var(--border)] px-6 py-4 text-sm font-bold">
               <Layers className="h-4 w-4 text-[var(--primary)]" /> Full tag comparison ({shown.length} tags)
-              <button type="button" onClick={() => setShowAll(false)} aria-label="Close" className="ml-auto cursor-pointer text-[var(--text-muted)]"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setShowAll(false)} aria-label="Close" className="fx-icon-btn ml-auto"><X className="h-4 w-4" /></button>
             </div>
             <div className="overflow-y-auto p-6"><DiffTable rows={shown} pair={pair} onSelectTag={onSelectTag} wrap /></div>
           </div>

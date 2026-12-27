@@ -206,8 +206,7 @@ export default function ContactPage() {
               <select
                 value={formCategory}
                 onChange={e => setFormCategory(e.target.value)}
-                className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl text-xs font-mono outline-none border transition-colors cursor-pointer"
-                style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                className="fx-input w-full font-mono"
               >
                 <option value="integration">Integration &amp; Log Onboarding</option>
                 <option value="schema">Custom QuickFIX Dialect XML Request</option>
@@ -224,8 +223,8 @@ export default function ContactPage() {
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
                 placeholder="e.g. CME iLink3 Custom Tag 1028 Mapping Request"
-                className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl text-xs font-mono outline-none border transition-colors"
-                style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                className="fx-input w-full font-mono"
+               
               />
             </div>
           </div>
@@ -238,8 +237,8 @@ export default function ContactPage() {
               value={message}
               onChange={e => setMessage(e.target.value)}
               placeholder="Describe your inquiry or attach anonymized tag specs..."
-              className="w-full p-3 sm:p-3.5 rounded-xl text-xs font-mono outline-none border transition-colors resize-none"
-              style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+              className="fx-input w-full font-mono resize-none"
+             
             />
           </div>
 
@@ -263,8 +262,7 @@ export default function ContactPage() {
               <span className="font-mono text-xs font-bold select-all text-[var(--primary)] truncate">support@fixify.4u</span>
               <button
                 onClick={() => handleCopyEmail('support@fixify.4u')}
-                className="w-full sm:w-auto px-3 py-1.5 rounded-lg text-xs font-mono border transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer hover:bg-[var(--card)]"
-                style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                className="fx-btn-secondary w-full sm:w-auto shrink-0"
               >
                 {copiedEmail ? <Check className="h-3 w-3 text-ok" /> : <Copy className="h-3 w-3" />}
                 {copiedEmail ? 'Copied!' : 'Copy'}

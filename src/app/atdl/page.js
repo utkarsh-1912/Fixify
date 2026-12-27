@@ -805,13 +805,12 @@ function ControlField({ control, param, value, onChange, errors, dirty, disabled
         return (
           <div className='relative'>
             <select value={value || ''} onChange={x => onChange(x.target.value)} disabled={disabled}
-              className={baseInput + ' pr-8 appearance-none cursor-pointer'}
-              style={{ ...inputStyle, background: 'var(--background)', color: 'var(--foreground)' }}
+              className={baseInput}
+              style={inputStyle}
             >
               <option value=''>— Select —</option>
               {ep.map(e => <option key={e.enumID} value={e.enumID}>{e.uiRep}</option>)}
             </select>
-            <ChevronDown className='pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5' style={{ color: 'var(--text-muted)' }} />
           </div>
         );
       case 'slider': {
@@ -937,15 +936,14 @@ function ControlField({ control, param, value, onChange, errors, dirty, disabled
           <div className='flex gap-2'>
             <div className='relative flex-1'>
               <select value={myMonth} onChange={x => onChange((myYear || new Date().getFullYear().toString()) + x.target.value)} disabled={disabled}
-                className={baseInput + ' pr-8 appearance-none cursor-pointer'}
-                style={{ ...inputStyle, background: 'var(--background)', color: 'var(--foreground)' }}
+                className={baseInput}
+                style={inputStyle}
               >
                 <option value=''>Month</option>
                 {['01','02','03','04','05','06','07','08','09','10','11','12'].map((m, i) => (
                   <option key={m} value={m}>{['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i]}</option>
                 ))}
               </select>
-              <ChevronDown className='pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5' style={{ color: 'var(--text-muted)' }} />
             </div>
             <input type='number' value={myYear} min='2000' max='2099' placeholder='YYYY' disabled={disabled}
               onChange={x => onChange(x.target.value.slice(0,4) + myMonth)}
@@ -1085,7 +1083,7 @@ function ControlField({ control, param, value, onChange, errors, dirty, disabled
                 onChange(badge.value);
                 setLocalVal(badge.value);
               }}
-              className='text-xs font-mono font-bold px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--card-hover)] hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-all cursor-pointer'
+              className="fx-btn-secondary fx-btn-sm"
             >
               {badge.label}
             </button>
@@ -1177,8 +1175,8 @@ function ParameterMapTable({ parameters, values, search, setSearch }) {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder='Filter by name, tag, or type…'
-          className='w-full pl-7 pr-7 py-1 text-xs font-mono rounded border outline-none'
-          style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+          className="fx-input w-full !pl-7 !pr-7 font-mono"
+         
         />
         {search && (
           <button onClick={() => setSearch('')} className='absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer bg-transparent border-none outline-none'>
@@ -1236,23 +1234,23 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
             <p className='text-xs text-[var(--text-muted)]'>{lineCount} lines · Review source code or structural outline</p>
           </div>
           <div className='flex items-center gap-2'>
-            <div className='flex border border-[var(--border)] rounded overflow-hidden shrink-0'>
+            <div className='fx-tab-group shrink-0'>
               <button
                 type='button'
                 onClick={() => setActiveTab('editor')}
-                className={`px-3 py-1 flex items-center gap-1.5 text-xs font-bold border-none cursor-pointer outline-none transition-colors ${activeTab === 'editor' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
+                className={`fx-tab ${activeTab === 'editor' ? 'active' : ''}`}
               >
                 <Code2 className='h-3 w-3' /> XML Code
               </button>
               <button
                 type='button'
                 onClick={() => setActiveTab('outline')}
-                className={`px-3 py-1 flex items-center gap-1.5 text-xs font-bold border-none cursor-pointer outline-none transition-colors ${activeTab === 'outline' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
+                className={`fx-tab ${activeTab === 'outline' ? 'active' : ''}`}
               >
                 <Layers className='h-3 w-3' /> File Outline
               </button>
             </div>
-            <button type='button' onClick={onClose} className='p-1 border border-[var(--border)] bg-transparent rounded cursor-pointer'>
+            <button type='button' onClick={onClose} className="fx-icon-btn">
               <X className='h-4 w-4' />
             </button>
           </div>
@@ -1263,7 +1261,7 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
             <textarea
               value={content}
               onChange={e => onChange(e.target.value)}
-              className='w-full h-[55vh] min-h-[300px] p-3 rounded-xl text-xs font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] outline-none resize-none'
+              className='fx-input w-full h-[55vh] min-h-[300px] resize-none'
               style={{ letterSpacing: '-0.01em' }}
               spellCheck={false}
             />
@@ -2121,10 +2119,10 @@ export default function ATDLRendererPage() {
       actions={<>
 {isValid && (
             <div className='flex items-center gap-1.5 shrink-0'>
-              <button onClick={handleReset} className='fx-btn-secondary'>
+              <button title="Reset" onClick={handleReset} className='fx-btn-secondary'>
                 <RotateCcw className='h-3 w-3' /> Reset
               </button>
-              <button onClick={handleClear} className='fx-btn-secondary' style={{ color: 'var(--bad)', borderColor: 'color-mix(in srgb, var(--bad) 30%, transparent)' }}>
+              <button title="Clear" onClick={handleClear} className='fx-btn-secondary' style={{ color: 'var(--bad)', borderColor: 'color-mix(in srgb, var(--bad) 30%, transparent)' }}>
                 <Trash2 className='h-3 w-3' /> Clear
               </button>
             </div>
@@ -2152,7 +2150,7 @@ export default function ATDLRendererPage() {
                   <button
                     type='button'
                     onClick={(e) => handleTabClose(tab.id, e)}
-                    className='hover:bg-[var(--card-hover)] rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors bg-transparent border-none'
+                    className="fx-icon-btn"
                   >
                     <X className='h-2.5 w-2.5' />
                   </button>
@@ -2221,7 +2219,7 @@ export default function ATDLRendererPage() {
                       value={xmlInput}
                       onChange={e => setXmlInput(e.target.value)}
                       placeholder={'Paste FIXatdl 1.1 or 1.2 XML here…\n\n<Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core">\n  <Strategy name="VWAP" ...>'}
-                      className='w-full h-64 p-3 rounded-xl resize-none text-xs font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] outline-none'
+                      className='fx-input w-full h-64 resize-none'
                       style={{ letterSpacing: '-0.01em' }}
                       spellCheck={false}
                     />
@@ -2280,7 +2278,7 @@ export default function ATDLRendererPage() {
                   <select
                     value={selectedRegion}
                     onChange={e => setSelectedRegion(e.target.value)}
-                    className='px-2 py-1 text-xs font-mono outline-none border rounded bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] cursor-pointer'
+                    className="fx-input font-mono"
                     aria-label='Region'
                   >
                     <option value='All'>All Regions</option>
@@ -2295,7 +2293,7 @@ export default function ATDLRendererPage() {
                   <select
                     value={selectedSecurityType}
                     onChange={e => setSelectedSecurityType(e.target.value)}
-                    className='px-2 py-1 text-xs font-mono outline-none border rounded bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] cursor-pointer'
+                    className="fx-input font-mono"
                     aria-label='Security Type'
                   >
                     <option value='All'>All Types</option>
@@ -2309,7 +2307,7 @@ export default function ATDLRendererPage() {
                 <select
                   value={activeStratIdx}
                   onChange={e => handleStrategySwitch(Number(e.target.value))}
-                  className='px-2 py-1 text-xs font-semibold border rounded bg-[var(--background)] border-[var(--primary-border)] text-[var(--foreground)] outline-none cursor-pointer'
+                  className="fx-input"
                   aria-label='Select strategy'
                 >
                   {filteredStrategies.map((s, i) => (
@@ -2322,7 +2320,7 @@ export default function ATDLRendererPage() {
                   <select
                     value={selectedSubStrategy}
                     onChange={e => setSelectedSubStrategy(e.target.value)}
-                    className='px-2 py-1 text-xs font-mono border rounded bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] outline-none cursor-pointer'
+                    className="fx-input font-mono"
                     aria-label='Sub-Strategy'
                   >
                     <option value=''>Sub-Strategy: None</option>
@@ -2335,7 +2333,7 @@ export default function ATDLRendererPage() {
                 {/* Jump to panel */}
                 <div className='relative'>
                   <select
-                    className='pl-2 pr-7 py-1 text-xs border rounded bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] outline-none cursor-pointer appearance-none'
+                    className="fx-input !pr-7"
                     onChange={e => {
                       const el = document.getElementById('atdl-panel-' + e.target.value);
                       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2348,7 +2346,6 @@ export default function ATDLRendererPage() {
                       <option key={i} value={i}>{g.label || 'Panel ' + (i + 1)}</option>
                     ))}
                   </select>
-                  <ChevronDown className='pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3 w-3' style={{ color: 'var(--text-muted)' }} />
                 </div>
 
                 {/* Right: Validation feedback indicators */}
@@ -2405,7 +2402,7 @@ export default function ATDLRendererPage() {
                       value={rawFixInput}
                       onChange={e => setRawFixInput(e.target.value)}
                       placeholder='e.g. 59=6|7620=Y|7610=0.35'
-                      className='w-full h-14 p-2 rounded text-xs font-mono outline-none bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] resize-none'
+                      className="fx-input w-full h-14 font-mono resize-none"
                     />
                     <button
                       type='button'
@@ -2422,18 +2419,18 @@ export default function ATDLRendererPage() {
                 <div className='rounded-xl border overflow-hidden bg-[var(--card)] border-[var(--border)]'>
                   <div className='px-3.5 py-2 flex items-center justify-between border-b border-[var(--border)] bg-[var(--background)]'>
                     {/* Left: Tab selection */}
-                    <div className='flex border border-[var(--border)] rounded overflow-hidden shrink-0'>
+                    <div className='fx-tab-group shrink-0'>
                       <button
                         type='button'
                         onClick={() => setActiveSidebarTab('preview')}
-                        className={`px-3 py-1 flex items-center gap-1.5 text-xs font-bold border-none cursor-pointer outline-none transition-colors ${activeSidebarTab === 'preview' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
+                        className={`fx-tab ${activeSidebarTab === 'preview' ? 'active' : ''}`}
                       >
                         <Code2 className='h-3 w-3' /> Wire
                       </button>
                       <button
                         type='button'
                         onClick={() => setActiveSidebarTab('map')}
-                        className={`px-3 py-1 flex items-center gap-1.5 text-xs font-bold border-none cursor-pointer outline-none transition-colors ${activeSidebarTab === 'map' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
+                        className={`fx-tab ${activeSidebarTab === 'map' ? 'active' : ''}`}
                       >
                         <Hash className='h-3 w-3' /> Map
                       </button>
@@ -2442,13 +2439,13 @@ export default function ATDLRendererPage() {
                     {/* Right: Actions and settings */}
                     <div className='flex items-center gap-1.5'>
                       {activeSidebarTab === 'preview' && (
-                        <div className='flex rounded border border-[var(--border)] overflow-hidden shrink-0 mr-1'>
+                        <div className='fx-tab-group shrink-0 mr-1'>
                           {['\\u0001', '|'].map(delim => (
                             <button
                               key={delim}
                               type='button'
                               onClick={() => setFixDelimiter(delim)}
-                              className={`px-1.5 py-0.5 text-xs font-mono border-none outline-none cursor-pointer transition-colors ${fixDelimiter === delim ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-[var(--background)] hover:bg-[var(--primary-faint)]'}`}
+                              className={`fx-tab ${fixDelimiter === delim ? 'active' : ''}`}
                             >
                               {delim === '\\u0001' ? 'SOH' : delim}
                             </button>
@@ -2457,10 +2454,10 @@ export default function ATDLRendererPage() {
                       )}
                       {fixPreview && activeSidebarTab === 'preview' && (
                         <>
-                          <button onClick={handleCopy} title='Copy Message' className='p-1 border border-[var(--border)] bg-transparent rounded hover:bg-[var(--primary-faint)] cursor-pointer'>
+                          <button onClick={handleCopy} title='Copy Message' className="fx-btn-secondary fx-btn-sm">
                             {copied ? <Check className='h-3 w-3 text-ok' /> : <Copy className='h-3 w-3 text-[var(--text-muted)]' />}
                           </button>
-                          <button onClick={handleDownload} title='Download Parameters' className='p-1 border border-[var(--border)] bg-transparent rounded hover:bg-[var(--primary-faint)] cursor-pointer'>
+                          <button onClick={handleDownload} title='Download Parameters' className="fx-icon-btn">
                             <Download className='h-3 w-3 text-[var(--text-muted)]' />
                           </button>
                         </>
@@ -2545,18 +2542,18 @@ export default function ATDLRendererPage() {
                 <div className='rounded-xl border overflow-hidden bg-[var(--card)] border-[var(--border)]'>
                   <div className='px-3.5 py-2 flex items-center justify-between border-b border-[var(--border)] bg-[var(--background)]'>
                     {/* Left: Tab selection */}
-                    <div className='flex border border-[var(--border)] rounded overflow-hidden shrink-0'>
+                    <div className='fx-tab-group shrink-0'>
                       <button
                         type='button'
                         onClick={() => setActiveTelemetryTab('validation')}
-                        className={`px-3 py-1 flex items-center gap-1.5 text-xs font-bold border-none cursor-pointer outline-none transition-colors ${activeTelemetryTab === 'validation' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
+                        className={`fx-tab ${activeTelemetryTab === 'validation' ? 'active' : ''}`}
                       >
                         <UserCog className='h-3 w-3' /> Rule Debugger
                       </button>
                       <button
                         type='button'
                         onClick={() => setActiveTelemetryTab('coverage')}
-                        className={`px-3 py-1 flex items-center gap-1.5 text-xs font-bold border-none cursor-pointer outline-none transition-colors ${activeTelemetryTab === 'coverage' ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--primary-faint)]'}`}
+                        className={`fx-tab ${activeTelemetryTab === 'coverage' ? 'active' : ''}`}
                       >
                         <BarChart3 className='h-3 w-3' /> Tag Analytics
                       </button>

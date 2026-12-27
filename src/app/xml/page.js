@@ -595,7 +595,7 @@ export default function XMLFormatterPage() {
             className="hidden" 
             onChange={handleFileUpload} 
           />
-          <label 
+          <label title="Upload" 
             htmlFor="xml-file-upload-header" 
             className="fx-btn-secondary cursor-pointer"
           >
@@ -761,7 +761,7 @@ export default function XMLFormatterPage() {
                   onClick={executeAudit} 
                   disabled={!input.trim()}
                   title="Audit Schema"
-                  className="p-2 rounded hover:bg-[var(--card-hover)] transition-all outline-none border-l border-[var(--border)] flex items-center justify-center"
+                  className="fx-btn-secondary"
                 >
                   <div className="relative">
                     <ShieldCheck className={`h-3.5 w-3.5 ${
@@ -781,14 +781,14 @@ export default function XMLFormatterPage() {
                 <button 
                   onClick={handleDownload} 
                   title="Download XML"
-                  className="p-2 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-all outline-none border-l border-[var(--border)]"
+                  className="fx-icon-btn"
                 >
                   <Download className="h-3.5 w-3.5" />
                 </button>
                 <button 
                   onClick={handleCopy} 
                   title="Copy XML"
-                  className="p-2 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] transition-all outline-none border-l border-[var(--border)]"
+                  className="fx-btn-secondary"
                 >
                   {copied ? (
                     <Check className="h-3.5 w-3.5 text-[var(--primary)]" />
@@ -853,7 +853,7 @@ export default function XMLFormatterPage() {
                     <button
                       type="button"
                       onClick={() => setActiveSearchIndex(prev => (prev - 1 + totalMatches) % totalMatches)}
-                      className="p-1 hover:bg-[var(--card-hover)] rounded text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
+                      className="fx-icon-btn"
                       title="Previous match"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
@@ -861,7 +861,7 @@ export default function XMLFormatterPage() {
                     <button
                       type="button"
                       onClick={() => setActiveSearchIndex(prev => (prev + 1) % totalMatches)}
-                      className="p-1 hover:bg-[var(--card-hover)] rounded text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
+                      className="fx-icon-btn"
                       title="Next match"
                     >
                       <ChevronDown className="h-3.5 w-3.5" />
@@ -870,11 +870,11 @@ export default function XMLFormatterPage() {
                 )}
 
                 {searchQuery ? (
-                  <button onClick={() => setSearchQuery("")} className="text-[var(--text-muted)] hover:text-[var(--foreground)] shrink-0">
+                  <button onClick={() => setSearchQuery("")} className="fx-icon-btn shrink-0">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 ) : (
-                  <button onClick={() => setShowSearch(false)} className="text-[var(--text-muted)] hover:text-[var(--foreground)] shrink-0">
+                  <button onClick={() => setShowSearch(false)} className="fx-icon-btn shrink-0">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -919,8 +919,7 @@ export default function XMLFormatterPage() {
               </div>
               <button
                 onClick={() => setIsAuditModalOpen(false)}
-                className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] "
-                style={{ color: 'var(--text-muted)' }}
+                className="fx-icon-btn"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1010,7 +1009,7 @@ export default function XMLFormatterPage() {
             >
               <button
                 onClick={() => setIsAuditModalOpen(false)}
-                className="px-4 py-2 text-xs font-semibold rounded bg-[var(--primary)] text-[var(--background)] hover:bg-[var(--primary-hover)] transition-all font-sans"
+                className="fx-btn-primary"
               >
                 Close
               </button>
