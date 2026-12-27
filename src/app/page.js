@@ -12,7 +12,6 @@ import {
   ArrowUpDown,
   Download,
   Search,
-  Eye,
   ChevronDown,
   ChevronRight,
   RefreshCw,
@@ -30,8 +29,9 @@ import SohVisualizer from "@/components/SohVisualizer";
 import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
 import { clearSharedLog, loadLogFiles, loadPastedLog, saveFilesLog, savePastedLog } from "@/lib/sharedLog";
 import LogTextarea from "@/components/LogTextarea";
-import RowPager from "@/components/RowPager";
 import Dialog from '@/components/Dialog';
+import MessageList from '@/components/logs/MessageList';
+import SearchBox from '@/components/SearchBox';
 import SampleButton from '@/components/SampleButton';
 import Tabs from '@/components/Tabs';
 import { OrderTimeline, SequenceFlow, useOrderFlow } from '@/components/logs/OrderFlow';
@@ -112,6 +112,7 @@ const START_HINTS = {
 };
 const START_TOOLS = TOOLS.filter((t) => START_HINTS[t.href]).map((t) => ({ ...t, hint: START_HINTS[t.href] }));
 
+const VIEWS = [{ id: 'table', label: 'Table' }, { id: 'raw', label: 'Raw' }];
 const LAYOUTS = [{ id: 'files', label: 'By file' }, { id: 'merged', label: 'Merged' }];
 
 export default function LogsProcessorPage() {
@@ -130,6 +131,8 @@ export default function LogsProcessorPage() {
   const flow = useOrderFlow(files, selectedLineInfo);
   const [isFlowExpanded, setIsFlowExpanded] = useState(false);
   const [layout, setLayout] = useStoredState('fixify-logs-layout', 'files'); // several files: one by one, or merged by time
+  const [listView, setListView] = useStoredState('fixify-logs-view', 'table');
+  const [perPage, setPerPage] = useStoredState('fixify-logs-per-page', 100, { parse: (text) => Number(text) || 100 });
   const [activeErrorType, setActiveErrorType] = useState(null); // 'checksum', 'length' or null
   const [isClOrdChainModalOpen, setIsClOrdChainModalOpen] = useState(false);
   const [editingSource, setEditingSource] = useState(false);
@@ -1258,198 +1261,52 @@ export default function LogsProcessorPage() {
         <>
           <Stats
             items={[
-              { label: 'Messages', value: stats.totalMessages },
+              { label: 'Messages', value: stats.totalMessages.toLocaleString('en-US') },
               { label: 'Valid', value: `${((stats.validMessages / stats.totalMessages) * 100).toFixed(1)}%` },
               { label: 'Checksum errors', value: stats.checksumErrors, tone: stats.checksumErrors ? 'bad' : 'ok', hint: failedSeqs(stats.checksumFailedSeqs), onClick: stats.checksumErrors > 0 ? () => setActiveErrorType('checksum') : undefined },
               { label: 'Length errors', value: stats.bodyLengthErrors, tone: stats.bodyLengthErrors ? 'bad' : 'ok', hint: failedSeqs(stats.bodyLengthFailedSeqs), onClick: stats.bodyLengthErrors > 0 ? () => setActiveErrorType('length') : undefined },
             ]}
           />
 
-          <div>
-            <div>
-              <div
-                className="rounded-xl overflow-hidden"
-                style={{ border: '1px solid var(--border)', background: 'var(--card)' }}
-              >
-                {/* Output panel header */}
-                <div
-                  className="px-2.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                  style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
-                >
-                  <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Messages</h2>
-                    {files.length > 1 && <Tabs label="Arrange messages" options={LAYOUTS} value={layout} onChange={setLayout} />}
-                  </div>
-                  <div className="flex flex-col gap-1 items-end relative w-full sm:w-80">
-                    <div className="relative w-full">
-                      <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none" style={{ color: 'var(--text-muted)' }}>
-                        <Search className="h-3.5 w-3.5" />
-                      </span>
-                      <input
-                        type="text"
-                        placeholder="Filter messages (e.g. 35=D)..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="fx-input w-full !pl-8 font-mono"
-                       
-                       
-                       
-                      />
-                    </div>
-                    <span className="text-xs text-[var(--text-muted)] font-mono text-right w-full block">
-                      FQL: <span className="text-[var(--primary)] font-semibold">35=D and 55=AAPL</span> or <span className="text-[var(--primary)] font-semibold">44 &gt; 150</span>
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-2">
-                  {files.length > 0 ? (
-                    <div className="space-y-3">
-                      {lists.map((fileObj) => {
-                        const filteredLines = fileObj.parsedLines.filter((l) =>
-                          evaluateFQL(l.content, searchTerm, delimiter)
-                        );
-                        return (
-                          <details
-                            key={fileObj.name}
-                            open={openFiles[fileObj.name] ?? fileObj.name === MERGED}
-                            onToggle={(e) => {
-                              const isOpen = e.currentTarget.open;
-                              setOpenFiles(prev => ({
-                                ...prev,
-                                [fileObj.name]: isOpen
-                              }));
-                            }}
-                            className="group rounded-xl overflow-hidden"
-                            style={{ border: '1px solid var(--border)' }}
-                          >
-                            <summary
-                              className="flex items-center justify-between px-3 py-2 cursor-pointer list-none select-none transition-all"
-                              style={{ background: 'var(--background)' }}
-                              onMouseEnter={e => e.currentTarget.style.background = 'var(--card-hover)'}
-                              onMouseLeave={e => e.currentTarget.style.background = 'var(--background)'}
-                            >
-                              <div className="flex items-center gap-2 text-sm font-semibold font-mono" style={{ color: 'var(--foreground)' }}>
-                                <FileText className="h-4 w-4" style={{ color: 'var(--primary)' }} />
-                                <span className="truncate">{fileObj.name === MERGED ? `${files.length} files, by time` : fileObj.name}</span>
-                                <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>
-                                  {filteredLines.length.toLocaleString('en-US')}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <button
-                                  onClick={(e) => { e.preventDefault(); downloadFile(fileObj.name === MERGED ? { ...fileObj, name: 'merged_logs.txt' } : fileObj); }}
-                                  className="fx-icon-btn"
-                                  title="Download file"
-                                >
-                                  <Download className="h-4 w-4" />
-                                </button>
-                                <ChevronDown
-                                  className="h-4 w-4 group-open:rotate-180 transition-transform duration-200"
-                                  style={{ color: 'var(--text-muted)' }}
-                                />
-                              </div>
-                            </summary>
-
-                            <div className="p-1.5" style={{ borderTop: '1px solid var(--border)' }}>
-                              {filteredLines.length === 0 ? (
-                                <p className="text-xs text-center py-4 italic" style={{ color: 'var(--text-muted)' }}>
-                                  No messages matching filter.
-                                </p>
-                              ) : (
-                                <div className="fx-custom-scroll font-mono text-xs leading-relaxed max-h-[68vh] overflow-y-auto space-y-0.5 pr-1">
-                                  <RowPager items={filteredLines} pageSize={1000} focusIndex={selectedLineInfo ? filteredLines.findIndex((l) => l.id === selectedLineInfo.id) : -1}>{(lineObj, lineIdx) => {
-                                    const hasErr = lineObj.validation && !lineObj.validation.isValid;
-                                    const isSelected = selectedLineInfo?.id === lineObj.id;
-                                    const isHighlighted = highlightedLineId === lineObj.id;
-                                    return (
-                                      <div
-                                        key={lineObj.id}
-                                        id={`main-msg-${lineObj.id}`}
-                                        onClick={() => {
-                                          lastClickSourceRef.current = 'main';
-                                          setSelectedLineInfo(lineObj);
-                                          setInspectorTab('details');
-                                          flow.reset();
-                                        }}
-                                        className="group/line flex items-start gap-3 px-0.5 sm:px-1 md:px-2 py-1.5 rounded-lg cursor-pointer transition-all duration-350"
-                                        style={{
-                                          background: isHighlighted
-                                            ? 'var(--primary-faint)'
-                                            : isSelected
-                                              ? 'var(--primary-faint)'
-                                              : hasErr
-                                                ? 'color-mix(in srgb, var(--bad) 5%, transparent)'
-                                                : 'transparent',
-                                          border: isHighlighted
-                                            ? '1px solid var(--primary)'
-                                            : isSelected
-                                              ? '1px solid var(--primary-border)'
-                                              : hasErr
-                                                ? '1px solid color-mix(in srgb, var(--bad) 15%, transparent)'
-                                                : '1px solid transparent',
-                                          color: isHighlighted
-                                            ? 'var(--primary)'
-                                            : isSelected 
-                                              ? 'var(--primary)' 
-                                              : hasErr 
-                                                ? 'var(--bad)' 
-                                                : 'var(--text-muted)',
-                                          boxShadow: isHighlighted ? '0 0 12px var(--primary-border)' : 'none',
-                                          transform: isHighlighted ? 'scale(1.01)' : 'scale(1)',
-                                        }}
-                                      >
-                                        <span className="text-xs min-w-[15px] text-right mt-0.5 select-none" style={{ color: 'var(--text-faint)' }}>
-                                          {lineIdx + 1}
-                                        </span>
-                                        <span className="mt-1.5 select-none">
-                                          {hasErr ? (
-                                            <span className="block w-1.5 h-1.5 rounded-full bg-bad animate-pulse" />
-                                          ) : (
-                                            <span
-                                              className="block w-1.5 h-1.5 rounded-full transition-colors"
-                                              style={{ background: isSelected ? 'var(--primary)' : 'var(--border)' }}
-                                            />
-                                          )}
-                                        </span>
-                                        {fileObj.name === MERGED && <b className="fx-file-mark mt-0.5" title={lineObj.files[0]}>{String.fromCharCode(65 + (files.findIndex((f) => f.name === lineObj.files[0]) % 26))}</b>}
-                                        <span className="break-all flex-1" style={{ color: isSelected ? 'var(--primary)' : 'var(--foreground)' }}>
-                                          {lineObj.content}
-                                        </span>
-                                        <span
-                                          className="opacity-0 group-hover/line:opacity-100 transition-opacity shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded text-xs"
-                                          style={{ background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--primary)' }}
-                                        >
-                                          <Eye className="h-3 w-3" /> <span className="hidden sm:inline">Inspect</span>
-                                        </span>
-                                      </div>
-                                    );
-                                  }}</RowPager>
-                                </div>
-                              )}
-                            </div>
-                          </details>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div
-                      className="flex flex-col items-center justify-center py-10 rounded-xl"
-                      style={{ border: '2px dashed var(--border)' }}
-                    >
-                      <FileText className="h-12 w-12 mb-4" style={{ color: 'var(--text-faint)' }} />
-                      <p className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>
-                        No log files uploaded yet
-                      </p>
-                      <p className="text-xs mt-1 text-center max-w-xs" style={{ color: 'var(--text-muted)' }}>
-                        Drag and drop a FIX trading session log or paste raw messages in the panel on the left.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
+          <section aria-label="Messages" className="ws-fit flex min-w-0 flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-card)]">
+            <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] px-3 py-2">
+              <h2 className="mr-auto min-w-0 truncate text-sm font-semibold" title={files.length === 1 ? files[0].name : undefined}>{files.length === 1 ? files[0].name : 'Messages'}</h2>
+              {files.length > 1 && <Tabs label="Arrange messages" options={LAYOUTS} value={layout} onChange={setLayout} />}
+              <Tabs label="Show messages as" options={VIEWS} value={listView} onChange={setListView} />
+              <SearchBox label="Filter messages" placeholder="Filter messages, e.g. 35=D and 44 > 150" value={searchTerm} onChange={setSearchTerm} className="order-last w-full sm:order-none sm:w-80" />
+              {files.length === 1 && <button type="button" onClick={() => downloadFile(files[0])} className="fx-icon-btn" title="Download file" aria-label="Download file"><Download aria-hidden="true" /></button>}
             </div>
-          </div>
+            <div className="ws-scroll min-h-0 flex-1">
+              {lists.map((fileObj) => {
+                const list = (
+                  <MessageList
+                    lines={fileObj.parsedLines} query={searchTerm} matches={evaluateFQL} delimiter={delimiter} view={listView}
+                    pageSize={perPage} onPageSize={setPerPage} focus={selectedLineInfo?.id} highlighted={highlightedLineId}
+                    mark={fileObj.name === MERGED ? (l) => String.fromCharCode(65 + (files.findIndex((f) => f.name === l.files[0]) % 26)) : undefined}
+                    onSelect={(line) => {
+                      lastClickSourceRef.current = 'main';
+                      setSelectedLineInfo(line);
+                      setInspectorTab('details');
+                      flow.reset();
+                    }}
+                  />
+                );
+                if (files.length === 1) return <div key={fileObj.name}>{list}</div>;
+                const open = openFiles[fileObj.name] ?? fileObj.name === MERGED;
+                return (
+                  <details key={fileObj.name} open={open} onToggle={(e) => { const isOpen = e.currentTarget.open; setOpenFiles((prev) => ({ ...prev, [fileObj.name]: isOpen })); }} className="group border-b border-[var(--border)] last:border-b-0">
+                    <summary className="flex cursor-pointer list-none items-center gap-2 bg-[var(--background)] px-3 py-1.5 text-sm hover:bg-[var(--card-hover)]">
+                      <ChevronDown className="h-4 w-4 shrink-0 -rotate-90 text-[var(--text-muted)] group-open:rotate-0" aria-hidden="true" />
+                      <span className="truncate font-semibold">{fileObj.name === MERGED ? `${files.length} files, by time` : fileObj.name}</span>
+                      <span className="text-xs text-[var(--text-muted)]">{fileObj.parsedLines.length.toLocaleString('en-US')}</span>
+                      <button type="button" onClick={(e) => { e.preventDefault(); downloadFile(fileObj.name === MERGED ? { ...fileObj, name: 'merged_logs.txt' } : fileObj); }} className="fx-icon-btn ml-auto" title="Download file" aria-label={`Download ${fileObj.name === MERGED ? 'the merged log' : fileObj.name}`}><Download aria-hidden="true" /></button>
+                    </summary>
+                    {open && list}
+                  </details>
+                );
+              })}
+            </div>
+          </section>
         </>
       )}
 

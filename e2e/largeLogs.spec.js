@@ -37,7 +37,7 @@ test('a large log loaded once is analysed in full by every tool', async ({ page 
     await page.locator('input[type=file]').first().setInputFiles(file);
     await page.getByRole('button', { name: 'Check and sort' }).click({ timeout: wait.timeout });
     await expect(page.getByText(LINES.toLocaleString('en-US'), { exact: true }).first()).toBeVisible(wait);
-    await expect(page.getByText(`1 to 1,000 of ${total}`)).toBeVisible(wait);
+    await expect(page.getByText(`1 to 100 of ${total} messages`)).toBeVisible(wait);
     // The full copy is stored in the background.
     await expect.poll(() => page.evaluate(() => localStorage.getItem('fixify-logs-full-id')), wait).not.toBeNull();
   });
@@ -69,7 +69,7 @@ test('a large log loaded once is analysed in full by every tool', async ({ page 
     await page.getByRole('region', { name: 'FIX log' }).getByRole('button', { name: 'Change' }).click();
     await page.getByRole('button', { name: 'Use loaded log' }).click();
     await page.getByRole('button', { name: 'Find missing fills' }).click(wait);
-    await expect(page.getByText(`(${(LINES / 2).toLocaleString('en-US')} results)`)).toBeVisible(wait); // every execution report
+    await expect(page.getByText(`of ${(LINES / 2).toLocaleString("en-US")} results`)).toBeVisible(wait); // every execution report
     // Handing the log to another tool passes all of it on.
     await page.getByTitle('Open in Latency').first().click();
     await expect(page).toHaveURL(/latency/, wait);
@@ -92,7 +92,7 @@ test('a large log loaded once is analysed in full by every tool', async ({ page 
     });
     await page.goto('/');
     await page.getByRole('button', { name: 'Check and sort' }).click();
-    await expect(page.getByText(`1 to 1,000 of ${total}`)).toBeVisible(wait);
+    await expect(page.getByText(`1 to 100 of ${total} messages`)).toBeVisible(wait);
     await page.getByPlaceholder(/Filter messages/).fill(`11=${lastOrder}`);
     await expect(page.getByText(lastOrder).first()).toBeVisible(wait);
   });

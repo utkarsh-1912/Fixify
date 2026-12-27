@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { PageButtons } from './Pager';
 
 /**
  * Renders `items` one page at a time, so a list of any length stays responsive.
@@ -22,16 +23,9 @@ export default function RowPager({ items, pageSize = 500, focusIndex = -1, colSp
   if (pages === 1) return rows;
 
   const controls = (
-    <div className="flex flex-wrap items-center justify-center gap-3 py-2 text-xs font-mono text-[var(--text-muted)]">
-      <button type="button" className="fx-btn-secondary" disabled={current === 0} onClick={() => setPage(current - 1)}>
-        Previous
-      </button>
-      <span>
-        {(start + 1).toLocaleString('en-US')} to {Math.min(start + pageSize, items.length).toLocaleString('en-US')} of {items.length.toLocaleString('en-US')}
-      </span>
-      <button type="button" className="fx-btn-secondary" disabled={current === pages - 1} onClick={() => setPage(current + 1)}>
-        Next
-      </button>
+    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 py-1.5 text-xs text-[var(--text-muted)]">
+      <span className="tabular-nums">{(start + 1).toLocaleString('en-US')} to {Math.min(start + pageSize, items.length).toLocaleString('en-US')} of {items.length.toLocaleString('en-US')}</span>
+      <PageButtons page={current + 1} pageCount={pages} onPage={(n) => setPage(n - 1)} />
     </div>
   );
   return (

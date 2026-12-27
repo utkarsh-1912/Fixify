@@ -59,3 +59,34 @@ test('pop-ups fill a phone, with the close button top right', async ({ page }) =
   expect(close.y - dialog.y).toBeLessThan(24);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
+
+test('a long log is paged, loads rows while scrolling, and shows a message chosen elsewhere', async ({ page }) => {
+  const log = Array.from({ length: 1234 }, (_, i) => fix('D', i + 1, '0.000', 'DESK', 'BROKER', `11=ORD${String(i + 1).padStart(4, '0')}|55=AAPL`)).join('\n');
+  await page.goto('/');
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'long.log', mimeType: '', buffer: Buffer.from(log) });
+  await expect(page.getByTitle('Remove long.log')).toBeVisible();
+  await page.getByRole('button', { name: 'Check and sort' }).click();
+  const list = page.getByRole('region', { name: 'Messages' });
+  const rows = list.locator('tbody tr');
+  await expect(list.getByText('1 to 100 of 1,234 messages')).toBeInViewport();
+  await expect(rows).toHaveCount(50); // the rest of the page follows while scrolling
+  await list.locator('.ws-scroll').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(rows).toHaveCount(100);
+  await list.getByRole('button', { name: 'Last Page' }).click();
+  await expect(list.getByText('1,201 to 1,234 of 1,234 messages')).toBeVisible();
+  await expect(rows.first()).toBeInViewport();
+  await expect(list.getByRole('button', { name: 'Next Page' })).toBeDisabled();
+  await list.getByRole('textbox', { name: 'Page' }).fill('3');
+  await page.keyboard.press('Enter');
+  await expect(rows.first()).toContainText('ORD0201');
+  await list.getByRole('button', { name: 'Previous Page' }).click();
+  await expect(rows.first()).toContainText('ORD0101');
+  await list.getByLabel('Rows per page').selectOption('500');
+  await expect(list.getByText('1 to 500 of 1,234 messages')).toBeVisible();
+  await list.getByRole('button', { name: 'Next Page' }).click();
+  await list.getByRole('searchbox').fill('11=ORD0777');
+  await expect(rows).toHaveCount(1);
+  await expect(list.getByText('1 to 1 of 1 messages')).toBeVisible();
+  await list.getByRole('button', { name: 'Raw' }).click();
+  await expect(rows.first()).toContainText('8=FIX.4.4|9=100');
+});

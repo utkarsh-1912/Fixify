@@ -1,39 +1,51 @@
+'use client';
+
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 
-const button =
-  'inline-flex cursor-pointer items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] p-2 hover:text-[var(--foreground)] disabled:pointer-events-none disabled:opacity-30';
-
-/** Page controls for a table. `pageSize` is a number or "all". Pages count from 1. */
-export default function Pager({ page, pageCount, total, noun = 'rows', pageSize, sizes = [10, 20, 50, 100], allowAll = true, onPage, onPageSize }) {
-  const near = Array.from({ length: pageCount }, (_, i) => i + 1).filter((n) => Math.abs(n - page) <= 2 || n === 1 || n === pageCount);
+/** First, previous, a page number to type in, next, last. */
+export function PageButtons({ page, pageCount, onPage }) {
+  const [draft, setDraft] = useState(null); // what is being typed, until Enter or leaving the box
+  const commit = () => {
+    const n = Math.round(Number(draft));
+    if (draft?.trim() && Number.isFinite(n)) onPage(Math.min(pageCount, Math.max(1, n)));
+    setDraft(null);
+  };
+  const button = (Icon, label, to, off) => <button type="button" className="fx-icon-btn" onClick={() => onPage(to)} disabled={off} title={label} aria-label={label}><Icon aria-hidden="true" /></button>;
   return (
-    <div className="flex flex-col items-center justify-between gap-4 pt-3 font-mono text-xs text-[var(--text-muted)] sm:flex-row">
-      <div className="flex items-center gap-3">
-        <span>Page {page} of {pageCount} ({total.toLocaleString('en-US')} {noun})</span>
-        {onPageSize && (
+    <div role="group" aria-label="Pages" className="flex items-center gap-0.5">
+      {button(ChevronsLeft, 'First Page', 1, page === 1)}
+      {button(ChevronLeft, 'Previous Page', page - 1, page === 1)}
+      <label className="flex items-center gap-1.5 px-1 tabular-nums">
+        <input
+          inputMode="numeric" aria-label="Page" title="Type a page number and press Enter" className="fx-input !min-h-0 w-12 !px-1 !py-1 text-center"
+          value={draft ?? page} onFocus={(e) => e.target.select()} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } if (e.key === 'Escape') setDraft(null); }}
+        />
+        of {pageCount.toLocaleString('en-US')}
+      </label>
+      {button(ChevronRight, 'Next Page', page + 1, page === pageCount)}
+      {button(ChevronsRight, 'Last Page', pageCount, page === pageCount)}
+    </div>
+  );
+}
+
+/** What part of a list is shown, how many per page, and the page buttons. `pageSize` is a number or "all". Pages count from 1. */
+export default function Pager({ page, pageCount, total, noun = 'rows', pageSize, sizes = [10, 20, 50, 100], allowAll = true, onPage, onPageSize }) {
+  const size = pageSize === 'all' ? total : pageSize;
+  const from = Math.min(total, (page - 1) * size + 1);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 sm:gap-x-4 text-xs text-[var(--text-muted)]">
+      <span className={`tabular-nums ${pageCount > 1 ? 'hidden sm:inline' : ''}`}>{from.toLocaleString('en-US')} to {Math.min(total, page * size).toLocaleString('en-US')} of {total.toLocaleString('en-US')} {noun}</span>
+      {pageCount > 1 && <PageButtons page={page} pageCount={pageCount} onPage={onPage} />}
+      {onPageSize && (
+        <label className="flex items-center gap-2">
+          <span className="hidden sm:inline">Per page</span>
           <select aria-label="Rows per page" value={pageSize} onChange={(e) => onPageSize(e.target.value === 'all' ? 'all' : Number(e.target.value))} className="fx-input">
-            {sizes.map((size) => <option key={size} value={size}>{size}</option>)}
-            {allowAll && <option value="all">All ({total})</option>}
+            {sizes.map((n) => <option key={n} value={n}>{n}</option>)}
+            {allowAll && <option value="all">All</option>}
           </select>
-        )}
-      </div>
-      {pageCount > 1 && (
-        <div className="flex items-center gap-2">
-          <button type="button" className={button} onClick={() => onPage(1)} disabled={page === 1} title="First Page"><ChevronsLeft className="h-4 w-4" /></button>
-          <button type="button" className={button} onClick={() => onPage(page - 1)} disabled={page === 1} title="Previous Page"><ChevronLeft className="h-4 w-4" /></button>
-          <span className="hidden items-center gap-1 sm:flex">
-            {near.map((n, i) => (
-              <span key={n} className="flex items-center gap-1">
-                {i > 0 && n - near[i - 1] > 1 && <span className="px-1">...</span>}
-                <button type="button" onClick={() => onPage(n)} aria-current={n === page ? 'page' : undefined} className={`cursor-pointer rounded-md px-2.5 py-1 ${n === page ? 'bg-[var(--primary)] font-extrabold text-[var(--background)]' : 'hover:bg-[var(--card-hover)]'}`}>
-                  {n}
-                </button>
-              </span>
-            ))}
-          </span>
-          <button type="button" className={button} onClick={() => onPage(page + 1)} disabled={page === pageCount} title="Next Page"><ChevronRight className="h-4 w-4" /></button>
-          <button type="button" className={button} onClick={() => onPage(pageCount)} disabled={page === pageCount} title="Last Page"><ChevronsRight className="h-4 w-4" /></button>
-        </div>
+        </label>
       )}
     </div>
   );

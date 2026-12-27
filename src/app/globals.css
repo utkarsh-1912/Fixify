@@ -5,6 +5,7 @@
 @tailwind utilities;
 
 @theme {
+  --text-xs: 0.8rem; /* 12px at the desktop size below */
   --color-terminal-glow: var(--primary);
   --font-sans: var(--font-geist-sans), Inter, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -100,9 +101,11 @@
 }
 
 html {
-  font-size: calc(16.8px * var(--font-scale));
+  font-size: calc(16px * var(--font-scale));
   transition: font-size 0.15s ease;
 }
+/* A mouse and a wide screen need less: more of the work fits. Phones keep the larger size for touch. */
+@media (min-width: 1024px) { html { font-size: calc(15px * var(--font-scale)); } }
 
 body {
   background-color: var(--background);
@@ -352,7 +355,7 @@ body.font-family-serif { font-family: Georgia, Cambria, "Times New Roman", Times
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
   font-family: var(--font-sans);
 }
-textarea.fx-input { font-family: var(--font-mono); font-size: 0.75rem; }
+textarea.fx-input { font-family: var(--font-mono); font-size: 0.8rem; }
 .fx-input::placeholder { color: var(--text-muted); opacity: 0.85; }
 .fx-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-faint); }
 
@@ -377,7 +380,7 @@ textarea.fx-input { font-family: var(--font-mono); font-size: 0.75rem; }
 :is(button, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* Small buttons, for rows and toolbars; and buttons that are only an icon */
-.fx-btn-sm { min-height: 1.875rem; padding: 0.25rem 0.75rem; font-size: 0.75rem; border-radius: var(--radius-lg); }
+.fx-btn-sm { min-height: 1.875rem; padding: 0.25rem 0.75rem; font-size: 0.8rem; border-radius: var(--radius-lg); }
 .fx-icon-btn {
   display: inline-flex;
   flex: none;
@@ -488,7 +491,7 @@ select.fx-input { min-height: 2.125rem; }
   .fx-table { position: relative; width: 100%; text-align: left; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
   .fx-table th {
     padding: 0.375rem 0.625rem;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     font-weight: 500;
     white-space: nowrap;
     color: var(--text-muted);
@@ -502,6 +505,12 @@ select.fx-input { min-height: 2.125rem; }
   /* For side panels and other narrow places */
   .fx-table-compact th, .fx-table-compact td { padding: 0.3125rem 0.5rem; }
 }
+
+/* A list of messages: narrow places leave out the columns the details pane shows anyway. */
+.fx-messages { container-type: inline-size; }
+@container (max-width: 40rem) { .fx-messages .fx-wide { display: none; } }
+.fx-table tbody tr[aria-selected='true'] { background: var(--primary-faint); box-shadow: inset 2px 0 0 var(--primary); }
+.fx-row-flash { background: var(--shade-4) !important; }
 
 /* Dividers */
 .fx-divider { border-top: 1px solid var(--border); }
@@ -519,7 +528,7 @@ select.fx-input { min-height: 2.125rem; }
   color: var(--tone);
   border-radius: var(--radius-sm);
   padding: 0.125rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 500;
 }
 .badge-success { --tone: var(--ok); }
@@ -681,6 +690,9 @@ body.theme-matrix .matrix-mono-text {
   .ws-main:not(.ws-flush) { display: flex; flex-direction: column; overflow: auto; }
   .ws-main:not(.ws-flush) > * { flex: 0 0 auto; }
   .ws-main:not(.ws-flush) > :last-child { flex-grow: 1; }
+  /* A list that scrolls inside its own frame, so its page buttons stay in view. */
+  .ws-main:not(.ws-flush) > .ws-fit:last-child { flex: 1 1 0%; min-height: 20rem; overflow: hidden; }
+  .ws-scroll { overflow-y: auto; }
   /* The same inside plain wrappers and blocks marked ws-fill. */
   .ws-main:not(.ws-flush) > div:last-child:not([class]), .ws-main:not(.ws-flush) > div:last-child:not([class]) > div:last-child:not([class]), .ws-fill { display: flex; flex-direction: column; }
   .ws-main:not(.ws-flush) > div:last-child:not([class]) > :last-child, .ws-main:not(.ws-flush) > div:last-child:not([class]) > div:last-child:not([class]) > :last-child, .ws-fill > :last-child { flex: 1 0 auto; }
