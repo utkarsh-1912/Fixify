@@ -193,3 +193,28 @@ export function boardStats(tasks, columns) {
     completionPct: total ? Math.round(((byColumn[done] || 0) / total) * 100) : 0,
   };
 }
+
+/** Moves a task to a cell, in front of `beforeId` (or last). The order of the list is the order on the board. */
+export function placeTask(tasks, id, toRow, toCol, beforeId = null, now) {
+  if (id === beforeId || !tasks.some((t) => t.id === id)) return tasks;
+  const moved = moveTask(tasks, id, toRow, toCol, now);
+  const task = moved.find((t) => t.id === id);
+  const rest = moved.filter((t) => t.id !== id);
+  const at = beforeId ? rest.findIndex((t) => t.id === beforeId) : -1;
+  return at < 0 ? [...rest, task] : [...rest.slice(0, at), task, ...rest.slice(at)];
+}
+
+/** Moves a column one place left (-1) or right (1). */
+export function shiftColumn(columns, colId, step) {
+  const keys = Object.keys(columns);
+  const from = keys.indexOf(colId);
+  const to = from + step;
+  if (from < 0 || to < 0 || to >= keys.length) return columns;
+  [keys[from], keys[to]] = [keys[to], keys[from]];
+  return Object.fromEntries(keys.map((k) => [k, columns[k]]));
+}
+
+/** Everyone who has a task, in alphabetical order. */
+export function assignees(tasks) {
+  return [...new Set(tasks.map((t) => (t.assignee || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+}

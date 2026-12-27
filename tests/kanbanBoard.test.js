@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_COLUMNS, DEFAULT_ROWS, nextTaskId, normalizeBoard, createTask, updateTask, moveTask, deleteTask,
-  deleteColumn, deleteRow, wouldCreateCycle, activeBlockers, filterTasks, boardStats, doneColumnId,
+  deleteColumn, deleteRow, wouldCreateCycle, activeBlockers, filterTasks, boardStats, doneColumnId, placeTask, shiftColumn, assignees,
 } from '@/lib/kanbanBoard';
 
 const base = { status: 'todo', row: 'default', priority: 'medium' };
@@ -94,5 +94,31 @@ describe('filter + stats', () => {
     expect(filterTasks(tasks, { query: 't-002' })).toHaveLength(1);
     expect(filterTasks(tasks, { priority: 'high' })).toHaveLength(1);
     expect(boardStats(tasks, DEFAULT_COLUMNS)).toMatchObject({ total: 2, completionPct: 50, byColumn: { todo: 1, doing: 0, done: 1 } });
+  });
+});
+
+describe('ordering', () => {
+  const make = () => ['a', 'b', 'c'].reduce((list, title) => createTask(list, { ...base, title }, NOW), []);
+  const ids = (list) => list.map((t) => t.id);
+  it('places a task before another one, or last', () => {
+    expect(ids(placeTask(make(), 'T-003', 'default', 'todo', 'T-001', NOW))).toEqual(['T-003', 'T-001', 'T-002']);
+    expect(ids(placeTask(make(), 'T-001', 'default', 'todo', null, NOW))).toEqual(['T-002', 'T-003', 'T-001']);
+  });
+  it('logs a change of column but not a change of order', () => {
+    expect(placeTask(make(), 'T-003', 'default', 'todo', 'T-001', NOW)[0].history).toHaveLength(1);
+    const moved = placeTask(make(), 'T-003', 'default', 'done', 'T-001', NOW)[0];
+    expect([moved.status, moved.history.length]).toEqual(['done', 2]);
+  });
+  it('ignores a drop on itself or an unknown task', () => {
+    const list = make();
+    expect(placeTask(list, 'T-001', 'default', 'done', 'T-001', NOW)).toBe(list);
+    expect(placeTask(list, 'T-009', 'default', 'done', null, NOW)).toBe(list);
+  });
+  it('shifts columns within the ends', () => {
+    expect(Object.keys(shiftColumn(DEFAULT_COLUMNS, 'doing', -1))).toEqual(['doing', 'todo', 'done']);
+    expect(shiftColumn(DEFAULT_COLUMNS, 'todo', -1)).toBe(DEFAULT_COLUMNS);
+  });
+  it('lists the people on the board once', () => {
+    expect(assignees([{ assignee: 'Sam' }, { assignee: ' Ana ' }, { assignee: 'Sam' }, {}])).toEqual(['Ana', 'Sam']);
   });
 });
