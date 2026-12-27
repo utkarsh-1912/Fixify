@@ -1,21 +1,17 @@
 'use client';
 
-import { copyText } from '@/lib/copyText';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import {
-  BookOpen,
-  Search,
-  ChevronRight,
-  HelpCircle,
-  ChevronsLeft,
-  ChevronsRight,
-  ChevronLeft,
-  Upload,
-} from 'lucide-react';
+import { BookOpen, Check, Copy, Search, Upload } from 'lucide-react';
+import Chips from '@/components/Chips';
+import { Field } from '@/components/Option';
+import Pager from '@/components/Pager';
+import Panel from '@/components/Panel';
 import TagDetailsModal from '@/components/TagDetailsModal';
+import Workspace, { PaneSection } from '@/components/Workspace';
+import { copyText } from '@/lib/copyText';
 import { getCustomDialect } from '@/lib/dialect';
-
+import { useStoredState } from '@/lib/useStoredState';
 import fix40 from '@/data/FIX/FIX40.json';
 import fix41 from "@/data/FIX/FIX41.json";
 import fix42 from '@/data/FIX/FIX42.json';
@@ -23,7 +19,6 @@ import fix43 from "@/data/FIX/FIX43.json";
 import fix44 from '@/data/FIX/FIX44.json';
 import fix50 from '@/data/FIX/FIX50.json';
 import fixt11 from '@/data/FIX/FIXT11.json';
-import Workspace from '@/components/Workspace';
 
 const DICT_VERSIONS = [
   { value: "FIX.4.0", label: "FIX 4.0", data: fix40 },
@@ -43,426 +38,92 @@ const CATEGORY_TAG_MAP = {
   exec: [37, 17, 150, 39, 151, 14, 6, 103, 373, 198, 19],
   parties: [453, 448, 447, 452, 802, 803],
 };
+const CATEGORIES = [['all', 'All'], ['header', 'Header and trailer'], ['session', 'Session'], ['orders', 'Orders'], ['exec', 'Executions'], ['parties', 'Parties'], ['custom', 'Custom (5000 and up)']];
 
-export default function FIXDictionaryPage() {
-  const [selectedVersion, setSelectedVersion] = useState("FIX.4.4");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeTag, setActiveTag] = useState(null);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const searchInputRef = useRef(null);
+const plain = (text) => String(text ?? '').toLowerCase().replace(/_/g, ' ');
+const words = (text) => String(text ?? '').replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
+const inCategory = (field, category) => category === 'all' || (category === 'custom' ? Number(field.tag) >= 5000 || field.isCustom : CATEGORY_TAG_MAP[category].includes(Number(field.tag)));
+const matches = (field, query) => [field.tag, field.name, field.type, ...(field.values || []).flatMap((v) => [v.enum, v.description])].some((v) => plain(v).includes(query));
 
-  // Global keyboard shortcuts
-  useEffect(() => {
-    const handleGlobalKeyDown = (e) => {
-      // Ctrl+F or Cmd+F to focus search input
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
-        e.preventDefault();
-        if (searchInputRef.current) {
-          searchInputRef.current.focus();
-          searchInputRef.current.select();
-        }
-      }
-      // Escape to clear search and blur
-      if (e.key === 'Escape') {
-        if (document.activeElement === searchInputRef.current) {
-          e.preventDefault();
-          setSearchQuery("");
-          searchInputRef.current.blur();
-        }
-      }
-    };
-    
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
-
-  // Custom dialect states
-  const [customDialect, setCustomDialect] = useState(null);
-
-  // Pagination states
-  const [currentPage, setCurrentPage] = useState(1);
+export default function DictionaryPage() {
+  const [version, setVersion] = useStoredState('fixify-dict-version', 'FIX.4.4');
+  const [query, setQuery] = useStoredState('fixify-dict-query', '');
+  const [category, setCategory] = useStoredState('fixify-dict-category', 'all');
+  const [dialect, setDialect] = useState(null);
+  const [openTag, setOpenTag] = useState(null);
+  const [copied, setCopied] = useState(null);
+  const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(60);
-
-  // Load state on mount
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    
-    // Load custom dialect if any
-    const custom = getCustomDialect();
-    if (custom) {
-      setCustomDialect(custom);
-    }
-
-    const savedVer = localStorage.getItem('fixify-dict-version');
-    if (savedVer) {
-      setSelectedVersion(savedVer);
-    } else if (custom) {
-      setSelectedVersion(custom.version);
-    }
-
-    const savedQuery = localStorage.getItem('fixify-dict-query');
-    if (savedQuery) setSearchQuery(savedQuery);
-    
-    setIsLoaded(true);
-  }, []);
-
-  // Save state on change
-  useEffect(() => {
-    if (!isLoaded || typeof window === 'undefined') return;
-    localStorage.setItem('fixify-dict-version', selectedVersion);
-  }, [selectedVersion, isLoaded]);
+  const input = useRef(null);
 
   useEffect(() => {
-    if (!isLoaded || typeof window === 'undefined') return;
-    localStorage.setItem('fixify-dict-query', searchQuery);
-  }, [searchQuery, isLoaded]);
+    const custom = getCustomDialect() || null;
+    setDialect(custom);
+    if (custom && !localStorage.getItem('fixify-dict-version')) setVersion(custom.version);
+    // Ctrl+F searches the dictionary, not only the rows on screen.
+    const onKey = (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'f') return;
+      e.preventDefault();
+      input.current?.focus();
+      input.current?.select();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [setVersion]);
 
-  // Combine static and custom versions
-  const versionsList = useMemo(() => {
-    const list = [...DICT_VERSIONS];
-    if (customDialect) {
-      list.push({
-        value: customDialect.version,
-        label: `Custom Dialect (${customDialect.version})`,
-        data: customDialect
-      });
-    }
-    return list;
-  }, [customDialect]);
+  const versions = useMemo(() => (dialect ? [...DICT_VERSIONS, { value: dialect.version, label: `Your dictionary (${dialect.version})`, data: dialect }] : DICT_VERSIONS), [dialect]);
+  const current = versions.find((v) => v.value === version) || DICT_VERSIONS[4];
+  const found = useMemo(() => {
+    const q = plain(query).trim();
+    return (current.data.fields || []).filter((f) => !q || matches(f, q));
+  }, [current, query]);
+  const shown = useMemo(() => found.filter((f) => inCategory(f, category)), [found, category]);
+  const perPage = pageSize === 'all' ? Math.max(1, shown.length) : pageSize;
+  const pageCount = Math.max(1, Math.ceil(shown.length / perPage));
+  const now = Math.min(page, pageCount);
 
-  // Retrieve current version dictionary fields
-  const currentDict = useMemo(() => {
-    const v = versionsList.find(ver => ver.value === selectedVersion);
-    return v ? v.data : fix44;
-  }, [selectedVersion, versionsList]);
-
-  // Reset page when filtering or version changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, selectedVersion]);
-
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [copiedTag, setCopiedTag] = useState(null);
-
-  // Filter fields based on search query and category
-  const filteredFields = useMemo(() => {
-    const fields = currentDict.fields || [];
-    const query = searchQuery.trim().toLowerCase();
-
-    return fields.filter((f) => {
-      // Category filter
-      if (categoryFilter !== "all") {
-        const tagNum = Number(f.tag);
-        if (categoryFilter === "custom") {
-          if (tagNum < 5000 && !f.isCustom) return false;
-        } else {
-          const allowed = CATEGORY_TAG_MAP[categoryFilter] || [];
-          if (!allowed.includes(tagNum)) return false;
-        }
-      }
-
-      if (!query) return true;
-
-      const matchesQuery = (text, q) => {
-        if (!text) return false;
-        const normalizedText = String(text).toLowerCase().replace(/_/g, ' ');
-        const normalizedQuery = String(q).toLowerCase().replace(/_/g, ' ');
-        return normalizedText.includes(normalizedQuery);
-      };
-
-      if (
-        f.tag.toString().includes(query) ||
-        matchesQuery(f.name, query) ||
-        matchesQuery(f.type, query)
-      ) {
-        return true;
-      }
-
-      if (Array.isArray(f.values)) {
-        return f.values.some(
-          (val) =>
-            matchesQuery(val.enum, query) ||
-            matchesQuery(val.description, query)
-        );
-      }
-
-      return false;
-    });
-  }, [currentDict, searchQuery, categoryFilter]);
-
-  const handleCopyTag = (e, tagNum) => {
-    e.stopPropagation();
-    copyText(String(tagNum));
-    setCopiedTag(tagNum);
-    setTimeout(() => setCopiedTag(null), 1800);
+  const copy = async (event, tag) => {
+    event.stopPropagation();
+    if (!(await copyText(String(tag)))) return;
+    setCopied(tag);
+    setTimeout(() => setCopied(null), 1500);
   };
-
-  const effectivePageSize = pageSize === "all" ? Math.max(1, filteredFields.length) : Number(pageSize);
-  const totalPages = Math.ceil(filteredFields.length / effectivePageSize) || 1;
-
-  // Paginate displayed fields
-  const displayedFields = useMemo(() => {
-    if (pageSize === "all") return filteredFields;
-    const start = (currentPage - 1) * effectivePageSize;
-    return filteredFields.slice(start, start + effectivePageSize);
-  }, [filteredFields, currentPage, pageSize, effectivePageSize]);
 
   return (
     <Workspace
-      id="dictionary"
-      icon={BookOpen} title="FIX Dictionary Explorer" description="Lookup tag specifications, data types, usage notes, and allowed enum values across standard & custom dialects."
-      actions={<>
-<div className="flex items-center gap-2 shrink-0">
-          <Link title="Manage Custom Dialect" href="/custom-dialect" className="fx-btn-secondary">
-            <Upload className="h-3.5 w-3.5" />
-            <span>Manage Custom Dialect</span>
-          </Link>
-        </div>
-      </>}
+      id="dictionary" icon={BookOpen} title="FIX Dictionary" description="Look up any FIX field: its name, type and allowed values, in every version from 4.0 to 5.0."
+      actions={<Link href="/custom-dialect" title="Add your own dictionary" className="fx-btn-secondary"><Upload className="h-4 w-4" aria-hidden="true" /> Add your own</Link>}
       left={<>
-      <div
-        className="flex flex-col gap-3 p-4 rounded-xl items-stretch"
-        style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-      >
-        <div className="flex flex-col gap-3">
-          {/* Search */}
-          <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              placeholder="Search by Tag ID (e.g. 35, 11), Field Name (e.g. ClOrdID), or Data Type..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="fx-input w-full !pl-10 font-mono"
-             
-            />
-          </div>
-
-          {/* Version dropdown */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[var(--text-muted)] shrink-0">FIX Version:</span>
-            <select
-              value={selectedVersion}
-              onChange={(e) => setSelectedVersion(e.target.value)}
-              className="fx-input font-mono"
-            >
-              {versionsList.map((v) => (
-                <option key={v.value} value={v.value}>{v.label}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Category Chips Filter */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[var(--border)] text-xs font-mono">
-          {[
-            { id: "all", label: "All Tags" },
-            { id: "header", label: "Header / Trailer" },
-            { id: "session", label: "Session" },
-            { id: "orders", label: "Order Entry" },
-            { id: "exec", label: "Execution Fills" },
-            { id: "parties", label: "Parties" },
-            { id: "custom", label: "Custom Dialect Tags" },
-          ].map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setCategoryFilter(cat.id)}
-              className={`px-2.5 py-1 rounded-lg transition-all text-xs font-semibold whitespace-nowrap border ${
- categoryFilter === cat.id
- ? "bg-[var(--primary-faint)] text-[var(--primary)] border-[var(--primary-border)]"
- : "bg-[var(--card)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--foreground)]"
- }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-      </div>
+        <PaneSection title="Search">
+          <label className="relative block"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+            <input ref={input} type="search" aria-label="Find a field" placeholder="Tag, name, type or value" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} onKeyDown={(e) => { if (e.key === 'Escape') { setQuery(''); e.currentTarget.blur(); } }} className="fx-input w-full !pl-9" /></label>
+          <Field label="FIX version">
+            <select value={current.value} onChange={(e) => { setVersion(e.target.value); setPage(1); }} className="fx-input w-full">{versions.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}</select>
+          </Field>
+        </PaneSection>
+        <PaneSection title="Kind of field"><Chips label="Kind of field" value={category} onChange={(c) => { setCategory(c); setPage(1); }} options={CATEGORIES.map(([id, label]) => ({ id, label, count: found.filter((f) => inCategory(f, id)).length }))} /></PaneSection>
       </>}
-      right={activeTag && (
-        <TagDetailsModal
-          docked
-          tag={activeTag}
-          version={selectedVersion}
-          isOpen={!!activeTag}
-          onClose={() => setActiveTag(null)}
-          onTagSelect={setActiveTag}
-        />
-      )}
-      leftTitle="Search" leftWidth={300} rightTitle={null}
-      onCloseRight={() => setActiveTag(null)}
+      leftTitle="Search" leftWidth={300}
+      right={openTag && <TagDetailsModal docked isOpen tag={openTag} version={current.value} onClose={() => setOpenTag(null)} onTagSelect={setOpenTag} />} rightTitle={null} onCloseRight={() => setOpenTag(null)}
     >
-
-      {/* Stats indicators */}
-      <div className="flex items-center justify-between text-xs font-mono px-3 pt-1" style={{ color: 'var(--text-muted)' }}>
-        <span>
-          Showing {displayedFields.length} of {filteredFields.length} matching tags (Page {currentPage} of {totalPages})
-        </span>
-      </div>
-
-      {/* Grid List with Improvised Cards */}
-      {displayedFields.length > 0 ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-3">
-          {displayedFields.map((f) => {
-            const hasEnums = f.values && f.values.length > 0;
-            const isCopied = copiedTag === f.tag;
-            return (
-              <div
-                key={f.tag}
-                onClick={() => setActiveTag(f.tag)}
-                className="p-4 rounded-xl cursor-pointer hover:-translate-y-1 transition-all flex flex-col justify-between group relative overflow-hidden"
-                style={{
-                  background: 'var(--card)',
-                  border: '1px solid var(--border)',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = 'var(--primary-border)';
-                  e.currentTarget.style.background = 'var(--card-hover)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = 'var(--border)';
-                  e.currentTarget.style.background = 'var(--card)';
-                }}
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="font-mono text-sm font-black px-2 py-0.5 rounded bg-[var(--card)] text-[var(--primary)] border border-[var(--primary-border)] shadow-sm">
-                        {f.tag}
-                      </span>
-                      <span className="min-w-0 font-semibold text-sm truncate" style={{ color: 'var(--foreground)' }}>
-                        {f.name}
-                      </span>
-                    </div>
-                    <button
-                      onClick={(e) => handleCopyTag(e, f.tag)}
-                      className="p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-ok"
-                      title="Copy Tag Number"
-                    >
-                      {isCopied ? <span className="text-xs font-mono text-ok font-bold">Copied!</span> : <span className="text-xs font-mono font-semibold">#{f.tag}</span>}
-                    </button>
-                  </div>
-
-                  <div className="flex gap-1.5 items-center flex-wrap">
-                    <span className="text-xs font-bold bg-[var(--card)] border border-[var(--border)] text-[var(--text-muted)] px-1.5 py-0.5 rounded ">
-                      {f.type || "String"}
-                    </span>
-                    {hasEnums && (
-                      <span className="text-xs font-bold bg-ok/10 text-ok px-1.5 py-0.5 rounded border border-ok/20 ">
-                        {f.values.length} values
-                      </span>
-                    )}
-                    {Number(f.tag) >= 5000 && (
-                      <span className="text-xs font-bold bg-[var(--primary-faint)] text-[var(--primary)] px-1.5 py-0.5 rounded border border-[var(--primary-border)] ">
-                        Custom
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div 
-          className="py-8 text-center rounded-xl flex flex-col items-center justify-center gap-2 border border-dashed"
-          style={{ borderColor: 'var(--border)', background: 'var(--card)' }}
-        >
-          <HelpCircle className="h-8 w-8 text-[var(--text-muted)]" />
-          <p className="text-sm font-semibold text-[var(--text-muted)]">No tag definitions matched your query.</p>
-          <button 
-            onClick={() => setSearchQuery("")} 
-            className="text-xs font-mono hover:underline mt-1"
-            style={{ color: 'var(--primary)' }}
-          >
-            Clear Search Filter
-          </button>
-        </div>
-      )}
-
-      {/* Bottom Pagination & Page Size Controls */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[var(--border)] text-xs font-mono text-[var(--text-muted)]">
-        <div className="flex items-center gap-3">
-          <span>
-            Page {currentPage} of {totalPages}
-          </span>
-
-          {/* Page Size select moved to bottom */}
-          <div className="flex items-center gap-1.5 pl-3 border-l border-[var(--border)]">
-            <select
-              value={pageSize}
-              onChange={(e) => setPageSize(e.target.value === "all" ? "all" : Number(e.target.value))}
-              className="fx-input font-mono"
-            >
-              <option value={30}>30</option>
-              <option value={60}>60</option>
-              <option value={100}>100</option>
-              <option value={200}>200</option>
-              <option value="all">All ({filteredFields.length})</option>
-            </select>
-          </div>
-        </div>
-
-        {totalPages > 1 && (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setCurrentPage(1)}
-              disabled={currentPage === 1}
-              className="fx-icon-btn hidden sm:inline-flex"
-              title="First Page"
-            >
-              <ChevronsLeft className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-              disabled={currentPage === 1}
-              className="fx-icon-btn"
-              title="Previous Page"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            
-            {/* Page number indicators */}
-            <div className="hidden sm:flex items-center gap-1 max-w-[200px] overflow-x-auto">
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter(page => Math.abs(page - currentPage) <= 2 || page === 1 || page === totalPages)
-                .map((page, idx, arr) => {
-                  const isGap = idx > 0 && page - arr[idx - 1] > 1;
-                  return (
-                    <React.Fragment key={page}>
-                      {isGap && <span className="px-1 text-[var(--text-muted)]">...</span>}
-                      <button
-                        onClick={() => setCurrentPage(page)}
-                        className={`px-2.5 py-1 rounded-md text-xs transition-all ${currentPage === page ? 'bg-[var(--primary)] text-[var(--background)] font-extrabold' : 'hover:bg-[var(--card-hover)] text-[var(--text-muted)]'}`}
-                      >
-                        {page}
-                      </button>
-                    </React.Fragment>
-                  );
-                })}
-            </div>
-
-            <button
-              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-              disabled={currentPage === totalPages}
-              className="fx-icon-btn"
-              title="Next Page"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => setCurrentPage(totalPages)}
-              disabled={currentPage === totalPages}
-              className="fx-icon-btn hidden sm:inline-flex"
-              title="Last Page"
-            >
-              <ChevronsRight className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-      </div>
-
+      <Panel flush title={`${current.label} fields (${shown.length.toLocaleString('en-US')})`}>
+        <div className="overflow-x-auto"><table className="fx-table">
+          <thead><tr><th>Tag</th><th>Name</th><th>Type</th><th>Values</th><th><span className="sr-only">Copy</span></th></tr></thead>
+          <tbody>
+            {shown.length === 0 && <tr><td colSpan={5} className="!py-8 text-center text-[var(--text-muted)]">No field matches. <button type="button" onClick={() => { setQuery(''); setCategory('all'); }} className="cursor-pointer font-medium text-[var(--foreground)] underline">Show all fields</button></td></tr>}
+            {shown.slice((now - 1) * perPage, now * perPage).map((f) => (
+              <tr key={f.tag} onClick={() => setOpenTag(f.tag)} aria-selected={openTag === f.tag} className={`cursor-pointer ${openTag === f.tag ? 'bg-[var(--primary-faint)]' : 'hover:bg-[var(--card-hover)]'}`}>
+                <td className="font-semibold tabular-nums">{f.tag}</td>
+                <td><button type="button" className="cursor-pointer text-left font-medium hover:underline">{f.name}</button></td>
+                <td className="text-[var(--text-muted)]">{f.type || 'STRING'}</td>
+                <td className="text-[var(--text-muted)]">{(f.values || []).slice(0, 3).map((v) => `${v.enum} ${words(v.description)}`).join(', ')}{f.values?.length > 3 && `, and ${f.values.length - 3} more`}</td>
+                <td className="text-right"><button type="button" title={copied === f.tag ? 'Copied' : 'Copy the tag number'} aria-label={`Copy tag ${f.tag}`} onClick={(e) => copy(e, f.tag)} className="fx-icon-btn">{copied === f.tag ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+        {shown.length > 0 && <div className="px-3.5 pb-3"><Pager page={now} pageCount={pageCount} total={shown.length} noun="fields" pageSize={pageSize} sizes={[30, 60, 100, 200]} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} /></div>}
+      </Panel>
     </Workspace>
   );
 }

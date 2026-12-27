@@ -1,252 +1,110 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import {
-  BookOpen,
-  Upload,
-  Settings,
-  Search,
-  Info,
-} from 'lucide-react';
-import { parseQuickFixXml, clearCustomDialectCache, getCustomDialect } from '@/lib/dialect';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { BookOpen, Library, Trash2 } from 'lucide-react';
 import Dialog from '@/components/Dialog';
-import Workspace from '@/components/Workspace';
 import DropArea from '@/components/DropArea';
-import SourceBox from '@/components/SourceBox';
+import Panel from '@/components/Panel';
+import RowPager from '@/components/RowPager';
+import SampleButton from '@/components/SampleButton';
+import SearchBox from '@/components/SearchBox';
+import SourceBox, { SourceSummary } from '@/components/SourceBox';
+import Workspace, { EmptyState, PaneSection } from '@/components/Workspace';
+import { clearCustomDialectCache, getCustomDialect, parseQuickFixXml } from '@/lib/dialect';
 import { readTextFile } from '@/lib/readTextFile';
 
+const SAMPLE = `<fix major="4" minor="4">
+  <fields>
+    <field number="5001" name="DeskCode" type="STRING" />
+    <field number="5002" name="AlgoFamily" type="CHAR">
+      <value enum="V" description="VWAP" />
+      <value enum="T" description="TWAP" />
+      <value enum="P" description="PERCENT_OF_VOLUME" />
+    </field>
+    <field number="5010" name="MaxParticipation" type="PERCENTAGE" />
+  </fields>
+</fix>`;
+const count = (n) => n.toLocaleString('en-US');
+
 export default function CustomDialectPage() {
-  const [customDialect, setCustomDialect] = useState(null);
-  const [inputText, setInputText] = useState('');
-  const [inputMode, setInputMode] = useState('file'); // 'file' or 'paste'
-  const [searchTerm, setSearchTerm] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
-  const [infoModalOpen, setInfoModalOpen] = useState(false);
+  const [dialect, setDialect] = useState(null);
+  const [mode, setMode] = useState('file');
+  const [draft, setDraft] = useState('');
+  const [changing, setChanging] = useState(false);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [help, setHelp] = useState(false);
 
-  useEffect(() => {
-    const custom = getCustomDialect();
-    if (custom) {
-      setCustomDialect(custom);
-    }
-  }, []);
+  useEffect(() => { setDialect(getCustomDialect() || null); }, []);
 
-  const loadDialect = (xml) => {
-    setErrorMsg('');
-    setSuccessMsg('');
-    if (!xml.trim()) return;
-
-    try {
-      const parsed = parseQuickFixXml(xml);
-      if (parsed) {
-        localStorage.setItem('fixify-custom-dialect', JSON.stringify(parsed));
-        clearCustomDialectCache();
-        setCustomDialect(parsed);
-        setSuccessMsg(`Successfully loaded dialect "${parsed.version}" with ${parsed.fields?.length || 0} custom tags!`);
-        setInputText('');
-      }
-    } catch (err) {
-      setErrorMsg("Failed to parse QuickFIX XML Dialect: " + err.message);
-    }
+  const load = (xml) => {
+    setError('');
+    let parsed = null;
+    try { parsed = parseQuickFixXml(xml); } catch (e) { setError(`This is not a QuickFIX dictionary: ${e.message}`); return; }
+    if (!parsed?.fields?.length) { setError('No <field> entries found. FIXify reads QuickFIX XML dictionaries.'); return; }
+    localStorage.setItem('fixify-custom-dialect', JSON.stringify(parsed));
+    clearCustomDialectCache();
+    setDialect(parsed);
+    setDraft('');
+    setQuery('');
+    setChanging(false);
   };
-
-  const removeDialect = () => {
+  const remove = () => {
     localStorage.removeItem('fixify-custom-dialect');
     clearCustomDialectCache();
-    setCustomDialect(null);
-    setSuccessMsg('Custom XML dialect removed. System will revert to standard FIX definitions.');
-    setErrorMsg('');
+    setDialect(null);
+    setChanging(false);
   };
 
-  // Filter custom fields
-  const filteredFields = customDialect?.fields?.filter(f => {
-    const query = searchTerm.toLowerCase();
-    return f.tag.toString().includes(query) || f.name.toLowerCase().includes(query) || f.type.toLowerCase().includes(query);
-  }) || [];
+  const fields = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (dialect?.fields || []).filter((f) => !q || [f.tag, f.name, f.type, ...(f.values || []).map((v) => v.description)].some((v) => String(v || '').toLowerCase().includes(q)));
+  }, [dialect, query]);
 
   return (
     <Workspace
-      id="dialect"
-      icon={BookOpen} title="Custom XML Dialect Schema" description="Upload custom QuickFIX XML dictionaries to dynamically translate counterparty-specific tags (e.g. range 5000–9999) inside parsed log views." onInfo={() => setInfoModalOpen(true)}
+      id="dialect" icon={BookOpen} title="Custom FIX Dictionary" description="Load a counterparty's QuickFIX dictionary, and its own tags get names in every tool." onInfo={() => setHelp(true)}
+      actions={dialect && <button type="button" title="Remove this dictionary" aria-label="Remove this dictionary" onClick={remove} className="fx-icon-btn"><Trash2 aria-hidden="true" /></button>}
       left={<>
-          <SourceBox label="Schema" mode={inputMode} onMode={setInputMode}>
-            {/* Success and Error messages */}
-            {successMsg && (
-              <div className="p-3 text-xs bg-ok/10 text-ok border border-ok/30 rounded-lg">
-                {successMsg}
-              </div>
+        {dialect && !changing ? <SourceSummary label="Dictionary" name={dialect.version || 'Custom dictionary'} detail={`${count(dialect.fields?.length || 0)} fields`} onChange={() => setChanging(true)} /> : (
+          <SourceBox label="Dictionary" mode={mode} onMode={setMode} actions={<><SampleButton onClick={() => load(SAMPLE)} />{dialect && <button type="button" onClick={() => { setChanging(false); setError(''); }} className="fx-btn-secondary">Cancel</button>}</>}>
+            {mode === 'file' ? <DropArea label="Dictionary file" title="Drop a dictionary here, or click to choose one" hint="QuickFIX XML (.xml)" extensions={['.xml']} onFiles={async ([file]) => load(await readTextFile(file))} /> : (
+              <div className="space-y-2"><textarea aria-label="Dictionary XML" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Paste QuickFIX XML here…" spellCheck={false} className="fx-input h-48 w-full resize-y font-mono" /><button type="button" onClick={() => load(draft)} disabled={!draft.trim()} className="fx-btn-primary w-full">Use this dictionary</button></div>
             )}
-            {errorMsg && (
-              <div className="p-3 text-xs bg-bad/10 text-bad border border-bad/30 rounded-lg">
-                {errorMsg}
-              </div>
-            )}
-
-            <div className="space-y-3">
-              {inputMode === 'file' ? (
-                <DropArea
-                  label="Schema file"
-                  title="Drop a schema here, or click to choose one"
-                  hint="QuickFIX XML (.xml)"
-                  extensions={['.xml']}
-                  className="min-h-44"
-                  onFiles={async ([file]) => loadDialect(await readTextFile(file))}
-                />
-              ) : (
-                <div className="space-y-3">
-                  <textarea
-                    value={inputText}
-                    onChange={(e) => setInputText(e.target.value)}
-                    placeholder="Paste your raw QuickFIX XML schema text here..."
-                    rows={10}
-                    className="w-full fx-input resize-y"
-                    style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                  />
-                  <button
-                    onClick={() => loadDialect(inputText)}
-                    disabled={!inputText.trim()}
-                    className="w-full fx-btn-primary justify-center font-bold py-2.5 px-4 rounded-xl text-xs flex items-center gap-2 cursor-pointer"
-                  >
-                    <BookOpen className="h-4 w-4" />
-                    <span>Load XML Dialect</span>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {customDialect && (
-              <div className="pt-4 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-                <div className="flex items-center justify-between p-3 rounded-lg text-xs" style={{ background: 'var(--background)', border: '1px solid var(--border)' }}>
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Settings className="h-4 w-4 text-[var(--primary)] shrink-0" />
-                    <div className="truncate">
-                      <p className="font-mono font-bold text-[var(--foreground)]">{customDialect.version}</p>
-                      <p className="text-xs text-[var(--text-muted)] mt-0.5">{customDialect.fields?.length || 0} fields parsed.</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={removeDialect}
-                    className="text-xs font-bold text-bad hover:text-bad hover:underline px-2.5 py-1 border border-bad/20 hover:border-bad/30 bg-bad/10 rounded-lg transition-all"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-            )}
+            {error && <p role="alert" className="mt-2 break-words text-sm text-bad">{error}</p>}
           </SourceBox>
+        )}
+        {dialect && (
+          <PaneSection title="Where it is used">
+            <p className="text-sm text-[var(--text-muted)]">In every tool that names tags, in this browser only, until you remove it.</p>
+            <Link href="/fixtags" className="fx-btn-secondary w-full"><Library className="h-4 w-4" aria-hidden="true" /> Open the FIX Dictionary</Link>
+          </PaneSection>
+        )}
       </>}
-      leftTitle="Schema"
+      leftTitle="Dictionary"
     >
-
-      <div>
-        <div>
-          <div
-            className="ws-fill gap-4 p-5 rounded-xl border"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div>
-                <h2 className="fx-section-label">
-                  Custom Tags Dictionary
-                </h2>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  {customDialect ? `${filteredFields.length} of ${customDialect.fields?.length || 0} fields match search` : 'No custom dialect loaded.'}
-                </p>
-              </div>
-
-              {customDialect && (
-                <div className="relative w-full sm:w-64">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style={{ color: "var(--text-muted)" }} />
-                  <input
-                    type="text"
-                    placeholder="Search by tag number or name..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="fx-input w-full !pl-9 font-mono"
-                   
-                   
-                   
-                  />
-                </div>
-              )}
-            </div>
-
-            {!customDialect ? (
-              <div className="py-8 text-center">
-                <p className="text-sm font-semibold text-[var(--foreground)]">No dictionary loaded</p>
-                <p className="mx-auto mt-1 max-w-sm text-xs text-[var(--text-muted)]">Load a QuickFIX XML file, and a counterparty&apos;s own tags get names in every tool.</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="fx-table">
-                  <thead>
-                    <tr>
-                      <th>Tag</th>
-                      <th>Name</th>
-                      <th>Type</th>
-                      <th>Enum Values</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredFields.length === 0 ? (
-                      <tr>
-                        <td colSpan={4} className="py-4 text-center text-[var(--text-muted)] italic">
-                          No fields match your search.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredFields.map(f => (
-                        <tr key={f.tag} className="transition-colors">
-                          <td className="font-bold text-[var(--primary)]">#{f.tag}</td>
-                          <td className="font-semibold text-[var(--foreground)]">{f.name}</td>
-                          <td style={{ color: 'var(--text-muted)' }}>{f.type}</td>
-                          <td>
-                            {f.values && f.values.length > 0 ? (
-                              <div className="flex flex-wrap gap-1 max-w-[300px]">
-                                {f.values.map((v, idx) => (
-                                  <span
-                                    key={idx}
-                                    className="px-1.5 py-0.5 rounded text-xs font-mono border"
-                                    style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--text-muted)' }}
-                                    title={`${v.enum}: ${v.description}`}
-                                  >
-                                    {v.enum}={v.description}
-                                  </span>
-                                ))}
-                              </div>
-                            ) : (
-                              <span className="text-xs text-[var(--text-muted)] italic">—</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {infoModalOpen && (
-        <Dialog title="Usage & Help Guide" icon={Info} onClose={() => setInfoModalOpen(false)}>
-          <div className="space-y-2">
-            <p className="font-bold text-[var(--foreground)]">What is the Custom XML Dialect Manager?</p>
-            <p className="text-[var(--text-muted)] text-xs leading-relaxed">
-              FIX counterparties frequently use proprietary tags in the range of 5000–9999 for customized execution reporting. This page allows you to upload a standard QuickFIX XML dialect schema to dynamically translate those custom tags in all log, session reconstruction, and comparator views.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <p className="font-bold text-[var(--foreground)]">How to use:</p>
-            <ul className="list-disc pl-4 space-y-1 text-[var(--text-muted)] text-xs leading-relaxed">
-              <li><strong>Upload File:</strong> Click &quot;Choose Schema File&quot; to import a standard <code>.xml</code> QuickFIX dictionary file containing field definitions and enum values.</li>
-              <li><strong>Paste Schema:</strong> Switch to the &quot;Paste&quot; tab to directly paste raw XML dictionary text and click &quot;Load XML Dialect&quot;.</li>
-              <li><strong>Active Indicator:</strong> A successful load will display the parsed dialect version and count of fields. The dialect becomes active globally.</li>
-              <li><strong>Tag Dictionary Explorer:</strong> Browse, filter, and inspect the parsed custom tags, types, and enum descriptions in the table.</li>
-              <li><strong>Revert:</strong> Click &quot;Remove&quot; inside the active card to erase custom configurations and fall back to standard FIX protocol tags.</li>
-            </ul>
+      {!dialect ? <EmptyState preview icon={BookOpen} title="No dictionary loaded" onExample={() => load(SAMPLE)}>Firms often use tags from 5000 up for their own fields. Load their dictionary to see names instead of numbers.</EmptyState> : (
+        <Panel flush title={`Fields (${count(fields.length)})`} actions={<SearchBox label="Find a field" placeholder="Tag, name, type or value" value={query} onChange={setQuery} />}>
+          <div className="overflow-x-auto"><table className="fx-table">
+            <thead><tr><th>Tag</th><th>Name</th><th>Type</th><th>Values</th></tr></thead>
+            <tbody>
+              {fields.length === 0 && <tr><td colSpan={4} className="!py-6 text-center text-[var(--text-muted)]">No field matches this search.</td></tr>}
+              <RowPager items={fields} pageSize={200} colSpan={4}>{(f) => (
+                <tr key={f.tag}>
+                  <td className="font-semibold tabular-nums">{f.tag}</td><td className="font-medium">{f.name}</td><td className="text-[var(--text-muted)]">{f.type}</td>
+                  <td className="text-[var(--text-muted)]">{(f.values || []).map((v) => `${v.enum} = ${v.description}`).join(', ')}</td>
+                </tr>
+              )}</RowPager>
+            </tbody>
+          </table></div>
+        </Panel>
+      )}
+      {help && (
+        <Dialog title="How custom dictionaries work" icon={BookOpen} onClose={() => setHelp(false)}>
+          <div className="space-y-3 text-sm text-[var(--text-muted)]">
+            <p>Load a QuickFIX XML dictionary as a file or as text. Its fields and their allowed values are added to the standard ones.</p>
+            <p>It works in every tool straight away. Loading another dictionary replaces it, and the bin at the top removes it.</p>
           </div>
         </Dialog>
       )}

@@ -1,994 +1,170 @@
 'use client';
 
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Braces, Check, CheckCircle2, ChevronDown, ChevronUp, Copy, Download, Minimize2, RotateCcw, Search, XCircle } from 'lucide-react';
+import DropArea from '@/components/DropArea';
+import { Field } from '@/components/Option';
+import Panel from '@/components/Panel';
+import SampleButton from '@/components/SampleButton';
+import SourceBox from '@/components/SourceBox';
+import Workspace, { EmptyState, PaneSection } from '@/components/Workspace';
 import { copyText } from '@/lib/copyText';
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import {
-  Braces,
-  Copy,
-  Check,
-  RotateCcw,
-  Sparkles,
-  FileCode,
-  Search,
-  Upload,
-  Minimize2,
-  Download,
-  AlertTriangle,
-  X,
-  ChevronUp,
-  ChevronDown,
-  XCircle,
-  ShieldCheck,
-} from "lucide-react";
-import Dialog from '@/components/Dialog';
-import Workspace from '@/components/Workspace';
-import Tabs from '@/components/Tabs';
+import { readTextFile } from '@/lib/readTextFile';
+import { useStoredState } from '@/lib/useStoredState';
+import { checkXml, cleanXml, formatLoose, formatStrict, minifyXml } from '@/lib/xmlTools';
 
-/* ─── Helper Functions ─────────────────────────────────────────────────── */
+const LINES = 2000; // drawn at once
+const SAMPLE = '<fix major="4" minor="4"><fields><field number="5001" name="DeskCode" type="STRING"/><field number="5002" name="AlgoFamily" type="CHAR"><value enum="V" description="VWAP"/><value enum="T" description="TWAP"/></field><field number="5002" name="Trader &amp; Desk"/></fields></fix>';
+const some = (n, word) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`;
 
-const sanitizeXmlForParsing = (rawXml) => {
-  if (!rawXml) return "";
-  return rawXml.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, (match) => {
-    const code = match.charCodeAt(0);
-    if (code === 1) return "|";
-    return `[0x${code.toString(16).padStart(2, '0').toUpperCase()}]`;
-  });
-};
-
-const analyzeSanitization = (rawXml) => {
-  if (!rawXml) return { sohCount: 0, ctrlCount: 0 };
-  let sohCount = 0;
-  let ctrlCount = 0;
-  const matches = rawXml.match(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g) || [];
-  matches.forEach(ch => {
-    if (ch.charCodeAt(0) === 1) sohCount++;
-    else ctrlCount++;
-  });
-  return { sohCount, ctrlCount };
-};
-
-const formatXml = (xml, mode) => {
-  const PADDING = "  "; // Standard 2-space indentation
-  if (mode === "regex") {
-    try {
-      let formattedText = "";
-      let pad = 0;
-      const sanitized = sanitizeXmlForParsing(xml);
-      const cleaned = sanitized.replace(/>\s*</g, ">\n<");
-      const lines = cleaned.split("\n");
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-        const isClosing = /^<\/.+?>$/.test(line);
-        const isOpening = /^<[^!?\/][^>]*?>$/.test(line) && !isClosing;
-        const isSelfClosing = /^<[^>]+\/>$/.test(line);
-        const isInlinePair = /^<([^>]+)><\/\1>$/.test(line);
-        if (isClosing && !isInlinePair) pad--;
-
-        formattedText += PADDING.repeat(pad) + line + "\n";
-        if (isOpening && !isSelfClosing && !isInlinePair) pad++;
-      }
-      return formattedText.trim();
-    } catch { return "Malformed or invalid XML schema."; }
-  } else {
-    // DOM Parser mode
-    try {
-      const sanitized = sanitizeXmlForParsing(xml);
-      const parser = new DOMParser();
-      const xmlDoc = parser.parseFromString(sanitized, "application/xml");
-      
-      const parserError = xmlDoc.getElementsByTagName("parsererror");
-      if (parserError.length > 0) {
-        return "Malformed or invalid XML schema: " + parserError[0].textContent;
-      }
-      
-      let result = "";
-      
-      const serializeNode = (node, depth) => {
-        const indent = PADDING.repeat(depth);
-        
-        if (node.nodeType === 1) { // ELEMENT_NODE
-          let tagStr = `${indent}<${node.nodeName}`;
-          if (node.attributes) {
-            for (let i = 0; i < node.attributes.length; i++) {
-              const attr = node.attributes[i];
-              tagStr += ` ${attr.name}="${attr.value}"`;
-            }
-          }
-          
-          if (node.childNodes.length === 0) {
-            result += `${tagStr} />\n`;
-          } else if (node.childNodes.length === 1 && node.childNodes[0].nodeType === 3) { // TEXT_NODE
-            const textVal = node.childNodes[0].nodeValue.trim();
-            result += `${tagStr}>${textVal}</${node.nodeName}>\n`;
-          } else {
-            result += `${tagStr}>\n`;
-            for (let i = 0; i < node.childNodes.length; i++) {
-              serializeNode(node.childNodes[i], depth + 1);
-            }
-            result += `${indent}</${node.nodeName}>\n`;
-          }
-        } else if (node.nodeType === 3) { // TEXT_NODE
-          const textVal = node.nodeValue.trim();
-          if (textVal) {
-            result += `${indent}${textVal}\n`;
-          }
-        } else if (node.nodeType === 8) { // COMMENT_NODE
-          result += `${indent}<!--${node.nodeValue}-->\n`;
-        } else if (node.nodeType === 4) { // CDATA_SECTION_NODE
-          result += `${indent}<![CDATA[${node.nodeValue}]]>\n`;
-        } else if (node.nodeType === 9) { // DOCUMENT_NODE
-          for (let i = 0; i < node.childNodes.length; i++) {
-            serializeNode(node.childNodes[i], depth);
-          }
-        }
-      };
-      
-      serializeNode(xmlDoc, 0);
-      return result.trim();
-    } catch (err) {
-      return "Failed to parse and format XML: " + err.message;
+/** One line with its tags told apart from its text, and the found words marked. */
+function Line({ text, found, active }) {
+  const pieces = [];
+  const marks = found || [];
+  const add = (from, to, tag) => {
+    let at = from;
+    for (const m of marks) {
+      const a = Math.max(at, m.at);
+      const b = Math.min(to, m.end);
+      if (a >= b) continue;
+      if (a > at) pieces.push([at, a, tag]);
+      pieces.push([a, b, tag, m]);
+      at = b;
     }
-  }
-};
+    if (at < to) pieces.push([at, to, tag]);
+  };
+  let last = 0;
+  for (const m of text.matchAll(/<[^>]*>/g)) { if (m.index > last) add(last, m.index, false); add(m.index, m.index + m[0].length, true); last = m.index + m[0].length; }
+  if (last < text.length) add(last, text.length, false);
+  return <div className="min-h-[1.5em]">{pieces.map(([a, b, tag, mark]) => {
+    const look = tag ? 'text-[var(--text-muted)]' : 'font-medium text-[var(--foreground)]';
+    return mark
+      ? <mark key={a} data-active={mark === active || undefined} className={`rounded-sm ${mark === active ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-[var(--primary-faint)] text-[var(--foreground)] underline'}`}>{text.slice(a, b)}</mark>
+      : <span key={a} className={look}>{text.slice(a, b)}</span>;
+  })}</div>;
+}
 
-/* ─── Main Component Page ────────────────────────────────────────────────── */
-
-export default function XMLFormatterPage() {
-  const [input, setInput] = useState("");
-  const [formatted, setFormatted] = useState("");
+export default function XmlPage() {
+  const [input, setInput] = useStoredState('fixify-xml-input', '');
+  const [result, setResult] = useStoredState('fixify-xml-formatted', '');
+  const [style, setStyle] = useStoredState('fixify-xml-mode', 'regex'); // 'dom' stops at mistakes, 'regex' does not
+  const [mode, setMode] = useState('paste');
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [at, setAt] = useState(0);
+  const [limit, setLimit] = useState(LINES);
   const [copied, setCopied] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(true);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [formatMode, setFormatMode] = useState("regex"); // "dom" or "regex"
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sanitizerLog, setSanitizerLog] = useState({ sohCount: 0, ctrlCount: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  
-  const [activeSearchIndex, setActiveSearchIndex] = useState(0);
-  const [totalMatches, setTotalMatches] = useState(0);
-  const [showSearch, setShowSearch] = useState(false);
+  const search = useRef(null);
+  const view = useRef(null);
 
-  // Schema Auditor states
-  const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
-  const [auditErrors, setAuditErrors] = useState([]);
-  const [auditWarnings, setAuditWarnings] = useState([]);
-  const [auditPassed, setAuditPassed] = useState(false);
-  
-  const printWindowRef = useRef(null);
-  const searchInputRef = useRef(null);
+  const run = (kind, text = input) => {
+    if (!text.trim()) return;
+    setLimit(LINES);
+    setAt(0);
+    setError('');
+    try { setResult(kind === 'minify' ? minifyXml(text) : style === 'dom' ? formatStrict(text) : formatLoose(text)); } catch (e) { setResult(''); setError(e.message); }
+  };
+  const open = (text) => { setInput(text); setMode('paste'); setQuery(''); run('format', text); };
+  const clear = () => { setInput(''); setResult(''); setError(''); setQuery(''); };
 
-  // Auto-focus and select search input when toggled open
+  const lines = useMemo(() => (result ? result.split('\n') : []), [result]);
+  const check = useMemo(() => (result ? checkXml(result) : null), [result]);
+  const replaced = useMemo(() => (result ? cleanXml(input) : null), [result, input]);
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return lines.flatMap((text, line) => {
+      const low = text.toLowerCase();
+      const out = [];
+      for (let i = low.indexOf(q); i >= 0; i = low.indexOf(q, i + q.length)) out.push({ line, at: i, end: i + q.length });
+      return out;
+    });
+  }, [lines, query]);
+  const byLine = useMemo(() => Map.groupBy ? Map.groupBy(matches, (m) => m.line) : matches.reduce((map, m) => map.set(m.line, [...(map.get(m.line) || []), m]), new Map()), [matches]);
+  const active = matches[at % Math.max(1, matches.length)];
+  const shown = Math.max(limit, active ? active.line + 50 : 0);
+  const move = (by) => matches.length && setAt((n) => (n + by + matches.length) % matches.length);
+
+  useEffect(() => { if (active) view.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'center' }); }, [active]);
+
+  const save = () => {
+    const url = URL.createObjectURL(new Blob([result], { type: 'application/xml' }));
+    Object.assign(document.createElement('a'), { href: url, download: 'formatted.xml' }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const copy = async () => { if (await copyText(result)) { setCopied(true); setTimeout(() => setCopied(false), 1500); } };
+
+  const keys = useRef(null);
+  keys.current = (e) => {
+    const ctrl = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    let used = true;
+    if (ctrl && key === 'enter') run('format');
+    else if (ctrl && (e.shiftKey || e.altKey) && key === 'm') run('minify');
+    else if (ctrl && key === 'f' && result) { search.current?.focus(); search.current?.select(); }
+    else if (ctrl && key === 's' && result) save();
+    else if (matches.length && (key === 'f3' || (ctrl && key === 'g'))) move(e.shiftKey ? -1 : 1);
+    else used = false;
+    if (used) e.preventDefault();
+  };
   useEffect(() => {
-    if (showSearch && searchInputRef.current) {
-      searchInputRef.current.focus();
-      searchInputRef.current.select();
-    }
-  }, [showSearch]);
-
-  // Load state on mount
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const savedInput = localStorage.getItem('fixify-xml-input') || "";
-    if (savedInput) setInput(savedInput);
-    const savedFormatted = localStorage.getItem('fixify-xml-formatted') || "";
-    if (savedFormatted) setFormatted(savedFormatted);
-    const savedMode = localStorage.getItem('fixify-xml-mode') || "regex";
-    setFormatMode(savedMode);
-    setIsLoaded(true);
+    const onKey = (e) => keys.current(e);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
-
-  // Save states on change
-  useEffect(() => {
-    if (!isLoaded || typeof window === 'undefined') return;
-    localStorage.setItem('fixify-xml-input', input);
-  }, [input, isLoaded]);
-
-  useEffect(() => {
-    if (!isLoaded || typeof window === 'undefined') return;
-    localStorage.setItem('fixify-xml-formatted', formatted);
-  }, [formatted, isLoaded]);
-
-  useEffect(() => {
-    if (!isLoaded || typeof window === 'undefined') return;
-    localStorage.setItem('fixify-xml-mode', formatMode);
-  }, [formatMode, isLoaded]);
-
-  // Screen size breakpoint observer
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const checkSize = () => setIsDesktop(window.innerWidth >= 1024);
-    checkSize();
-    window.addEventListener('resize', checkSize);
-    return () => window.removeEventListener('resize', checkSize);
-  }, []);
-
-  // Reset or update search indices and match counts
-  useEffect(() => {
-    if (!searchQuery.trim() || !formatted) {
-      setTotalMatches(0);
-      setActiveSearchIndex(0);
-      return;
-    }
-    
-    try {
-      const escaped = formatted.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const escapedQuery = searchQuery.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-      const regex = new RegExp(`(${escapedQuery})(?![^<>]*>)`, 'gi');
-      const matches = escaped.match(regex);
-      const count = matches ? matches.length : 0;
-      
-      setTotalMatches(count);
-      setActiveSearchIndex(prev => {
-        if (prev >= count) return 0;
-        return prev;
-      });
-    } catch {
-      setTotalMatches(0);
-      setActiveSearchIndex(0);
-    }
-  }, [searchQuery, formatted]);
-
-  // Scroll active match into view
-  useEffect(() => {
-    if (totalMatches === 0 || !printWindowRef.current) return;
-    
-    const container = printWindowRef.current;
-    const activeEl = container.querySelector(`[data-match-index="${activeSearchIndex}"]`);
-    
-    if (activeEl) {
-      activeEl.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-        inline: "nearest"
-      });
-    }
-  }, [activeSearchIndex, totalMatches]);
-
-
-  const highlightXml = (xml) => {
-    const escaped = xml.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    let highlighted = escaped
-      .replace(/(&lt;\/?[\w-][^&]*?&gt;)/g, '<span style="color:var(--primary);font-weight:600">$1</span>')
-      .replace(/(?<=&gt;)([^<]+)(?=&lt;)/g, '<span style="color:var(--foreground);font-weight:500">$1</span>');
-
-    if (searchQuery.trim()) {
-      const escapedQuery = searchQuery.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-      const regex = new RegExp(`(${escapedQuery})(?![^<>]*>)`, 'gi');
-      
-      let matchCount = 0;
-      highlighted = highlighted.replace(regex, (match) => {
-        const idx = matchCount;
-        matchCount++;
-        const isActive = idx === activeSearchIndex;
-        const style = isActive
-          ? "background:var(--primary);color:var(--card);font-weight:700;padding:0 2px;border-radius:2px"
-          : "background:var(--primary-faint);border-bottom:1.5px solid var(--primary);color:var(--primary);padding:0 2px;border-radius:2px";
-        return `<span class="xml-search-match" data-match-index="${idx}" style="${style}">${match}</span>`;
-      });
-    }
-    return highlighted;
-  };
-
-  const handleCopy = async () => {
-    await copyText(formatted);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleDownload = useCallback(() => {
-    if (!formatted) return;
-    const blob = new Blob([formatted], { type: "application/xml" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "formatted_payload.xml";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }, [formatted]);
-
-  const handleReset = () => {
-    setInput("");
-    setFormatted("");
-    setSanitizerLog({ sohCount: 0, ctrlCount: 0 });
-    setSearchQuery("");
-  };
-
-  const executeFormat = () => {
-    if (!input.trim()) return;
-    const rawFormatted = formatXml(input, formatMode);
-    setFormatted(rawFormatted);
-    const log = analyzeSanitization(input);
-    setSanitizerLog(log);
-  };
-
-  const executeMinify = () => {
-    if (!input.trim()) return;
-    try {
-      const sanitized = sanitizeXmlForParsing(input);
-      const minified = sanitized.replace(/>\s*</g, "><").trim();
-      setFormatted(minified);
-      const log = analyzeSanitization(input);
-      setSanitizerLog(log);
-    } catch {
-      setFormatted("Failed to minify XML schema.");
-    }
-  };
-
-  const executeAudit = () => {
-    setAuditErrors([]);
-    setAuditWarnings([]);
-    setAuditPassed(false);
-
-    if (!input.trim()) return;
-
-    try {
-      const sanitized = sanitizeXmlForParsing(input);
-      const parser = new DOMParser();
-      const xmlDoc = parser.parseFromString(sanitized, "application/xml");
-      
-      const parserError = xmlDoc.getElementsByTagName("parsererror");
-      if (parserError.length > 0) {
-        setAuditErrors([`Invalid XML syntax: ${parserError[0].textContent}`]);
-        setIsAuditModalOpen(true);
-        return;
-      }
-
-      const errors = [];
-      const warnings = [];
-
-      const rootElement = xmlDoc.documentElement;
-      const isATDL = rootElement?.localName === 'strategies' || xmlDoc.getElementsByTagName('strategies').length > 0 || xmlDoc.getElementsByTagName('strategy').length > 0;
-      const isQuickFIX = rootElement?.localName === 'fix' || xmlDoc.getElementsByTagName('header').length > 0 || xmlDoc.getElementsByTagName('fields').length > 0;
-
-      if (isATDL) {
-        const strategies = xmlDoc.getElementsByTagName('strategy');
-        if (strategies.length === 0) {
-          errors.push("No <strategy> elements found under <strategies> root.");
-        }
-
-        // Verify parameters
-        const parameters = xmlDoc.getElementsByTagName('parameter');
-        const paramNames = new Set();
-        const paramTags = new Set();
-
-        for (let i = 0; i < parameters.length; i++) {
-          const p = parameters[i];
-          const name = p.getAttribute("name");
-          const tagVal = p.getAttribute("tag");
-
-          if (!name) {
-            errors.push(`Parameter at index ${i} is missing 'name' attribute.`);
-          } else {
-            if (paramNames.has(name)) {
-              errors.push(`Duplicate parameter name found: '${name}'.`);
-            }
-            paramNames.add(name);
-          }
-
-          if (tagVal) {
-            const tagNum = parseInt(tagVal, 10);
-            if (isNaN(tagNum) || tagNum <= 0) {
-              errors.push(`Parameter '${name || i}' has invalid tag value: '${tagVal}' (must be a positive integer).`);
-            } else {
-              if (paramTags.has(tagNum)) {
-                warnings.push(`Duplicate wire tag mapping: Tag '${tagNum}' is mapped by multiple parameters.`);
-              }
-              paramTags.add(tagNum);
-            }
-          }
-        }
-
-        // Verify layout controls
-        const controls = xmlDoc.getElementsByTagName('control');
-        const controlIDs = new Set();
-        for (let i = 0; i < controls.length; i++) {
-          const c = controls[i];
-          const cId = c.getAttribute("ID");
-          const pRef = c.getAttribute("parameterRef");
-
-          if (!cId) {
-            errors.push(`Control at index ${i} is missing unique 'ID' attribute.`);
-          } else {
-            if (controlIDs.has(cId)) {
-              errors.push(`Duplicate control ID found: '${cId}'.`);
-            }
-            controlIDs.add(cId);
-          }
-
-          if (pRef && !paramNames.has(pRef)) {
-            errors.push(`Control '${cId || i}' references undefined parameterRef: '${pRef}'.`);
-          }
-        }
-      } else if (isQuickFIX) {
-        const fields = xmlDoc.getElementsByTagName('fields');
-        if (fields.length === 0) {
-          errors.push("QuickFIX dictionary must contain a <fields> container block.");
-        }
-
-        const fieldNodes = xmlDoc.getElementsByTagName('field');
-        const fieldNumbers = new Set();
-        const fieldNames = new Set();
-
-        for (let i = 0; i < fieldNodes.length; i++) {
-          const f = fieldNodes[i];
-          if (f.parentNode?.localName === 'fields') {
-            const number = f.getAttribute("number");
-            const name = f.getAttribute("name");
-            const type = f.getAttribute("type");
-
-            if (!number) {
-              errors.push(`Field definition at index ${i} is missing 'number' attribute.`);
-            } else {
-              const numVal = parseInt(number, 10);
-              if (isNaN(numVal) || numVal <= 0) {
-                errors.push(`Field definition '${name || i}' has invalid number: '${number}'.`);
-              } else {
-                if (fieldNumbers.has(numVal)) {
-                  errors.push(`Duplicate Field tag number defined: '${numVal}'.`);
-                }
-                fieldNumbers.add(numVal);
-              }
-            }
-
-            if (!name) {
-              errors.push(`Field definition at index ${i} is missing 'name' attribute.`);
-            } else {
-              if (fieldNames.has(name)) {
-                errors.push(`Duplicate Field name defined: '${name}'.`);
-              }
-              fieldNames.add(name);
-            }
-
-            if (!type) {
-              warnings.push(`Field '${name || number}' does not specify a 'type' attribute.`);
-            }
-          }
-        }
-      } else {
-        warnings.push("Unknown XML schema type. Auditor works best on QuickFIX data dictionaries or FIXatdl strategies.");
-      }
-
-      setAuditErrors(errors);
-      setAuditWarnings(warnings);
-      setAuditPassed(errors.length === 0);
-      setIsAuditModalOpen(true);
-    } catch (e) {
-      setAuditErrors([`Auditor Exception: ${e.message}`]);
-      setIsAuditModalOpen(true);
-    }
-  };
-
-  const handleFileUpload = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      setInput(reader.result);
-      setFormatted("");
-      setSanitizerLog({ sohCount: 0, ctrlCount: 0 });
-      setSearchQuery("");
-    };
-    reader.readAsText(file);
-  };
-
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = () => {
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-    
-    const file = e.dataTransfer.files[0];
-    if (!file) return;
-    
-    const reader = new FileReader();
-    reader.onload = () => {
-      setInput(reader.result);
-      setFormatted("");
-      setSanitizerLog({ sohCount: 0, ctrlCount: 0 });
-      setSearchQuery("");
-    };
-    reader.readAsText(file);
-  };
-
-  // Global keyboard shortcuts
-  useEffect(() => {
-    const handleGlobalKeyDown = (e) => {
-      // Ctrl+F or Cmd+F to open search
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
-        if (formatted) {
-          e.preventDefault();
-          if (!showSearch) {
-            setShowSearch(true);
-          } else if (searchInputRef.current) {
-            searchInputRef.current.focus();
-            searchInputRef.current.select();
-          }
-        }
-      }
-      // Escape to close search
-      if (e.key === 'Escape' && showSearch) {
-        e.preventDefault();
-        setSearchQuery("");
-        setShowSearch(false);
-      }
-      // Ctrl+S or Cmd+S to download formatted XML
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        if (formatted) {
-          e.preventDefault();
-          handleDownload();
-        }
-      }
-      // F3 or Ctrl+G for next match
-      if (showSearch && totalMatches > 0) {
-        const isNextKey = e.key === 'F3' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g');
-        if (isNextKey) {
-          e.preventDefault();
-          if (e.shiftKey) {
-            setActiveSearchIndex(prev => (prev - 1 + totalMatches) % totalMatches);
-          } else {
-            setActiveSearchIndex(prev => (prev + 1) % totalMatches);
-          }
-        }
-      }
-    };
-    
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [showSearch, formatted, totalMatches, handleDownload]);
-
-  const leftPanelStyle = isDesktop ? {
-    background: 'var(--card)',
-    borderRight: '1px solid var(--border)',
-    minHeight: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden'
-  } : {
-    background: 'var(--card)',
-    border: '1px solid var(--border)',
-    borderRadius: '1rem',
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-    height: '380px'
-  };
-
-  const rightPanelStyle = isDesktop ? {
-    background: 'var(--card)',
-    minHeight: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden'
-  } : {
-    background: 'var(--card)',
-    border: '1px solid var(--border)',
-    borderRadius: '1rem',
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-    height: '380px'
-  };
-
-  const hasSanitization = sanitizerLog.sohCount > 0 || sanitizerLog.ctrlCount > 0;
 
   return (
     <Workspace
-      id="xml"
-      icon={Braces} title="XML Formatter" description="Beautify, validate, and minify XML message schemas."
-      actions={<>
-{/* Header Actions Tray */}
-        <div className="flex items-center gap-2 self-start md:self-center shrink-0">
-          {/* Header File Upload */}
-          <input 
-            type="file" 
-            id="xml-file-upload-header" 
-            accept=".xml,.txt,.log" 
-            className="hidden" 
-            onChange={handleFileUpload} 
-          />
-          <label title="Upload" 
-            htmlFor="xml-file-upload-header" 
-            className="fx-btn-secondary cursor-pointer"
-          >
-            <Upload className="h-3.5 w-3.5" /> <span>Upload</span>
-          </label>
-
-          <Tabs label="Formatter engine" options={[{ id: 'dom', label: 'Strict' }, { id: 'regex', label: 'Tolerant' }]} value={formatMode} onChange={setFormatMode} />
-        </div>
+      id="xml" icon={Braces} title="XML Formatter" description="Make XML readable and find mistakes in it, with extra checks for FIX dictionaries and strategy files."
+      actions={(input || result) && <button type="button" title="Reset" aria-label="Reset" onClick={clear} className="fx-icon-btn"><RotateCcw aria-hidden="true" /></button>}
+      left={<>
+        <SourceBox label="XML" mode={mode} onMode={setMode} actions={<SampleButton onClick={() => open(SAMPLE)} />}>
+          {mode === 'file'
+            ? <DropArea label="XML file" title="Drop an XML file here, or click to choose one" hint=".xml, .txt or .log" extensions={['.xml', '.txt', '.log']} onFiles={async ([file]) => open(await readTextFile(file))} />
+            : <textarea aria-label="XML" value={input} onChange={(e) => setInput(e.target.value)} placeholder="<fix><fields>…" spellCheck={false} className="fx-input block h-72 w-full resize-y !p-3 font-mono" />}
+        </SourceBox>
+        <PaneSection title="If the XML has mistakes">
+          <Field label="What to do"><select value={style} onChange={(e) => setStyle(e.target.value)} className="fx-input w-full"><option value="regex">Format it anyway</option><option value="dom">Stop and show the mistake</option></select></Field>
+        </PaneSection>
       </>}
-      flush
+      leftTitle="XML" leftWidth={400}
+      leftFooter={<div className="flex gap-2">
+        <button type="button" onClick={() => run('format')} disabled={!input.trim()} title="Ctrl+Enter" className="fx-btn-primary flex-1"><Braces className="h-4 w-4" aria-hidden="true" /> Format</button>
+        <button type="button" onClick={() => run('minify')} disabled={!input.trim()} title="Remove line breaks and spaces (Ctrl+Shift+M)" className="fx-btn-secondary"><Minimize2 className="h-4 w-4" aria-hidden="true" /> Minify</button>
+      </div>}
     >
-
-      {/* Grid Container */}
-      <div
-        className="relative grid grid-cols-1 gap-4 p-4 lg:h-full lg:grid-cols-2 lg:gap-0 lg:p-0"
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-      >
-      {/* File Drag Overlay */}
-      {isDragging && (
-        <div className="absolute inset-0 bg-[var(--background)] backdrop-blur-md border-2 border-dashed border-[var(--primary)] rounded-xl flex flex-col items-center justify-center z-50 transition-all duration-300">
-          <div className="h-16 w-16 rounded-full bg-[var(--primary-faint)] border border-[var(--primary-border)] flex items-center justify-center mb-4 animate-bounce">
-            <Upload className="h-8 w-8 text-[var(--primary)]" />
-          </div>
-          <h3 className="text-lg font-bold text-[var(--foreground)] font-sans">Import XML file</h3>
-          <p className="text-xs text-[var(--text-muted)] mt-1 font-sans">
-            Drop your file to import and format it instantly.
-          </p>
-        </div>
-      )}
-
-        
-        {/* Raw XML Input Panel */}
-        <div style={leftPanelStyle}>
-          <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)] bg-[var(--card)] shrink-0 select-none">
-            <span className="flex items-center gap-1.5 text-xs font-semibold">
-              <FileCode className="h-3.5 w-3.5 hidden md:inline" style={{ color: 'var(--primary)' }} />
-              Raw XML Input
-            </span>
-            
-            {/* Desktop Action Tray */}
-            <div className="hidden sm:flex items-center gap-1.5">
-              <button 
-                onClick={handleReset} 
-                disabled={!input.trim()}
-                className="fx-btn-secondary disabled:opacity-40"
-              >
-                <RotateCcw className="h-3 w-3" /> <span>Reset</span>
-              </button>
-
-              <button 
-                onClick={executeMinify} 
-                disabled={!input.trim()} 
-                className="fx-btn-secondary disabled:opacity-45"
-              >
-                <Minimize2 className="h-3 w-3" /> <span>Minify</span>
-              </button>
-
-              <button 
-                onClick={executeFormat} 
-                disabled={!input.trim()} 
-                className="fx-btn-primary disabled:opacity-45"
-              >
-                <Sparkles className="h-3 w-3" /> <span>Format</span>
-              </button>
-            </div>
-
-            {/* Mobile Action Tray */}
-            <div className="flex sm:hidden items-center gap-1">
-              <button 
-                onClick={executeFormat} 
-                disabled={!input.trim()} 
-                className="fx-btn-primary disabled:opacity-40"
-                title="Format XML"
-              >
-                <Sparkles className="h-3 w-3" />
-              </button>
-              
-
-              <button 
-                onClick={executeMinify} 
-                disabled={!input.trim()} 
-                className="fx-btn-secondary p-1.5 text-xs disabled:opacity-40"
-                title="Minify"
-              >
-                <Minimize2 className="h-3 w-3" />
-              </button>
-
-              <button 
-                onClick={handleReset} 
-                disabled={!input.trim()}
-                className="fx-btn-secondary p-1.5 text-xs disabled:opacity-40"
-                title="Reset"
-              >
-                <RotateCcw className="h-3 w-3" />
-              </button>
-            </div>
-          </div>
-          <textarea
-            className="flex-1 p-4 resize-none text-xs font-mono w-full"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--foreground)',
-              outline: 'none',
-              height: '100%'
-            }}
-            placeholder="<root><tag>example_value</tag></root>"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-                e.preventDefault();
-                executeFormat();
-              } else if ((e.ctrlKey || e.metaKey) && (e.altKey || e.shiftKey) && e.key.toLowerCase() === 'm') {
-                e.preventDefault();
-                executeMinify();
-              }
-            }}
-          />
-        </div>
-
-        {/* Formatted Output Panel */}
-        <div style={rightPanelStyle}>
-          <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)] bg-[var(--card)] shrink-0 select-none">
-            <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--foreground)]">
-                <Braces className="h-3.5 w-3.5 text-[var(--primary)]" />
-                Formatted Output
-              </span>
-
-              {hasSanitization && (
-                <span 
-                  className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-warn/10 text-warn font-sans border border-warn/20"
-                  title={`Sanitized ${sanitizerLog.sohCount} SOH delimiters and ${sanitizerLog.ctrlCount} control codes.`}
-                >
-                  <AlertTriangle className="h-2.5 w-2.5" /> Sanitized
-                </span>
-              )}
-            </div>
-            
-            {/* Unified Download & Copy Icon Tray */}
-            {formatted && (
-              <div className="flex items-center bg-[var(--card)] p-0.5 rounded-lg border border-[var(--border)]">
-                <button 
-                  onClick={() => {
-                    if (showSearch) {
-                      setSearchQuery("");
-                    }
-                    setShowSearch(!showSearch);
-                  }} 
-                  title="Search XML"
-                  className={`p-2 rounded transition-all outline-none${
- showSearch 
- ? "bg-[var(--primary-faint)] text-[var(--primary)]" 
- : "hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]"
- }`}
-                >
-                  <Search className="h-3.5 w-3.5" />
-                </button>
-                <button 
-                  onClick={executeAudit} 
-                  disabled={!input.trim()}
-                  title="Audit Schema"
-                  className="fx-btn-secondary"
-                >
-                  <div className="relative">
-                    <ShieldCheck className={`h-3.5 w-3.5 ${
- auditErrors.length > 0 
- ? "text-bad" 
- : auditWarnings.length > 0 
- ? "text-warn" 
- : auditPassed 
- ? "text-ok" 
- : "text-[var(--text-muted)] hover:text-[var(--foreground)]"
- }`} />
-                    {auditErrors.length > 0 && (
-                      <span className="absolute -top-1 -right-1 h-1.5 w-1.5 rounded-full bg-bad animate-pulse" />
-                    )}
-                  </div>
-                </button>
-                <button 
-                  onClick={handleDownload} 
-                  title="Download XML"
-                  className="fx-icon-btn"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                </button>
-                <button 
-                  onClick={handleCopy} 
-                  title="Copy XML"
-                  className="fx-btn-secondary"
-                >
-                  {copied ? (
-                    <Check className="h-3.5 w-3.5 text-[var(--primary)]" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="flex-1 flex flex-col min-h-0 bg-[var(--background)]">
-            {/* Filter Search Bar */}
-            {showSearch && formatted && (
-              <div className="px-4 py-2 border-b flex items-center gap-2 bg-[var(--background)] border-[var(--border)] shrink-0 select-none animate-in slide-in-from-top-2 duration-200">
-                <Search className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      if (totalMatches > 0) {
-                        if (e.shiftKey) {
-                          setActiveSearchIndex(prev => (prev - 1 + totalMatches) % totalMatches);
-                        } else {
-                          setActiveSearchIndex(prev => (prev + 1) % totalMatches);
-                        }
-                      }
-                    } else if (e.key === 'ArrowDown') {
-                      e.preventDefault();
-                      if (totalMatches > 0) {
-                        setActiveSearchIndex(prev => (prev + 1) % totalMatches);
-                      }
-                    } else if (e.key === 'ArrowUp') {
-                      e.preventDefault();
-                      if (totalMatches > 0) {
-                        setActiveSearchIndex(prev => (prev - 1 + totalMatches) % totalMatches);
-                      }
-                    }
-                  }}
-                  placeholder="Filter nodes / values..."
-                  className="flex-1 bg-transparent border-none text-xs font-mono outline-none text-[var(--foreground)] placeholder-zinc-650 font-sans"
-                />
-                
-                {searchQuery.trim() && totalMatches > 0 && (
-                  <span className="text-xs text-[var(--text-muted)] font-mono shrink-0 select-none px-1">
-                    {activeSearchIndex + 1} of {totalMatches}
-                  </span>
-                )}
-                
-                {searchQuery.trim() && totalMatches === 0 && (
-                  <span className="text-xs text-bad font-mono shrink-0 select-none px-1">
-                    0 matches
-                  </span>
-                )}
-
-                {searchQuery.trim() && totalMatches > 0 && (
-                  <div className="flex items-center border-l border-[var(--border)] pl-1 shrink-0 gap-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setActiveSearchIndex(prev => (prev - 1 + totalMatches) % totalMatches)}
-                      className="fx-icon-btn"
-                      title="Previous match"
-                    >
-                      <ChevronUp className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveSearchIndex(prev => (prev + 1) % totalMatches)}
-                      className="fx-icon-btn"
-                      title="Next match"
-                    >
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
-
-                {searchQuery ? (
-                  <button onClick={() => setSearchQuery("")} className="fx-icon-btn shrink-0">
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                ) : (
-                  <button onClick={() => setShowSearch(false)} className="fx-icon-btn shrink-0">
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Print Window */}
-            <div
-              ref={printWindowRef}
-              className="flex-1 p-4 overflow-auto text-xs font-mono whitespace-pre leading-relaxed w-full min-h-0"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              {formatted ? (
-                <div dangerouslySetInnerHTML={{ __html: highlightXml(formatted) }} />
-              ) : (
-                <div className="flex h-full min-h-40 select-none flex-col items-center justify-center gap-1 whitespace-normal text-center font-sans">
-                  <p className="text-lg font-semibold tracking-tight text-[var(--foreground)]">Formatted XML appears here</p>
-                  <p className="text-sm">Paste or upload XML, then press Format.</p>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      {/* Schema Audit Modal */}
-      {isAuditModalOpen && (
-        <Dialog title="Schema Auditor Results" icon={ShieldCheck} onClose={() => setIsAuditModalOpen(false)}
-          footer={<>
-            <button
-              onClick={() => setIsAuditModalOpen(false)}
-              className="fx-btn-primary"
-            >
-              Close
-            </button>
+      {error && <div role="alert" className="rounded-2xl border border-bad/30 bg-[var(--card)] p-4 text-sm"><p className="font-semibold text-bad">This XML could not be read</p><p className="mt-1 break-words text-[var(--text-muted)]">{error}</p></div>}
+      {!result ? !error && <EmptyState preview icon={Braces} title="Readable XML appears here" onExample={() => open(SAMPLE)}>Paste XML or open a file, then press Format.</EmptyState> : <>
+        <Panel
+          collapsible title="Check"
+          actions={check.errors.length ? <span className="flex items-center gap-1.5 text-sm text-bad"><XCircle className="h-4 w-4" aria-hidden="true" /> {some(check.errors.length, 'mistake')}</span> : <span className="flex items-center gap-1.5 text-sm text-ok"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> No mistakes</span>}
+        >
+          <p className="text-sm text-[var(--text-muted)]">{check.kind === 'broken' ? 'The XML itself is broken, so nothing else was checked.' : check.kind === 'XML' ? 'The XML is well formed. FIX dictionaries and FIXatdl files are also checked for their content.' : `Read as: ${check.kind}.`}</p>
+          {(check.errors.length > 0 || check.warnings.length > 0) && <ul className="mt-2 max-h-48 space-y-1.5 overflow-y-auto text-sm">
+            {[...check.errors.map((t) => [t, true]), ...check.warnings.map((t) => [t, false])].slice(0, 200).map(([text, bad], i) => <li key={i} className="flex items-start gap-2 break-words">{bad ? <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-bad" role="img" aria-label="Mistake:" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" role="img" aria-label="Warning:" />}<span className="min-w-0">{text}</span></li>)}
+          </ul>}
+          {(replaced.separators > 0 || replaced.others > 0) && <p className="mt-2 text-sm text-warn">{some(replaced.separators + replaced.others, 'character')} that XML does not allow {replaced.separators + replaced.others === 1 ? 'was' : 'were'} replaced. FIX separators became |.</p>}
+        </Panel>
+        <Panel
+          flush title={`Result (${some(lines.length, 'line')})`}
+          actions={<>
+            <label className="relative block w-44"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+              <input ref={search} type="search" aria-label="Find in the result" placeholder="Find" value={query} onChange={(e) => { setQuery(e.target.value); setAt(0); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); move(e.shiftKey ? -1 : 1); } else if (e.key === 'Escape') setQuery(''); }} className="fx-input w-full !pl-9" /></label>
+            {query.trim() && <>
+              <span role="status" className="text-xs tabular-nums text-[var(--text-muted)]">{matches.length ? `${(at % matches.length) + 1} of ${matches.length}` : 'Not found'}</span>
+              <button type="button" title="Previous (Shift+F3)" aria-label="Previous match" disabled={!matches.length} onClick={() => move(-1)} className="fx-icon-btn"><ChevronUp aria-hidden="true" /></button>
+              <button type="button" title="Next (F3)" aria-label="Next match" disabled={!matches.length} onClick={() => move(1)} className="fx-icon-btn"><ChevronDown aria-hidden="true" /></button>
+            </>}
+            <button type="button" title={copied ? 'Copied' : 'Copy'} aria-label="Copy the result" onClick={copy} className="fx-icon-btn">{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</button>
+            <button type="button" title="Download (Ctrl+S)" aria-label="Download the result" onClick={save} className="fx-icon-btn"><Download aria-hidden="true" /></button>
           </>}
         >
-          {!input.trim() ? (
-            <div className="h-full flex items-center justify-center text-[var(--text-muted)] italic font-sans text-xs">
-              Please import or input XML schema to view results.
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                {auditErrors.length > 0 ? (
-                  <div className="h-10 w-10 rounded-xl bg-bad/10 border border-bad/30 flex items-center justify-center shrink-0">
-                    <XCircle className="h-5 w-5 text-bad" />
-                  </div>
-                ) : auditWarnings.length > 0 ? (
-                  <div className="h-10 w-10 rounded-xl bg-warn/10 border border-warn/30 flex items-center justify-center shrink-0">
-                    <AlertTriangle className="h-5 w-5 text-warn" />
-                  </div>
-                ) : (
-                  <div className="h-10 w-10 rounded-xl bg-[var(--primary-faint)] border border-[var(--primary-border)] flex items-center justify-center shrink-0">
-                    <ShieldCheck className="h-5 w-5 text-[var(--primary)]" />
-                  </div>
-                )}
-                <div>
-                  <h4 className="text-xs font-bold" style={{ color: 'var(--foreground)' }}>
-                    {auditErrors.length > 0 ? "Schema Audit Failed" : auditWarnings.length > 0 ? "Audit Passed with Warnings" : "Schema Audit Passed"}
-                  </h4>
-                  <p className="text-xs text-[var(--text-muted)] font-sans">
-                    {auditErrors.length > 0 ? `${auditErrors.length} critical issues detected.` : auditWarnings.length > 0 ? `${auditWarnings.length} warnings to review.` : "No structural or semantic issues found."}
-                  </p>
-                </div>
-              </div>
-
-              {/* Critical Errors Block */}
-              {auditErrors.length > 0 && (
-                <div className="space-y-2">
-                  <span className="text-xs font-bold text-bad block ">Critical Errors ({auditErrors.length})</span>
-                  <div className="space-y-1.5">
-                    {auditErrors.map((err, i) => (
-                      <div key={i} className="p-2.5 bg-bad/10 border border-bad/30 rounded-lg text-xs text-bad flex items-start gap-2">
-                        <XCircle className="h-4 w-4 shrink-0 text-bad mt-0.5" />
-                        <span className="font-mono text-xs">{err}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Warnings Block */}
-              {auditWarnings.length > 0 && (
-                <div className="space-y-2">
-                  <span className="text-xs font-bold text-warn block ">Warnings ({auditWarnings.length})</span>
-                  <div className="space-y-1.5">
-                    {auditWarnings.map((warn, i) => (
-                      <div key={i} className="p-2.5 bg-warn/10 border border-warn/30 rounded-lg text-xs text-warn flex items-start gap-2">
-                        <AlertTriangle className="h-4 w-4 shrink-0 text-warn mt-0.5" />
-                        <span className="font-mono text-xs">{warn}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {auditPassed && auditErrors.length === 0 && auditWarnings.length === 0 && (
-                <div className="p-5 border border-dashed border-[var(--primary-border)] rounded-xl flex flex-col items-center justify-center text-center">
-                  <div className="h-12 w-12 rounded-full bg-[var(--primary-faint)] border border-[var(--primary-border)] flex items-center justify-center mb-3">
-                    <Check className="h-6 w-6 text-[var(--primary)]" />
-                  </div>
-                  <h4 className="text-xs font-bold text-[var(--foreground)]">All Semantic Rules Conformant</h4>
-                  <p className="text-xs text-[var(--text-muted)] mt-1 max-w-xs leading-normal">
-                    Your QuickFIX or FIXatdl Strategy XML document matches all checked schema limits and semantic references.
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-        </Dialog>
-      )}
+          <div ref={view} className="overflow-x-auto whitespace-pre-wrap break-words px-3.5 pb-3.5 font-mono text-xs leading-relaxed">
+            {lines.slice(0, shown).map((text, i) => <Line key={i} text={text} found={byLine.get(i)} active={active} />)}
+            {lines.length > shown && <button type="button" onClick={() => setLimit(shown + LINES)} className="fx-btn-secondary mt-3">Show {some(Math.min(LINES, lines.length - shown), 'line')} more</button>}
+          </div>
+        </Panel>
+      </>}
     </Workspace>
   );
 }
