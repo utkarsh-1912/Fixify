@@ -11,6 +11,9 @@ import FileReport from './FileReport';
 import LogInput from './LogInput';
 import MessageReport from './MessageReport';
 import Loader from '@/components/Loader';
+import SampleButton from '@/components/SampleButton';
+import Tabs from '@/components/Tabs';
+import { SAMPLE_FILES, SAMPLE_MESSAGES } from '@/lib/compareSamples';
 
 const MODES = [
   { id: 'message', label: 'Messages', icon: Layers },
@@ -54,6 +57,25 @@ export default function ComparePage() {
     } else compareFiles();
   };
 
+  const loadSample = () => {
+    if (byMessage) {
+      const [first, second] = SAMPLE_MESSAGES;
+      setMsg1(first);
+      setMsg2(second);
+      setDelimiter('|');
+      setPairs(compareMessages(first, second, { delimiter: '|', type }));
+      setPairIndex(0);
+      return;
+    }
+    const [first, second] = SAMPLE_FILES; // two files are compared as soon as both are there
+    setSource1('file');
+    setSource2('file');
+    setLog1(first.text);
+    setName1(first.name);
+    setLog2(second.text);
+    setName2(second.name);
+  };
+
   const reset = () => {
     [setMsg1, setMsg2, setLog1, setLog2, setName1, setName2].forEach((set) => set(''));
     setPairs([]);
@@ -70,34 +92,29 @@ export default function ComparePage() {
       description="Compare messages field by field, or two files of any kind."
       actions={<button type="button" onClick={reset} className="fx-btn-secondary shrink-0" title="Reset"><RefreshCw className="h-3.5 w-3.5" /> Reset</button>}
       left={<>
-      <section aria-label="Comparison" className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="fx-tab-group">
-            {MODES.map((m) => (
-              <button key={m.id} type="button" aria-pressed={mode === m.id} onClick={() => setMode(m.id)} className={`fx-tab${mode === m.id ? ' active' : ''}`}>
-                <m.icon className="h-3.5 w-3.5" /> {m.label}
-              </button>
-            ))}
-          </div>
+      <section aria-label="Comparison" className="flex flex-wrap items-center justify-between gap-2">
+        <Tabs label="What to compare" options={MODES} value={mode} onChange={setMode} />
+        {byMessage && (
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <span className="max-sm:sr-only">Mode</span>
+            <select value={type} onChange={(e) => setType(e.target.value)} className="fx-input">
+              <option value="values">Tags and values</option>
+              <option value="tags">Tags only</option>
+            </select>
+          </label>
+        )}
+        <div className={`flex items-center gap-2 ${byMessage ? 'basis-full' : ''}`}>
           {byMessage && (
-            <label className="fx-section-label flex items-center gap-2">
-              Compare
-              <select value={type} onChange={(e) => setType(e.target.value)} className="fx-input">
-                <option value="values">Tag &amp; Value</option>
-                <option value="tags">Tag Presence Only</option>
-              </select>
-            </label>
-          )}
-          {byMessage && (
-            <label className="fx-section-label flex items-center gap-2">
+            <label className="flex items-center gap-2 text-sm font-medium">
               Delimiter
-              <input type="text" value={delimiter} onChange={(e) => setDelimiter(e.target.value)} placeholder="Auto" maxLength={10} title="For example | or SOH. Leave empty to detect it." className="fx-input w-14 !px-2 py-1.5 text-center" />
+              <input type="text" value={delimiter} onChange={(e) => setDelimiter(e.target.value)} placeholder="Auto" maxLength={10} title="For example | or SOH. Leave empty to detect it." className="fx-input w-14 !px-2 text-center font-mono" />
             </label>
           )}
+          <span className="ml-auto"><SampleButton onClick={loadSample} disabled={busy} /></span>
+          <button type="button" onClick={run} disabled={!ready || busy} className="fx-btn-primary" title={!ready ? `Add two ${byMessage ? 'messages' : 'files'} first` : byMessage ? 'Run Comparison' : 'Compare Files'}>
+            {busy ? <Loader className="h-3.5 w-3.5" /> : <GitCompare className="h-3.5 w-3.5" aria-hidden="true" />} {busy ? 'Comparing…' : 'Compare'}
+          </button>
         </div>
-        <button type="button" onClick={run} disabled={!ready || busy} className="fx-btn-primary" title={!ready ? `Add two ${byMessage ? 'messages' : 'files'} first` : byMessage ? 'Run Comparison' : 'Compare Files'}>
-          {busy ? <Loader className="h-3.5 w-3.5" /> : <GitCompare className="h-3.5 w-3.5" />} {busy ? 'Comparing…' : 'Compare'}
-        </button>
       </section>
 
         {byMessage ? (
@@ -117,7 +134,7 @@ export default function ComparePage() {
       onCloseRight={() => setActiveTag(null)}
     >
       {(byMessage ? pairs.length === 0 : !files) && (
-        <EmptyState start icon={GitCompare} title={byMessage ? 'Add two messages to compare' : 'Add two files to compare'}>
+        <EmptyState start onExample={loadSample} icon={GitCompare} title={byMessage ? 'Add two messages to compare' : 'Add two files to compare'}>
           {byMessage ? 'Every field is lined up, with the differences marked. Click a field to see what it means.' : 'Any text files work. Two FIX logs also get a view by order.'}
         </EmptyState>
       )}

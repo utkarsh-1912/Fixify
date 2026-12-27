@@ -7,6 +7,7 @@ import { PaneSection } from '@/components/Workspace';
 import { copyText } from '@/lib/copyText';
 import { evaluateEditTelemetry, tagCoverage } from '@/lib/atdl';
 import { getTagName, getValueMeaning } from '@/lib/fixParser';
+import { PLAIN_TEXT } from '@/lib/plainText';
 
 const SIGNS = { EQ: 'is', NE: 'is not', LT: 'is less than', GT: 'is more than', LE: 'is at most', GE: 'is at least' };
 const JOINS = { AND: 'All of these', OR: 'Any of these', NOT: 'Not this' };
@@ -64,7 +65,7 @@ export default function StrategyDetails({ strategy, values, wire, message, onMes
         {wire && <p aria-label="The fields as text" className="break-all rounded-lg bg-[var(--background)] p-2 font-mono text-xs">{wire.split('\u0001').join('|')}</p>}
       </PaneSection>
       <PaneSection collapsible title="Fill the form from a message">
-        <textarea aria-label="FIX message" rows={3} value={message} onChange={(e) => onMessage(e.target.value)} placeholder="59=6|7610=0.35" className="fx-input w-full resize-y font-mono" />
+        <textarea {...PLAIN_TEXT} aria-label="FIX message" rows={3} value={message} onChange={(e) => onMessage(e.target.value)} placeholder="59=6|7610=0.35" className="fx-input w-full resize-y font-mono" />
         <button type="button" onClick={onFill} disabled={!message.trim()} className="fx-btn-secondary w-full">Fill the form</button>
         {message.trim() && <Coverage strategy={strategy} values={values} message={message} />}
       </PaneSection>

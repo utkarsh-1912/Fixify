@@ -44,7 +44,7 @@ export default function LogInput({ label, value, onChange, placeholder, delimite
           onFiles={async ([file]) => onChange(await readTextFile(file), file.name)}
         />
       ) : (
-        <LogTextarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} className="fx-input block h-44 w-full resize-y !p-3" />
+        <LogTextarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} className="fx-input block h-36 w-full resize-none !p-3" />
       )}
       {!source && value.trim() && <PayloadPreview text={value} delimiter={delimiter} />}
     </SourceBox>

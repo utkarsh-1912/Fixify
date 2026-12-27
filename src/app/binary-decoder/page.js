@@ -18,6 +18,7 @@ import { copyText } from '@/lib/copyText';
 import { loadRemembered, useRememberLog } from '@/lib/rememberedLog';
 import FieldDetails from './FieldDetails';
 import HexView, { FieldBar } from './HexView';
+import { PLAIN_TEXT } from '@/lib/plainText';
 
 const ENCODINGS = [['sbe', 'SBE (Simple Binary Encoding)'], ['fast', 'FAST (FIX Adapted for Streaming)'], ['ascii_hex', 'Plain FIX, written as hex']];
 const SHORT = { sbe: 'SBE', fast: 'FAST', ascii_hex: 'FIX' };
@@ -155,7 +156,7 @@ export default function BinaryDecoderPage() {
               <label htmlFor="hex" className="text-xs font-medium text-[var(--text-muted)]">Message bytes (hex)</label>
               {hex && !read.error && <button type="button" className="fx-btn-secondary fx-btn-sm" onClick={() => change({ hex: bytesToHex(hexToBytes(hex), ' ') })}>Tidy spacing</button>}
             </div>
-            <textarea id="hex" value={hex} rows={5} spellCheck={false} onChange={(e) => { change({ hex: e.target.value, preset: '' }); setNote(''); }} placeholder="Paste the bytes, for example 29 00 65 00 01 00" aria-invalid={Boolean(read.error)} className="fx-input w-full font-mono" />
+            <textarea {...PLAIN_TEXT} id="hex" value={hex} rows={5} onChange={(e) => { change({ hex: e.target.value, preset: '' }); setNote(''); }} placeholder="Paste the bytes, for example 29 00 65 00 01 00" aria-invalid={Boolean(read.error)} className="fx-input w-full font-mono" />
           </div>
         )}
         <div className="space-y-1.5">
@@ -180,7 +181,7 @@ export default function BinaryDecoderPage() {
           actions={<button type="button" title="Open a schema file" aria-label="Open a schema file" onClick={() => schemaFile.current.click()} className="fx-icon-btn"><Upload aria-hidden="true" /></button>}
         >
           {input.xmlName && <p className="truncate text-xs text-[var(--text-muted)]">{input.xmlName}</p>}
-          <textarea aria-label="Schema (XML)" value={xml} rows={9} spellCheck={false} onChange={(e) => change({ xml: e.target.value, preset: '' })} placeholder={`Paste the ${SHORT[encoding]} schema (XML)`} className="fx-input w-full whitespace-pre font-mono" />
+          <textarea {...PLAIN_TEXT} aria-label="Schema (XML)" value={xml} rows={9} onChange={(e) => change({ xml: e.target.value, preset: '' })} placeholder={`Paste the ${SHORT[encoding]} schema (XML)`} className="fx-input w-full whitespace-pre font-mono" />
           <input ref={schemaFile} type="file" accept=".xml,.txt" hidden aria-label="Schema file" onChange={(e) => { openSchema(e.target.files[0]); e.target.value = ''; }} />
         </PaneSection>
       )}

@@ -14,6 +14,7 @@ import { toWire } from '@/lib/fixFileDiff';
 import { tagNameIn } from '@/lib/fixVersions';
 import { REQUEST_NAMES, describeRule, learnTwins, matches, predict, rulebookText, sampleTwinLog } from '@/lib/twinEngine';
 import { practiceOrders, respond } from '@/lib/twinPractice';
+import { PLAIN_TEXT } from '@/lib/plainText';
 
 const COLOURS = [1, 2, 3, 4, 5].map((n) => `var(--shade-${n})`);
 const colourOf = (i) => COLOURS[i % COLOURS.length];
@@ -59,7 +60,7 @@ function OrderCheck({ twin }) {
   const verdict = result && VERDICTS[result.verdict];
   return (
     <PaneSection title="Check an order" actions={twin.counterparty === 'BROKER-X' && !order && <button type="button" onClick={() => setOrder(SAMPLE_ORDER)} className="fx-btn-secondary">Try one</button>}>
-      <textarea value={order} onChange={(e) => setOrder(e.target.value)} aria-label="Order to check" placeholder="Paste a FIX message before you send it…" className="fx-input block h-24 w-full resize-y" />
+      <textarea {...PLAIN_TEXT} value={order} onChange={(e) => setOrder(e.target.value)} aria-label="Order to check" placeholder="Paste a FIX message before you send it…" className="fx-input block h-24 w-full resize-y" />
       <div role="status" className="space-y-2 text-sm">
         {result?.error && <p className="text-warn">{result.error}</p>}
         {verdict && <span className={`${verdict.tone} !text-sm`}><verdict.icon className="h-4 w-4" aria-hidden="true" /> {verdict.title}</span>}
@@ -157,7 +158,7 @@ function Practice({ twin }) {
               ))}
             </div>
           </div>
-          <textarea value={order} onChange={(e) => setOrder(e.target.value)} aria-label="Practice order" className="fx-input block h-32 w-full resize-y" />
+          <textarea {...PLAIN_TEXT} value={order} onChange={(e) => setOrder(e.target.value)} aria-label="Practice order" className="fx-input block h-32 w-full resize-y" />
           {error && <p role="alert" className="text-sm text-bad">{error}</p>}
           <button type="button" onClick={send} disabled={!order.trim()} className="fx-btn-primary"><Send className="h-4 w-4" /> Send to {twin.counterparty}</button>
           <p className="text-xs text-[var(--text-muted)]">Nothing leaves your browser. The answers imitate the ones in your log.</p>

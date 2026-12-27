@@ -179,3 +179,21 @@ test('a dropdown opens inside the screen, takes the keyboard and closes with Esc
   await page.keyboard.press('Escape');
   await expect(order).toHaveValue('desc');
 });
+
+test('compare: a sample for messages and for files, in boxes that spelling tools leave alone', async ({ page }) => {
+  await page.goto('/compare');
+  await page.getByRole('button', { name: 'See an example' }).click();
+  const result = page.getByRole('region', { name: 'Comparison result' });
+  await expect(result).toContainText('OrderQty');
+  const first = page.getByRole('textbox', { name: 'FIX Message 1' });
+  const second = page.getByRole('textbox', { name: 'FIX Message 2' });
+  await expect(first).toHaveAttribute('data-gramm', 'false');
+  await expect(first).toHaveAttribute('spellcheck', 'false');
+  await expect(first).toHaveCSS('resize', 'none');
+  const [a, b] = [await first.boundingBox(), await second.boundingBox()];
+  expect(Math.abs(a.height - b.height)).toBeLessThan(2);
+  await page.getByRole('button', { name: 'Files' }).click();
+  await page.getByRole('button', { name: 'Load sample' }).click();
+  await expect(page.getByText('before.log').first()).toBeVisible();
+  await expect(page.getByText('ORD-1').first()).toBeVisible();
+});

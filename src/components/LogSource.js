@@ -63,7 +63,7 @@ export default function LogSource({ label = 'Log', title, log, detail, onLoad, s
         />
       ) : (
         <>
-          <LogTextarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={placeholder} aria-label={`Pasted ${label.toLowerCase()}`} className="fx-input block h-64 w-full resize-y !p-3" />
+          <LogTextarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={placeholder} aria-label={`Pasted ${label.toLowerCase()}`} className="fx-input block h-64 w-full resize-none !p-3" />
           <MessagePreview text={draft} />
           <button type="button" disabled={busy || !draft.trim()} onClick={() => load(draft, 'Pasted log')} title={draft.trim() ? undefined : 'Paste a log first'} className="fx-btn-primary">{action}</button>
         </>

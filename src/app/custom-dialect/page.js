@@ -13,6 +13,7 @@ import SourceBox, { SourceSummary } from '@/components/SourceBox';
 import Workspace, { EmptyState, PaneSection } from '@/components/Workspace';
 import { clearCustomDialectCache, getCustomDialect, parseQuickFixXml } from '@/lib/dialect';
 import { readTextFile } from '@/lib/readTextFile';
+import { PLAIN_TEXT } from '@/lib/plainText';
 
 const SAMPLE = `<fix major="4" minor="4">
   <fields>
@@ -70,7 +71,7 @@ export default function CustomDialectPage() {
         {dialect && !changing ? <SourceSummary label="Dictionary" name={dialect.version || 'Custom dictionary'} detail={`${count(dialect.fields?.length || 0)} fields`} onChange={() => setChanging(true)} /> : (
           <SourceBox label="Dictionary" mode={mode} onMode={setMode} actions={<><SampleButton onClick={() => load(SAMPLE)} />{dialect && <button type="button" onClick={() => { setChanging(false); setError(''); }} className="fx-btn-secondary">Cancel</button>}</>}>
             {mode === 'file' ? <DropArea label="Dictionary file" title="Drop a dictionary here, or click to choose one" hint="QuickFIX XML (.xml)" extensions={['.xml']} onFiles={async ([file]) => load(await readTextFile(file))} /> : (
-              <div className="space-y-2"><textarea aria-label="Dictionary XML" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Paste QuickFIX XML here…" spellCheck={false} className="fx-input h-48 w-full resize-y font-mono" /><button type="button" onClick={() => load(draft)} disabled={!draft.trim()} className="fx-btn-primary w-full">Use this dictionary</button></div>
+              <div className="space-y-2"><textarea {...PLAIN_TEXT} aria-label="Dictionary XML" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Paste QuickFIX XML here…" className="fx-input h-48 w-full resize-y font-mono" /><button type="button" onClick={() => load(draft)} disabled={!draft.trim()} className="fx-btn-primary w-full">Use this dictionary</button></div>
             )}
             {error && <p role="alert" className="mt-2 break-words text-sm text-bad">{error}</p>}
           </SourceBox>

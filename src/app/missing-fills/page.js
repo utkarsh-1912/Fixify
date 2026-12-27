@@ -20,6 +20,7 @@ import { loadRemembered, useRememberLog } from '@/lib/rememberedLog';
 import { loadSharedLog, savePastedLog } from '@/lib/sharedLog';
 import { isWorkspaceSharingEnabled, loadWorkspaceSession, setWorkspaceSession } from '@/lib/workspaceSession';
 import FillDetails from './FillDetails';
+import { PLAIN_TEXT } from '@/lib/plainText';
 
 const SAMPLE_BLOTTER = `OrderID,ClientOrdID,ExecID,Symbol,Side,OrderQty,Price,CumQty,AvgPx,OrderStatus,ExecType
 ORD_1001,CLORD_1001,EXEC_1001,AAPL,Buy,500,180.50,500,180.50,Filled,Filled
@@ -202,7 +203,7 @@ export default function MissingFillsPage() {
           <SourceBox label="Blotter" mode={mode} onMode={setMode}>
             {mode === 'file'
               ? <DropArea label="Blotter file" title="Drop a blotter here, or click to choose one" hint=".csv, .tsv or .txt exported from Excel" extensions={['.csv', '.tsv', '.txt']} onFiles={async ([file]) => loadBlotter(await readTextFile(file), file.name)} />
-              : <textarea aria-label="Pasted blotter" placeholder="Paste the header row and the data from Excel…" onChange={(e) => loadBlotter(e.target.value, 'Pasted blotter')} className="fx-input block h-40 w-full resize-y !p-2.5" />}
+              : <textarea {...PLAIN_TEXT} aria-label="Pasted blotter" placeholder="Paste the header row and the data from Excel…" onChange={(e) => loadBlotter(e.target.value, 'Pasted blotter')} className="fx-input block h-40 w-full resize-y !p-2.5" />}
           </SourceBox>
         )}
         <LogSource label="FIX log" log={log} detail={`${count(messages)} messages`} onLoad={loadLog} action="Use this log" placeholder="Paste FIX messages, one per line…" />

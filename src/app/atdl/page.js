@@ -15,6 +15,7 @@ import { useStoredState } from '@/lib/useStoredState';
 import StrategyDetails from './StrategyDetails';
 import StrategyPanel from './StrategyForm';
 import XmlDialog from './XmlDialog';
+import { PLAIN_TEXT } from '@/lib/plainText';
 
 const words = (text) => String(text || '').split(/\s+/).filter(Boolean);
 const NEW_FORM = { touched: {}, checked: false, sub: '' };
@@ -80,7 +81,7 @@ export default function AtdlPage() {
         {(!doc || adding) && (
           <SourceBox label="Strategy" mode={mode} onMode={setMode} actions={<><SampleButton onClick={() => add(SAMPLE_ATDL, 'Sample strategies')} />{doc && <button type="button" onClick={() => { setAdding(false); setErrors([]); }} className="fx-btn-secondary">Cancel</button>}</>}>
             {mode === 'file' ? <DropArea label="Strategy file" title="Drop a strategy here, or click to choose one" hint="FIXatdl 1.1 or 1.2 (.xml, .atdl)" extensions={['.xml', '.atdl']} onFiles={async ([file]) => add(await readTextFile(file), file.name)} /> : (
-              <div className="space-y-2"><textarea aria-label="Strategy XML" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Paste FIXatdl XML here…" spellCheck={false} className="fx-input h-40 w-full resize-y font-mono" /><button type="button" onClick={() => add(draft, 'Pasted strategies')} disabled={!draft.trim()} className="fx-btn-primary w-full">Show the form</button></div>
+              <div className="space-y-2"><textarea {...PLAIN_TEXT} aria-label="Strategy XML" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Paste FIXatdl XML here…" className="fx-input h-40 w-full resize-y font-mono" /><button type="button" onClick={() => add(draft, 'Pasted strategies')} disabled={!draft.trim()} className="fx-btn-primary w-full">Show the form</button></div>
             )}
             {errors.map((e) => <p key={e} role="alert" className="mt-2 break-words text-sm text-bad">{e}</p>)}
           </SourceBox>

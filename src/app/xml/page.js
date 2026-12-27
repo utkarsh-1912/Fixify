@@ -12,6 +12,7 @@ import { copyText } from '@/lib/copyText';
 import { readTextFile } from '@/lib/readTextFile';
 import { useStoredState } from '@/lib/useStoredState';
 import { checkXml, cleanXml, formatLoose, formatStrict, minifyXml } from '@/lib/xmlTools';
+import { PLAIN_TEXT } from '@/lib/plainText';
 
 const LINES = 2000; // drawn at once
 const SAMPLE = '<fix major="4" minor="4"><fields><field number="5001" name="DeskCode" type="STRING"/><field number="5002" name="AlgoFamily" type="CHAR"><value enum="V" description="VWAP"/><value enum="T" description="TWAP"/></field><field number="5002" name="Trader &amp; Desk"/></fields></fix>';
@@ -121,7 +122,7 @@ export default function XmlPage() {
         <SourceBox label="XML" mode={mode} onMode={setMode} actions={<SampleButton onClick={() => open(SAMPLE)} />}>
           {mode === 'file'
             ? <DropArea label="XML file" title="Drop an XML file here, or click to choose one" hint=".xml, .txt or .log" extensions={['.xml', '.txt', '.log']} onFiles={async ([file]) => open(await readTextFile(file))} />
-            : <textarea aria-label="XML" value={input} onChange={(e) => setInput(e.target.value)} placeholder="<fix><fields>…" spellCheck={false} className="fx-input block h-72 w-full resize-y !p-2.5 font-mono" />}
+            : <textarea {...PLAIN_TEXT} aria-label="XML" value={input} onChange={(e) => setInput(e.target.value)} placeholder="<fix><fields>…" className="fx-input block h-72 w-full resize-y !p-2.5 font-mono" />}
         </SourceBox>
         <PaneSection title="If the XML has mistakes">
           <Field label="What to do"><select value={style} onChange={(e) => setStyle(e.target.value)} className="fx-input w-full"><option value="regex">Format it anyway</option><option value="dom">Stop and show the mistake</option></select></Field>

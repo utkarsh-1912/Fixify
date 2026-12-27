@@ -10,6 +10,7 @@ import Workspace, { PaneSection } from '@/components/Workspace';
 import { defaultDescription, skeletons, templates } from '@/lib/codeTemplates';
 import { copyText } from '@/lib/copyText';
 import { useStoredState } from '@/lib/useStoredState';
+import { PLAIN_TEXT } from '@/lib/plainText';
 
 const LANGUAGES = { python: 'Python 3', cpp: 'C++ (GCC)', java: 'Java (OpenJDK)' };
 const example = (lang) => ({ mode: 'default', code: templates[lang], stdin: '', description: defaultDescription });
@@ -94,10 +95,10 @@ export default function CodePage() {
   const copy = async () => { if (await copyText(result.text)) { setCopied(true); setTimeout(() => setCopied(false), 1500); } };
 
   // The editor comes from a public download site. Until it arrives, or if a network blocks it, a plain box holds the same code.
-  const editor = (size) => <Editor loading={<textarea aria-label="Code" value={slot.code} onChange={(e) => edit({ code: e.target.value })} spellCheck={false} className="h-full w-full resize-none bg-transparent px-10 py-0 font-mono leading-snug outline-none" style={{ fontSize: size }} />} height="100%" language={current} value={slot.code} onChange={(code) => edit({ code: code || '' })} theme={theme} options={{ fontSize: size, minimap: { enabled: false }, lineNumbersMinChars: 3, automaticLayout: true, scrollBeyondLastLine: false, scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 } }} />;
-  const taskText = (height) => <textarea aria-label="Task" value={slot.description} onChange={(e) => edit({ description: e.target.value })} placeholder="What should the program do?" className={`fx-input block w-full resize-y !p-2.5 ${height}`} />;
+  const editor = (size) => <Editor loading={<textarea {...PLAIN_TEXT} aria-label="Code" value={slot.code} onChange={(e) => edit({ code: e.target.value })} className="h-full w-full resize-none bg-transparent px-10 py-0 font-mono leading-snug outline-none" style={{ fontSize: size }} />} height="100%" language={current} value={slot.code} onChange={(code) => edit({ code: code || '' })} theme={theme} options={{ fontSize: size, minimap: { enabled: false }, lineNumbersMinChars: 3, automaticLayout: true, scrollBeyondLastLine: false, scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 } }} />;
+  const taskText = (height) => <textarea {...PLAIN_TEXT} aria-label="Task" value={slot.description} onChange={(e) => edit({ description: e.target.value })} placeholder="What should the program do?" className={`fx-input block w-full resize-y !p-2.5 ${height}`} />;
   const task = (height) => (editTask || !slot.description.trim() ? taskText(height) : <div className={`overflow-y-auto text-sm leading-relaxed text-[var(--text-muted)] ${height}`}><Markdown text={slot.description} /></div>);
-  const input = (height) => <textarea aria-label="Input" value={slot.stdin} onChange={(e) => edit({ stdin: e.target.value })} placeholder="What the program reads from standard input" spellCheck={false} className={`fx-input block w-full resize-y !p-2.5 font-mono ${height}`} />;
+  const input = (height) => <textarea {...PLAIN_TEXT} aria-label="Input" value={slot.stdin} onChange={(e) => edit({ stdin: e.target.value })} placeholder="What the program reads from standard input" className={`fx-input block w-full resize-y !p-2.5 font-mono ${height}`} />;
   const output = running ? <div role="status" className="flex items-center gap-2 text-[var(--text-muted)]"><Loader className="h-5 w-5" /> Running…</div>
     : result ? result.text : <span className="font-sans text-[var(--text-muted)]">Press Run to see what the program prints.</span>;
   const bigger = (what, name) => <button type="button" title="Show it larger" aria-label={`Show the ${name} larger`} onClick={() => setLarge(what)} className="fx-icon-btn"><Maximize2 aria-hidden="true" /></button>;

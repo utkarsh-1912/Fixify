@@ -9,6 +9,7 @@ import { PaneSection } from '@/components/Workspace';
 import { MASK_CHOICES } from '@/lib/fixdrop/mask';
 import { MAX_FILE } from '@/lib/fixdrop/transfer';
 import { formatBytes } from '@/lib/fixdrop/format';
+import { PLAIN_TEXT } from '@/lib/plainText';
 
 const KINDS = [{ id: 'files', label: 'Files', icon: UploadCloud }, { id: 'text', label: 'Text', icon: FileText }];
 
@@ -26,7 +27,7 @@ export default function SendPane({ items, onItems, onClear, draft, onDraft, onKe
     <>
       <PaneSection title="Add" actions={<Tabs label="What to add" options={KINDS} value={kind} onChange={setKind} />}>
         {kind === 'files' ? <DropArea label="Files to share" title="Drop files, or click to choose" hint="Any type, up to 4 GB each" multiple className="min-h-32" onFiles={add} /> : <>
-          <textarea aria-label="Text to share" value={draft} onChange={(e) => onDraft(e.target.value)} placeholder="Paste a FIX message or a note" className="fx-input block h-36 w-full resize-y font-mono text-xs" />
+          <textarea {...PLAIN_TEXT} aria-label="Text to share" value={draft} onChange={(e) => onDraft(e.target.value)} placeholder="Paste a FIX message or a note" className="fx-input block h-36 w-full resize-y font-mono text-xs" />
           <button type="button" disabled={!draft.trim()} onClick={onKeepText} className="fx-btn-secondary fx-btn-sm"><Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add another text</button>
         </>}
       </PaneSection>
