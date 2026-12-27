@@ -42,8 +42,8 @@ test('flowchart opens cleanly with a saved log and offers to load it', async ({ 
   const devtools = await page.context().newCDPSession(page);
   await devtools.send('Emulation.setCPUThrottlingRate', { rate: 6 });
   await page.goto('/flowchart');
-  await page.getByText('Load active logs (2 lines)').click();
-  await expect(page.locator('.react-flow__node')).toHaveCount(2); // regression: every import threw
+  await page.getByRole('button', { name: 'Use loaded log' }).click();
+  await expect(page.getByRole('list', { name: 'Messages' }).getByRole('listitem')).toHaveCount(2); // regression: every import threw
 });
 
 test('compare shows the fields that differ', async ({ page }) => {
