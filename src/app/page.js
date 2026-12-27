@@ -8,18 +8,13 @@ import {
   Trash2,
   AlertTriangle,
   CheckCircle,
+  ArrowRightLeft,
   ArrowUpDown,
   Download,
   Search,
   Eye,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  ZoomIn,
-  ZoomOut,
-  Info,
   RefreshCw,
   X,
 } from 'lucide-react';
@@ -27,7 +22,6 @@ import {
   extractTimestamp,
   getTagValue,
   validateFIXMessage,
-  getValueMeaning,
   FIX_ORDER_MAP
 } from "@/lib/fixParser";
 import TagDetailsModal from "@/components/TagDetailsModal";
@@ -38,6 +32,11 @@ import { clearSharedLog, loadLogFiles, loadPastedLog, saveFilesLog, savePastedLo
 import LogTextarea from "@/components/LogTextarea";
 import RowPager from "@/components/RowPager";
 import Dialog from '@/components/Dialog';
+import SampleButton from '@/components/SampleButton';
+import Tabs from '@/components/Tabs';
+import { OrderTimeline, SequenceFlow, useOrderFlow } from '@/components/logs/OrderFlow';
+import { freeName, mergeByTime } from '@/lib/orderFlow';
+import { useStoredState } from '@/lib/useStoredState';
 import Overlay from '@/components/Overlay';
 import { FileCog } from 'lucide-react';
 import Link from 'next/link';
@@ -101,6 +100,7 @@ function evaluateFQL(lineContent, query, delimiter = "|") {
   });
 }
 
+const MERGED = '\0merged';
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 
 const START_HINTS = {
@@ -110,6 +110,8 @@ const START_HINTS = {
   '/payload-generator': 'Build any FIX message',
 };
 const START_TOOLS = TOOLS.filter((t) => START_HINTS[t.href]).map((t) => ({ ...t, hint: START_HINTS[t.href] }));
+
+const LAYOUTS = [{ id: 'files', label: 'By file' }, { id: 'merged', label: 'Merged' }];
 
 export default function LogsProcessorPage() {
   const [files, setFiles] = useState([]);
@@ -124,15 +126,13 @@ export default function LogsProcessorPage() {
   const [pastedText, setPastedText] = useState('');
   const [selectedLineInfo, setSelectedLineInfo] = useState(null);
   const [inspectorTab, setInspectorTab] = useState("details"); // "details" or "lifecycle"
-  const [selectedOrderIdFilter, setSelectedOrderIdFilter] = useState("all");
+  const flow = useOrderFlow(files, selectedLineInfo);
+  const [isFlowExpanded, setIsFlowExpanded] = useState(false);
+  const [layout, setLayout] = useStoredState('fixify-logs-layout', 'files'); // several files: one by one, or merged by time
   const [activeErrorType, setActiveErrorType] = useState(null); // 'checksum', 'length' or null
   const [isClOrdChainModalOpen, setIsClOrdChainModalOpen] = useState(false);
   const [editingSource, setEditingSource] = useState(false);
   const [showDetailPayload, setShowDetailPayload] = useState(false);
-
-  const [flowZoom, setFlowZoom] = useState(1.0);
-  const [flowPage, setFlowPage] = useState(1);
-  const [flowPageSize, setFlowPageSize] = useState(10);
 
   const [openFiles, setOpenFiles] = useState({});
   const [highlightedLineId, setHighlightedLineId] = useState(null);
@@ -173,7 +173,8 @@ export default function LogsProcessorPage() {
     // Open target file accordion if it's not already open
     setOpenFiles(prev => ({
       ...prev,
-      [targetFile.name]: true
+      [targetFile.name]: true,
+      [MERGED]: true
     }));
 
     // Wait a short duration for the accordion animation/render to complete
@@ -198,14 +199,6 @@ export default function LogsProcessorPage() {
     return () => clearTimeout(timer);
   }, [selectedLineInfo, files]);
 
-  useEffect(() => {
-    setFlowPage(1);
-  }, [selectedLineInfo, selectedOrderIdFilter]);
-
-  useEffect(() => {
-    setInspectorTab("details");
-    setSelectedOrderIdFilter("all");
-  }, [selectedLineInfo]);
   const [stats, setStats] = useState({
     totalMessages: 0,
     validMessages: 0,
@@ -331,6 +324,8 @@ export default function LogsProcessorPage() {
     if (!hasLocalData || isWorkspaceSharingEnabled()) {
       loadWorkspaceSession().then((session) => {
         if (!session?.rawText?.trim()) return;
+        // This page shared it: the files themselves are restored above, with their names.
+        if (hasLocalData && session.source === 'logs-processor') return;
         setPastedText(session.rawText);
         setInputMode('paste');
       });
@@ -345,6 +340,7 @@ export default function LogsProcessorPage() {
     const handleWsUpdate = async (e) => {
       if (isWorkspaceSharingEnabled()) {
         const session = e.detail?.rawText ? e.detail : await loadWorkspaceSession();
+        if (session?.source === 'logs-processor') return; // our own log coming back would replace the files with one paste
         if (session && session.rawText && session.rawText.trim()) {
           setPastedText(session.rawText);
           setInputMode('paste');
@@ -469,7 +465,10 @@ export default function LogsProcessorPage() {
 
     function processNextFile() {
       if (fileIndex >= acceptedFiles.length) {
-        setFiles((prev) => [...prev, ...tempFiles]);
+        setFiles((prev) => {
+          const taken = new Set(prev.map((f) => f.name));
+          return [...prev, ...tempFiles.map((f) => ({ ...f, name: freeName(f.name, taken) }))];
+        });
         setIsProcessing(false);
         setParsingProgress(0);
         return;
@@ -610,7 +609,7 @@ export default function LogsProcessorPage() {
         }
         const lines = pastedText.split(/\r?\n/).filter(Boolean);
         parseLinesChunked(lines, "pasted", (parsedLines) => {
-          const activeFiles = [{ name: "pasted_logs.txt", content: pastedText, parsedLines }];
+          const activeFiles = [{ name: "Pasted log.txt", content: pastedText, parsedLines }];
           completeLogProcessing(activeFiles);
         });
       } else {
@@ -656,7 +655,8 @@ export default function LogsProcessorPage() {
     const hasPastedText = inputMode === 'paste' && pastedText.trim() !== '';
     const isProcessed = stats.totalMessages > 0;
 
-    const needsFileReparse = hasFiles && files.some(f => !f.parsedLines || f.parsedLines.length === 0);
+    // Only the first lines of a long file are kept for a reload; its full text brings the rest back.
+    const needsFileReparse = hasFiles && files.some(f => !f.parsedLines || f.parsedLines.length === 0 || (f.isTruncatedInCache && !f.contentTruncated && !f.parsedDelimiter));
 
     if (((hasFiles && needsFileReparse) || (hasPastedText && !isProcessed)) && !isProcessing) {
       processLogs();
@@ -675,117 +675,8 @@ export default function LogsProcessorPage() {
     saveAs(await zip.generateAsync({ type: "blob" }), "sorted_FIX_logs.zip");
   };
 
-  const getOrderLifecycleMessages = useCallback(() => {
-    if (!selectedLineInfo) return [];
-    const seedClOrdID = selectedLineInfo.clOrdID;
-    const seedOrigClOrdID = selectedLineInfo.validation?.tags?.['41'];
-    const seedOrderID = selectedLineInfo.validation?.tags?.['37'];
-    const seedAllocID = selectedLineInfo.validation?.tags?.['70'];
-    const seedRefAllocID = selectedLineInfo.validation?.tags?.['72'];
-    const seedIOIID = selectedLineInfo.validation?.tags?.['23'];
-    const seedIOIRefID = selectedLineInfo.validation?.tags?.['26'];
-
-    if (!seedClOrdID && !seedOrigClOrdID && !seedOrderID && !seedAllocID && !seedRefAllocID && !seedIOIID && !seedIOIRefID) return [];
-
-    const clOrdIDs = new Set();
-    const orderIDs = new Set();
-    const allocIDs = new Set();
-    const ioiIDs = new Set();
-
-    if (seedOrderID) {
-      const lowerOid = seedOrderID.toLowerCase();
-      orderIDs.add(lowerOid);
-      if (seedClOrdID && seedClOrdID.toLowerCase() !== lowerOid) clOrdIDs.add(seedClOrdID.toLowerCase());
-      if (seedOrigClOrdID && seedOrigClOrdID.toLowerCase() !== lowerOid) clOrdIDs.add(seedOrigClOrdID.toLowerCase());
-    } else {
-      if (seedClOrdID) clOrdIDs.add(seedClOrdID.toLowerCase());
-      if (seedOrigClOrdID) clOrdIDs.add(seedOrigClOrdID.toLowerCase());
-    }
-    if (seedAllocID) allocIDs.add(seedAllocID.toLowerCase());
-    if (seedRefAllocID) allocIDs.add(seedRefAllocID.toLowerCase());
-    if (seedIOIID) ioiIDs.add(seedIOIID.toLowerCase());
-    if (seedIOIRefID) ioiIDs.add(seedIOIRefID.toLowerCase());
-
-    let sizeChanged = true;
-    let iterations = 0;
-    // Transitive closure resolution (max 10 iterations to prevent infinite runs)
-    while (sizeChanged && iterations < 10) {
-      const prevClOrdSize = clOrdIDs.size;
-      const prevOrderSize = orderIDs.size;
-      const prevAllocSize = allocIDs.size;
-      const prevIOISize = ioiIDs.size;
-
-      files.forEach(fileObj => {
-        fileObj.parsedLines.forEach(line => {
-          const lineClOrdID = line.clOrdID ? line.clOrdID.toLowerCase() : null;
-          const lineOrigClOrdID = line.validation?.tags?.['41'] ? line.validation?.tags?.['41'].toLowerCase() : null;
-          const lineOrderID = line.validation?.tags?.['37'] ? line.validation?.tags?.['37'].toLowerCase() : null;
-          const lineAllocID = line.validation?.tags?.['70'] ? line.validation?.tags?.['70'].toLowerCase() : null;
-          const lineRefAllocID = line.validation?.tags?.['72'] ? line.validation?.tags?.['72'].toLowerCase() : null;
-          const lineIOIID = line.validation?.tags?.['23'] ? line.validation?.tags?.['23'].toLowerCase() : null;
-          const lineIOIRefID = line.validation?.tags?.['26'] ? line.validation?.tags?.['26'].toLowerCase() : null;
-
-          const matchesClOrd = (lineClOrdID && clOrdIDs.has(lineClOrdID)) || 
-                               (lineOrigClOrdID && clOrdIDs.has(lineOrigClOrdID));
-          const matchesOrder = line.msgType !== 'D' && lineOrderID && orderIDs.has(lineOrderID);
-          const matchesAlloc = (lineAllocID && allocIDs.has(lineAllocID)) ||
-                               (lineRefAllocID && allocIDs.has(lineRefAllocID));
-          const matchesIOI = (lineIOIID && ioiIDs.has(lineIOIID)) || (lineIOIRefID && ioiIDs.has(lineIOIRefID));
-          const isMatch = matchesClOrd || matchesOrder || matchesAlloc || matchesIOI;
-
-          if (isMatch) {
-            if (lineOrderID) orderIDs.add(lineOrderID);
-            if (lineClOrdID && lineClOrdID !== lineOrderID && !orderIDs.has(lineClOrdID)) {
-              clOrdIDs.add(lineClOrdID);
-            }
-            if (lineOrigClOrdID && lineOrigClOrdID !== lineOrderID && !orderIDs.has(lineOrigClOrdID)) {
-              clOrdIDs.add(lineOrigClOrdID);
-            }
-            if (lineAllocID) allocIDs.add(lineAllocID);
-            if (lineRefAllocID) allocIDs.add(lineRefAllocID);
-            if (lineIOIID) ioiIDs.add(lineIOIID);
-            if (lineIOIRefID) ioiIDs.add(lineIOIRefID);
-          }
-        });
-      });
-
-      sizeChanged = (clOrdIDs.size !== prevClOrdSize) || (orderIDs.size !== prevOrderSize) || (allocIDs.size !== prevAllocSize) || (ioiIDs.size !== prevIOISize);
-      iterations++;
-    }
-
-    // Gather all matching lines
-    const matches = [];
-    files.forEach(fileObj => {
-      fileObj.parsedLines.forEach(line => {
-        const lineClOrdID = line.clOrdID ? line.clOrdID.toLowerCase() : null;
-        const lineOrigClOrdID = line.validation?.tags?.['41'] ? line.validation?.tags?.['41'].toLowerCase() : null;
-        const lineOrderID = line.validation?.tags?.['37'] ? line.validation?.tags?.['37'].toLowerCase() : null;
-        const lineAllocID = line.validation?.tags?.['70'] ? line.validation?.tags?.['70'].toLowerCase() : null;
-        const lineRefAllocID = line.validation?.tags?.['72'] ? line.validation?.tags?.['72'].toLowerCase() : null;
-        const lineIOIID = line.validation?.tags?.['23'] ? line.validation?.tags?.['23'].toLowerCase() : null;
-        const lineIOIRefID = line.validation?.tags?.['26'] ? line.validation?.tags?.['26'].toLowerCase() : null;
-
-        const matchesClOrd = (lineClOrdID && clOrdIDs.has(lineClOrdID)) || 
-                             (lineOrigClOrdID && clOrdIDs.has(lineOrigClOrdID));
-        const matchesOrder = line.msgType !== 'D' && lineOrderID && orderIDs.has(lineOrderID);
-        const matchesAlloc = (lineAllocID && allocIDs.has(lineAllocID)) ||
-                             (lineRefAllocID && allocIDs.has(lineRefAllocID));
-        const matchesIOI = (lineIOIID && ioiIDs.has(lineIOIID)) || (lineIOIRefID && ioiIDs.has(lineIOIRefID));
-        const isMatch = matchesClOrd || matchesOrder || matchesAlloc || matchesIOI;
-
-        if (isMatch) {
-          matches.push(line);
-        }
-      });
-    });
-
-    // Sort chronologically by timestamp
-    matches.sort((a, b) => a.timestampObj.getTime() - b.timestampObj.getTime());
-    return matches;
-  }, [selectedLineInfo, files]);
-
   const getClOrdChain = useCallback(() => {
-    const lifecycleMsgs = getOrderLifecycleMessages();
+    const lifecycleMsgs = flow.all;
     
     // Group by session (49<>56 combo)
     const sessionsMap = {};
@@ -895,901 +786,31 @@ export default function LogsProcessorPage() {
     });
 
     return sessionsData;
-  }, [getOrderLifecycleMessages]);
-
-  const renderLifecycleTimeline = () => {
-    const lifecycleMsgs = getOrderLifecycleMessages();
-    if (lifecycleMsgs.length === 0) {
-      return (
-        <div className="py-6 text-center text-xs italic" style={{ color: 'var(--text-muted)' }}>
-          No linked order messages found (ClOrdID not present).
-        </div>
-      );
-    }
-
-    // Extract all unique OrderIDs (Tag 37), ClOrdIDs (Tag 11), AllocIDs (Tag 70), and IOIids (Tag 23) from matches
-    const orderIds = Array.from(new Set(
-      lifecycleMsgs
-        .map(m => m.validation?.tags?.['37'])
-        .filter(id => id && id.trim() !== "")
-    ));
-
-    const orderIdsLower = new Set(orderIds.map(oid => oid.toLowerCase()));
-
-    const clOrdIds = Array.from(new Set(
-      lifecycleMsgs
-        .map(m => m.clOrdID)
-        .filter(id => id && id.trim() !== "" && !orderIdsLower.has(id.toLowerCase()))
-    ));
-
-    const allocIds = Array.from(new Set(
-      lifecycleMsgs
-        .flatMap(m => [m.validation?.tags?.['70'], m.validation?.tags?.['72']])
-        .filter(id => id && id.trim() !== "")
-    ));
-
-    const ioiIds = Array.from(new Set(
-      lifecycleMsgs
-        .flatMap(m => [m.validation?.tags?.['23'], m.validation?.tags?.['26']])
-        .filter(id => id && id.trim() !== "")
-    ));
-
-    const displayedMsgs = selectedOrderIdFilter === "all"
-      ? lifecycleMsgs
-      : lifecycleMsgs.filter(m => {
-          const oid = m.validation?.tags?.['37'];
-          if (oid && oid.toLowerCase() === selectedOrderIdFilter.toLowerCase()) return true;
-          
-          const mClOrd = m.clOrdID?.toLowerCase();
-          const mOrigClOrd = m.validation?.tags?.['41']?.toLowerCase();
-          if (!mClOrd && !mOrigClOrd) return false;
-
-          return lifecycleMsgs.some(other => {
-            const otherOid = other.validation?.tags?.['37'];
-            if (!otherOid || otherOid.toLowerCase() !== selectedOrderIdFilter.toLowerCase()) return false;
-            const otherClOrd = other.clOrdID?.toLowerCase();
-            const otherOrigClOrd = other.validation?.tags?.['41']?.toLowerCase();
-            return (mClOrd && (mClOrd === otherClOrd || mClOrd === otherOrigClOrd)) ||
-                   (mOrigClOrd && (mOrigClOrd === otherClOrd || mOrigClOrd === otherOrigClOrd));
-          });
-        });
-
-    const totalCount = displayedMsgs.length;
-    const pageSize = flowPageSize === "all" ? totalCount : Number(flowPageSize);
-    const totalPages = pageSize > 0 ? Math.ceil(totalCount / pageSize) : 1;
-    const currentPage = Math.max(1, Math.min(flowPage, totalPages));
-    const startIndex = (currentPage - 1) * pageSize;
-    const endIndex = flowPageSize === "all" ? totalCount : startIndex + pageSize;
-    const paginatedMsgs = displayedMsgs.slice(startIndex, endIndex);
-    
-    return (
-      <div className="space-y-4">
-        {/* Order Info & Dropdown Filter */}
-        <div 
-          className="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl border text-xs font-mono mb-2" 
-          style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-        >
-          <div className="flex flex-wrap items-center gap-3">
-            {clOrdIds.length > 0 && (
-              <div className="flex items-center gap-1.5">
-                <span style={{ color: 'var(--text-muted)' }}>ClOrdID:</span>
-                <span className="font-bold text-[var(--foreground)]">{clOrdIds[0]}</span>
-                <button
-                  onClick={() => setIsClOrdChainModalOpen(true)}
-                  className="fx-icon-btn"
-                  title="View ClOrdID Chain"
-                >
-                  <Info className="h-3.5 w-3.5 inline cursor-pointer" />
-                </button>
-              </div>
-            )}
-            {clOrdIds.length > 0 && (orderIds.length > 0 || allocIds.length > 0 || ioiIds.length > 0) && <span className="text-[var(--text-muted)]">|</span>}
-            
-            {orderIds.length > 0 && (
-              <div className="flex items-center gap-1">
-                <span style={{ color: 'var(--text-muted)' }}>Order ID (Tag 37):</span>
-                {orderIds.length > 1 ? (
-                  <select
-                    value={selectedOrderIdFilter}
-                    onChange={(e) => setSelectedOrderIdFilter(e.target.value)}
-                    className="fx-input font-mono"
-                  >
-                    <option value="all">All Order IDs ({orderIds.length})</option>
-                    {orderIds.map(oid => (
-                      <option key={oid} value={oid}>{oid}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className="font-bold text-[var(--foreground)]">{orderIds[0]}</span>
-                )}
-              </div>
-            )}
-            {orderIds.length > 0 && (allocIds.length > 0 || ioiIds.length > 0) && <span className="text-[var(--text-muted)]">|</span>}
-
-            {allocIds.length > 0 && (
-              <div className="flex items-center gap-1.5">
-                <span style={{ color: 'var(--text-muted)' }}>AllocID:</span>
-                <span className="font-bold text-[var(--foreground)]">{allocIds[0]}</span>
-                <button
-                  onClick={() => setIsClOrdChainModalOpen(true)}
-                  className="fx-icon-btn"
-                  title="View AllocID Chain"
-                >
-                  <Info className="h-3.5 w-3.5 inline cursor-pointer" />
-                </button>
-              </div>
-            )}
-            {allocIds.length > 0 && ioiIds.length > 0 && <span className="text-[var(--text-muted)]">|</span>}
-
-            {ioiIds.length > 0 && (
-              <div className="flex items-center gap-1.5">
-                <span style={{ color: 'var(--text-muted)' }}>IOIid (Tag 23):</span>
-                <span className="font-bold text-[var(--foreground)]">{ioiIds[0]}</span>
-                <button
-                  onClick={() => setIsClOrdChainModalOpen(true)}
-                  className="fx-icon-btn"
-                  title="View IOIid Chain"
-                >
-                  <Info className="h-3.5 w-3.5 inline cursor-pointer" />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Pagination Controls */}
-        {totalCount > 5 && (
-          <div 
-            className="flex flex-wrap items-center justify-between gap-2.5 p-2 rounded-xl border text-xs font-mono mb-2" 
-            style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-          >
-            <div className="flex items-center gap-1.5">
-              <span style={{ color: 'var(--text-muted)' }}>Show:</span>
-              <select
-                value={flowPageSize}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setFlowPageSize(val === "all" ? "all" : Number(val));
-                  setFlowPage(1);
-                }}
-                className="fx-input font-mono"
-              >
-                {[5, 10, 20, 50, 100].map(sz => (
-                  <option key={sz} value={sz}>{sz}</option>
-                ))}
-                <option value="all">All</option>
-              </select>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setFlowPage(1)}
-                disabled={currentPage === 1}
-                className="fx-icon-btn"
-                title="First Page"
-              >
-                <ChevronsLeft className="h-3 w-3" />
-              </button>
-              <button
-                onClick={() => setFlowPage(prev => Math.max(1, prev - 1))}
-                disabled={currentPage === 1}
-                className="fx-icon-btn"
-                title="Previous Page"
-              >
-                <ChevronLeft className="h-3 w-3" />
-              </button>
-              <span className="text-xs px-1 select-none font-mono font-bold" style={{ color: 'var(--text-muted)' }}>
-                Page {currentPage} of {totalPages} ({totalCount} msgs)
-              </span>
-              <button
-                onClick={() => setFlowPage(prev => Math.min(totalPages, prev + 1))}
-                disabled={currentPage === totalPages}
-                className="fx-icon-btn"
-                title="Next Page"
-              >
-                <ChevronRight className="h-3 w-3" />
-              </button>
-              <button
-                onClick={() => setFlowPage(totalPages)}
-                disabled={currentPage === totalPages}
-                className="fx-icon-btn"
-                title="Last Page"
-              >
-                <ChevronsRight className="h-3 w-3" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="space-y-4 relative pl-4 border-l border-[var(--border)] ml-2 py-2">
-          {paginatedMsgs.map((msg, index) => {
-            const isCurrent = msg.id === selectedLineInfo.id;
-            const msgType = msg.validation?.msgTypeName || "Message";
-            const ordStatus = msg.validation?.tags?.['39'];
-            const execType = msg.validation?.tags?.['150'];
-            const text = msg.validation?.tags?.['58'];
-            
-            let statusText = "";
-            let statusColor = "var(--text-muted)";
-            
-            // Get version from BeginString (Tag 8)
-            const beginString = msg.validation?.tags?.['8'] || 'FIX.4.4';
-            const isFix44OrNewer = !beginString.startsWith('FIX.4.0') && !beginString.startsWith('FIX.4.1') && !beginString.startsWith('FIX.4.2') && !beginString.startsWith('FIX.4.3');
-            
-            let resolvedStatus = "";
-            if (isFix44OrNewer && execType !== undefined) {
-              if (execType === 'F') {
-                resolvedStatus = ordStatus !== undefined ? getValueMeaning('39', ordStatus) : "Trade";
-              } else {
-                resolvedStatus = getValueMeaning('150', execType);
-              }
-            } else if (ordStatus !== undefined) {
-              resolvedStatus = getValueMeaning('39', ordStatus);
-            } else if (execType !== undefined) {
-              resolvedStatus = getValueMeaning('150', execType);
-            }
-
-            // Fallback status/type resolutions for other message categories
-            if (!resolvedStatus) {
-              if (msg.msgType === '6') {
-                const ioiTransType = msg.validation?.tags?.['28'];
-                if (ioiTransType !== undefined) {
-                  resolvedStatus = getValueMeaning('28', ioiTransType);
-                }
-              } else if (msg.msgType === 'J' || msg.msgType === 'P' || msg.msgType === 'AK') {
-                const allocStatus = msg.validation?.tags?.['87'];
-                const allocTransType = msg.validation?.tags?.['71'];
-                if (allocStatus !== undefined) {
-                  resolvedStatus = getValueMeaning('87', allocStatus);
-                } else if (allocTransType !== undefined) {
-                  resolvedStatus = getValueMeaning('71', allocTransType);
-                }
-              }
-            }
-            
-            if (resolvedStatus) {
-              statusText = `[Status: ${resolvedStatus}]`;
-              const lowerStatus = resolvedStatus.toLowerCase();
-              if (lowerStatus.includes('new') || lowerStatus === '0' || lowerStatus === 'a') {
-                statusColor = "var(--primary)";
-              } else if (lowerStatus.includes('partial') || lowerStatus === '1' || lowerStatus === 'b') {
-                statusColor = "var(--shade-2)";
-              } else if (lowerStatus.includes('fill') || lowerStatus === '2') {
-                statusColor = "var(--ok)";
-              } else if (
-                lowerStatus.includes('cancel') || 
-                lowerStatus.includes('reject') || 
-                lowerStatus.includes('expire') || 
-                lowerStatus.includes('done for day') || 
-                lowerStatus.includes('dfd') || 
-                ordStatus === '3' || ordStatus === 'C' || ordStatus === '4' || ordStatus === '8' ||
-                execType === '3' || execType === 'C' || execType === '4' || execType === '8'
-              ) {
-                statusColor = "var(--bad)";
-              } else {
-                statusColor = "var(--warn)";
-              }
-            }
-            
-            const isTerminalOrMuted = 
-              resolvedStatus && (
-                resolvedStatus.toLowerCase().includes('done for day') ||
-                resolvedStatus.toLowerCase().includes('expired') ||
-                resolvedStatus.toLowerCase().includes('cancel') ||
-                resolvedStatus.toLowerCase().includes('reject') ||
-                ordStatus === '3' || ordStatus === 'C' || ordStatus === '4' || ordStatus === '8' ||
-                execType === '3' || execType === 'C' || execType === '4' || execType === '8'
-              );
-
-            const showExecutionMessageOnly = isTerminalOrMuted && text;
-            
-            const globalIndex = startIndex + index;
-            let latencyStr = "";
-            if (globalIndex > 0) {
-              const prevMsg = displayedMsgs[globalIndex - 1];
-              const diffMs = msg.timestampObj.getTime() - prevMsg.timestampObj.getTime();
-              latencyStr = `+${diffMs}ms`;
-            }
-            
-            const qty = msg.validation?.tags?.['38'];
-            const px = msg.validation?.tags?.['44'];
-            const symbol = msg.validation?.tags?.['55'];
-            
-            return (
-              <div key={msg.id} className="relative group/timeline-item">
-                <div 
-                  className="absolute -left-[22px] top-1.5 h-3.5 w-3.5 rounded-full border-2 transition-all flex items-center justify-center z-10"
-                  style={{ 
-                    background: isCurrent ? 'var(--primary)' : 'var(--background)',
-                    borderColor: isCurrent ? 'var(--primary)' : 'var(--border)',
-                  }}
-                />
-                
-                <div 
-                  onClick={() => {
-                    lastClickSourceRef.current = 'timeline';
-                    setSelectedLineInfo(msg);
-                    setShowDetailPayload(false);
-                  }}
-                  className={`p-3.5 rounded-xl cursor-pointer transition-all space-y-1.5 ${isCurrent ? 'bg-[var(--card-hover)]' : 'hover:bg-[var(--card-hover)]'}`}
-                  style={{ 
-                    border: isCurrent ? '1px solid var(--primary-border)' : '1px solid var(--border)',
-                    background: isCurrent ? 'var(--primary-faint)' : 'transparent'
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                    <span className="font-extrabold " style={{ color: isCurrent ? 'var(--primary)' : 'var(--foreground)' }}>
-                      {msgType} ({msg.msgType})
-                    </span>
-                    {latencyStr && (
-                      <span className="text-[var(--text-muted)] font-bold bg-[var(--background)] px-1 py-0.5 rounded border border-[var(--border)]">
-                        {latencyStr}
-                      </span>
-                    )}
-                  </div>
-                  
-                  <div className="text-xs font-mono space-y-1.5" style={{ color: 'var(--text-muted)' }}>
-                    <div className="flex justify-between">
-                      <span>Seq: {msg.validation?.msgSeqNum || 'N/A'}</span>
-                      <span className="font-semibold" style={{ color: statusColor }}>{statusText}</span>
-                    </div>
-                    {showExecutionMessageOnly ? (
-                      <div className="text-xs font-sans px-2.5 py-1.5 rounded border italic" style={{ backgroundColor: 'var(--primary-faint)', borderColor: 'var(--border)', color: 'var(--foreground)' }}>
-                        Message: {text}
-                      </div>
-                    ) : (
-                      <>
-                        {(symbol || qty || px) && (
-                          <div className="text-xs text-[var(--text-muted)]">
-                            {[
-                              symbol ? `Sym: ${symbol}` : "",
-                              qty ? `Qty: ${qty}` : "",
-                              px ? `Px: ${px}` : ""
-                            ].filter(Boolean).join(" · ")}
-                          </div>
-                        )}
-                        {text && (
-                          <div className="text-xs text-[var(--text-muted)] italic">
-                            Text: {text}
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                <div className="text-xs font-mono text-[var(--text-muted)] flex justify-between items-center pt-1 border-t border-[var(--border)]">
-                  <span className="truncate max-w-[150px]">
-                    {(() => {
-                      if (msg.validation?.tags?.['70']) {
-                        return `AllocID: ${msg.validation.tags['70']}`;
-                      }
-                      if (msg.validation?.tags?.['23']) {
-                        return `IOIid: ${msg.validation.tags['23']}`;
-                      }
-                      const hasClOrd = msg.clOrdID && !orderIdsLower.has(msg.clOrdID.toLowerCase());
-                      const displayClOrd = hasClOrd ? msg.clOrdID : (clOrdIds[0] || 'N/A');
-                      return `ClOrdID: ${displayClOrd}`;
-                    })()}
-                  </span>
-                  <span>
-                    {msg.timestampObj.toISOString().split('T')[1].replace('Z', '')}
-                  </span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-        </div>
-      </div>
-    );
-  };
-
-  const renderSequenceFlowDiagram = () => {
-    const lifecycleMsgs = getOrderLifecycleMessages();
-    if (lifecycleMsgs.length === 0) {
-      return (
-        <div className="py-6 text-center text-xs italic" style={{ color: 'var(--text-muted)' }}>
-          No linked order messages found.
-        </div>
-      );
-    }
-
-    const orderIds = Array.from(new Set(
-      lifecycleMsgs
-        .map(m => m.validation?.tags?.['37'])
-        .filter(id => id && id.trim() !== "")
-    ));
-
-    const orderIdsLower = new Set(orderIds.map(oid => oid.toLowerCase()));
-
-    const clOrdIds = Array.from(new Set(
-      lifecycleMsgs
-        .map(m => m.clOrdID)
-        .filter(id => id && id.trim() !== "" && !orderIdsLower.has(id.toLowerCase()))
-    ));
-
-    const allocIds = Array.from(new Set(
-      lifecycleMsgs
-        .flatMap(m => [m.validation?.tags?.['70'], m.validation?.tags?.['72']])
-        .filter(id => id && id.trim() !== "")
-    ));
-
-    const ioiIds = Array.from(new Set(
-      lifecycleMsgs
-        .flatMap(m => [m.validation?.tags?.['23'], m.validation?.tags?.['26']])
-        .filter(id => id && id.trim() !== "")
-    ));
-
-    const displayedMsgs = selectedOrderIdFilter === "all"
-      ? lifecycleMsgs
-      : lifecycleMsgs.filter(m => {
-          const oid = m.validation?.tags?.['37'];
-          if (oid && oid.toLowerCase() === selectedOrderIdFilter.toLowerCase()) return true;
-          
-          const mClOrd = m.clOrdID?.toLowerCase();
-          const mOrigClOrd = m.validation?.tags?.['41']?.toLowerCase();
-          if (!mClOrd && !mOrigClOrd) return false;
-
-          return lifecycleMsgs.some(other => {
-            const otherOid = other.validation?.tags?.['37'];
-            if (!otherOid || otherOid.toLowerCase() !== selectedOrderIdFilter.toLowerCase()) return false;
-            const otherClOrd = other.clOrdID?.toLowerCase();
-            const otherOrigClOrd = other.validation?.tags?.['41']?.toLowerCase();
-            return (mClOrd && (mClOrd === otherClOrd || mClOrd === otherOrigClOrd)) ||
-                   (mOrigClOrd && (mOrigClOrd === otherClOrd || mOrigClOrd === otherOrigClOrd));
-          });
-        });
-
-    // Extract ordered actors: default client leftmost, default server next, then others
-    const firstMsg = lifecycleMsgs[0];
-    const defaultSender = firstMsg?.validation?.tags?.['49'] || 'Client';
-    const defaultTarget = firstMsg?.validation?.tags?.['56'] || 'Server';
-
-    let totalIn = 0;
-    let totalOut = 0;
-    displayedMsgs.forEach(m => {
-      const fromActor = m.validation?.tags?.['49'] || 'Client';
-      if (fromActor === defaultSender) {
-        totalOut++;
-      } else {
-        totalIn++;
-      }
-    });
-
-    const otherActors = Array.from(new Set(
-      lifecycleMsgs.flatMap(m => {
-        const s = m.validation?.tags?.['49'] || 'Client';
-        const t = m.validation?.tags?.['56'] || 'Server';
-        return [s, t];
-      })
-    )).filter(a => a !== defaultSender && a !== defaultTarget);
-
-    const orderedActors = [defaultSender, defaultTarget, ...otherActors];
-    const numActors = orderedActors.length;
-
-    // Grid details for SVG
-    const actorWidth = 110;
-    const padding = 60;
-    const width = Math.max(450, numActors * 150) * flowZoom;
-    
-    // Calculate X coordinate for each actor
-    const getActorX = (index) => {
-      if (numActors <= 1) return width / 2;
-      const step = (width - padding * 2) / (numActors - 1);
-      return padding + index * step;
-    };
-
-    const totalCount = displayedMsgs.length;
-    const pageSize = flowPageSize === "all" ? totalCount : Number(flowPageSize);
-    const totalPages = pageSize > 0 ? Math.ceil(totalCount / pageSize) : 1;
-    const currentPage = Math.max(1, Math.min(flowPage, totalPages));
-    const startIndex = (currentPage - 1) * pageSize;
-    const endIndex = flowPageSize === "all" ? totalCount : startIndex + pageSize;
-    const paginatedMsgs = displayedMsgs.slice(startIndex, endIndex);
-
-    const rowHeight = 48;
-    const headerHeight = 50;
-    const svgHeight = headerHeight + paginatedMsgs.length * rowHeight + 25;
-
-    return (
-      <div className="space-y-4">
-        <div className="flex flex-col gap-1 text-xs font-mono mb-2 p-2.5 rounded-xl border" style={{ background: 'var(--background)', borderColor: 'var(--border)' }}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              {clOrdIds.length > 0 && (
-                <div className="flex items-center gap-1.5">
-                  <span style={{ color: 'var(--text-muted)' }}>ClOrdID:</span>
-                  <span className="font-bold text-[var(--foreground)]">{clOrdIds[0]}</span>
-                  <button
-                    onClick={() => setIsClOrdChainModalOpen(true)}
-                    className="fx-icon-btn"
-                    title="View ClOrdID Chain"
-                  >
-                    <Info className="h-3.5 w-3.5 inline cursor-pointer" />
-                  </button>
-                </div>
-              )}
-              {clOrdIds.length > 0 && (orderIds.length > 0 || allocIds.length > 0 || ioiIds.length > 0) && <span className="text-[var(--text-muted)]">|</span>}
-
-              {orderIds.length > 0 && (
-                <div className="flex items-center gap-1">
-                  <span style={{ color: 'var(--text-muted)' }}>Order ID:</span>
-                  {orderIds.length > 1 ? (
-                    <select
-                      value={selectedOrderIdFilter}
-                      onChange={(e) => setSelectedOrderIdFilter(e.target.value)}
-                      className="fx-input font-mono"
-                    >
-                      <option value="all">All ({orderIds.length})</option>
-                      {orderIds.map(oid => (
-                        <option key={oid} value={oid}>{oid}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <span className="font-bold text-[var(--foreground)]">{orderIds[0]}</span>
-                  )}
-                </div>
-              )}
-              {orderIds.length > 0 && (allocIds.length > 0 || ioiIds.length > 0) && <span className="text-[var(--text-muted)]">|</span>}
-
-              {allocIds.length > 0 && (
-                <div className="flex items-center gap-1.5">
-                  <span style={{ color: 'var(--text-muted)' }}>AllocID:</span>
-                  <span className="font-bold text-[var(--foreground)]">{allocIds[0]}</span>
-                  <button
-                    onClick={() => setIsClOrdChainModalOpen(true)}
-                    className="fx-icon-btn"
-                    title="View AllocID Chain"
-                  >
-                    <Info className="h-3.5 w-3.5 inline cursor-pointer" />
-                  </button>
-                </div>
-              )}
-              {allocIds.length > 0 && ioiIds.length > 0 && <span className="text-[var(--text-muted)]">|</span>}
-
-              {ioiIds.length > 0 && (
-                <div className="flex items-center gap-1.5">
-                  <span style={{ color: 'var(--text-muted)' }}>IOIid:</span>
-                  <span className="font-bold text-[var(--foreground)]">{ioiIds[0]}</span>
-                  <button
-                    onClick={() => setIsClOrdChainModalOpen(true)}
-                    className="fx-icon-btn"
-                    title="View IOIid Chain"
-                  >
-                    <Info className="h-3.5 w-3.5 inline cursor-pointer" />
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="flex items-center gap-2 text-[var(--text-muted)] text-xs">
-              <span>In: <strong className="text-[var(--foreground)] font-bold">{totalIn}</strong></span>
-              <span>Out: <strong className="text-[var(--foreground)] font-bold">{totalOut}</strong></span>
-              <span className="text-[var(--text-muted)]">|</span>
-              <span>Actors: {numActors}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Pagination Controls */}
-        {totalCount > 5 && (
-          <div 
-            className="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl border text-xs font-mono mb-2" 
-            style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-          >
-            <div className="flex items-center gap-1.5">
-              <span style={{ color: 'var(--text-muted)' }}>Show:</span>
-              <select
-                value={flowPageSize}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setFlowPageSize(val === "all" ? "all" : Number(val));
-                  setFlowPage(1);
-                }}
-                className="fx-input font-mono"
-              >
-                {[5, 10, 20, 50, 100].map(sz => (
-                  <option key={sz} value={sz}>{sz}</option>
-                ))}
-                <option value="all">All</option>
-              </select>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setFlowPage(1)}
-                disabled={currentPage === 1}
-                className="fx-icon-btn"
-                title="First Page"
-              >
-                <ChevronsLeft className="h-3 w-3" />
-              </button>
-              <button
-                onClick={() => setFlowPage(prev => Math.max(1, prev - 1))}
-                disabled={currentPage === 1}
-                className="fx-icon-btn"
-                title="Previous Page"
-              >
-                <ChevronLeft className="h-3 w-3" />
-              </button>
-              <span className="text-xs px-1 select-none font-mono font-bold" style={{ color: 'var(--text-muted)' }}>
-                Page {currentPage} of {totalPages} ({totalCount} msgs)
-              </span>
-              <button
-                onClick={() => setFlowPage(prev => Math.min(totalPages, prev + 1))}
-                disabled={currentPage === totalPages}
-                className="fx-icon-btn"
-                title="Next Page"
-              >
-                <ChevronRight className="h-3 w-3" />
-              </button>
-              <button
-                onClick={() => setFlowPage(totalPages)}
-                disabled={currentPage === totalPages}
-                className="fx-icon-btn"
-                title="Last Page"
-              >
-                <ChevronsRight className="h-3 w-3" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="relative w-full group/flow-container">
-          <div className="overflow-x-auto p-0.5 bg-[var(--background)] rounded-xl border border-[var(--border)] backdrop-blur-md">
-
-
-          <svg 
-            viewBox={`0 0 ${width} ${svgHeight}`} 
-            className="h-auto font-mono block mx-auto transition-all"
-            style={{ width: `${width}px`, minWidth: '100%' }}
-          >
-            {/* Draw Actor Headers & Lifelines */}
-            {orderedActors.map((actor, idx) => {
-              const x = getActorX(idx);
-              return (
-                <g key={actor}>
-                  {/* Lifeline line */}
-                  <line
-                    x1={x}
-                    y1={headerHeight - 10}
-                    x2={x}
-                    y2={svgHeight - 15}
-                    stroke="var(--border)"
-                    strokeDasharray="4 4"
-                    strokeWidth="1.5"
-                  />
-                  {/* Actor Header Box */}
-                  <rect
-                    x={x - actorWidth / 2}
-                    y={10}
-                    width={actorWidth}
-                    height={26}
-                    rx={6}
-                    fill="var(--background)"
-                    stroke="var(--border)"
-                    strokeWidth="1"
-                  />
-                  <text
-                    x={x}
-                    y={26}
-                    textAnchor="middle"
-                    fontSize="9px"
-                    fontWeight="bold"
-                    fill="var(--foreground)"
-                  >
-                    {actor.length > 22 ? actor.slice(0, 19) + '..' : actor}
-                  </text>
-                </g>
-              );
-            })}
-
-            {/* Draw message flows */}
-            {paginatedMsgs.map((msg, index) => {
-              const fromActor = msg.validation?.tags?.['49'] || 'Client';
-              const toActor = msg.validation?.tags?.['56'] || 'Server';
-              
-              const fromIdx = orderedActors.indexOf(fromActor);
-              const toIdx = orderedActors.indexOf(toActor);
-              
-              const xFrom = getActorX(fromIdx !== -1 ? fromIdx : 0);
-              const xTo = getActorX(toIdx !== -1 ? toIdx : 1);
-              
-              const y = headerHeight + index * rowHeight + 25;
-              const isCurrent = msg.id === selectedLineInfo.id;
-              
-              const msgType = msg.validation?.msgTypeName || "Message";
-              const typeCode = msg.msgType;
-              const seq = msg.validation?.msgSeqNum || '';
-              
-              const globalIndex = startIndex + index;
-              let latencyStr = "";
-              if (globalIndex > 0) {
-                const prevMsg = displayedMsgs[globalIndex - 1];
-                const diffMs = msg.timestampObj.getTime() - prevMsg.timestampObj.getTime();
-                latencyStr = `+${diffMs}ms`;
-              }
-
-              const execType = msg.validation?.tags?.['150'];
-              const ordStatus = msg.validation?.tags?.['39'];
-              const ioiTransType = msg.validation?.tags?.['28'];
-              const allocStatus = msg.validation?.tags?.['87'];
-              let infoParts = [];
-              if (execType) {
-                const execTypeMeaning = getValueMeaning('150', execType);
-                if (execTypeMeaning && execTypeMeaning !== execType) {
-                  infoParts.push(`Exec: ${execTypeMeaning}`);
-                }
-              }
-              if (ordStatus) {
-                const ordStatusMeaning = getValueMeaning('39', ordStatus);
-                if (ordStatusMeaning && ordStatusMeaning !== ordStatus) {
-                  infoParts.push(`Status: ${ordStatusMeaning}`);
-                }
-              }
-              if (ioiTransType) {
-                const ioiTransMeaning = getValueMeaning('28', ioiTransType);
-                if (ioiTransMeaning && ioiTransMeaning !== ioiTransType) {
-                  infoParts.push(`Trans: ${ioiTransMeaning}`);
-                }
-              }
-              if (allocStatus) {
-                const allocStatusMeaning = getValueMeaning('87', allocStatus);
-                if (allocStatusMeaning && allocStatusMeaning !== allocStatus) {
-                  infoParts.push(`AllocStatus: ${allocStatusMeaning}`);
-                }
-              }
-              const infoStr = infoParts.join(', ');
-
-              // Determine arrow direction & markers
-              const isLeftToRight = xFrom < xTo;
-              
-              return (
-                <g
-                  key={msg.id}
-                  onClick={() => {
-                    lastClickSourceRef.current = 'sequence';
-                    setSelectedLineInfo(msg);
-                    setShowDetailPayload(false);
-                  }}
-                  className="cursor-pointer group/arrow"
-                >
-                  {/* Invisible broad hover path for easy clicking */}
-                  <line
-                    x1={xFrom}
-                    y1={y}
-                    x2={xTo}
-                    y2={y}
-                    stroke="transparent"
-                    strokeWidth="12"
-                  />
-
-                  {/* Visual Line */}
-                  <line
-                    x1={xFrom}
-                    y1={y}
-                    x2={xTo}
-                    y2={y}
-                    stroke={isCurrent ? "var(--primary)" : "var(--text-muted)"}
-                    strokeWidth={isCurrent ? "2.5" : "1.5"}
-                    strokeDasharray={typeCode === '3' || typeCode === '9' ? "2 2" : "none"} // Reject messages dashed
-                    className="group-hover/arrow:stroke-[var(--primary)] transition-all"
-                  />
-
-                  {/* Arrowhead */}
-                  {xFrom !== xTo && (
-                    <polygon
-                      points={
-                        isLeftToRight
-                          ? `${xTo - 6},${y - 4} ${xTo},${y} ${xTo - 6},${y + 4}`
-                          : `${xTo + 6},${y - 4} ${xTo},${y} ${xTo + 6},${y + 4}`
-                      }
-                      fill={isCurrent ? "var(--primary)" : "var(--text-muted)"}
-                      className="group-hover/arrow:fill-[var(--primary)] transition-all"
-                    />
-                  )}
-
-                  {/* Label background highlight if selected */}
-                  {isCurrent && (
-                    <rect
-                      x={Math.min(xFrom, xTo) + Math.abs(xFrom - xTo)/2 - 65}
-                      y={y - 18}
-                      width={130}
-                      height={12}
-                      rx={3}
-                      fill="var(--primary-faint)"
-                      stroke="var(--primary-border)"
-                      strokeWidth="0.5"
-                    />
-                  )}
-
-                  {/* Message Label */}
-                  <text
-                    x={xFrom + (xTo - xFrom) / 2}
-                    y={y - 10}
-                    textAnchor="middle"
-                    fontSize="8px"
-                    fontWeight={isCurrent ? "bold" : "normal"}
-                    fill={isCurrent ? "var(--primary)" : "var(--foreground)"}
-                    className="group-hover/arrow:fill-[var(--primary)] transition-all"
-                  >
-                    {msgType.length > 25 ? msgType.slice(0, 22) + '..' : msgType} ({typeCode})
-                  </text>
-
-                  {/* Latency and sequence subtext */}
-                  <text
-                    x={xFrom + (xTo - xFrom) / 2}
-                    y={y + 9}
-                    textAnchor="middle"
-                    fontSize="7px"
-                    fill="var(--text-muted)"
-                  >
-                    {seq ? `Seq: ${seq}` : ''} {latencyStr ? `(${latencyStr})` : ''} {infoStr ? `| ${infoStr}` : ''}
-                  </text>
-
-                  {/* Small circle node at source point */}
-                  <circle
-                    cx={xFrom}
-                    cy={y}
-                    r={3}
-                    fill={isCurrent ? "var(--primary)" : "var(--text-muted)"}
-                    className="group-hover/arrow:fill-[var(--primary)]"
-                  />
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-
-        {/* Floating Zoom overlay inside sequence flow */}
-        <div 
-          className={`absolute top-1.5 right-1.5 flex items-center gap-0.5 bg-[var(--background)] backdrop-blur border border-[var(--border)] rounded-md p-0.5 z-20 shadow-lg transition-opacity duration-200 ${flowZoom !== 1.0 ? 'opacity-100' : 'opacity-0 group-hover/flow-container:opacity-100'}`}
-        >
-          <button
-            onClick={() => setFlowZoom(prev => Math.min(2.0, Number((prev + 0.1).toFixed(1))))}
-            disabled={flowZoom >= 2.0}
-            className="fx-icon-btn"
-            title="Zoom In (Increase Width)"
-          >
-            <ZoomIn className="h-3 w-3" />
-          </button>
-          <span className="text-xs text-[var(--text-muted)] font-bold select-none min-w-[28px] text-center font-mono">
-            {Math.round(flowZoom * 100)}%
-          </span>
-          <button
-            onClick={() => setFlowZoom(prev => Math.max(0.4, Number((prev - 0.1).toFixed(1))))}
-            disabled={flowZoom <= 0.4}
-            className="fx-icon-btn"
-            title="Zoom Out (Reduce Width)"
-          >
-            <ZoomOut className="h-3 w-3" />
-          </button>
-          {flowZoom !== 1.0 && (
-            <button
-              onClick={() => setFlowZoom(1.0)}
-              className="fx-icon-btn"
-              title="Reset Zoom"
-            >
-              <RefreshCw className="h-3 w-3" />
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
+  }, [flow.all]);
 
   const isProcessed = stats.totalMessages > 0;
+
+  // A message chosen in the timeline or the sequence keeps that view open. Take the line itself, without the added file names.
+  const pickLinked = (m, source) => {
+    lastClickSourceRef.current = source;
+    setSelectedLineInfo(files.flatMap((f) => f.parsedLines).find((l) => l.id === m.id) || m);
+    setShowDetailPayload(false);
+  };
+  const merged = files.length > 1 && layout === 'merged';
+  const lists = useMemo(() => (merged ? [{ name: MERGED, parsedLines: mergeByTime(files, sortOrder) }] : files), [files, merged, sortOrder]);
 
   const processingControls = (
     <>
           {/* Delimiter input */}
           <div className="flex items-center gap-1.5">
-            <span className="fx-section-label text-xs">Delim:</span>
+            <span className="text-xs text-[var(--text-muted)]">Separator</span>
             <input
               type="text"
               value={delimiter}
               onChange={(e) => setDelimiter(e.target.value)}
               className="fx-input py-1 text-center w-12"
-              title="Enter custom delimiter (e.g. |, SOH, or leave empty for Auto)"
+              aria-label="Separator"
+              title="What stands between fields, such as | or SOH. Leave it empty to detect it."
               placeholder="Auto"
               maxLength={10}
             />
@@ -1800,10 +821,11 @@ export default function LogsProcessorPage() {
             value={sortOrder}
             onChange={(e) => setSortOrder(e.target.value)}
             className="fx-input py-1.5 text-xs"
-            title="Sort Order"
+            aria-label="Order of messages"
+            title="Order of messages"
           >
-            <option value="asc">Asc</option>
-            <option value="desc">Desc</option>
+            <option value="asc">Oldest first</option>
+            <option value="desc">Newest first</option>
           </select>
 
           {/* Process button */}
@@ -1811,10 +833,10 @@ export default function LogsProcessorPage() {
             onClick={() => { setEditingSource(false); processLogs(); }}
             disabled={isRestoring || isProcessing || (inputMode === "file" ? files.length === 0 : !pastedText.trim())}
             className="fx-btn-primary"
-            title="Process Logs"
+            title="Check every message and put them in order"
           >
             {isRestoring || isProcessing ? <Loader className="h-3.5 w-3.5" /> : <ArrowUpDown className="h-3.5 w-3.5" />}
-            <span>{isRestoring ? 'Loading…' : isProcessing ? 'Sorting…' : 'Process'}</span>
+            <span>{isRestoring ? 'Loading…' : isProcessing ? 'Sorting…' : 'Check and sort'}</span>
           </button>
     </>
   );
@@ -1828,6 +850,11 @@ export default function LogsProcessorPage() {
       disabled={isProcessing}
       onChange={() => setEditingSource(true)}
     >
+      {files.length > 1 && (
+        <ul className="basis-full space-y-0.5 text-xs text-[var(--text-muted)]">
+          {files.map((f) => <li key={f.name} className="flex justify-between gap-2"><span className="truncate" title={f.name}>{f.name}</span><span className="shrink-0 tabular-nums">{f.parsedLines.length.toLocaleString('en-US')}</span></li>)}
+        </ul>
+      )}
       {processingControls}
     </SourceSummary>
   ) : (
@@ -1840,7 +867,7 @@ export default function LogsProcessorPage() {
         <>
           {processingControls}
           {!isProcessed && (
-            <button type="button" disabled={isProcessing} onClick={() => { setPastedText(SAMPLE_LOG); setInputMode('paste'); }} className="fx-btn-secondary">Load sample</button>
+            <SampleButton disabled={isProcessing} onClick={() => { setPastedText(SAMPLE_LOG); setInputMode('paste'); }} />
           )}
           {isProcessed && <button type="button" onClick={() => setEditingSource(false)} className="fx-btn-secondary">Done</button>}
         </>
@@ -1859,7 +886,7 @@ export default function LogsProcessorPage() {
           />
             {files.length > 0 && (
               <div className="space-y-2">
-                <p className="fx-section-label">Queue ({files.length})</p>
+                <p className="fx-section-label">{files.length === 1 ? 'Loaded file' : `Loaded files (${files.length})`}</p>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
                   {files.map((f) => (
                     <div
@@ -1874,15 +901,17 @@ export default function LogsProcessorPage() {
                           <span 
                             className="ml-2 text-xs font-semibold px-1 py-0.5 rounded border"
                             style={{ background: 'color-mix(in srgb, var(--warn) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--warn) 20%, transparent)', color: 'var(--warn)' }}
-                            title="This file exceeds the 1MB cache threshold. Processing memory contains 100% of the messages, but the version saved in localStorage (cache) is truncated."
+                            title="This file is large, so after a reload it takes a moment to come back."
                           >
-                            Cached (Truncated) ⚠️
+                            Large
                           </span>
                         )}
                       </span>
                       <button
                         onClick={() => removeFile(f.name)}
                         className="fx-icon-btn"
+                        title={`Remove ${f.name}`}
+                        aria-label={`Remove ${f.name}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -1917,14 +946,14 @@ export default function LogsProcessorPage() {
   return (
     <Workspace
       id="logs"
-      icon={FileCog} title="FIX Logs Processor" description="Upload session logs and sort chronologically by order flow priority using the FIX protocol standard."
+      icon={FileCog} title="FIX Logs Processor" description="Check FIX logs, put the messages in order and follow each order through them."
       actions={<>
 {files.length > 0 && (
           <div className="flex items-center gap-2 shrink-0">
-            <button onClick={clearAll} className="fx-btn-secondary">
-              <RefreshCw className="h-3.5 w-3.5" /> <span className="inline">Reset</span>
+            <button onClick={clearAll} className="fx-btn-secondary" title="Clear logs">
+              <RefreshCw className="h-3.5 w-3.5" /> <span className="inline">Clear logs</span>
             </button>
-            <button onClick={downloadAll} className="fx-btn-primary" title="Download Sorted">
+            <button onClick={downloadAll} className="fx-btn-primary" title="Download the sorted logs">
               <Download className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Download</span>
             </button>
           </div>
@@ -1944,22 +973,24 @@ export default function LogsProcessorPage() {
         >
           {/* Inspector header */}
           <div
-            className="flex items-center justify-between px-4 py-4"
+            className="flex items-center justify-between px-3.5 py-2.5"
             style={{ borderBottom: '1px solid var(--border)' }}
           >
             <div>
               <h3 className="text-base font-bold" style={{ color: 'var(--foreground)' }}>
-                Message Inspector
+                Message details
               </h3>
               <p className="text-xs font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Seq: {selectedLineInfo.validation?.msgSeqNum || 'N/A'} · Type: {selectedLineInfo.msgType || 'Unknown'}
+                {selectedLineInfo.validation?.msgTypeName || selectedLineInfo.msgType || 'Unknown type'}, sequence {selectedLineInfo.validation?.msgSeqNum || 'unknown'}{files.length > 1 && files.find((f) => f.parsedLines.some((l) => l.id === selectedLineInfo.id)) && `, ${files.find((f) => f.parsedLines.some((l) => l.id === selectedLineInfo.id)).name}`}
               </p>
             </div>
             <button
               onClick={() => setSelectedLineInfo(null)}
               className="fx-icon-btn"
+              title="Close"
+              aria-label="Close message details"
             >
-              ✕
+              <X aria-hidden="true" />
             </button>
           </div>
 
@@ -1982,24 +1013,24 @@ export default function LogsProcessorPage() {
                 className={`fx-tab flex-1 justify-center ${inspectorTab === 'sequence' ? 'active' : ''}`}
                 onClick={() => setInspectorTab('sequence')}
               >
-                Sequence Flow
+                Sequence flow
               </button>
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
+          <div className="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-4">
             {inspectorTab === 'details' ? (
               <>
                 {/* Validation status */}
                 <div>
-                  <p className="fx-section-label mb-2">Diagnostics</p>
+                  <p className="fx-section-label mb-2">Checks</p>
                   {selectedLineInfo.validation?.errors?.length > 0 ? (
                     <div
                       className="p-4 rounded-xl space-y-2"
                       style={{ background: 'color-mix(in srgb, var(--bad) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--bad) 20%, transparent)' }}
                     >
                       <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--bad)' }}>
-                        <AlertTriangle className="h-4 w-4" /> Message Corrupted or Invalid
+                        <AlertTriangle className="h-4 w-4" /> This message has errors
                       </div>
                       <ul className="text-xs space-y-1 font-mono" style={{ color: 'var(--bad)' }}>
                         {selectedLineInfo.validation.errors.map((err, idx) => (
@@ -2012,7 +1043,7 @@ export default function LogsProcessorPage() {
                       className="p-4 rounded-xl flex items-center gap-2 text-xs font-semibold"
                       style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)', color: 'var(--primary)' }}
                     >
-                      <CheckCircle className="h-4 w-4" /> Checksum &amp; Length Validation Passed
+                      <CheckCircle className="h-4 w-4" /> Checksum and length are correct
                     </div>
                   )}
                 </div>
@@ -2041,7 +1072,7 @@ export default function LogsProcessorPage() {
                       style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
                     >
                       <div>
-                        <span className="block mb-0.5" style={{ color: 'var(--text-muted)' }}>Parsed Timestamp</span>
+                        <span className="block mb-0.5" style={{ color: 'var(--text-muted)' }}>Sent at</span>
                         <span className="font-semibold" style={{ color: 'var(--foreground)' }}>
                           {(() => {
                             const ts = selectedLineInfo.timestampObj instanceof Date 
@@ -2067,7 +1098,7 @@ export default function LogsProcessorPage() {
                 <div>
                   <div className="flex items-center justify-between gap-4 mb-2 select-none">
                     <p className="fx-section-label">
-                      Tag Breakdown ({selectedTagList.length} fields)
+                      Fields ({selectedTagList.length})
                     </p>
                     
                     {/* Search Trigger / Bar */}
@@ -2198,9 +1229,9 @@ export default function LogsProcessorPage() {
                 </div>
               </>
             ) : inspectorTab === 'lifecycle' ? (
-              renderLifecycleTimeline()
+              <OrderTimeline flow={flow} selected={selectedLineInfo} onSelect={(m) => pickLinked(m, 'timeline')} onChain={() => setIsClOrdChainModalOpen(true)} />
             ) : (
-              renderSequenceFlowDiagram()
+              <SequenceFlow flow={flow} selected={selectedLineInfo} onSelect={(m) => pickLinked(m, 'sequence')} onChain={() => setIsClOrdChainModalOpen(true)} onExpand={() => setIsFlowExpanded(true)} />
             )}
           </div>
 
@@ -2214,7 +1245,7 @@ export default function LogsProcessorPage() {
                 ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
                 : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
               }
-              <p className="fx-section-label">Raw Message</p>
+              <p className="fx-section-label">Raw message</p>
             </button>
             {showDetailPayload && (
               <div
@@ -2232,7 +1263,7 @@ export default function LogsProcessorPage() {
       onCloseRight={() => setSelectedLineInfo(null)}
     >
 
-      {!isProcessed && <EmptyState preview icon={FileCog} title={isProcessing || isRestoring ? 'Reading messages…' : 'Load a log to begin'}>Messages are checked and put in order. Click one to see its fields, its order and the message flow.
+      {!isProcessed && <EmptyState preview busy={isProcessing || isRestoring} icon={FileCog} title={isProcessing || isRestoring ? 'Reading messages…' : 'Load a log to begin'}>Messages are checked and put in order. Click one to see its fields, its order and the message flow.
         <span className="mt-6 grid gap-2 text-left sm:grid-cols-2">
           {START_TOOLS.map(({ href, label, icon: Icon, hint }) => (
             <Link key={href} href={href} className="flex items-center gap-3 rounded-2xl border border-[var(--border)] px-3.5 py-3 text-[var(--foreground)] hover:bg-[var(--card-hover)]">
@@ -2247,10 +1278,10 @@ export default function LogsProcessorPage() {
         <>
           <Stats
             items={[
-              { label: 'Total Messages', value: stats.totalMessages },
-              { label: 'Validation Rate', value: `${((stats.validMessages / stats.totalMessages) * 100).toFixed(1)}%` },
-              { label: 'Checksum Errors', value: stats.checksumErrors, tone: stats.checksumErrors ? 'bad' : 'ok', hint: failedSeqs(stats.checksumFailedSeqs), onClick: stats.checksumErrors > 0 ? () => setActiveErrorType('checksum') : undefined },
-              { label: 'Length Errors', value: stats.bodyLengthErrors, tone: stats.bodyLengthErrors ? 'bad' : 'ok', hint: failedSeqs(stats.bodyLengthFailedSeqs), onClick: stats.bodyLengthErrors > 0 ? () => setActiveErrorType('length') : undefined },
+              { label: 'Messages', value: stats.totalMessages },
+              { label: 'Valid', value: `${((stats.validMessages / stats.totalMessages) * 100).toFixed(1)}%` },
+              { label: 'Checksum errors', value: stats.checksumErrors, tone: stats.checksumErrors ? 'bad' : 'ok', hint: failedSeqs(stats.checksumFailedSeqs), onClick: stats.checksumErrors > 0 ? () => setActiveErrorType('checksum') : undefined },
+              { label: 'Length errors', value: stats.bodyLengthErrors, tone: stats.bodyLengthErrors ? 'bad' : 'ok', hint: failedSeqs(stats.bodyLengthFailedSeqs), onClick: stats.bodyLengthErrors > 0 ? () => setActiveErrorType('length') : undefined },
             ]}
           />
 
@@ -2262,12 +1293,13 @@ export default function LogsProcessorPage() {
               >
                 {/* Output panel header */}
                 <div
-                  className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                   style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
                 >
-                  <h2 className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
-                    Processed Logs View
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h2 className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Messages</h2>
+                    {files.length > 1 && <Tabs label="Arrange messages" options={LAYOUTS} value={layout} onChange={setLayout} />}
+                  </div>
                   <div className="flex flex-col gap-1 items-end relative w-full sm:w-80">
                     <div className="relative w-full">
                       <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none" style={{ color: 'var(--text-muted)' }}>
@@ -2290,17 +1322,17 @@ export default function LogsProcessorPage() {
                   </div>
                 </div>
 
-                <div className="p-5">
+                <div className="p-2">
                   {files.length > 0 ? (
                     <div className="space-y-3">
-                      {files.map((fileObj, fIdx) => {
+                      {lists.map((fileObj) => {
                         const filteredLines = fileObj.parsedLines.filter((l) =>
                           evaluateFQL(l.content, searchTerm, delimiter)
                         );
                         return (
                           <details
                             key={fileObj.name}
-                            open={!!openFiles[fileObj.name]}
+                            open={openFiles[fileObj.name] ?? fileObj.name === MERGED}
                             onToggle={(e) => {
                               const isOpen = e.currentTarget.open;
                               setOpenFiles(prev => ({
@@ -2319,14 +1351,14 @@ export default function LogsProcessorPage() {
                             >
                               <div className="flex items-center gap-2 text-sm font-semibold font-mono" style={{ color: 'var(--foreground)' }}>
                                 <FileText className="h-4 w-4" style={{ color: 'var(--primary)' }} />
-                                <span>{fileObj.name}</span>
+                                <span className="truncate">{fileObj.name === MERGED ? `${files.length} files, by time` : fileObj.name}</span>
                                 <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>
-                                  ({filteredLines.length} msgs)
+                                  {filteredLines.length.toLocaleString('en-US')}
                                 </span>
                               </div>
                               <div className="flex items-center gap-2">
                                 <button
-                                  onClick={(e) => { e.preventDefault(); downloadFile(fileObj); }}
+                                  onClick={(e) => { e.preventDefault(); downloadFile(fileObj.name === MERGED ? { ...fileObj, name: 'merged_logs.txt' } : fileObj); }}
                                   className="fx-icon-btn"
                                   title="Download file"
                                 >
@@ -2339,13 +1371,13 @@ export default function LogsProcessorPage() {
                               </div>
                             </summary>
 
-                            <div className="p-3" style={{ borderTop: '1px solid var(--border)' }}>
+                            <div className="p-1.5" style={{ borderTop: '1px solid var(--border)' }}>
                               {filteredLines.length === 0 ? (
                                 <p className="text-xs text-center py-4 italic" style={{ color: 'var(--text-muted)' }}>
                                   No messages matching filter.
                                 </p>
                               ) : (
-                                <div className="font-mono text-xs leading-relaxed max-h-96 overflow-y-auto space-y-0.5 pr-1">
+                                <div className="fx-custom-scroll font-mono text-xs leading-relaxed max-h-[68vh] overflow-y-auto space-y-0.5 pr-1">
                                   <RowPager items={filteredLines} pageSize={1000} focusIndex={selectedLineInfo ? filteredLines.findIndex((l) => l.id === selectedLineInfo.id) : -1}>{(lineObj, lineIdx) => {
                                     const hasErr = lineObj.validation && !lineObj.validation.isValid;
                                     const isSelected = selectedLineInfo?.id === lineObj.id;
@@ -2357,6 +1389,8 @@ export default function LogsProcessorPage() {
                                         onClick={() => {
                                           lastClickSourceRef.current = 'main';
                                           setSelectedLineInfo(lineObj);
+                                          setInspectorTab('details');
+                                          flow.reset();
                                         }}
                                         className="group/line flex items-start gap-3 px-0.5 sm:px-1 md:px-2 py-1.5 rounded-lg cursor-pointer transition-all duration-350"
                                         style={{
@@ -2398,6 +1432,7 @@ export default function LogsProcessorPage() {
                                             />
                                           )}
                                         </span>
+                                        {fileObj.name === MERGED && <b className="fx-file-mark mt-0.5" title={lineObj.files[0]}>{String.fromCharCode(65 + (files.findIndex((f) => f.name === lineObj.files[0]) % 26))}</b>}
                                         <span className="break-all flex-1" style={{ color: isSelected ? 'var(--primary)' : 'var(--foreground)' }}>
                                           {lineObj.content}
                                         </span>
@@ -2467,6 +1502,12 @@ export default function LogsProcessorPage() {
         />
       )}
 
+      {isFlowExpanded && flow.messages.length > 0 && (
+        <Dialog title="Sequence flow" icon={ArrowRightLeft} size="full" onClose={() => setIsFlowExpanded(false)}>
+          <SequenceFlow flow={flow} selected={selectedLineInfo} onSelect={(m) => pickLinked(m, 'sequence')} onChain={() => setIsClOrdChainModalOpen(true)} />
+        </Dialog>
+      )}
+
       {/* Client Order ID Chain Modal */}
       {isClOrdChainModalOpen && (
         <ClOrdIdChainModal
@@ -2482,7 +1523,7 @@ export default function LogsProcessorPage() {
 function ClOrdIdChainModal({ isOpen, onClose, chain: sessionsData }) {
   if (!isOpen) return null;
   return (
-    <Dialog title="Order ID Transitions" subtitle="Segregated by trading session" onClose={onClose}>
+    <Dialog title="How the IDs changed" subtitle="Grouped by trading session" onClose={onClose}>
       {sessionsData.length === 0 ? (
         <p className="text-xs text-center italic text-[var(--text-muted)]">No trading sessions found.</p>
       ) : (
