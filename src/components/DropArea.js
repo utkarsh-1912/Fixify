@@ -29,7 +29,7 @@ export default function DropArea({ onFiles, extensions, multiple = false, disabl
     <div className="space-y-3">
       <div
         {...getRootProps()}
-        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center ${className} ${isDragActive ? 'border-[var(--primary)] bg-[var(--primary-faint)]' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--text-muted)]'}`}
+        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center ${className} ${isDragActive ? 'border-[var(--primary)] bg-[var(--primary-faint)]' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--text-muted)]'}`}
       >
         <input {...getInputProps()} aria-label={label} />
         <UploadCloud className="h-9 w-9 text-[var(--text-muted)]" aria-hidden="true" />

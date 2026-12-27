@@ -334,10 +334,10 @@ body.font-family-serif { font-family: Georgia, Cambria, "Times New Roman", Times
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 1.25rem;
-  padding: 1.5rem;
+  padding: 1rem;
   box-shadow: var(--shadow-card);
 }
-.fx-card-sm { border-radius: 1rem; padding: 1rem; }
+.fx-card-sm { border-radius: 1rem; padding: 0.75rem; }
 
 /* Inputs */
 .fx-input {
@@ -461,7 +461,7 @@ select.fx-input option { background: var(--card); color: var(--foreground); }
 @layer components {
   .fx-table { width: 100%; text-align: left; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
   .fx-table th {
-    padding: 0.75rem 1rem;
+    padding: 0.5rem 0.75rem;
     font-size: 0.75rem;
     font-weight: 500;
     white-space: nowrap;
@@ -470,11 +470,11 @@ select.fx-input option { background: var(--card); color: var(--foreground); }
     border-bottom: 1px solid var(--border);
   }
   .fx-table tbody { color: var(--text-muted); }
-  .fx-table td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-subtle); }
+  .fx-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border-subtle); }
   .fx-table tbody tr:last-child td { border-bottom: 0; }
   .fx-table tbody tr:hover { background: var(--card-hover); }
   /* For side panels and other narrow places */
-  .fx-table-compact th, .fx-table-compact td { padding: 0.5rem 0.75rem; }
+  .fx-table-compact th, .fx-table-compact td { padding: 0.375rem 0.625rem; }
 }
 
 /* Dividers */
@@ -595,7 +595,7 @@ body.theme-matrix .matrix-mono-text {
   .ws { display: flex; flex: 1 1 0%; flex-direction: column; min-width: 0; min-height: 0; }
   .ws-bar {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
-    padding: 0.5rem 1.25rem 0.875rem;
+    padding: 0.125rem 0.875rem 0.5rem;
   }
   .ws-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
   .ws-toggle { display: inline-flex; padding: 0.5625rem; border-radius: 0.75rem; color: var(--text-muted); cursor: pointer; }
@@ -603,15 +603,15 @@ body.theme-matrix .matrix-mono-text {
   .ws-side .ws-toggle:hover { background: var(--card-hover); box-shadow: none; }
   .ws.ws-row { flex-direction: row; }
   .ws.ws-focus { position: fixed; inset: 0; z-index: 200; background: var(--background); }
-  .ws-body { display: flex; flex: 1 1 0%; flex-direction: column; gap: 0.75rem; min-width: 0; min-height: 0; padding: 0 0.75rem 0.5rem; }
+  .ws-body { display: flex; flex: 1 1 0%; flex-direction: column; gap: 0.5rem; min-width: 0; min-height: 0; padding: 0 0.5rem 0.25rem; }
   .ws-side { min-width: 0; overflow: hidden; background: var(--card); border: 1px solid var(--border); border-radius: 1.25rem; box-shadow: var(--shadow-card); }
   .ws-side-title {
-    display: flex; align-items: center; justify-content: space-between; min-height: 3.25rem; padding: 0.5rem 0.625rem 0.25rem 1.125rem; font-size: 1rem; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between; min-height: 2.5rem; padding: 0.25rem 0.375rem 0.125rem 0.875rem; font-size: 0.9375rem; font-weight: 600;
   }
-  .ws-side-body > * { padding: 1.125rem; }
+  .ws-side-body > * { padding: 0.75rem 0.875rem; }
   .ws-side-body > * + * { border-top: 1px solid var(--border); }
   .ws-main { flex: 1 1 0%; min-width: 0; min-height: 0; border-radius: 1.25rem; }
-  .ws-main:not(.ws-flush) > * + * { margin-top: 0.75rem; }
+  .ws-main:not(.ws-flush) > * + * { margin-top: 0.5rem; }
   .ws-main.ws-flush { display: flex; flex-direction: column; overflow: hidden; background: var(--card); border: 1px solid var(--border); }
   .ws-divider { display: none; }
 }
@@ -621,7 +621,7 @@ body.theme-matrix .matrix-mono-text {
 
 .ws-side .min-h-64 { min-height: 9rem; }
 /* One inset, not a box inside a box */
-.ws-side-body > section[aria-label] > :is(.border-b, .fx-head):first-child { border-bottom: 0; min-height: 0; padding: 0 0 0.75rem; }
+.ws-side-body > section[aria-label] > :is(.border-b, .fx-head):first-child { border-bottom: 0; min-height: 0; padding: 0 0 0.5rem; }
 .ws-side-body > section[aria-label] > :is(.p-5, .fx-body) { padding: 0; }
 .ws-side select { min-width: 0; max-width: 100%; }
 /* Several blocks that a page groups in one element */
@@ -651,7 +651,7 @@ body.theme-matrix .matrix-mono-text {
   /* The same inside plain wrappers and blocks marked ws-fill. */
   .ws-main:not(.ws-flush) > div:last-child:not([class]), .ws-main:not(.ws-flush) > div:last-child:not([class]) > div:last-child:not([class]), .ws-fill { display: flex; flex-direction: column; }
   .ws-main:not(.ws-flush) > div:last-child:not([class]) > :last-child, .ws-main:not(.ws-flush) > div:last-child:not([class]) > div:last-child:not([class]) > :last-child, .ws-fill > :last-child { flex: 1 0 auto; }
-  .ws-divider { display: block; flex: none; width: 0.75rem; z-index: 5; cursor: col-resize; touch-action: none; }
+  .ws-divider { display: block; flex: none; width: 0.5rem; z-index: 5; cursor: col-resize; touch-action: none; }
   .ws-divider::before { content: ''; position: relative; top: calc(50% - 1.25rem); display: block; width: 4px; height: 2.5rem; margin: auto; border-radius: 4px; background: var(--text-faint); opacity: 0.6; }
   .ws-divider:hover::before, .ws-divider:focus-visible::before { background: var(--primary); opacity: 1; }
   .ws-divider:focus-visible { outline: none; }
@@ -683,7 +683,7 @@ body.theme-matrix .matrix-mono-text {
   .ws-actions .fx-tab:has(> svg) { width: 2.25rem; height: 2rem; justify-content: center; padding: 0; gap: 0; font-size: 0; }
   .ws-actions :is(.fx-btn-primary, .fx-btn-secondary, .fx-tab):has(> svg) > :not(svg) { font-size: 0; }
   /* Name and actions share one line; the description is for wider screens. */
-  .ws-bar { padding: 0.25rem 0.875rem 0.75rem; }
+  .ws-bar { padding: 0.125rem 0.75rem 0.5rem; }
   .ws-bar > :first-child { flex: 1 1 9rem !important; }
   .ws-bar > :first-child > p { display: none; }
   .ws-bar h1 { flex-wrap: nowrap; gap: 0.625rem; font-size: 1.0625rem; line-height: 1.25; }

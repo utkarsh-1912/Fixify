@@ -1175,7 +1175,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
           >
             {/* Inspector header */}
             <div
-              className="flex items-center justify-between px-6 py-4 border-b shrink-0"
+              className="flex items-center justify-between px-4 py-4 border-b shrink-0"
               style={{ borderColor: 'var(--border)' }}
             >
               <div>
@@ -1195,7 +1195,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
             </div>
 
             {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+            <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
               
               {/* Comparisons */}
               <div className="space-y-4">
@@ -1330,7 +1330,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
         </EmptyState>
       ) : (
         /* Results Section */
-        <div className="space-y-6">
+        <div className="space-y-4">
           
           {/* Analysis Dashboard Metrics */}
           <Stats
@@ -1424,7 +1424,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                       if (pageItems.length === 0) {
                         return (
                           <tr>
-                            <td colSpan={7} className="py-12 text-center text-[var(--text-muted)] italic">
+                            <td colSpan={7} className="py-6 text-center text-[var(--text-muted)] italic">
                               No executions match current filters.
                             </td>
                           </tr>

@@ -974,7 +974,7 @@ export default function XMLFormatterPage() {
               )}
 
               {auditPassed && auditErrors.length === 0 && auditWarnings.length === 0 && (
-                <div className="p-8 border border-dashed border-[var(--primary-border)] rounded-xl flex flex-col items-center justify-center text-center">
+                <div className="p-5 border border-dashed border-[var(--primary-border)] rounded-xl flex flex-col items-center justify-center text-center">
                   <div className="h-12 w-12 rounded-full bg-[var(--primary-faint)] border border-[var(--primary-border)] flex items-center justify-center mb-3">
                     <Check className="h-6 w-6 text-[var(--primary)]" />
                   </div>

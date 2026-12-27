@@ -518,7 +518,7 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
 
         {/* Scrollable trace content */}
         <div className="flex-1 overflow-y-auto p-5 scrollbar-thin">
-          <div className="relative pl-6 space-y-6">
+          <div className="relative pl-6 space-y-4">
             {/* Vertical spine */}
             <div className="absolute left-2 top-2 bottom-2 w-px" style={{ background: 'var(--border)' }} />
 
@@ -1066,7 +1066,7 @@ export default function MultiHopCorrelationPage() {
             </div>
 
             {connectionsConfig.length === 0 ? (
-              <div className="py-6 text-center font-mono text-xs italic" style={{ color: 'var(--text-muted)' }}>
+              <div className="py-4 text-center font-mono text-xs italic" style={{ color: 'var(--text-muted)' }}>
                 No sessions discovered yet. Input logs above to scan.
               </div>
             ) : (
@@ -1222,7 +1222,7 @@ export default function MultiHopCorrelationPage() {
                 <tbody>
                   {filteredChains.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-14 text-center text-xs font-mono italic" style={{ color: 'var(--text-muted)' }}>
+                      <td colSpan={6} className="py-8 text-center text-xs font-mono italic" style={{ color: 'var(--text-muted)' }}>
                         {rawLogs ? 'No chains matched current filters.' : 'Load or paste logs above to start correlation.'}
                       </td>
                     </tr>

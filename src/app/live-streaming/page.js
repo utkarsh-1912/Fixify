@@ -818,7 +818,7 @@ export default function LiveStreamingPage() {
       {/* ─── MODAL 3: Overuse / Activity Stopper Safeguard Prompt ───────── */}
       {showConfirmModal && (
         <Overlay onClose={handleConfirmContinue} dismissable={false} className="bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="fx-dialog max-w-sm gap-4 p-6 text-center" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+          <div className="fx-dialog max-w-sm gap-4 p-4 text-center" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="h-12 w-12 rounded-full bg-warn/10 text-warn border border-warn/30 flex items-center justify-center mx-auto mb-2 animate-bounce">
               <AlertCircle className="h-6 w-6" />
             </div>

@@ -54,7 +54,7 @@ export default function CommandPalette({ onClose }) {
           <button type="button" onClick={onClose} className="shrink-0 cursor-pointer rounded border border-[var(--border)] px-2 py-1 text-xs text-[var(--text-muted)]">ESC</button>
         </div>
         <div className="space-y-1 overflow-y-auto p-2">
-          {results.length === 0 && <p className="p-8 text-center text-xs italic text-[var(--text-muted)]">No matching pages or tools found.</p>}
+          {results.length === 0 && <p className="p-5 text-center text-xs italic text-[var(--text-muted)]">No matching pages or tools found.</p>}
           {results.map((tool, i) => {
             const active = i === index;
             return (

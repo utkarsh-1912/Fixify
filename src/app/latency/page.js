@@ -918,7 +918,7 @@ export default function LatencyDashboard() {
       {log && loading && parsedData.length === 0 && <EmptyState busy title="Measuring the log…" />}
 
       {log && !loading && parsedData.length === 0 && (
-        <p role="status" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-5 py-10 text-center text-sm text-[var(--text-muted)]">
+        <p role="status" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-5 py-6 text-center text-sm text-[var(--text-muted)]">
           No FIX messages were found in this log. Choose Change to load a different one.
         </p>
       )}
@@ -988,7 +988,7 @@ export default function LatencyDashboard() {
                       <td className="text-right"><span className="font-semibold text-[var(--foreground)]">{m.rttMicroseconds !== undefined ? ms(m.rttMicroseconds) : "—"}</span></td>
                     </tr>
                   ))}
-                  {paginatedLogs.length === 0 && <tr><td colSpan={7} className="!py-10 text-center">No messages match this filter.</td></tr>}
+                  {paginatedLogs.length === 0 && <tr><td colSpan={7} className="!py-6 text-center">No messages match this filter.</td></tr>}
                 </tbody>
               </table>
             </div>

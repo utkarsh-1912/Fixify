@@ -154,9 +154,9 @@ function Preview() {
 /** What the results area says before there are any results. `onExample` offers to fill it with the sample. */
 export function EmptyState({ icon: Icon, title, children, onExample, preview = false, busy = false }) {
   return (
-    <div className="relative flex h-full min-h-72 flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 text-center">
+    <div className="relative flex h-full min-h-72 flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 text-center">
       {(preview || onExample) && <Preview />}
-      <div className="relative flex max-w-xl flex-col items-center gap-3 rounded-3xl bg-[var(--card)] px-8 py-7 shadow-[0_0_2.5rem_2rem_var(--card)]">
+      <div className="relative flex max-w-xl flex-col items-center gap-3 rounded-3xl bg-[var(--card)] px-6 py-5 shadow-[0_0_2.5rem_2rem_var(--card)]">
       {busy && <Loader className="mb-2 h-16 w-16 text-[var(--primary)]" />}
       {Icon && !busy && <span className="mb-1 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-raised)]"><Icon className="h-6 w-6 text-[var(--primary)]" aria-hidden="true" /></span>}
       <p className="text-lg font-semibold tracking-tight text-[var(--foreground)]">{title}</p>

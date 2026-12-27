@@ -267,7 +267,7 @@ export default function SecurityAuditorPage() {
       {audit?.messages.length === 0 && <EmptyState icon={ShieldAlert} title="No FIX messages in this log">Load a log with one FIX message per line.</EmptyState>}
       {audit?.messages.length > 0 && <>
         <div className="@container"><div className="grid gap-3 @4xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <section aria-label="Result" className="flex flex-col items-center gap-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-[var(--shadow-card)] sm:flex-row">
+          <section aria-label="Result" className="flex flex-col items-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-card)] sm:flex-row">
             <Score score={audit.score} grade={grade} />
             <div className="w-full min-w-0 space-y-4">
               <div>

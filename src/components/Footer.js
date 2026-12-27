@@ -52,7 +52,7 @@ const Footer = () => {
       )}
 
       <footer
-        className="px-5 pb-2 text-xs"
+        className="px-3.5 pb-1 text-xs"
         style={{ color: 'var(--text-muted)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">

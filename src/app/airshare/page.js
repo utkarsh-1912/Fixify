@@ -1097,7 +1097,7 @@ export default function AirSharePage() {
       {stage === 1 && <EmptyState preview icon={Shredder} title="Share a file or text">Add it on the left, or join a room with its PIN. Shared items appear here.</EmptyState>}
 
       {stage === 2 && (
-        <div className="p-6 rounded-xl border space-y-6 animate-fadeIn" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+        <div className="p-4 rounded-xl border space-y-4 animate-fadeIn" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
           <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--border)" }}>
             <h2 className="text-sm font-bold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
               <Sliders className="h-4 w-4" style={{ color: "var(--primary)" }} />
@@ -1200,7 +1200,7 @@ export default function AirSharePage() {
           </div>
 
           {sharedItems.length === 0 ? (
-            <div className="p-12 rounded-xl border text-center space-y-3" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+            <div className="p-6 rounded-xl border text-center space-y-3" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
               <Shredder className="h-8 w-8 mx-auto" style={{ color: "var(--text-muted)" }} />
               <h3 className="text-xs font-bold" style={{ color: "var(--foreground)" }}>Room Stream Empty</h3>
               <button onClick={() => setShowAddModal(true)} className="fx-btn-primary">

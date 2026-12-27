@@ -186,7 +186,7 @@ export default function OrderDiff({ files, onSelectTag }) {
       </div>
 
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[var(--border)] p-8 text-center text-xs text-[var(--text-muted)]">
+        <p className="rounded-xl border border-dashed border-[var(--border)] p-5 text-center text-xs text-[var(--text-muted)]">
           {problems.length === 0 && !q ? 'Every message is the same, apart from the ignored tags.' : 'Nothing matches these filters.'}
         </p>
       ) : (

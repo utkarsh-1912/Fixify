@@ -172,7 +172,7 @@ export default function CustomDialectPage() {
             </div>
 
             {!customDialect ? (
-              <div className="flex flex-col items-center justify-center p-12 text-center border border-dashed rounded-xl" style={{ borderColor: 'var(--border)' }}>
+              <div className="flex flex-col items-center justify-center p-6 text-center border border-dashed rounded-xl" style={{ borderColor: 'var(--border)' }}>
                 <Info className="h-8 w-8 text-[var(--text-muted)] mb-3" />
                 <p className="text-sm font-bold text-[var(--foreground)]">No custom XML dialect loaded</p>
                 <p className="text-xs text-[var(--text-muted)] max-w-sm mt-1">
@@ -193,7 +193,7 @@ export default function CustomDialectPage() {
                   <tbody>
                     {filteredFields.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="py-6 text-center text-[var(--text-muted)] italic">
+                        <td colSpan={4} className="py-4 text-center text-[var(--text-muted)] italic">
                           No fields match your search.
                         </td>
                       </tr>

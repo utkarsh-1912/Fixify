@@ -365,7 +365,7 @@ export default function FIXDictionaryPage() {
         </div>
       ) : (
         <div 
-          className="py-16 text-center rounded-xl flex flex-col items-center justify-center gap-2 border border-dashed"
+          className="py-8 text-center rounded-xl flex flex-col items-center justify-center gap-2 border border-dashed"
           style={{ borderColor: 'var(--border)', background: 'var(--card)' }}
         >
           <HelpCircle className="h-8 w-8 text-[var(--text-muted)]" />

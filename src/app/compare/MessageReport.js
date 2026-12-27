@@ -121,7 +121,7 @@ export default function MessageReport({ pairs, index, onIndex, delimiter, onSele
         </div>
 
         {shown.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-[var(--border)] p-8 text-center text-xs text-[var(--text-muted)]">
+          <p className="rounded-xl border border-dashed border-[var(--border)] p-5 text-center text-xs text-[var(--text-muted)]">
             {isIdentical(pair) && filter !== 'all' && !search ? 'These messages have no differences.' : 'No fields match these filters.'}
           </p>
         ) : (

@@ -86,12 +86,12 @@ export default function ChatLobbyPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
 
       {/* Center Card */}
       <div className="flex items-center justify-center min-h-[50vh] p-4">
         <div
-          className="w-full max-w-md p-6 rounded-xl space-y-6 shadow-2xl"
+          className="w-full max-w-md p-4 rounded-xl space-y-4 shadow-2xl"
           style={{ background: "var(--card)", border: "1px solid var(--border)" }}
         >
           <div className="text-center space-y-2">

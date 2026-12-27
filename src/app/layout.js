@@ -35,7 +35,7 @@ export default function RootLayout({ children }) {
         <div className="ambient-glow" />
         <Navbar />
         <div className="flex-1 flex flex-col min-w-0">
-          <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-screen-2xl mx-auto w-full">
+          <main className="flex-1 p-3 lg:p-5 max-w-screen-2xl mx-auto w-full">
             <TruncationNotice />
             {children}
           </main>

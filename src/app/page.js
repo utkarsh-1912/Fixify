@@ -901,7 +901,7 @@ export default function LogsProcessorPage() {
     const lifecycleMsgs = getOrderLifecycleMessages();
     if (lifecycleMsgs.length === 0) {
       return (
-        <div className="py-12 text-center text-xs italic" style={{ color: 'var(--text-muted)' }}>
+        <div className="py-6 text-center text-xs italic" style={{ color: 'var(--text-muted)' }}>
           No linked order messages found (ClOrdID not present).
         </div>
       );
@@ -1101,7 +1101,7 @@ export default function LogsProcessorPage() {
           </div>
         )}
 
-        <div className="space-y-6 relative pl-4 border-l border-[var(--border)] ml-2 py-2">
+        <div className="space-y-4 relative pl-4 border-l border-[var(--border)] ml-2 py-2">
           {paginatedMsgs.map((msg, index) => {
             const isCurrent = msg.id === selectedLineInfo.id;
             const msgType = msg.validation?.msgTypeName || "Message";
@@ -1287,7 +1287,7 @@ export default function LogsProcessorPage() {
     const lifecycleMsgs = getOrderLifecycleMessages();
     if (lifecycleMsgs.length === 0) {
       return (
-        <div className="py-12 text-center text-xs italic" style={{ color: 'var(--text-muted)' }}>
+        <div className="py-6 text-center text-xs italic" style={{ color: 'var(--text-muted)' }}>
           No linked order messages found.
         </div>
       );
@@ -1944,7 +1944,7 @@ export default function LogsProcessorPage() {
         >
           {/* Inspector header */}
           <div
-            className="flex items-center justify-between px-6 py-4"
+            className="flex items-center justify-between px-4 py-4"
             style={{ borderBottom: '1px solid var(--border)' }}
           >
             <div>
@@ -1987,7 +1987,7 @@ export default function LogsProcessorPage() {
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+          <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
             {inspectorTab === 'details' ? (
               <>
                 {/* Validation status */}
@@ -2187,7 +2187,7 @@ export default function LogsProcessorPage() {
                           })
                         ) : (
                           <tr>
-                            <td colSpan={3} className="py-6 text-center text-[var(--text-muted)]" style={{ color: 'var(--text-muted)' }}>
+                            <td colSpan={3} className="py-4 text-center text-[var(--text-muted)]" style={{ color: 'var(--text-muted)' }}>
                               No matching fields found.
                             </td>
                           </tr>
@@ -2205,7 +2205,7 @@ export default function LogsProcessorPage() {
           </div>
 
           {/* Raw message */}
-          <div className="px-6 py-3" style={{ borderTop: '1px solid var(--border)' }}>
+          <div className="px-4 py-3" style={{ borderTop: '1px solid var(--border)' }}>
             <button
               className="flex items-center gap-1.5 w-full text-left mb-1"
               onClick={() => setShowDetailPayload(p => !p)}
@@ -2341,7 +2341,7 @@ export default function LogsProcessorPage() {
 
                             <div className="p-3" style={{ borderTop: '1px solid var(--border)' }}>
                               {filteredLines.length === 0 ? (
-                                <p className="text-xs text-center py-6 italic" style={{ color: 'var(--text-muted)' }}>
+                                <p className="text-xs text-center py-4 italic" style={{ color: 'var(--text-muted)' }}>
                                   No messages matching filter.
                                 </p>
                               ) : (
@@ -2419,7 +2419,7 @@ export default function LogsProcessorPage() {
                     </div>
                   ) : (
                     <div
-                      className="flex flex-col items-center justify-center py-20 rounded-xl"
+                      className="flex flex-col items-center justify-center py-10 rounded-xl"
                       style={{ border: '2px dashed var(--border)' }}
                     >
                       <FileText className="h-12 w-12 mb-4" style={{ color: 'var(--text-faint)' }} />

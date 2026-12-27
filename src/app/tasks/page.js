@@ -221,7 +221,7 @@ export default function KanbanPage() {
               ))}
             </tbody>
           </table>
-          {shown.length === 0 && <p className="p-8 text-center text-sm text-[var(--text-muted)]">{filtered ? 'No task matches these filters.' : 'No tasks yet. Press New task to add one.'}</p>}
+          {shown.length === 0 && <p className="p-5 text-center text-sm text-[var(--text-muted)]">{filtered ? 'No task matches these filters.' : 'No tasks yet. Press New task to add one.'}</p>}
         </div>
       )}
 

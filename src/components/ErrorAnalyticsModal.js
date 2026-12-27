@@ -51,7 +51,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
       </>}
     >
       {errors.length === 0 ? (
-        <div className="text-center py-12 text-[var(--text-muted)] text-xs italic">
+        <div className="text-center py-6 text-[var(--text-muted)] text-xs italic">
           No matching errors found in current session.
         </div>
       ) : (

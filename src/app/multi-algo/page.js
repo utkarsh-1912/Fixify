@@ -36,7 +36,7 @@ const DEFAULT_SYMBOLS = ['AAPL', 'MSFT', 'TSLA', 'NVDA', 'BTC-USD'];
 
 /** Settings picked on earlier days, traded on later days they never saw. */
 function UnseenResults({ result }) {
-  if (!result) return <p className="p-6 text-center text-xs text-[var(--text-muted)]">This needs about a year of prices or more. Choose a longer history above.</p>;
+  if (!result) return <p className="p-4 text-center text-xs text-[var(--text-muted)]">This needs about a year of prices or more. Choose a longer history above.</p>;
   const pct = (n) => `${n > 0 ? '+' : ''}${n}%`;
   return (
     <div className="space-y-4">
@@ -1212,7 +1212,7 @@ export default function MultiAlgoStudio() {
                     </div>
                     <div className="max-h-52 overflow-y-auto">
                       {(!selectedDetails?.backtest?.trades || selectedDetails.backtest.trades.length === 0) ? (
-                        <div className="p-6 text-center text-xs text-[var(--text-muted)]">
+                        <div className="p-4 text-center text-xs text-[var(--text-muted)]">
                           No trades triggered under the active parameter settings.
                         </div>
                       ) : (
@@ -1611,7 +1611,7 @@ export default function MultiAlgoStudio() {
               )}
 
               {/* Suggestions Execution Card */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
                 <div className="md:col-span-2 p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="fx-section-label">Suggested execution parameters</span>
@@ -1722,7 +1722,7 @@ export default function MultiAlgoStudio() {
               </div>
 
               {(!portfolioData?.positions || portfolioData.positions.length === 0) ? (
-                <div className="p-6 text-center text-[var(--text-muted)] text-xs space-y-1.5 border rounded-xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--background)' }}>
+                <div className="p-4 text-center text-[var(--text-muted)] text-xs space-y-1.5 border rounded-xl" style={{ borderColor: 'var(--border-subtle)', background: 'var(--background)' }}>
                   <p className="font-semibold text-[var(--text-muted)]">No active positions in portfolio ledger</p>
                   <p className="text-xs">Use the &quot;Assist BUY / SELL Order&quot; buttons above or import 35=8 Execution Reports below to record fills.</p>
                 </div>

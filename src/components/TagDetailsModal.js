@@ -112,7 +112,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
       >
         {/* Header */}
         <div
-          className="px-6 py-4 flex justify-between items-center shrink-0"
+          className="px-4 py-4 flex justify-between items-center shrink-0"
           style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
         >
           <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--foreground)' }}>
@@ -128,7 +128,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
         </div>
 
         {/* Content */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-5">
+        <div className="p-4 overflow-y-auto flex-1 space-y-5">
           {/* Main Info Header */}
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">

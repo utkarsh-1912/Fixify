@@ -518,7 +518,7 @@ export default function BinaryDecoderPage() {
           <div className="select-text">
             <div className="space-y-4">
 
-              <div className="space-y-6">
+              <div className="space-y-4">
                 
                 {/* Interactive Hex Dump Inspector */}
                 <div className="p-5 rounded-xl border border-[var(--border)] bg-[var(--background)] shadow-xl space-y-4">
@@ -552,7 +552,7 @@ export default function BinaryDecoderPage() {
 
                     <div className="p-3 divide-y divide-[var(--border)] max-h-[280px] overflow-y-auto custom-scrollbar space-y-1">
                       {payloadBytes.length === 0 ? (
-                        <div className="text-center py-10 text-[var(--text-muted)] font-sans text-xs">No payload bytes loaded.</div>
+                        <div className="text-center py-6 text-[var(--text-muted)] font-sans text-xs">No payload bytes loaded.</div>
                       ) : (
                         Array.from({ length: Math.ceil((hexPageEnd - hexPageStart) / 16) }).map((_, rowIndex) => {
                           const rowOffset = hexPageStart + rowIndex * 16;
@@ -680,7 +680,7 @@ export default function BinaryDecoderPage() {
 
                               {parsedFields.length === 0 ? (
                                 <tr>
-                                  <td colSpan={4} className="px-4 py-8 text-center text-[var(--text-muted)] font-sans">
+                                  <td colSpan={4} className="px-4 py-5 text-center text-[var(--text-muted)] font-sans">
                                     No fields decoded.
                                   </td>
                                 </tr>
@@ -736,7 +736,7 @@ export default function BinaryDecoderPage() {
 
                         <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
                           {parsedFields.length === 0 ? (
-                            <div className="text-center py-10 text-[var(--text-muted)] text-xs font-sans">No active fields mapped.</div>
+                            <div className="text-center py-6 text-[var(--text-muted)] text-xs font-sans">No active fields mapped.</div>
                           ) : (
                             parsedFields.map((f, idx) => {
                               if (f.tag === 'Header') return null;
@@ -765,13 +765,13 @@ export default function BinaryDecoderPage() {
                     {activeTab === 'pmap' && (
                       <div className="space-y-4">
                         {encoding !== 'fast' ? (
-                          <div className="text-center py-10 text-[var(--text-muted)] text-xs font-sans">
+                          <div className="text-center py-6 text-[var(--text-muted)] text-xs font-sans">
                             Presence Map (PMap) breakdown is only available for FAST-encoded streams.
                           </div>
                         ) : (
                           <div className="space-y-4">
                             {pmapDetails.length === 0 ? (
-                              <div className="text-center py-10 text-[var(--text-muted)] text-xs font-sans">No PMap bits extracted.</div>
+                              <div className="text-center py-6 text-[var(--text-muted)] text-xs font-sans">No PMap bits extracted.</div>
                             ) : (
                               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                                 {pmapDetails.map((detail) => (

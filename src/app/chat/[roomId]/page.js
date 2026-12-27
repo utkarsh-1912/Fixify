@@ -886,7 +886,7 @@ export default function RoomChatPage({ params }) {
 
         <div className="flex items-center justify-center min-h-[40vh] sm:min-h-[45vh] p-2 sm:p-4">
           <div
-            className="w-full max-w-md p-4 sm:p-6 rounded-xl space-y-5 sm:space-y-6 shadow-2xl"
+            className="w-full max-w-md p-4 sm:p-4 rounded-xl space-y-5 sm:space-y-6 shadow-2xl"
             style={{ background: "var(--card)", border: "1px solid var(--border)" }}
           >
             <div className="text-center space-y-2">
@@ -1273,7 +1273,7 @@ export default function RoomChatPage({ params }) {
         >
           {messages.length === 0 && (
             <div
-              className="flex flex-col items-center justify-center h-full py-10 rounded-xl"
+              className="flex flex-col items-center justify-center h-full py-6 rounded-xl"
               style={{ border: "2px dashed var(--border)", color: "var(--text-muted)" }}
             >
               <MessageSquare className="h-8 w-8 sm:h-10 sm:w-10 mb-3" style={{ color: "var(--text-faint)" }} />
@@ -1721,7 +1721,7 @@ export default function RoomChatPage({ params }) {
         {showPinnedDrawer && (
           <Dialog title={`Pinned Messages (${pinnedMessages.length})`} icon={Pin} size="sm" side onClose={() => setShowPinnedDrawer(false)}>
             {pinnedMessages.length === 0 ? (
-              <div className="text-center py-10 italic text-[var(--text-muted)] text-xs">
+              <div className="text-center py-6 italic text-[var(--text-muted)] text-xs">
                 No pinned messages in this room. Hover over any chat bubble to pin it.
               </div>
             ) : (
