@@ -26,7 +26,7 @@ const gathered = (pc) => new Promise((resolve) => {
 export class DirectRoom {
   /** `onChange()` runs after any change; `onEnd(transfer, peer)` when a transfer ends. */
   constructor({ name, onChange, onEnd, onOffer }) {
-    Object.assign(this, { name, onChange, onEnd, onOffer, role: null, status: 'idle', code: '', error: '', check: '', peers: new Map() });
+    Object.assign(this, { name, onChange, onEnd, onOffer, role: null, status: 'idle', code: '', error: '', check: '', peers: new Map(), shared: [] });
   }
 
   async open() {
@@ -66,6 +66,28 @@ export class DirectRoom {
     await this.#mail(peer.address, { k: 'no' }).catch(() => {});
   }
 
+  /** Offers files to every connected device, and to any that connects while the room is open. */
+  share(files) {
+    this.shared.push(...files);
+    this.connected.forEach((peer) => this.#catchUp(peer));
+    this.onChange();
+  }
+
+  /** Devices that join later are no longer offered this file. Offers already made stay. */
+  unshare(file) {
+    this.shared = this.shared.filter((f) => f !== file);
+    this.onChange();
+  }
+
+  #catchUp(peer) {
+    peer.offered ??= new Set();
+    for (const file of this.shared) {
+      if (peer.offered.has(file) || file.from === peer.address) continue;
+      peer.offered.add(file);
+      peer.session.send(file);
+    }
+  }
+
   /** Ends the room for everyone, or leaves it. */
   close(status = 'idle', error = '') {
     if (this.status === 'idle') return;
@@ -76,6 +98,7 @@ export class DirectRoom {
       this.#drop(peer, 'The room was closed.');
     }
     this.closed = true;
+    this.shared = [];
     this.#set({ status, error });
     if (wasHost && this.room) api(`${API}?room=${this.room}`, { method: 'DELETE', secret: this.me.secret, keepalive: true }).catch(() => {});
   }
@@ -186,6 +209,7 @@ export class DirectRoom {
       const receive = channel.onmessage;
       channel.onmessage = (e) => (e.data === '{"t":"bye"}' ? this.#left(peer) : receive(e));
       if (this.role === 'guest') this.#set({ status: 'open' });
+      this.#catchUp(peer);
       this.onChange();
     };
     channel.onclose = () => peer.pc === pc && this.#lost(peer);

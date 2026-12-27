@@ -35,7 +35,7 @@ test('two devices connect after approval and exchange files both ways', async ({
   await add(page, 'capture.pcap', big);
   await add(page, 'session.log', ORDER);
   await expect(page.getByText('1 field masked')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Send 2 items' })).toBeDisabled();
+  await expect(other.getByText('capture.pcap')).toHaveCount(0); // nothing reaches a device before it is let in
   await page.getByRole('button', { name: 'Let in' }).click();
   await page.getByRole('button', { name: 'Send 2 items' }).click({ timeout: 30_000 });
 
@@ -48,9 +48,9 @@ test('two devices connect after approval and exchange files both ways', async ({
   const log = (await saved(other, 'session.log')).toString();
   expect(log).toContain('|11=ORD_9910|1=[MASKED]|55=AAPL|');
 
-  await page.getByLabel(/Accept files from connected devices/).check();
+  await page.getByLabel('Accept files without asking').check();
+  await other.getByRole('button', { name: 'Text', exact: true }).click();
   await other.getByLabel('Text to share').fill('thanks');
-  await other.getByRole('button', { name: 'Add text' }).click();
   await other.getByRole('button', { name: 'Send 1 item' }).click();
   await expect(page.getByRole('region', { name: 'Received' }).getByText('thanks')).toBeVisible();
 
@@ -62,12 +62,49 @@ test('two devices connect after approval and exchange files both ways', async ({
   expect(problems).toEqual([]);
 });
 
+test('a device that joins later is offered what was shared, and text needs no accepting', async ({ page, browser, baseURL }) => {
+  await page.goto('/fixdrop');
+  await page.getByRole('button', { name: 'Open a room' }).click();
+  const code = await page.getByTestId('room-code').textContent();
+  await add(page, 'early.bin', 'shared before anyone came');
+  await page.getByRole('button', { name: 'Send 1 item' }).click();
+  await expect(page.getByRole('region', { name: 'Shared in this room' }).getByText('early.bin')).toBeVisible();
+
+  const enter = async () => {
+    const { page: other } = await device(browser, baseURL);
+    await other.goto(`/fixdrop#room=${code}`);
+    await page.getByRole('button', { name: 'Let in' }).click({ timeout: 30_000 });
+    await other.getByRole('listitem', { name: 'early.bin' }).getByRole('button', { name: 'Accept' }).click({ timeout: 30_000 });
+    return other;
+  };
+  const one = await enter();
+  await page.getByRole('button', { name: 'Text', exact: true }).click();
+  await page.getByLabel('Text to share').fill('hello room');
+  await page.getByRole('button', { name: 'Send 1 item' }).click();
+  await expect(one.getByRole('region', { name: 'Received' }).getByText('hello room')).toBeVisible();
+
+  const two = await enter();
+  await expect(two.getByRole('region', { name: 'Received' }).getByText('hello room')).toBeVisible();
+  expect((await saved(two, 'early.bin')).toString()).toBe('shared before anyone came');
+
+  // What one device sends to the room's owner can be passed on to the others.
+  await one.getByRole('button', { name: 'Text', exact: true }).click();
+  await one.getByLabel('Text to share').fill('from device one');
+  await one.getByRole('button', { name: 'Send 1 item' }).click();
+  const received = page.getByRole('region', { name: 'Received' });
+  await expect(received.getByText('from device one')).toBeVisible();
+  await received.getByRole('button', { name: /with the room/ }).click();
+  await expect(two.getByText('from device one')).toBeVisible();
+  await expect(one.getByRole('region', { name: 'Received' }).getByText('from device one')).toHaveCount(0);
+});
+
 test('a refused device gets nothing, and a wrong code says so', async ({ page, browser, baseURL }) => {
   await page.goto('/fixdrop');
   await page.getByRole('button', { name: 'Open a room' }).click();
   const code = await page.getByTestId('room-code').textContent();
   const { page: other } = await device(browser, baseURL);
   await other.goto('/fixdrop');
+  await other.getByRole('button', { name: 'Join a room' }).click();
   await other.getByLabel('Code from the other device').fill('00000-00000');
   await other.getByRole('button', { name: 'Join', exact: true }).click();
   await expect(other.getByText(/no open room with this code/)).toBeVisible();

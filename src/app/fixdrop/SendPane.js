@@ -1,44 +1,40 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, Paperclip, Plus, X } from 'lucide-react';
+import { FileText, Paperclip, Plus, UploadCloud, X } from 'lucide-react';
 import DropArea from '@/components/DropArea';
 import Loader from '@/components/Loader';
+import Tabs from '@/components/Tabs';
 import { PaneSection } from '@/components/Workspace';
 import { MASK_CHOICES } from '@/lib/fixdrop/mask';
 import { MAX_FILE } from '@/lib/fixdrop/transfer';
 import { formatBytes } from '@/lib/fixdrop/format';
 
+const KINDS = [{ id: 'files', label: 'Files', icon: UploadCloud }, { id: 'text', label: 'Text', icon: FileText }];
+
 /** What will be sent, whichever way is chosen: files, pasted text, and what to hide in them. */
-export default function SendPane({ items, onItems, mask, onMask }) {
-  const [text, setText] = useState('');
+export default function SendPane({ items, onItems, onClear, draft, onDraft, onKeepText, mask, onMask }) {
+  const [kind, setKind] = useState('files');
 
   const add = (files) => {
     const large = files.find((f) => f.size > MAX_FILE);
     if (large) throw new Error(`"${large.name}" is over 4 GB, the largest file FixDrop sends.`);
     onItems((list) => [...list, ...files]);
   };
-  const addText = () => {
-    const file = new File([text], `message-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.txt`, { type: 'text/plain' });
-    file.kind = 'text';
-    add([file]);
-    setText('');
-  };
 
   return (
     <>
-      <PaneSection title="Files">
-        <DropArea label="Files to share" title="Drop files, or click to choose" hint="Any type, up to 4 GB each" multiple className="min-h-32" onFiles={add} />
-      </PaneSection>
-      <PaneSection title="Text">
-        <textarea aria-label="Text to share" value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste a FIX message or a note" className="fx-input h-24 w-full resize-y font-mono text-xs" />
-        <button type="button" disabled={!text.trim()} onClick={addText} className="fx-btn-secondary"><Plus className="h-4 w-4" aria-hidden="true" /> Add text</button>
+      <PaneSection title="Add" actions={<Tabs label="What to add" options={KINDS} value={kind} onChange={setKind} />}>
+        {kind === 'files' ? <DropArea label="Files to share" title="Drop files, or click to choose" hint="Any type, up to 4 GB each" multiple className="min-h-32" onFiles={add} /> : <>
+          <textarea aria-label="Text to share" value={draft} onChange={(e) => onDraft(e.target.value)} placeholder="Paste a FIX message or a note" className="fx-input block h-36 w-full resize-y font-mono text-xs" />
+          <button type="button" disabled={!draft.trim()} onClick={onKeepText} className="fx-btn-secondary fx-btn-sm"><Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add another text</button>
+        </>}
       </PaneSection>
       {items.length > 0 && (
-        <PaneSection title={`Ready to send (${items.length})`} actions={<button type="button" onClick={() => onItems([])} className="fx-btn-secondary fx-btn-sm">Clear</button>}>
+        <PaneSection title={`Ready to send (${items.length})`} actions={<button type="button" onClick={onClear} className="fx-btn-secondary fx-btn-sm">Clear</button>}>
           <ul className="space-y-1.5">
-            {items.map((item) => (
-              <li key={item.key} className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] py-1 pl-3 pr-1 text-sm">
+            {items.map((item, index) => (
+              <li key={draft && index === items.length - 1 ? 'draft' : item.key} className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] py-1 pl-3 pr-1 text-sm">
                 {item.kind === 'text' ? <FileText className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" /> : <Paperclip className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium" title={item.name}>{item.name}</span>
@@ -47,7 +43,7 @@ export default function SendPane({ items, onItems, mask, onMask }) {
                   </span>
                 </span>
                 {!item.file && !item.error && <Loader />}
-                <button type="button" onClick={() => onItems((list) => list.filter((i) => i !== item.source))} className="fx-icon-btn" title={`Remove ${item.name}`} aria-label={`Remove ${item.name}`}><X aria-hidden="true" /></button>
+                <button type="button" onClick={() => (draft && index === items.length - 1 ? onDraft('') : onItems((list) => list.filter((i) => i !== item.source)))} className="fx-icon-btn" title={`Remove ${item.name}`} aria-label={`Remove ${item.name}`}><X aria-hidden="true" /></button>
               </li>
             ))}
           </ul>

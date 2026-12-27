@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { ArrowDown, ArrowUp, Check, DoorOpen, LogIn, MonitorSmartphone, Pause, Play, Send, X } from 'lucide-react';
 import Loader from '@/components/Loader';
 import Panel from '@/components/Panel';
+import Tabs from '@/components/Tabs';
 import { readCode, showCode } from '@/lib/fixdrop/crypto';
 import { formatBytes, pace } from '@/lib/fixdrop/format';
 import { isFinal } from '@/lib/fixdrop/transfer';
 import ShareBox from './ShareBox';
 
+const ROLES = [{ id: 'open', label: 'Start a room', icon: DoorOpen }, { id: 'join', label: 'Join a room', icon: LogIn }];
 const STATES = { waiting: 'Waiting for approval', connecting: 'Connecting', connected: 'Connected', lost: 'Reconnecting' };
 
 function Transfer({ t, session, connected }) {
@@ -49,6 +51,7 @@ function Transfer({ t, session, connected }) {
 /** Sending straight between browsers: open or join a room, let devices in, and follow the transfers. */
 export default function DirectPanel({ room, onOpen, onJoin, onSend, sendable, autoAccept, onAutoAccept, onOtherWay }) {
   const [typed, setTyped] = useState('');
+  const [role, setRole] = useState('open');
   const active = room && ['starting', 'asking', 'open'].includes(room.status);
 
   if (!active) {
@@ -56,20 +59,19 @@ export default function DirectPanel({ room, onOpen, onJoin, onSend, sendable, au
     return (
       <div className="space-y-3">
         {room?.error && <p role="alert" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm">{room.error}</p>}
-        <div className="grid gap-3 lg:grid-cols-2">
-          <Panel icon={DoorOpen} title="Open a room">
-            <p className="mb-3 text-sm text-[var(--text-muted)]">You get a private code to share, and you approve each device that joins. Files can go both ways.</p>
+        <Panel title="Direct transfer" actions={<Tabs label="Start or join" options={ROLES} value={role} onChange={setRole} />}>
+          {role === 'open' ? <>
+            <p className="mb-3 text-sm text-[var(--text-muted)]">You get a private code to share, and you approve each device that joins. Files can go both ways, and devices that join later get what you already shared.</p>
             <button type="button" onClick={onOpen} className="fx-btn-primary">Open a room</button>
-          </Panel>
-          <Panel icon={LogIn} title="Join a room">
-            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (code) onJoin(code); }}>
+          </> : (
+            <form className="max-w-sm space-y-3" onSubmit={(e) => { e.preventDefault(); if (code) onJoin(code); }}>
               <label className="block space-y-1 text-sm text-[var(--text-muted)]">Code from the other device
                 <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="XXXXX-XXXXX" autoComplete="off" spellCheck={false} maxLength={14} className="fx-input w-full font-mono uppercase tracking-wider" />
               </label>
               <button type="submit" disabled={!code} className="fx-btn-primary">Join</button>
             </form>
-          </Panel>
-        </div>
+          )}
+        </Panel>
       </div>
     );
   }
@@ -94,9 +96,9 @@ export default function DirectPanel({ room, onOpen, onJoin, onSend, sendable, au
       </Panel>
 
       <Panel icon={MonitorSmartphone} title="Devices" actions={
-        <button type="button" disabled={!sendable || !room.connected.length} onClick={onSend} className="fx-btn-primary fx-btn-sm"><Send className="h-3.5 w-3.5" aria-hidden="true" /> {sendable ? `Send ${sendable} item${sendable > 1 ? 's' : ''}` : 'Send'}</button>
+        <button type="button" disabled={!sendable || (room.role === 'guest' && !room.connected.length)} onClick={onSend} className="fx-btn-primary fx-btn-sm"><Send className="h-3.5 w-3.5" aria-hidden="true" /> {sendable ? `Send ${sendable} item${sendable > 1 ? 's' : ''}` : 'Send'}</button>
       }>
-        {!peers.length ? <p className="text-sm text-[var(--text-muted)]">No devices yet. Share the code, the link or the QR code.</p> : (
+        {!peers.length ? <p className="text-sm text-[var(--text-muted)]">No devices yet. Share the code, the link or the QR code. You can already add items: they wait for the first device.</p> : (
           <ul className="divide-y divide-[var(--border)]">
             {peers.map((peer) => (
               <li key={peer.address} className="flex flex-wrap items-center gap-2 py-2.5 first:pt-0 last:pb-0">
@@ -114,9 +116,24 @@ export default function DirectPanel({ room, onOpen, onJoin, onSend, sendable, au
           </ul>
         )}
         <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm">
-          <input type="checkbox" checked={autoAccept} onChange={(e) => onAutoAccept(e.target.checked)} className="h-4 w-4 accent-[var(--action)]" /> Accept files from connected devices without asking
+          <input type="checkbox" checked={autoAccept} onChange={(e) => onAutoAccept(e.target.checked)} className="h-4 w-4 accent-[var(--action)]" /> Accept files without asking
         </label>
       </Panel>
+
+      {room.shared.length > 0 && room.role === 'host' && (
+        <Panel icon={Send} title="Shared in this room">
+          <p className="mb-2 text-xs text-[var(--text-muted)]">Every device you let in is offered these, also when it joins later.</p>
+          <ul className="space-y-1">
+            {room.shared.map((file, i) => (
+              <li key={i} className="flex items-center gap-2 text-sm">
+                <span className="min-w-0 flex-1 truncate" title={file.name}>{file.name}</span>
+                <span className="text-xs text-[var(--text-muted)]">{formatBytes(file.size)}</span>
+                <button type="button" onClick={() => room.unshare(file)} className="fx-icon-btn" title="Stop offering it to devices that join later" aria-label={`Stop sharing ${file.name}`}><X aria-hidden="true" /></button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
       {transfers.length > 0 && (
         <Panel icon={Send} title="Transfers">

@@ -28,31 +28,45 @@ let lastKey = 0;
 const keys = new WeakMap();
 const keyOf = (file) => keys.get(file) || (keys.set(file, ++lastKey), lastKey);
 
+// Text is short, was approved with the device, and is only shown, so it arrives without another question.
+const TEXT_LIMIT = 256 * 1024;
+
+const textFile = (text) => {
+  const file = new File([text], `message-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.txt`, { type: 'text/plain' });
+  file.kind = 'text';
+  return file;
+};
+
 /** The chosen items with masking applied: { key, name, source, file, masked, error }. `file` is null while it runs. */
 function usePrepared(items, mask) {
   const [done, setDone] = useState(new Map());
   const recipe = JSON.stringify(mask);
+  const ready = useRef(new WeakMap()); // typing changes one item; the others are not masked again
   useEffect(() => {
     let live = true;
     (async () => {
       const next = new Map();
       for (const item of items) {
-        next.set(item, { recipe, ...(await prepare(item, JSON.parse(recipe)).catch((e) => ({ error: e.message }))) });
+        let result = ready.current.get(item);
+        if (result?.recipe !== recipe) result = { recipe, ...(await prepare(item, JSON.parse(recipe)).catch((e) => ({ error: e.message }))) };
         if (!live) return;
+        ready.current.set(item, result);
+        next.set(item, result);
         setDone(new Map(next));
       }
     })();
     return () => { live = false; };
   }, [items, recipe]);
   return useMemo(() => items.map((source) => {
-    const ready = done.get(source);
-    return { key: keyOf(source), name: source.name, kind: source.kind, source, file: null, ...(ready?.recipe === recipe && ready) };
+    const result = done.get(source);
+    return { key: keyOf(source), name: source.name, kind: source.kind, source, file: null, ...(result?.recipe === recipe && result) };
   }), [items, done, recipe]);
 }
 
 export default function FixDropPage() {
   const [way, setWay] = useState('direct');
   const [items, setItems] = useState([]);
+  const [draft, setDraft] = useState(''); // text being typed counts as an item right away
   const [mask, setMask] = useStoredState('fixify-fixdrop-mask', MASK_DEFAULT, { parse: (t) => ({ ...MASK_DEFAULT, ...JSON.parse(t) }), format: JSON.stringify });
   const [received, setReceived] = useState([]);
   const [collect, setCollect] = useState(null);
@@ -68,7 +82,10 @@ export default function FixDropPage() {
   const [, redraw] = useState(0);
   const room = roomRef.current;
 
-  const prepared = usePrepared(items, mask);
+  const everything = useMemo(() => (draft.trim() ? [...items, textFile(draft)] : items), [items, draft]);
+  const prepared = usePrepared(everything, mask);
+  const clear = () => { setItems([]); setDraft(''); };
+  const keepText = () => { setItems((list) => [...list, textFile(draft)]); setDraft(''); };
   const waiting = prepared.some((p) => !p.file);
   const files = useMemo(() => prepared.filter((p) => p.file).map((p) => p.file), [prepared]);
 
@@ -82,7 +99,7 @@ export default function FixDropPage() {
   }, [log]);
   const sent = (wayName, result) => (list) => {
     list.forEach((f) => log({ action: 'Sent', way: wayName, name: f.name, size: f.size, result }));
-    setItems([]);
+    clear();
   };
 
   // ── Direct room ────────────────────────────────────────────────────────────
@@ -96,9 +113,9 @@ export default function FixDropPage() {
         if (drawn) return;
         drawn = setTimeout(() => { drawn = 0; redraw((n) => n + 1); }, 80);
       },
-      onOffer: (t, peer) => auto.current && peer.session.accept(t),
+      onOffer: (t, peer) => (auto.current || (t.kind === 'text' && t.size <= TEXT_LIMIT)) && peer.session.accept(t),
       onEnd: (t, peer) => {
-        if (t.dir === 'in' && t.state === 'done') receive([t], peer.name, 'Direct');
+        if (t.dir === 'in' && t.state === 'done') receive([{ ...t, address: peer.address }], peer.name, 'Direct');
         else log({ action: t.dir === 'in' ? 'Received' : 'Sent', way: 'Direct', name: t.name, size: t.size, peer: peer.name, result: RESULTS[t.state], fingerprint: t.fingerprint });
       },
     });
@@ -144,9 +161,17 @@ export default function FixDropPage() {
   }, []);
 
   const sendDirect = () => {
-    for (const peer of room.connected) files.forEach((f) => peer.session.send(f));
-    setItems([]);
+    room.share(files);
+    clear();
   };
+  // Devices only connect to the one that opened the room, so its owner passes things on.
+  const passOn = room?.role === 'host' && room.status === 'open' && ((item) => {
+    const file = new File([item.blob], item.name, { type: item.blob.type });
+    file.kind = item.kind;
+    file.from = item.address;
+    room.share([file]);
+    setReceived((list) => list.map((i) => (i === item ? { ...i, passedOn: room.code } : i)));
+  });
   const changeAuto = (on) => {
     auto.current = on;
     setAutoAccept(on);
@@ -162,7 +187,7 @@ export default function FixDropPage() {
       onInfo={() => setGuide(true)}
       actions={<button type="button" onClick={() => setHistory(readHistory())} className="fx-icon-btn" title="Transfer history" aria-label="Transfer history"><History aria-hidden="true" /></button>}
       leftTitle="Send"
-      left={<SendPane items={prepared} onItems={setItems} mask={mask} onMask={setMask} />}
+      left={<SendPane items={prepared} onItems={setItems} onClear={clear} draft={draft} onDraft={setDraft} onKeepText={keepText} mask={mask} onMask={setMask} />}
     >
       {!able ? (
         <EmptyState icon={Shredder} title="FixDrop needs a secure address">Browsers only allow encryption on https:// pages or on localhost. Open FIXify that way on every device you want to use.</EmptyState>
@@ -170,12 +195,12 @@ export default function FixDropPage() {
         <div ref={main} className="scroll-mt-20 space-y-3">
           {notice && <p role="status" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm">{notice}</p>}
           {collect && <CollectPanel key={collect.id} link={collect} onClose={() => setCollect(null)} onCollected={(list) => { receive(list, 'a secure link', 'Secure link'); setCollect(null); }} />}
-          <div className="max-w-full overflow-x-auto"><Tabs label="Way to send" options={WAYS} value={way} onChange={setWay} /></div>
+          <div className="fx-tabs-scroll"><Tabs label="Way to send" options={WAYS} value={way} onChange={setWay} /></div>
           {way === 'direct' && <DirectPanel room={room} onOpen={() => start((r) => r.open())} onJoin={join} onSend={sendDirect} sendable={waiting ? 0 : files.length} autoAccept={autoAccept} onAutoAccept={changeAuto} onOtherWay={() => setWay('link')} />}
           {way === 'link' && <LinkPanel files={files} waiting={waiting} maxBytes={maxLink} onSent={sent('Secure link', 'Link created')} />}
           {way === 'nearby' && <NearbyPanel files={files} waiting={waiting} onSent={sent('Nearby', 'Handed to the share menu')} />}
           {way === 'file' && <FilePanel files={files} waiting={waiting} onSent={sent('Encrypted file', 'File saved')} onOpened={(list, name) => receive(list, name, 'Encrypted file')} />}
-          <Received items={received} onClear={() => setReceived([])} />
+          <Received items={received} onPassOn={passOn} roomCode={room?.code} onClear={() => setReceived([])} />
         </div>
       )}
 
@@ -208,7 +233,7 @@ export default function FixDropPage() {
           <p>Add files or text on the left, then choose how to send them.</p>
           <dl className="space-y-3">
             {[
-              ['Direct', 'For large files when both devices are online. Open a room, share its code, and let the other device in when the numbers match. Files go straight between the browsers, and each one is checked against its fingerprint before it counts as delivered.'],
+              ['Direct', 'For large files when both devices are online. Open a room, share its code, and let each device in when the numbers match. Whoever joins later is offered the same items while the room is open. Files go straight between the browsers, and each one is checked against its fingerprint before it counts as delivered.'],
               ['Secure link', 'For something small that is collected later. The key is part of the link, so anyone who has the whole link can open it, unless you add a passcode.'],
               ['Nearby', 'Uses your device’s own share menu, such as AirDrop, Quick Share or Bluetooth.'],
               ['Encrypted file', 'One file protected by a passphrase, for USB or email.'],

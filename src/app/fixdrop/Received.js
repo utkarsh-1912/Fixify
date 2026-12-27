@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Archive, Check, Copy, Download, ExternalLink, GitCompare, Inbox } from 'lucide-react';
+import { Archive, Check, Copy, Download, ExternalLink, GitCompare, Inbox, Users } from 'lucide-react';
 import Panel from '@/components/Panel';
 import { formatBytes, saveBlob } from '@/lib/fixdrop/format';
 import { previewMimeFor } from '@/lib/safeFile';
@@ -55,7 +55,7 @@ async function saveAll(items) {
 }
 
 /** Everything received on this page, however it arrived. Kept until the page is closed. */
-export default function Received({ items, onClear }) {
+export default function Received({ items, onClear, onPassOn, roomCode }) {
   if (!items.length) return null;
   return (
     <Panel icon={Inbox} title="Received" actions={<>
@@ -71,6 +71,7 @@ export default function Received({ items, onClear }) {
                 <p className="truncate text-xs text-[var(--text-muted)]">{formatBytes(item.size)}, from {item.from}</p>
               </div>
               {previewMimeFor(item.name) && item.kind !== 'text' && <button type="button" onClick={() => preview(item)} className="fx-icon-btn" title={`Open ${item.name}`} aria-label={`Open ${item.name}`}><ExternalLink aria-hidden="true" /></button>}
+              {onPassOn && item.address && <button type="button" disabled={item.passedOn === roomCode} onClick={() => onPassOn(item)} className="fx-icon-btn" title={item.passedOn === roomCode ? 'Shared with the room' : 'Share with the other devices in the room'} aria-label={`Share ${item.name} with the room`}><Users aria-hidden="true" /></button>}
               <button type="button" onClick={() => saveBlob(item.blob, item.name)} className="fx-btn-secondary fx-btn-sm"><Download className="h-3.5 w-3.5" aria-hidden="true" /> Save</button>
             </div>
             {item.kind === 'text' && <TextItem blob={item.blob} />}
