@@ -39,6 +39,15 @@ describe('compareFixFiles', () => {
     expect(r.groups[0]).toMatchObject({ id: 'C0', otherId: 'RC0', how: 'details' });
   });
 
+  it('counts what the ignored tags hide, so a rerun is not taken for an identical file', () => {
+    const same = compareFixFiles(file(), file(), 'session');
+    expect([same.hidden, same.leftOut]).toEqual([0, 0]);
+    const run = compareFixFiles(file(), file(rerun), 'behaviour');
+    expect(run.totals).toMatchObject({ changed: 0, only1: 0, only2: 0 });
+    expect(run.hidden).toBe(run.totals.same);
+    expect(run.hiddenTags).toMatchObject({ 11: 15, 52: 15 });
+    expect(run.leftOut).toBe(10); // five heartbeats in each file
+  });
   it('shows changed behaviour in a rerun: another price, an outcome, a missing step', () => {
     const r = compare(file(), file((t) => {
       const n = rerun(t);

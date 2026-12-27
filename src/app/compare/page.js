@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { Columns, GitCompare, Layers, RefreshCw } from 'lucide-react';
 import Workspace, { EmptyState } from '@/components/Workspace';
 import TagDetailsModal from '@/components/TagDetailsModal';
@@ -39,11 +39,19 @@ export default function ComparePage() {
   const byMessage = mode === 'message';
   const ready = byMessage ? msg1.trim() && msg2.trim() : log1 && log2;
 
+  // Two loaded files are compared at once, also after a reload or when one is replaced. Pasted text waits for the button.
+  const automatic = !byMessage && source1 === 'file' && source2 === 'file' && Boolean(log1 && log2);
+  const compareFiles = () => startTransition(() => setFiles({ text1: log1, text2: log2, name1: name1 || 'File 1', name2: name2 || 'File 2' }));
+  useEffect(() => {
+    if (automatic) startTransition(() => setFiles({ text1: log1, text2: log2, name1: name1 || 'File 1', name2: name2 || 'File 2' }));
+  }, [automatic, log1, log2, name1, name2]);
+  const stale = !byMessage && files && ready && (files.text1 !== log1 || files.text2 !== log2);
+
   const run = () => {
     if (byMessage) {
       setPairs(compareMessages(msg1, msg2, { delimiter, type }));
       setPairIndex(0);
-    } else startTransition(() => setFiles({ text1: log1, text2: log2, name1: name1 || 'File 1', name2: name2 || 'File 2' }));
+    } else compareFiles();
   };
 
   const reset = () => {
@@ -114,6 +122,7 @@ export default function ComparePage() {
         </EmptyState>
       )}
       {byMessage && pairs.length > 0 && <MessageReport pairs={pairs} index={Math.min(pairIndex, pairs.length - 1)} onIndex={setPairIndex} delimiter={delimiter} onSelectTag={setActiveTag} />}
+      {stale && !busy && <p role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3.5 py-2 text-sm">The files changed since this comparison. <button type="button" onClick={run} className="fx-btn-primary fx-btn-sm">Compare again</button></p>}
       {!byMessage && files && <FileReport files={files} onSelectTag={setActiveTag} />}
     </Workspace>
   );

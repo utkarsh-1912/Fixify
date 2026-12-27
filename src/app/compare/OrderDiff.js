@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Download, Search } from 'lucide-react';
 import Dialog from '@/components/Dialog';
 import RowPager from '@/components/RowPager';
 import { compareMessages, groupByTag } from '@/lib/compareEngine';
-import { MODES, compareFixFiles, differencesCsv, messageName, parseFixFile, suggestMode, toWire } from '@/lib/fixFileDiff';
+import { MODES, compareFixFiles, differencesCsv, messageName, toWire } from '@/lib/fixFileDiff';
 import { tagNameIn, valueMeaningIn } from '@/lib/fixVersions';
 import DiffTable from './DiffTable';
 
@@ -111,9 +111,7 @@ const FILTERS = [
   { id: 'all', label: 'All', test: () => true },
 ];
 
-export default function OrderDiff({ files, onSelectTag }) {
-  const parsed = useMemo(() => [parseFixFile(files.text1), parseFixFile(files.text2)], [files]);
-  const suggested = useMemo(() => suggestMode(...parsed), [parsed]);
+export default function OrderDiff({ files, parsed, suggested, onShowLines, onSelectTag }) {
   const [chosenMode, setChosenMode] = useState(null);
   const [ignoreText, setIgnoreText] = useState(null); // null: the mode's own list
   const [filter, setFilter] = useState('different');
@@ -123,7 +121,7 @@ export default function OrderDiff({ files, onSelectTag }) {
 
   const mode = chosenMode ?? suggested;
   const [ignore, setIgnore] = useState(null);
-  const { groups, totals } = useMemo(() => compareFixFiles(...parsed, mode, ignore ?? undefined), [parsed, mode, ignore]);
+  const { groups, totals, hidden, hiddenTags, leftOut } = useMemo(() => compareFixFiles(...parsed, mode, ignore ?? undefined), [parsed, mode, ignore]);
 
   const q = search.trim().toLowerCase();
   const found = useMemo(
@@ -150,15 +148,21 @@ export default function OrderDiff({ files, onSelectTag }) {
     <div className={`space-y-4 ${busy ? 'opacity-60' : ''}`}>
       <div>
         <h2 className="text-sm font-bold">
-          {problems.length === 0 ? 'No differences' : problems.map(([n, text]) => `${plural(n, 'message')} ${text}`).join(', ')}
+          {problems.length === 0 ? 'No differences in what was compared' : problems.map(([n, text]) => `${plural(n, 'message')} ${text}`).join(', ')}
         </h2>
         <p className="text-xs text-[var(--text-muted)]">
           {plural(orders.length, 'order')}: {differentOrders.toLocaleString('en-US')} with differences, {(orders.length - differentOrders).toLocaleString('en-US')} the same.
-          {otherLines > 0 && ` ${plural(otherLines, 'line')} without a FIX message ${otherLines === 1 ? 'was' : 'were'} skipped; see the Text view.`}
+          {otherLines > 0 && ` ${plural(otherLines, 'line')} without a FIX message ${otherLines === 1 ? 'was' : 'were'} skipped; see By line.`}
         </p>
+        {(hidden > 0 || leftOut > 0) && (
+          <p role="status" className="mt-1 text-xs">
+            {hidden > 0 && <>{plural(hidden, 'more message differs', 'more messages differ')} only in ignored tags: {Object.entries(hiddenTags).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([tag, n]) => `${tagNameIn(tag)} ${n.toLocaleString('en-US')}`).join(', ')}. <button type="button" onClick={() => applyIgnore('')} className="cursor-pointer font-semibold underline">Count them</button>{' '}</>}
+            {leftOut > 0 && <>{plural(leftOut, 'session message')} left out. <button type="button" onClick={onShowLines} className="cursor-pointer font-semibold underline">Show every line</button></>}
+          </p>
+        )}
       </div>
 
-      <div className="grid gap-3 rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 md:grid-cols-2">
+      <div className="grid gap-x-3 gap-y-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 md:grid-cols-2">
         <label className="fx-section-label space-y-1.5">
           <span className="block">These files are</span>
           <select value={mode} onChange={(e) => { const next = e.target.value; startTransition(() => { setChosenMode(next); setIgnore(null); setIgnoreText(null); }); }} className="fx-input w-full">

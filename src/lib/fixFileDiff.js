@@ -211,8 +211,20 @@ export function suggestMode(file1, file2) {
 export function compareFixFiles(file1, file2, mode, ignoreTags = MODES[mode].ignore) {
   const groups = (mode === 'session' ? compareSessions : compareRuns)(file1.messages, file2.messages, new Set(ignoreTags));
   const totals = { same: 0, changed: 0, only1: 0, only2: 0 };
-  for (const { items } of groups) for (const { status } of items) totals[status]++;
-  return { groups, totals };
+  // Differences the ignored tags hide are counted, so "no differences" never passes for "identical".
+  const hiddenTags = {};
+  let hidden = 0;
+  for (const { items } of groups) {
+    for (const { status, m1, m2 } of items) {
+      totals[status]++;
+      if (status !== 'same') continue;
+      const tags = new Set(changedFields(m1, m2, new Set()).map((f) => f.tag));
+      if (tags.size) hidden++;
+      for (const tag of tags) hiddenTags[tag] = (hiddenTags[tag] || 0) + 1;
+    }
+  }
+  const compared = totals.same + totals.changed + totals.only1 + totals.only2 + totals.same + totals.changed;
+  return { groups, totals, hidden, hiddenTags, leftOut: file1.messages.length + file2.messages.length - compared };
 }
 
 export const messageName = ({ tags, version }) => {

@@ -95,6 +95,24 @@ test('comparing two FIX files finds the changed order', async ({ page }) => {
   expect((await download).suggestedFilename()).toBe('fix-differences.csv');
 });
 
+test('two logs that differ only in times and IDs are not reported as the same', async ({ page }) => {
+  await page.goto('/compare');
+  await page.getByRole('button', { name: 'Files' }).click();
+  const upload = (n, name, text) => page.locator('input[type=file]').nth(n).setInputFiles({ name, mimeType: '', buffer: Buffer.from(text) });
+  await upload(0, 'monday.log', A);
+  await upload(1, 'tuesday.log', A.replaceAll('A1', 'B7'));
+  const result = page.getByRole('region', { name: 'File comparison result' }); // compared without pressing anything
+  await expect(result.getByRole('heading')).toContainText('1 difference');
+  await result.getByRole('button', { name: /By order/ }).click();
+  await expect(result.getByText(/only in ignored tags: ClOrdID/)).toBeVisible();
+  await result.getByRole('button', { name: 'Count them' }).click();
+  await expect(result.getByRole('heading')).toHaveText('1 message altered');
+  await page.reload();
+  await expect(result.getByRole('heading')).toContainText('1 difference');
+  await upload(1, 'copy.log', A);
+  await expect(result.getByRole('heading')).toHaveText('The two files are identical');
+});
+
 test('comparing two other text files shows the lines that differ', async ({ page }) => {
   await page.goto('/compare');
   await page.getByRole('button', { name: 'Files' }).click();
@@ -110,7 +128,7 @@ test('comparing two other text files shows the lines that differ', async ({ page
   const result = page.getByRole('region', { name: 'File comparison result' });
   await expect(result.getByRole('heading')).toContainText('2 differences');
   await expect(result.getByText('different line endings')).toBeVisible();
-  await expect(result.getByRole('button', { name: 'FIX orders' })).toHaveCount(0);
+  await expect(result.getByRole('button', { name: 'By order' })).toHaveCount(0);
   await result.getByTitle('Next difference').click();
   await result.getByTitle('Next difference').click();
   await expect(result.locator('#current-difference')).toContainText('key1200');
