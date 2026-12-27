@@ -38,7 +38,7 @@ import { OrderTimeline, SequenceFlow, useOrderFlow } from '@/components/logs/Ord
 import { freeName, mergeByTime } from '@/lib/orderFlow';
 import { useStoredState } from '@/lib/useStoredState';
 import Overlay from '@/components/Overlay';
-import { ArrowRight, FileCog } from 'lucide-react';
+import { ArrowRight, FileCog, Plus } from 'lucide-react';
 import { Field } from '@/components/Option';
 import Link from 'next/link';
 import { TOOLS } from '@/lib/tools';
@@ -115,11 +115,14 @@ const START_TOOLS = TOOLS.filter((t) => START_HINTS[t.href]).map((t) => ({ ...t,
 const VIEWS = [{ id: 'table', label: 'Table' }, { id: 'raw', label: 'Raw' }];
 const LAYOUTS = [{ id: 'files', label: 'By file' }, { id: 'merged', label: 'Merged' }];
 
+let parseRuns = 0;
+
 export default function LogsProcessorPage() {
   const [files, setFiles] = useState([]);
   const [sortOrder, setSortOrder] = useState('asc');
   const [delimiter, setDelimiter] = useState('|');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [filesChanged, setFilesChanged] = useState(false);
   // True while the full copy of a large log is read back; processing before that would use the shortened copy.
   const [isRestoring, setIsRestoring] = useState(false);
   const [parsingProgress, setParsingProgress] = useState(0);
@@ -425,7 +428,7 @@ export default function LogsProcessorPage() {
 
   const parseLinesChunked = useCallback((lines, fileName, callback) => {
     const total = lines.length;
-    const runId = Date.now();
+    const runId = `${Date.now()}-${(parseRuns += 1)}`; // two files may share a name
     const chunkSize = 2500;
     let index = 0;
     const results = [];
@@ -473,6 +476,7 @@ export default function LogsProcessorPage() {
           const taken = new Set(prev.map((f) => f.name));
           return [...prev, ...tempFiles.map((f) => ({ ...f, name: freeName(f.name, taken) }))];
         });
+        setFilesChanged(true);
         setIsProcessing(false);
         setParsingProgress(0);
         return;
@@ -516,7 +520,12 @@ export default function LogsProcessorPage() {
     processNextFile();
   }, [delimiter, parseLinesChunked]);
 
-  const removeFile = (name) => setFiles((prev) => prev.filter((f) => f.name !== name));
+  const removeFile = (name) => {
+    if (files.length === 1) { clearAll(); return; }
+    if (files.find((f) => f.name === name)?.parsedLines.some((l) => l.id === selectedLineInfo?.id)) setSelectedLineInfo(null);
+    setFiles((prev) => prev.filter((f) => f.name !== name));
+    setFilesChanged(true);
+  };
 
   const clearAll = () => {
     setEditingSource(false);
@@ -666,6 +675,13 @@ export default function LogsProcessorPage() {
       processLogs();
     }
   }, [isLoaded, isRestoring, inputMode, files, pastedText, stats.totalMessages, isProcessing, processLogs]);
+
+  // Once a log is sorted, adding or removing a file sorts again, so the totals always cover the files shown.
+  useEffect(() => {
+    if (!filesChanged || isProcessing || isRestoring) return;
+    setFilesChanged(false);
+    if (inputMode === 'file' && files.length > 0 && stats.totalMessages > 0) processLogs();
+  }, [filesChanged, isProcessing, isRestoring, inputMode, files, stats.totalMessages, processLogs]);
 
   const downloadFile = (fileObj) => {
     const content = fileObj.sortedContent || fileObj.parsedLines.map((l) => l.content).join('\n');
@@ -829,6 +845,20 @@ export default function LogsProcessorPage() {
   );
 
   const sourceName = inputMode === 'paste' ? 'Pasted log' : files.length === 1 ? files[0].name : `${files.length} files`;
+  const fileList = isProcessed && !editingSource && files.length > 1 && (
+    <PaneSection title={`Files (${files.length})`}>
+      <ul className="space-y-0.5 text-sm">
+        {files.map((f, i) => (
+          <li key={f.name} className="flex items-center gap-2">
+            {merged && <b className="fx-file-mark" title="This file's letter in the merged list">{String.fromCharCode(65 + (i % 26))}</b>}
+            <span className="min-w-0 flex-1 truncate" title={f.name}>{f.name}</span>
+            <span className="shrink-0 text-xs tabular-nums text-[var(--text-muted)]">{f.parsedLines.length.toLocaleString('en-US')}</span>
+            <button type="button" disabled={isProcessing} onClick={() => removeFile(f.name)} className="fx-icon-btn" title={`Remove ${f.name}`} aria-label={`Remove ${f.name}`}><X aria-hidden="true" /></button>
+          </li>
+        ))}
+      </ul>
+    </PaneSection>
+  );
   const sourceBox = isProcessed && !editingSource ? (
     <SourceSummary
       label="Log"
@@ -837,10 +867,11 @@ export default function LogsProcessorPage() {
       disabled={isProcessing}
       onChange={() => setEditingSource(true)}
     >
-      {files.length > 1 && (
-        <ul className="basis-full space-y-0.5 text-xs text-[var(--text-muted)]">
-          {files.map((f) => <li key={f.name} className="flex justify-between gap-2"><span className="truncate" title={f.name}>{f.name}</span><span className="shrink-0 tabular-nums">{f.parsedLines.length.toLocaleString('en-US')}</span></li>)}
-        </ul>
+      {inputMode === 'file' && (
+        <label className={`fx-btn-secondary ${isProcessing ? 'pointer-events-none opacity-60' : ''}`} title="Add more log files to these">
+          <input type="file" multiple accept=".txt,.fix,.log" aria-label="Add files" disabled={isProcessing} className="sr-only" onChange={(e) => { onDrop([...e.target.files]); e.target.value = ''; }} />
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add files
+        </label>
       )}
     </SourceSummary>
   ) : (
@@ -926,7 +957,7 @@ export default function LogsProcessorPage() {
   return (
     <Workspace
       id="logs"
-      icon={FileCog} title="FIX Logs Processor" description="Check FIX logs, put the messages in order and follow each order through them."
+      icon={FileCog} title="Logs Processor" description="Check FIX logs, put the messages in order and follow each order through them."
       actions={<>
 {files.length > 0 && (
           <div className="flex items-center gap-2 shrink-0">
@@ -941,6 +972,7 @@ export default function LogsProcessorPage() {
       </>}
       left={<>
         {sourceBox}
+        {fileList}
         {settings}
       </>}
       leftFooter={processButton}

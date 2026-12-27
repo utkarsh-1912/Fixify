@@ -98,7 +98,7 @@ export default function MessageList({ lines, query, matches, delimiter, view, pa
         </tbody>
       </table>
       {hasMore && <p ref={more} className="py-3 text-center text-xs text-[var(--text-muted)]">Loading more…</p>}
-      <div className="sticky -bottom-px border-t border-[var(--border)] bg-[var(--card)] px-3 pb-2 pt-1.5">
+      <div className="sticky -bottom-px z-[2] border-t border-[var(--border)] bg-[var(--card)] px-3 pb-2 pt-1.5">
         <Pager page={current} pageCount={pageCount} total={shown.length} noun="messages" pageSize={pageSize} sizes={SIZES} allowAll={false} onPageSize={onPageSize}
           onPage={(n) => { go(n); top.current.scrollIntoView({ block: 'start' }); }} />
       </div>

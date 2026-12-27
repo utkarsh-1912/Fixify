@@ -12,28 +12,28 @@ Logs are analysed in the browser. The few features that need a server or an outs
 | Group | Tool | Address | What it does |
 | :--- | :--- | :--- | :--- |
 | Sessions | **Logs Processor** | `/` | Open FIX session logs, find gaps, duplicates and errors, and inspect any message tag by tag. |
-| Sessions | **Comparator** | `/compare` | Compare two messages field by field, or two files as text or order by order. |
-| Sessions | **Log Sanitizer & Anonymizer** | `/log-sanitizer` | Mask or pseudonymise credentials, IDs, accounts, prices and sizes, keeping messages valid. |
+| Sessions | **Message Comparator** | `/compare` | Compare two messages field by field, or two files as text or order by order. |
+| Sessions | **Log Sanitizer** | `/log-sanitizer` | Mask or pseudonymise credentials, IDs, accounts, prices and sizes, keeping messages valid. |
 | Investigate | **Latency Dashboard** | `/latency` | Measure order-to-report times and see averages, percentiles and the slowest messages. |
 | Investigate | **Multi-Hop Tracker** | `/correlation` | Follow each order across several systems and see where time was spent. |
 | Investigate | **Missing Fills** | `/missing-fills` | Reconcile execution reports in a FIX log against your trade blotter. |
 | Investigate | **Orders and Sessions** | `/orders` | See where every order in a log ended up, and find gaps, resends and silent periods on the connection. |
 | Investigate | **Counterparty Twin** | `/twin` | Learn why a broker or venue rejects orders from past logs, and check an order before you send it. |
 | Investigate | **FIX Security Auditor** | `/security-auditor` | Scan logs for exposed credentials, replays, sequence problems and injection, with fixes. |
-| Investigate | **Flowchart** | `/flowchart` | Draw a log as a sequence of messages, or build and export your own flowchart. |
+| Investigate | **Flowchart Maker** | `/flowchart` | Draw a log as a sequence of messages, or build and export your own flowchart. |
 | Investigate | **FIXi Interpreter** | `/interpreter` | Ask about FIX fields, messages and your loaded log. Works without an AI key. |
 | Build & decode | **FIX Message Generator** | `/payload-generator` | Build any message type from FIX 4.0 to 5.0, whole order scenarios, or deliberately broken tests. |
-| Build & decode | **Binary FAST/SBE Decoder** | `/binary-decoder` | Decode and encode SBE, FAST and FIX ASCII messages. |
-| Build & decode | **ATDL Renderer** | `/atdl` | Parse FIXatdl 1.1 strategy XML, render interactive parameter controls, and generate wire preview. |
+| Build & decode | **Binary Decoder** | `/binary-decoder` | Decode and encode SBE, FAST and FIX ASCII messages. |
+| Build & decode | **FIXatdl Order Forms** | `/atdl` | Parse FIXatdl 1.1 strategy XML, render interactive parameter controls, and generate wire preview. |
 | Build & decode | **XML Formatter** | `/xml` | Format, minify, and search XML schemas with developer shortcuts. |
-| Build & decode | **Custom Dialect Manager** | `/custom-dialect` | Upload custom QuickFIX XML dictionaries to map proprietary tags (5000-9999). |
+| Build & decode | **Custom FIX Dictionary** | `/custom-dialect` | Upload custom QuickFIX XML dictionaries to map proprietary tags (5000-9999). |
 | Build & decode | **FIX Dictionary** | `/fixtags` | Interactive FIX tag and enums specs dictionary explorer. |
 | Build & decode | **Code Sandbox** | `/coderunner` | Run FIX parser templates in C++, Python and Java on a code execution service. |
-| Desk | **Tasks** | `/tasks` | Plan work on a Kanban board or list with dependencies, checklists and filters. |
+| Desk | **Kanban Tasks** | `/tasks` | Plan work on a Kanban board or list with dependencies, checklists and filters. |
 | Desk | **Team Chat** | `/chat` | Encrypted team rooms for sharing messages, logs, and workspace bundles. |
 | Desk | **FixDrop Secure Transfer** | `/fixdrop` | Send files and FIX messages between devices: direct, by secure link, nearby, or as an encrypted file. |
 | Desk | **Whiteboard** | `/draw` | Sketch message flows and architecture, and share the drawing in Team Chat. |
-| Markets | **Live Stream Simulator** | `/live-streaming` | Watch a simulated FIX session, or connect to your own WebSocket feed, with gap and latency alerts. |
+| Markets | **Live FIX Feed** | `/live-streaming` | Watch a simulated FIX session, or connect to your own WebSocket feed, with gap and latency alerts. |
 | Markets | **Global Market Hours** | `/market-hours` | See which of 28 exchanges are open now, with local times, holidays and a day and night globe. |
 | Markets | **Multi-Algo Studio** | `/multi-algo` | Test indicator strategies on market data with trading costs, and keep a paper trading ledger. |
 

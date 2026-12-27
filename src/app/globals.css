@@ -681,6 +681,15 @@ body.theme-matrix .matrix-mono-text {
   .ws-side { flex: none; width: var(--ws-width); max-width: 45vw; display: flex; flex-direction: column; min-height: 0; }
   .ws-side-body { display: flex; flex: 1 1 0%; flex-direction: column; min-height: 0; overflow-y: auto; }
   .ws-side-body > * { flex: none; }
+  .ws-side-body > :last-child:not(.ws-docked) { padding-bottom: 0.875rem; }
+  /* With nothing to stretch, the left pane ends where its content ends. */
+  .ws-left:not(:has(> .ws-side-body > section > .fx-body > :is(.fx-drop, textarea))) { align-self: flex-start; max-height: 100%; }
+  .ws-left:not(:has(> .ws-side-body > section > .fx-body > :is(.fx-drop, textarea))) .ws-side-body { flex: 0 1 auto; }
+  /* A soft edge shows that a pane goes on above or below. */
+  .ws-side-body {
+    background: linear-gradient(var(--card) 40%, transparent) 0 0 / 100% 1.5rem local no-repeat, linear-gradient(transparent, var(--card) 60%) 0 100% / 100% 1.5rem local no-repeat,
+      linear-gradient(var(--shade-4), transparent) 0 0 / 100% 0.5rem scroll no-repeat, linear-gradient(transparent, var(--shade-4)) 0 100% / 100% 0.5rem scroll no-repeat;
+  }
   /* The place to drop or paste takes the height that is left, so the pane has no empty end. */
   .ws-side-body > section:has(> .fx-body > :is(.fx-drop, textarea)) { flex: 1 0 auto; }
   .ws-side-body > section:has(> .fx-body > :is(.fx-drop, textarea)), .ws-side-body > section > .fx-body:has(> :is(.fx-drop, textarea)), .ws-side-body > section > .fx-body > .fx-drop { display: flex; flex-direction: column; }

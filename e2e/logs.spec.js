@@ -90,3 +90,23 @@ test('a long log is paged, loads rows while scrolling, and shows a message chose
   await list.getByRole('button', { name: 'Raw' }).click();
   await expect(rows.first()).toContainText('8=FIX.4.4|9=100');
 });
+
+test('files can be added and removed after sorting, and the totals follow', async ({ page }) => {
+  const total = page.locator('dl > div', { has: page.getByText('Messages', { exact: true }) }).locator('dd').first();
+  await load(page);
+  await expect(total).toHaveText('4');
+  // A second file with a name that is already taken keeps its own messages.
+  await page.getByLabel('Add files').setInputFiles([
+    { name: 'desk.log', mimeType: '', buffer: Buffer.from(ORDER.replace('C1', 'C7')) },
+    { name: 'third.log', mimeType: '', buffer: Buffer.from([FILL, FILL].join('\n').replaceAll('C1', 'C8')) },
+  ]);
+  await expect(total).toHaveText('7');
+  const files = page.getByRole('region', { name: 'Files (4)' });
+  await expect(files.getByText('desk (2).log')).toBeVisible();
+  await files.getByRole('button', { name: 'Remove third.log' }).click();
+  await expect(total).toHaveText('5');
+  await page.getByRole('button', { name: 'Merged' }).click();
+  await expect(page.getByText('1 to 5 of 5 messages')).toBeVisible();
+  await page.reload();
+  await expect(total).toHaveText('5');
+});

@@ -155,7 +155,7 @@ export default function LatencyPage() {
 
   return (
     <Workspace
-      id="latency" icon={Activity} title="Latency" description="How long each message and each order's round trip took, and which were slow."
+      id="latency" icon={Activity} title="Latency Dashboard" description="How long each message and each order's round trip took, and which were slow."
       actions={log && <>
         <button type="button" title="Download as CSV" aria-label="Download as CSV" onClick={exportCSV} className="fx-icon-btn" disabled={loading || !messages.length}><Download aria-hidden="true" /></button>
         <button type="button" title="Reset" aria-label="Reset" onClick={reset} className="fx-icon-btn" disabled={loading}><RotateCcw aria-hidden="true" /></button>

@@ -48,3 +48,32 @@ test('FIXi: a new chat can be undone, and a message is read field by field', asy
   await page.getByRole('button', { name: 'Bring the chat back' }).click();
   await expect(page.getByText('Problems in this message')).toBeVisible();
 });
+
+test('Code: the task is shown as text, and the code can be edited while the editor cannot load', async ({ page }) => {
+  await page.route('**/cdn.jsdelivr.net/**', () => {}); // never answers, as on a strict network
+  await page.goto('/coderunner');
+  await page.getByRole('textbox', { name: 'Code' }).fill('print(1)');
+  await expect(page.getByRole('heading', { name: 'Objective' })).toBeVisible();
+  await expect(page.getByText('## Objective')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit the task' }).click();
+  await expect(page.getByRole('textbox', { name: 'Task' })).toHaveValue(/## Objective/);
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Code' })).toHaveValue('print(1)');
+});
+
+test('Whiteboard: undo and redo are off until there is something to undo', async ({ page }) => {
+  await page.goto('/draw');
+  const undo = page.getByRole('button', { name: 'Undo' });
+  const redo = page.getByRole('button', { name: 'Redo' });
+  await expect(undo).toBeDisabled();
+  const box = await page.locator('canvas').boundingBox();
+  await page.mouse.move(box.x + 60, box.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 120, box.y + 90);
+  await page.mouse.up();
+  await expect(redo).toBeDisabled();
+  await undo.click();
+  await expect(undo).toBeDisabled();
+  await redo.click();
+  await expect(redo).toBeDisabled();
+});

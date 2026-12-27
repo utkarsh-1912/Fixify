@@ -62,9 +62,13 @@ export default function Globe({ markets, time, selected, onSelect }) {
   for (const dot of [...dots].sort((a, b) => weight(a) - weight(b))) {
     const { m, p } = dot;
     if (weight(dot) && !((m.tier === 'major' || m.status === 'regular') && p.cosC > 0.45)) continue;
-    const box = { x: p.x + 11, y: p.y, width: m.name.length * 7.4 + 20 };
-    if (weight(dot) && named.some((n) => Math.abs(n.y - box.y) < 26 && n.x < box.x + box.width + 14 && box.x < n.x + n.width + 14)) continue;
-    named.push({ id: m.id, ...box });
+    const width = m.name.length * 7.4 + 20;
+    const places = [[p.x + 11, p.y], [p.x - 11 - width, p.y], [p.x - width / 2, p.y - 22], [p.x - width / 2, p.y + 22]].map(([x, y]) => ({ x, y, width }));
+    const free = (box) =>
+      !named.some((n) => Math.abs(n.y - box.y) < 26 && n.x < box.x + width + 4 && box.x < n.x + n.width + 4) &&
+      !dots.some((d) => d !== dot && Math.abs(d.p.y - box.y) < 19 && d.p.x > box.x - 7 && d.p.x < box.x + width + 7);
+    const box = places.find(free) || (weight(dot) ? null : places[0]); // the chosen one is always named
+    if (box) named.push({ m, p, ...box });
   }
 
   return (
@@ -90,18 +94,19 @@ export default function Globe({ markets, time, selected, onSelect }) {
         <path d={land.day} stroke="var(--shade-2)" strokeWidth="4.5" strokeLinecap="round" fill="none" suppressHydrationWarning />
         {dots.map(({ m, p }) => {
           const open = m.status === 'regular';
-          const labelled = named.some((n) => n.id === m.id);
-          const width = m.name.length * 7.4 + 20;
           return (
             <g key={m.id} opacity={p.edgeOpacity} className="cursor-pointer" onClick={() => onSelect(m)} onPointerEnter={() => setHovered(m.id)} onPointerLeave={() => setHovered(null)} suppressHydrationWarning>
               {open && <circle cx={p.x} cy={p.y} r="12" fill="var(--primary)" opacity="0.2" className="motion-safe:animate-pulse" />}
               <circle cx={p.x} cy={p.y} r="6" fill={open ? 'var(--primary)' : 'var(--card)'} stroke="var(--primary)" strokeWidth="2" />
-              {labelled && (
-                <>
-                  <rect x={p.x + 11} y={p.y - 12} width={width} height="24" rx="12" fill={open ? 'var(--primary)' : 'var(--card)'} stroke="var(--primary-border)" />
-                  <text x={p.x + 11 + width / 2} y={p.y + 4.5} textAnchor="middle" fontSize="12.5" fontWeight="600" fill={open ? 'var(--card)' : 'var(--foreground)'}>{m.name}</text>
-                </>
-              )}
+            </g>
+          );
+        })}
+        {named.toReversed().map(({ m, p, x, y, width }) => {
+          const open = m.status === 'regular';
+          return (
+            <g key={m.id} opacity={p.edgeOpacity} className="cursor-pointer" onClick={() => onSelect(m)} suppressHydrationWarning>
+              <rect x={x} y={y - 12} width={width} height="24" rx="12" fill={open ? 'var(--primary)' : 'var(--card)'} stroke="var(--primary-border)" />
+              <text x={x + width / 2} y={y + 4.5} textAnchor="middle" fontSize="12.5" fontWeight="600" fill={open ? 'var(--card)' : 'var(--foreground)'}>{m.name}</text>
             </g>
           );
         })}

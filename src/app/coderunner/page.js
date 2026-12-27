@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { BookOpen, Check, Columns2, Copy, Cpu, CornerDownLeft, Eraser, Maximize2, Minimize2, Play, RotateCcw, Rows2, Terminal, Undo2 } from 'lucide-react';
+import { BookOpen, Check, Columns2, Copy, Cpu, CornerDownLeft, Eraser, Maximize2, Minimize2, Pencil, Play, RotateCcw, Rows2, Terminal, Undo2 } from 'lucide-react';
 import Dialog from '@/components/Dialog';
 import Loader from '@/components/Loader';
+import Markdown from '@/components/Markdown';
 import Workspace, { PaneSection } from '@/components/Workspace';
 import { defaultDescription, skeletons, templates } from '@/lib/codeTemplates';
 import { copyText } from '@/lib/copyText';
@@ -52,6 +53,7 @@ export default function CodePage() {
   const [undo, setUndo] = useState(null);
   const [large, setLarge] = useState('');
   const [focus, setFocus] = useState(false);
+  const [editTask, setEditTask] = useState(false);
   const [copied, setCopied] = useState(false);
   const theme = useEditorTheme();
   const area = useRef(null);
@@ -91,8 +93,10 @@ export default function CodePage() {
   };
   const copy = async () => { if (await copyText(result.text)) { setCopied(true); setTimeout(() => setCopied(false), 1500); } };
 
-  const editor = (size) => <Editor loading={<Loader className="h-10 w-10 text-[var(--primary)]" />} height="100%" language={current} value={slot.code} onChange={(code) => edit({ code: code || '' })} theme={theme} options={{ fontSize: size, minimap: { enabled: false }, lineNumbersMinChars: 3, automaticLayout: true, scrollBeyondLastLine: false, scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 } }} />;
-  const task = (height) => <textarea aria-label="Task" value={slot.description} onChange={(e) => edit({ description: e.target.value })} placeholder="What should the program do?" className={`fx-input block w-full resize-y !p-2.5 ${height}`} />;
+  // The editor comes from a public download site. Until it arrives, or if a network blocks it, a plain box holds the same code.
+  const editor = (size) => <Editor loading={<textarea aria-label="Code" value={slot.code} onChange={(e) => edit({ code: e.target.value })} spellCheck={false} className="h-full w-full resize-none bg-transparent px-10 py-0 font-mono leading-snug outline-none" style={{ fontSize: size }} />} height="100%" language={current} value={slot.code} onChange={(code) => edit({ code: code || '' })} theme={theme} options={{ fontSize: size, minimap: { enabled: false }, lineNumbersMinChars: 3, automaticLayout: true, scrollBeyondLastLine: false, scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 } }} />;
+  const taskText = (height) => <textarea aria-label="Task" value={slot.description} onChange={(e) => edit({ description: e.target.value })} placeholder="What should the program do?" className={`fx-input block w-full resize-y !p-2.5 ${height}`} />;
+  const task = (height) => (editTask || !slot.description.trim() ? taskText(height) : <div className={`overflow-y-auto text-sm leading-relaxed text-[var(--text-muted)] ${height}`}><Markdown text={slot.description} /></div>);
   const input = (height) => <textarea aria-label="Input" value={slot.stdin} onChange={(e) => edit({ stdin: e.target.value })} placeholder="What the program reads from standard input" spellCheck={false} className={`fx-input block w-full resize-y !p-2.5 font-mono ${height}`} />;
   const output = running ? <div role="status" className="flex items-center gap-2 text-[var(--text-muted)]"><Loader className="h-5 w-5" /> Running…</div>
     : result ? result.text : <span className="font-sans text-[var(--text-muted)]">Press Run to see what the program prints.</span>;
@@ -103,25 +107,28 @@ export default function CodePage() {
       id="code" icon={Terminal} title="Code Sandbox" description="Write and run a small FIX program in Python, C++ or Java." className={focus ? 'ws-focus' : ''} flush
       actions={<>
         <select aria-label="Language" value={current} onChange={(e) => { setLang(e.target.value); setResult(null); }} className="fx-input">{Object.entries(LANGUAGES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
-        {undo?.lang === current && <button type="button" title="Undo: bring the previous code back" aria-label="Bring the previous code back" onClick={() => { setSlots((all) => ({ ...all, [current]: undo.slot })); setUndo(null); }} className="fx-icon-btn"><Undo2 aria-hidden="true" /></button>}
-        <button type="button" title="Start again from the example" aria-label="Start again from the example" onClick={() => replace(example(current))} className="fx-icon-btn"><RotateCcw aria-hidden="true" /></button>
-        <button type="button" title="Clear everything" aria-label="Clear everything" onClick={() => replace(blank(current))} className="fx-icon-btn"><Eraser aria-hidden="true" /></button>
-        <button type="button" title={row ? 'Put the output below' : 'Put the output beside the editor'} aria-label={row ? 'Put the output below' : 'Put the output beside the editor'} onClick={() => setBeside(row ? 'no' : 'yes')} className="fx-icon-btn !hidden lg:!inline-flex">{row ? <Rows2 aria-hidden="true" /> : <Columns2 aria-hidden="true" />}</button>
         <button type="button" title={focus ? 'Leave full screen' : 'Full screen'} aria-label={focus ? 'Leave full screen' : 'Full screen'} onClick={() => setFocus(!focus)} className="fx-icon-btn">{focus ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}</button>
         <button type="button" onClick={run} disabled={running || !slot.code.trim()} title="Run" className="fx-btn-primary"><Play className="h-4 w-4" aria-hidden="true" /><span>{running ? 'Running…' : 'Run'}</span></button>
       </>}
       left={<>
-        <PaneSection collapsible title="Task" actions={bigger('task', 'task')}>{task('h-40 lg:h-72')}</PaneSection>
+        <PaneSection collapsible title="Task" actions={<span className="flex">{slot.description.trim() && <button type="button" title={editTask ? 'Done' : 'Edit the task'} aria-label={editTask ? 'Done editing the task' : 'Edit the task'} aria-pressed={editTask} onClick={() => setEditTask(!editTask)} className="fx-icon-btn">{editTask ? <Check aria-hidden="true" /> : <Pencil aria-hidden="true" />}</button>}{bigger('task', 'task')}</span>}>{task('h-40 lg:h-72')}</PaneSection>
         <PaneSection collapsible title="Input" actions={bigger('input', 'input')}>{input('h-28')}</PaneSection>
       </>}
       leftTitle="Task and input" leftWidth={320}
     >
       <div ref={area} className={`flex min-h-0 flex-1 flex-col ${row ? 'lg:flex-row' : ''}`}>
-        <Area icon={Terminal} title="Editor" actions={bigger('editor', 'editor')} className="h-96 shrink-0 lg:h-auto lg:basis-[var(--share)]" style={{ '--share': `${share}%` }}><div className="min-h-0 flex-1 overflow-hidden">{editor(13)}</div></Area>
+        <Area icon={Terminal} title="Editor" actions={<>
+        {undo?.lang === current && <button type="button" title="Undo: bring the previous code back" aria-label="Bring the previous code back" onClick={() => { setSlots((all) => ({ ...all, [current]: undo.slot })); setUndo(null); }} className="fx-icon-btn"><Undo2 aria-hidden="true" /></button>}
+        <button type="button" title="Start again from the example" aria-label="Start again from the example" onClick={() => replace(example(current))} className="fx-icon-btn"><RotateCcw aria-hidden="true" /></button>
+        <button type="button" title="Clear everything" aria-label="Clear everything" onClick={() => replace(blank(current))} className="fx-icon-btn"><Eraser aria-hidden="true" /></button>
+          {bigger('editor', 'editor')}
+        </>} className="h-96 shrink-0 lg:h-auto lg:basis-[var(--share)]" style={{ '--share': `${share}%` }}><div className="min-h-0 flex-1 overflow-hidden">{editor(13)}</div></Area>
         <div role="separator" tabIndex={0} aria-label="Resize the editor" aria-orientation={row ? 'vertical' : 'horizontal'} aria-valuenow={share} aria-valuemin={15} aria-valuemax={85} onPointerDown={resize} onKeyDown={nudge} className={`hidden shrink-0 touch-none bg-[var(--border)] hover:bg-[var(--primary)] focus-visible:bg-[var(--primary)] lg:block ${row ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize'}`} />
         <Area
           icon={Cpu} title="Output" className="min-h-48 flex-1 border-t border-[var(--border)] lg:border-t-0"
-          actions={<>{result && <span className={`mr-1 text-sm font-medium ${result.good ? 'text-ok' : 'text-bad'}`}>{result.status}</span>}{result && <button type="button" title={copied ? 'Copied' : 'Copy'} aria-label="Copy the output" onClick={copy} className="fx-icon-btn">{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</button>}{bigger('output', 'output')}</>}
+          actions={<>{result && <span className={`mr-1 text-sm font-medium ${result.good ? 'text-ok' : 'text-bad'}`}>{result.status}</span>}{result && <button type="button" title={copied ? 'Copied' : 'Copy'} aria-label="Copy the output" onClick={copy} className="fx-icon-btn">{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</button>}
+<button type="button" title={row ? 'Put the output below' : 'Put the output beside the editor'} aria-label={row ? 'Put the output below' : 'Put the output beside the editor'} onClick={() => setBeside(row ? 'no' : 'yes')} className="fx-icon-btn !hidden lg:!inline-flex">{row ? <Rows2 aria-hidden="true" /> : <Columns2 aria-hidden="true" />}</button>
+{bigger('output', 'output')}</>}
         >
           <div className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words px-2.5 py-2 font-mono text-xs leading-relaxed">{output}</div>
           {result?.time && <p className="shrink-0 px-2.5 pb-2 text-xs text-[var(--text-muted)]">{result.time} s, {Number(result.memory || 0).toLocaleString('en-US')} KB of memory</p>}

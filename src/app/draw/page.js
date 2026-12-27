@@ -18,6 +18,8 @@ export default function WhiteboardPage() {
   const [fullscreen, setFullscreen] = useState(false);
 
   const undoStack = useRef([]);
+  const [steps, setSteps] = useState({ undo: false, redo: false });
+  const countSteps = () => setSteps({ undo: undoStack.current.length > 1, redo: redoStack.current.length > 0 });
   const redoStack = useRef([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -146,6 +148,7 @@ export default function WhiteboardPage() {
     if (!canvas || !ctxRef.current || canvas.width < 1 || canvas.height < 1) return;
     undoStack.current.push(ctxRef.current.getImageData(0, 0, canvas.width, canvas.height));
     if (undoStack.current.length > 50) undoStack.current.shift();
+    countSteps();
 
     // Persist drawing
     if (isLoaded) {
@@ -174,12 +177,14 @@ export default function WhiteboardPage() {
     if (undoStack.current.length < 2) return;
     redoStack.current.push(undoStack.current.pop());
     show(undoStack.current.at(-1));
+    countSteps();
   };
   const redo = () => {
     const next = redoStack.current.pop();
     if (!next) return;
     undoStack.current.push(next);
     show(next);
+    countSteps();
   };
 
   const handleStart = (e) => {
@@ -193,8 +198,8 @@ export default function WhiteboardPage() {
       ctxRef.current.fillStyle = color;
       ctxRef.current.font = `${lineWidth * 5}px Arial`;
       ctxRef.current.fillText(text, x, y);
-      saveState();
       redoStack.current = [];
+      saveState();
     }
   };
 
@@ -211,14 +216,14 @@ export default function WhiteboardPage() {
     e.preventDefault();
     ctxRef.current.closePath();
     setDrawing(false);
-    saveState();
     redoStack.current = [];
+    saveState();
   };
 
   const clearCanvas = () => {
     ctxRef.current.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-    saveState();
     redoStack.current = [];
+    saveState();
   };
 
   const downloadCanvas = () => {
@@ -247,8 +252,8 @@ export default function WhiteboardPage() {
         <input type="color" aria-label="Color" title="Color" value={color} onChange={(e) => setColor(e.target.value)} className="h-8 w-9 cursor-pointer rounded-md border border-[var(--border)] bg-[var(--background)] p-1" />
         <label className="flex items-center gap-2 text-[var(--text-muted)]">Size <input type="range" min="1" max="10" value={lineWidth} onChange={(e) => setLineWidth(Number(e.target.value))} className="w-24" /></label>
         <div className="ml-auto flex items-center gap-0.5">
-          <button type="button" onClick={undo} className="fx-icon-btn" title="Undo" aria-label="Undo"><Undo2 aria-hidden="true" /></button>
-          <button type="button" onClick={redo} className="fx-icon-btn" title="Redo" aria-label="Redo"><Redo2 aria-hidden="true" /></button>
+          <button type="button" onClick={undo} disabled={!steps.undo} className="fx-icon-btn" title="Undo" aria-label="Undo"><Undo2 aria-hidden="true" /></button>
+          <button type="button" onClick={redo} disabled={!steps.redo} className="fx-icon-btn" title="Redo" aria-label="Redo"><Redo2 aria-hidden="true" /></button>
           <button type="button" onClick={clearCanvas} className="fx-icon-btn hover:text-bad" title="Clear the board" aria-label="Clear the board"><Trash2 aria-hidden="true" /></button>
           <button type="button" onClick={downloadCanvas} className="fx-icon-btn" title="Save as an image" aria-label="Save as an image"><Download aria-hidden="true" /></button>
           <button type="button" onClick={toggleFullscreen} className="fx-icon-btn" title={fullscreen ? "Exit full screen" : "Full screen"} aria-label={fullscreen ? "Exit full screen" : "Full screen"}>{fullscreen ? <X aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}</button>

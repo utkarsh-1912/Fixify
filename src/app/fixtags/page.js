@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, Check, Copy, Search, Upload } from 'lucide-react';
+import { BookOpen, Check, Copy, Search, Plus } from 'lucide-react';
 import Chips from '@/components/Chips';
 import { Field } from '@/components/Option';
 import Pager from '@/components/Pager';
@@ -92,7 +92,7 @@ export default function DictionaryPage() {
   return (
     <Workspace
       id="dictionary" icon={BookOpen} title="FIX Dictionary" description="Look up any FIX field: its name, type and allowed values, in every version from 4.0 to 5.0."
-      actions={<Link href="/custom-dialect" title="Add your own dictionary" className="fx-btn-secondary"><Upload className="h-4 w-4" aria-hidden="true" /> Add your own</Link>}
+      actions={<Link href="/custom-dialect" title="Add your own dictionary" className="fx-btn-secondary fx-keep-text"><Plus className="h-4 w-4" aria-hidden="true" /> Custom</Link>}
       left={<>
         <PaneSection title="Search">
           <label className="relative block"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />

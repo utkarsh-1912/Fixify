@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { DndContext, DragOverlay, MouseSensor, pointerWithin, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
-import { Columns3, LayoutGrid, Link2, List, Plus, Search, Settings, X } from 'lucide-react';
+import { Columns3, LayoutGrid, Link2, List, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import {
   DEFAULT_COLUMNS, DEFAULT_ROWS, activeBlockers, assignees, boardStats, createTask, deleteTask, doneColumnId,
   filterTasks, moveTask, normalizeBoard, placeTask, updateTask,
@@ -154,7 +154,7 @@ export default function KanbanPage() {
       id="tasks" icon={LayoutGrid} title="Kanban Tasks" description="Plan the work, see what is stuck and move it along."
       actions={<>
         <Tabs label="View" options={VIEWS} value={view} onChange={setView} />
-        <button title="Board settings" type="button" onClick={() => setSettings(true)} className="fx-btn-secondary"><Settings className="h-4 w-4" aria-hidden="true" /> Board settings</button>
+        <button title="Board settings" type="button" onClick={() => setSettings(true)} className="fx-btn-secondary"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Board settings</button>
         <button title="New task" type="button" onClick={() => setEditing({})} className="fx-btn-primary"><Plus className="h-4 w-4" aria-hidden="true" /> New task</button>
       </>}
     >
