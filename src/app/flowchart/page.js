@@ -55,6 +55,7 @@ function FlowPage() {
   const [speed, setSpeed] = useState('1000');
   const sheet = useRef(null);
   const fileInput = useRef(null);
+  const latest = useRef(null);
 
   const chart = history.present;
   const sequence = useMemo(() => readSequence(log?.text), [log]);
@@ -89,13 +90,19 @@ function FlowPage() {
   }, []);
   useEffect(() => {
     if (!ready) return;
-    const timer = setTimeout(() => {
+    const store = () => {
       const plain = readChart(chart);
       localStorage.setItem(KEYS.nodes, JSON.stringify(plain.nodes));
       localStorage.setItem(KEYS.edges, JSON.stringify(plain.edges));
-    }, 300);
-    return () => clearTimeout(timer);
+    };
+    // Dragging changes the chart many times a second, so saving waits a moment, but never past leaving the page.
+    let saved = false;
+    const timer = setTimeout(() => { saved = true; store(); }, 300);
+    const leave = () => { if (!saved) store(); };
+    window.addEventListener('pagehide', leave);
+    return () => { clearTimeout(timer); window.removeEventListener('pagehide', leave); latest.current = saved ? null : store; };
   }, [ready, chart]);
+  useEffect(() => () => latest.current?.(), []); // going to another tool: write what was still waiting
   useEffect(() => {
     if (!ready) return;
     localStorage.setItem(KEYS.mode, mode);

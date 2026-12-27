@@ -15,6 +15,13 @@ test('a scenario becomes a sequence with details, playback and a flowchart copy'
   await expect(boxes(page)).toHaveCount(5);
   await page.reload();
   await expect(boxes(page)).toHaveCount(5);
+
+  // Leaving for another tool straight after a change keeps it too.
+  await page.getByTitle('Click or drag to add: End').click();
+  await page.evaluate(() => document.querySelector('footer a[href="/about"]').click());
+  await expect(page).toHaveURL(/about/);
+  await page.goBack();
+  await expect(boxes(page)).toHaveCount(6);
 });
 
 test('build a chart: add, connect, rename, undo, save as a template', async ({ page }) => {
