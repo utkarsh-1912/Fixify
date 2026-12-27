@@ -294,7 +294,7 @@ export default function FIXDictionaryPage() {
     >
 
       {/* Stats indicators */}
-      <div className="flex items-center justify-between text-xs font-mono px-1" style={{ color: 'var(--text-muted)' }}>
+      <div className="flex items-center justify-between text-xs font-mono px-3 pt-1" style={{ color: 'var(--text-muted)' }}>
         <span>
           Showing {displayedFields.length} of {filteredFields.length} matching tags (Page {currentPage} of {totalPages})
         </span>
