@@ -25,7 +25,7 @@ function Transfer({ t, session, connected }) {
   }[t.state];
   const Arrow = t.dir === 'in' ? ArrowDown : ArrowUp;
   return (
-    <li className="space-y-1.5 py-2.5 first:pt-0 last:pb-0" aria-label={t.name}>
+    <li className="space-y-1.5 py-2 first:pt-0 last:pb-0" aria-label={t.name}>
       <div className="flex flex-wrap items-center gap-2">
         <Arrow className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-label={t.dir === 'in' ? 'Receiving' : 'Sending'} />
         <div className="min-w-0 flex-1 basis-40">
@@ -58,7 +58,7 @@ export default function DirectPanel({ room, onOpen, onJoin, onSend, sendable, au
     const code = readCode(typed);
     return (
       <div className="space-y-3">
-        {room?.error && <p role="alert" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm">{room.error}</p>}
+        {room?.error && <p role="alert" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm">{room.error}</p>}
         <Panel title="Direct transfer" actions={<Tabs label="Start or join" options={ROLES} value={role} onChange={setRole} />}>
           {role === 'open' ? <>
             <p className="mb-3 text-sm text-[var(--text-muted)]">You get a private code to share, and you approve each device that joins. Files can go both ways, and devices that join later get what you already shared.</p>
@@ -83,7 +83,7 @@ export default function DirectPanel({ room, onOpen, onJoin, onSend, sendable, au
   const url = `${window.location.origin}/fixdrop#room=${room.code}`;
   return (
     <>
-      {room.error && <p role="alert" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm">{room.error}</p>}
+      {room.error && <p role="alert" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm">{room.error}</p>}
       <Panel icon={DoorOpen} title={room.role === 'host' ? 'Your room' : 'Joined room'} actions={<button type="button" onClick={() => room.close()} className="fx-btn-secondary fx-btn-sm">{room.role === 'host' ? 'End room' : 'Leave'}</button>}>
         {room.role === 'host' ? (
           <div className="space-y-3">
@@ -101,7 +101,7 @@ export default function DirectPanel({ room, onOpen, onJoin, onSend, sendable, au
         {!peers.length ? <p className="text-sm text-[var(--text-muted)]">No devices yet. Share the code, the link or the QR code. You can already add items: they wait for the first device.</p> : (
           <ul className="divide-y divide-[var(--border)]">
             {peers.map((peer) => (
-              <li key={peer.address} className="flex flex-wrap items-center gap-2 py-2.5 first:pt-0 last:pb-0">
+              <li key={peer.address} className="flex flex-wrap items-center gap-2 py-2 first:pt-0 last:pb-0">
                 <div className="min-w-0 flex-1 basis-48">
                   <p className="truncate text-sm font-medium">{peer.name}</p>
                   <p className="text-xs text-[var(--text-muted)]">{peer.approved ? STATES[peer.state] : <>Wants to join. Let it in only if it shows <strong className="font-mono text-sm text-[var(--foreground)]">{peer.check}</strong></>}</p>

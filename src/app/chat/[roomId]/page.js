@@ -143,7 +143,7 @@ function Room({ roomId, me, onMe }) {
       leftTitle="Rooms and people" leftWidth={260}
     >
       <div className="flex h-[calc(100dvh-13rem)] min-h-80 flex-col lg:h-auto lg:min-h-0 lg:flex-1">
-        <div ref={list} role="log" aria-label="Messages" className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4">
+        <div ref={list} role="log" aria-label="Messages" className="min-h-0 flex-1 overflow-y-auto px-2.5 py-4 sm:px-3">
           {messages.length === 0 ? <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-[var(--text-muted)]"><MessageSquare className="h-8 w-8" aria-hidden="true" /><p>No messages yet. Everyone with the passphrase can read what you write here.</p></div> : (
             <ul className="space-y-4">{messages.map((m) => (
               <Message
@@ -154,7 +154,7 @@ function Room({ roomId, me, onMe }) {
             ))}</ul>
           )}
         </div>
-        {note && <p role="alert" className="px-4 pb-2 text-sm text-bad">{note}</p>}
+        {note && <p role="alert" className="px-3 pb-2 text-sm text-bad">{note}</p>}
         <div className="flex items-end gap-1.5 border-t border-[var(--border)] p-2.5">
           <button type="button" title="Add an emoji" aria-label="Add an emoji" onClick={() => setPopup('emoji')} className="fx-icon-btn"><Smile aria-hidden="true" /></button>
           <button type="button" title="Share parts of your workspace" aria-label="Share parts of your workspace" onClick={() => setPopup('share')} className="fx-icon-btn"><Share2 aria-hidden="true" /></button>
@@ -173,7 +173,7 @@ function Room({ roomId, me, onMe }) {
       {popup === 'pinned' && (
         <Dialog title="Pinned messages" icon={Pin} size="md" onClose={close}>
           {pinned.length === 0 && <p className="text-[var(--text-muted)]">Nothing is pinned any more.</p>}
-          {pinned.map((m) => <article key={m.id} className="space-y-1.5 rounded-xl border border-[var(--border)] p-3"><p className="text-xs text-[var(--text-muted)]"><strong className="text-[var(--foreground)]">{m.sender}</strong> {time(m.timestamp)}</p><MessageText message={m} /><div className="flex gap-2"><button type="button" onClick={() => jump(m.id)} className="fx-btn-secondary fx-btn-sm">Show in the chat</button><button type="button" onClick={() => attempt(() => room.pin(m.id))} className="fx-btn-secondary fx-btn-sm">Unpin</button></div></article>)}
+          {pinned.map((m) => <article key={m.id} className="space-y-1.5 rounded-xl border border-[var(--border)] p-2.5"><p className="text-xs text-[var(--text-muted)]"><strong className="text-[var(--foreground)]">{m.sender}</strong> {time(m.timestamp)}</p><MessageText message={m} /><div className="flex gap-2"><button type="button" onClick={() => jump(m.id)} className="fx-btn-secondary fx-btn-sm">Show in the chat</button><button type="button" onClick={() => attempt(() => room.pin(m.id))} className="fx-btn-secondary fx-btn-sm">Unpin</button></div></article>)}
         </Dialog>
       )}
       {popup === 'settings' && (

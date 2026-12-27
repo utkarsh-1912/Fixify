@@ -13,10 +13,10 @@ function PayloadPreview({ text, delimiter }) {
   const Icon = open ? ChevronDown : ChevronRight;
   return (
     <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--card)]">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full cursor-pointer items-center gap-1.5 px-3.5 py-2.5 text-left text-xs font-bold text-[var(--text-muted)]">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full cursor-pointer items-center gap-1.5 px-2.5 py-2 text-left text-xs font-bold text-[var(--text-muted)]">
         <Icon className="h-3 w-3" /> Payload preview (first line)
       </button>
-      {open && <div className="select-all px-3.5 pb-3"><SohVisualizer content={firstLine(text)} delimiter={delimiter} /></div>}
+      {open && <div className="select-all px-2.5 pb-2.5"><SohVisualizer content={firstLine(text)} delimiter={delimiter} /></div>}
     </div>
   );
 }
@@ -44,7 +44,7 @@ export default function LogInput({ label, value, onChange, placeholder, delimite
           onFiles={async ([file]) => onChange(await readTextFile(file), file.name)}
         />
       ) : (
-        <LogTextarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} className="fx-input block h-44 w-full resize-y !p-4" />
+        <LogTextarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} className="fx-input block h-44 w-full resize-y !p-3" />
       )}
       {!source && value.trim() && <PayloadPreview text={value} delimiter={delimiter} />}
     </SourceBox>

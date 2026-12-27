@@ -47,7 +47,7 @@ function Messages({ items, selected, onSelect }) {
       <RowPager items={items} pageSize={100}>
         {(m) => (
           <li key={m.lineNumber}>
-            <button type="button" aria-pressed={selected === m} onClick={() => onSelect(selected === m ? null : m)} className={`flex w-full cursor-pointer items-baseline justify-between gap-3 rounded-lg border px-3 py-1.5 text-left text-xs ${selected === m ? 'border-[var(--primary)]' : 'border-transparent hover:bg-[var(--card-hover)]'}`}>
+            <button type="button" aria-pressed={selected === m} onClick={() => onSelect(selected === m ? null : m)} className={`flex w-full cursor-pointer items-baseline justify-between gap-3 rounded-lg border px-2.5 py-1.5 text-left text-xs ${selected === m ? 'border-[var(--primary)]' : 'border-transparent hover:bg-[var(--card-hover)]'}`}>
               <span className="min-w-0"><span className="block truncate font-medium">{messageName(m)}</span><span className="text-[var(--text-muted)]">{m.tags[49]} to {m.tags[56]}, line {count(m.lineNumber)}</span></span>
               <span className="shrink-0 font-mono text-[var(--text-muted)]">{time(sentAt(m))}</span>
             </button>
@@ -90,7 +90,7 @@ function Orders({ orders, filter, onFilter, selected, onSelect }) {
   }, [orders, filter, query]);
   return (
     <Panel flush title={`Orders (${count(shown.length)})`} actions={<SearchBox label="Find an order" placeholder="Order, symbol, party or status" value={query} onChange={setQuery} />}>
-      <div className="px-3.5 pb-2.5 pt-1"><Chips label="Which orders" value={filter} onChange={onFilter} options={FILTERS.map(([id, label, test]) => ({ id, label, count: orders.filter(test).length }))} /></div>
+      <div className="px-2.5 pb-2.5 pt-1"><Chips label="Which orders" value={filter} onChange={onFilter} options={FILTERS.map(([id, label, test]) => ({ id, label, count: orders.filter(test).length }))} /></div>
       <div className="overflow-x-auto">
         <table className="fx-table">
           <thead><tr><th>Order</th><th>Symbol</th><th>Side</th><th className="!text-right">Quantity</th><th className="!text-right">Filled</th><th className="!text-right">Average price</th><th>Status</th><th>Last message</th><th>Problems</th></tr></thead>

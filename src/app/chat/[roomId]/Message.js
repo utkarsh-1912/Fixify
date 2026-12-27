@@ -22,7 +22,7 @@ export function MessageText({ message }) {
 function Bundle({ message, applied, onApply, onUndo }) {
   const result = inspectWorkstate(message.plain);
   return (
-    <div className="min-w-56 space-y-2 rounded-lg bg-[var(--card)] p-3 text-[var(--foreground)]">
+    <div className="min-w-56 space-y-2 rounded-lg bg-[var(--card)] p-2.5 text-[var(--foreground)]">
       <p className="flex items-center gap-2 font-semibold"><Package className="h-4 w-4" aria-hidden="true" /> Shared from a workspace</p>
       <ul className="text-xs text-[var(--text-muted)]">
         {Object.entries(result.accepted).map(([part, v]) => <li key={part}>{PARTS[part]}: {v.summary}</li>)}
@@ -52,7 +52,7 @@ export default function Message({ message, own, me, flash, applied, onReact, onM
           {message.isPinned && <span className="flex items-center gap-1"><Pin className="h-3 w-3" aria-hidden="true" /> Pinned</span>}
           {message.sending && <span>Sending…</span>}
         </p>
-        <div onClick={() => setOpen(!open)} className={`rounded-2xl border px-3 py-2 text-sm transition-shadow ${own ? 'rounded-tr-md border-transparent bg-[var(--primary)] text-[var(--background)]' : 'rounded-tl-md border-[var(--border)] bg-[var(--background)]'} ${flash ? 'ring-2 ring-[var(--primary)] ring-offset-2 ring-offset-[var(--card)]' : ''}`}>
+        <div onClick={() => setOpen(!open)} className={`rounded-2xl border px-2.5 py-2 text-sm transition-shadow ${own ? 'rounded-tr-md border-transparent bg-[var(--primary)] text-[var(--background)]' : 'rounded-tl-md border-[var(--border)] bg-[var(--background)]'} ${flash ? 'ring-2 ring-[var(--primary)] ring-offset-2 ring-offset-[var(--card)]' : ''}`}>
           {bundle ? <Bundle message={message} applied={applied} onApply={onApply} onUndo={onUndo} /> : <MessageText message={message} />}
         </div>
         {message.error && <p role="alert" className="mt-1 flex flex-wrap items-center justify-end gap-2 text-xs text-bad">Not sent. {message.error} <button type="button" onClick={onRetry} className="fx-btn-secondary fx-btn-sm"><RotateCcw className="h-3 w-3" aria-hidden="true" /> Try again</button><button type="button" onClick={onDrop} className="cursor-pointer underline">Remove</button></p>}

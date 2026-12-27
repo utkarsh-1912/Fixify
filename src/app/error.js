@@ -29,9 +29,9 @@ export default function ErrorPage({ error, retry }) {
         <Link href="/" className="fx-btn-secondary"><Home className="h-4 w-4" aria-hidden="true" /> Open Logs</Link>
       </>}
       footer={(
-        <details className="rounded-2xl border border-[var(--border)] bg-[var(--card)] px-5 py-4 text-sm">
+        <details className="rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-4 text-sm">
           <summary className="cursor-pointer font-medium">Technical details</summary>
-          <pre className="mt-3 max-h-64 overflow-auto rounded-xl bg-[var(--background)] p-4 text-xs text-[var(--text-muted)]">{details}</pre>
+          <pre className="mt-3 max-h-64 overflow-auto rounded-xl bg-[var(--background)] p-3 text-xs text-[var(--text-muted)]">{details}</pre>
           <button type="button" onClick={copy} className="fx-btn-secondary fx-btn-sm mt-3">{copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />} {copied ? 'Copied' : 'Copy details'}</button>
         </details>
       )}

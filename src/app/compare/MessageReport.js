@@ -12,7 +12,7 @@ function MessageStatus({ label, valid, count, errors, raw, delimiter }) {
   const Icon = valid ? CheckCircle : AlertCircle;
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
-    <div className={`space-y-2 rounded-xl border p-3.5 text-xs ${valid ? 'border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'border-bad/20 bg-bad/5'}`}>
+    <div className={`space-y-2 rounded-xl border p-2.5 text-xs ${valid ? 'border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'border-bad/20 bg-bad/5'}`}>
       <p className={`flex items-center gap-2 font-semibold ${valid ? 'text-[var(--primary)]' : 'text-bad'}`}>
         <Icon className="h-4 w-4" /> {label}: {valid ? 'valid message' : 'validation error'}
         <span className="ml-auto font-mono text-xs text-[var(--text-muted)]">{count} tags</span>
@@ -72,7 +72,7 @@ export default function MessageReport({ pairs, index, onIndex, delimiter, onSele
                 type="button"
                 aria-current={i === index ? 'true' : undefined}
                 onClick={() => { onIndex(i); setPage(1); }}
-                className={`w-full cursor-pointer rounded-lg border px-3 py-2 text-left font-mono text-xs ${i === index ? 'border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'border-transparent hover:bg-[var(--card-hover)]'}`}
+                className={`w-full cursor-pointer rounded-lg border px-2.5 py-2 text-left font-mono text-xs ${i === index ? 'border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'border-transparent hover:bg-[var(--card-hover)]'}`}
               >
                 <span className="flex items-center gap-2 font-bold">
                   Pair #{i + 1}
@@ -85,7 +85,7 @@ export default function MessageReport({ pairs, index, onIndex, delimiter, onSele
         </nav>
       )}
 
-      <section aria-label="Comparison result" className="min-w-0 space-y-5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
+      <section aria-label="Comparison result" className="min-w-0 space-y-5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
         <h2 className="flex flex-wrap items-center gap-2 text-sm font-bold">
           {pairs.length > 1 && `Pair #${index + 1}: `}{pair.msgType1} vs {pair.msgType2}
           <span className={isIdentical(pair) ? 'badge-success' : 'badge-warn'}>{isIdentical(pair) ? 'Identical' : 'Different'}</span>
@@ -121,7 +121,7 @@ export default function MessageReport({ pairs, index, onIndex, delimiter, onSele
         </div>
 
         {shown.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-[var(--border)] p-5 text-center text-xs text-[var(--text-muted)]">
+          <p className="rounded-xl border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--text-muted)]">
             {isIdentical(pair) && filter !== 'all' && !search ? 'These messages have no differences.' : 'No fields match these filters.'}
           </p>
         ) : (

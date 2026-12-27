@@ -50,7 +50,7 @@ async function ask(query, customDialect, history) {
 
 function Verdict({ validation }) {
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 text-sm">
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 text-sm">
       {validation.errors.length === 0 ? <p className="flex items-center gap-2 text-ok"><CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" /> The checksum, length and header are right.</p> : <>
         <p className="font-semibold text-bad">Problems in this message</p>
         <ul className="mt-1 space-y-1">{validation.errors.map((e, i) => <li key={i} className="flex items-start gap-2"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-bad" aria-hidden="true" /><span className="min-w-0 break-words">{e}</span></li>)}</ul>
@@ -156,7 +156,7 @@ export default function InterpreterPage() {
           <Chips label="Subject" value={subject} onChange={setSubject} options={SUBJECTS.map(([id, label]) => ({ id, label }))} />
           <div className="space-y-2 pt-1">
             {suggestQuestions(subject, messages.filter((m) => m.role === 'user').map((m) => m.text), getCustomDialect()).map(({ label, query }) => (
-              <button key={label} type="button" disabled={loading} onClick={() => { send(query); if (window.innerWidth < 1024) setOpen(false); }} className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-left text-sm hover:bg-[var(--card-hover)]">{label}<ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" /></button>
+              <button key={label} type="button" disabled={loading} onClick={() => { send(query); if (window.innerWidth < 1024) setOpen(false); }} className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[var(--border)] px-2.5 py-2 text-left text-sm hover:bg-[var(--card-hover)]">{label}<ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" /></button>
             ))}
           </div>
         </PaneSection>
@@ -165,31 +165,31 @@ export default function InterpreterPage() {
     >
       <div className="flex min-h-[60vh] flex-1 flex-col lg:min-h-0">
         {markets && (
-          <div className="flex items-center gap-2 border-b border-[var(--border)] px-3.5 py-2 text-sm">
+          <div className="flex items-center gap-2 border-b border-[var(--border)] px-2.5 py-2 text-sm">
             <Globe2 className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 truncate">Market hours are loaded.</span>
             <button type="button" onClick={() => setInput('Explain current global market hours impact on FIX order routing and execution latency')} className="fx-btn-secondary fx-btn-sm">What they change</button>
             <button type="button" title="Hide" aria-label="Hide" onClick={() => setMarkets(false)} className="fx-icon-btn"><X aria-hidden="true" /></button>
           </div>
         )}
-        <div ref={list} aria-live="polite" aria-label="Chat" className="min-h-0 flex-1 overflow-y-auto p-4">
+        <div ref={list} aria-live="polite" aria-label="Chat" className="min-h-0 flex-1 overflow-y-auto p-3">
           <div className="mx-auto w-full max-w-4xl space-y-4">
             {messages.map((m, i) => {
               const mine = m.role === 'user';
               return (
                 <div key={i} className={`flex items-start gap-2.5 ${mine ? 'flex-row-reverse' : ''}`}>
                   {face(mine ? User : Bot, mine)}
-                  <div className={`min-w-0 max-w-[85%] space-y-3 rounded-2xl border px-4 py-3 text-sm leading-relaxed ${mine ? 'rounded-tr-md border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'rounded-tl-md border-[var(--border)] bg-[var(--background)]'}`}>
+                  <div className={`min-w-0 max-w-[85%] space-y-3 rounded-2xl border px-3 py-2 text-sm leading-relaxed ${mine ? 'rounded-tr-md border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'rounded-tl-md border-[var(--border)] bg-[var(--background)]'}`}>
                     {mine ? (looksLikeFix(m.text) ? <SohVisualizer content={m.text} /> : <p className="whitespace-pre-wrap break-words">{m.text}</p>) : <div className="space-y-1 break-words"><Answer text={m.text} onAbout={setAbout} /></div>}
                     {m.validation && <Verdict validation={m.validation} />}
                     {m.table && <Fields table={m.table} onTag={(id, version) => setTag({ id, version: version || 'FIX.4.4' })} />}
-                    {!mine && !loading && i === messages.length - 1 && m.related?.length > 0 && <div role="group" aria-label="Ask next" className="flex flex-wrap gap-2">{m.related.slice(0, 3).map((q) => <button key={q} type="button" onClick={() => send(q)} className="cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-1 text-left text-sm hover:bg-[var(--card-hover)]">{q}</button>)}</div>}
+                    {!mine && !loading && i === messages.length - 1 && m.related?.length > 0 && <div role="group" aria-label="Ask next" className="flex flex-wrap gap-2">{m.related.slice(0, 3).map((q) => <button key={q} type="button" onClick={() => send(q)} className="cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-left text-sm hover:bg-[var(--card-hover)]">{q}</button>)}</div>}
                   </div>
                 </div>
               );
             })}
             {messages.length === 1 && !loading && (
               <div className="grid gap-2.5 sm:ml-[2.625rem] sm:grid-cols-2">{STARTERS.map(({ icon: Icon, title, query }) => (
-                <button key={title} type="button" onClick={() => { setInput(query); box.current?.focus(); }} className="flex min-w-0 cursor-pointer items-start gap-3 rounded-2xl border border-[var(--border)] p-3 text-left hover:bg-[var(--card-hover)]">
+                <button key={title} type="button" onClick={() => { setInput(query); box.current?.focus(); }} className="flex min-w-0 cursor-pointer items-start gap-3 rounded-2xl border border-[var(--border)] p-2.5 text-left hover:bg-[var(--card-hover)]">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-faint)]"><Icon className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" /></span>
                   <span className="min-w-0"><span className="block text-sm font-semibold">{title}</span><span className="mt-0.5 line-clamp-2 break-all text-xs text-[var(--text-muted)]">{query}</span></span>
                 </button>
@@ -198,7 +198,7 @@ export default function InterpreterPage() {
             {loading && <div role="status" className="flex items-center gap-2.5 text-sm text-[var(--text-muted)]">{face(Bot, false)}<Loader className="h-5 w-5 text-[var(--primary)]" /> Looking that up…</div>}
           </div>
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="flex shrink-0 items-end gap-2 border-t border-[var(--border)] p-3">
+        <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="flex shrink-0 items-end gap-2 border-t border-[var(--border)] p-2.5">
           <button type="button" title="Common questions" aria-label="Common questions" aria-expanded={open} onClick={() => setOpen(!open)} className="fx-icon-btn"><Sparkles aria-hidden="true" /></button>
           <textarea ref={box} rows={1} aria-label="Your question" value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(input); } else if (e.key === 'Escape') setInput(''); }} placeholder="Ask about FIX, or paste a message" className="fx-input min-w-0 flex-1 resize-none" />
           <button type="submit" title="Send" aria-label="Send" disabled={loading || !input.trim()} className="fx-btn-primary"><Send className="h-4 w-4" aria-hidden="true" /></button>

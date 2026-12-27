@@ -40,7 +40,7 @@ function Box({ id, type, data, selected, sourcePosition = Position.Right, target
           <span className="relative line-clamp-4 w-20 text-center text-[var(--foreground)]">{text}</span>
         </div>
       ) : (
-        <div className={`w-[190px] bg-[var(--card)] px-4 py-2.5 text-center text-[var(--foreground)] ${LOOK[type]}`} style={{ borderColor: border, boxShadow: glow }}>
+        <div className={`w-[190px] bg-[var(--card)] px-3 py-2 text-center text-[var(--foreground)] ${LOOK[type]}`} style={{ borderColor: border, boxShadow: glow }}>
           {text}
           {data.note && <span className="mt-0.5 block truncate text-xs text-[var(--text-muted)]" title={data.note}>{data.note}</span>}
         </div>

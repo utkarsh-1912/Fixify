@@ -12,7 +12,7 @@ export default function GlobalError({ error, retry }) {
   }, [error]);
   return (
     <html lang="en">
-      <body className="flex min-h-screen items-center justify-center bg-[var(--background)] p-4 text-[var(--foreground)]">
+      <body className="flex min-h-screen items-center justify-center bg-[var(--background)] p-3 text-[var(--foreground)]">
         <title>FIXify stopped working</title>
         <main className="w-full max-w-lg rounded-3xl border border-[var(--border)] bg-[var(--card)] p-10">
           <Logo />

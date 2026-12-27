@@ -96,12 +96,12 @@ export default function Workspace({
         <div className="ws-actions">
           {actions}
           {left && (
-            <button type="button" className="ws-toggle" aria-pressed={showLeft} title={`${showLeft ? 'Hide' : 'Show'} ${leftTitle.toLowerCase()}`} aria-label={`${leftTitle} panel`} onClick={() => change({ hideLeft: showLeft })}>
+            <button type="button" className="ws-toggle" aria-pressed={showLeft} title={`${showLeft ? 'Hide' : 'Show'} ${leftTitle.toLowerCase()} panel`} aria-label={`${leftTitle} panel`} onClick={() => change({ hideLeft: showLeft })}>
               <PanelLeft className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
           {right && !onCloseRight && (
-            <button type="button" className="ws-toggle" aria-pressed={showRight} title={`${showRight ? 'Hide' : 'Show'} ${rightTitle.toLowerCase()}`} aria-label={`${rightTitle} panel`} onClick={() => change({ hideRight: showRight })}>
+            <button type="button" className="ws-toggle" aria-pressed={showRight} title={`${showRight ? 'Hide' : 'Show'} ${rightTitle.toLowerCase()} panel`} aria-label={`${rightTitle} panel`} onClick={() => change({ hideRight: showRight })}>
               <PanelRight className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
@@ -135,32 +135,12 @@ export default function Workspace({
   );
 }
 
-/** A faint sketch of the results, so an empty screen shows what will be there. */
-function Preview() {
-  const line = 'rounded-full bg-[var(--shade-4)]';
+/** What the results area says before there are any results. `onExample` offers to fill it with the sample.
+ * On a phone the input comes first, so `start` screens are left out there. */
+export function EmptyState({ icon: Icon, title, children, onExample, start = false, busy = false }) {
   return (
-    <div aria-hidden="true" className="fx-preview pointer-events-none absolute inset-0 flex flex-col gap-3 p-4">
-      <div className="grid grid-cols-4 gap-3">
-        {[50, 70, 40, 60].map((w, i) => <div key={i} className="space-y-3 rounded-2xl border border-[var(--border)] p-4"><div className={`${line} h-2`} style={{ width: `${w}%` }} /><div className={`${line} h-5 w-1/3`} /></div>)}
-      </div>
-      <div className="grid min-h-0 flex-1 grid-cols-[3fr_2fr] gap-3">
-        <div className="flex items-end gap-[3%] rounded-2xl border border-[var(--border)] p-5">
-          {[38, 55, 46, 72, 60, 88, 64, 79, 52, 67, 43, 58].map((h, i) => <div key={i} className="flex-1 rounded-t-md bg-[var(--shade-4)]" style={{ height: `${h}%` }} />)}
-        </div>
-        <div className="space-y-5 rounded-2xl border border-[var(--border)] p-5">
-          {[80, 60, 90, 50, 70, 65].map((w, i) => <div key={i} className="flex items-center gap-3"><div className="h-6 w-6 shrink-0 rounded-lg bg-[var(--shade-4)]" /><div className={`${line} h-2`} style={{ width: `${w}%` }} /></div>)}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** What the results area says before there are any results. `onExample` offers to fill it with the sample. */
-export function EmptyState({ icon: Icon, title, children, onExample, preview = false, busy = false }) {
-  return (
-    <div className={`${(preview || onExample) && !busy ? 'fx-start' : ''} relative flex h-full min-h-72 flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 text-center`}>
-      {(preview || onExample) && <Preview />}
-      <div className="relative flex max-w-xl flex-col items-center gap-3 rounded-3xl bg-[var(--card)] px-6 py-5 shadow-[0_0_2.5rem_2rem_var(--card)]">
+    <div className={`${(start || onExample) && !busy ? 'fx-start fx-dots' : ''} flex h-full min-h-72 flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 text-center`}>
+      <div className="flex max-w-xl flex-col items-center gap-2.5 rounded-3xl bg-[var(--card)] px-3 py-2 shadow-[0_0_2rem_1.5rem_var(--card)]">
       {busy && <Loader className="mb-2 h-16 w-16 text-[var(--primary)]" />}
       {Icon && !busy && <span className="mb-1 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-raised)]"><Icon className="h-6 w-6 text-[var(--primary)]" aria-hidden="true" /></span>}
       <p className="text-lg font-semibold tracking-tight text-[var(--foreground)]">{title}</p>

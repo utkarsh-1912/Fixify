@@ -77,7 +77,8 @@ export default function StudioPage() {
       }
     }
     if (signal.aborted) return;
-    setMarket(merged);
+    // When nothing came back, the prices already on screen stay.
+    setMarket((old) => (failure && !Object.keys(merged).length ? old : merged));
     setError(failure);
     setLoading(false);
   }, [wanted, range]);
@@ -103,12 +104,14 @@ export default function StudioPage() {
     const p = past[signals.sentiment.includes('BUY') ? 'BUY' : 'SELL'];
     return p.rate === null ? <span title={`At least ${MIN_SAMPLE} past signals are needed`}>Only {p.count} signals</span> : <span title={`Right ${p.hits} of ${p.count} times. Likely range: ${p.low}% to ${p.high}%`}>{p.rate}% of {p.count}</span>;
   };
+  // The other tools can read a copied or recorded order, when sharing between tools is on.
+  const share = (built) => { if (isWorkspaceSharingEnabled()) setWorkspaceSession({ rawText: built.pipeMessage, source: 'multi-algo-assistant' }); };
   const record = (o, built) => {
     const id = `EXEC_${Date.now()}`;
     const side = o.side === 'BUY' ? '1' : '2';
     const fill = { id, execId: id, orderId: `ORD_${id.slice(-6)}`, clOrdId: o.clOrdId, symbol: o.symbol, side: o.side, lastPx: Number(o.price), lastQty: Number(o.qty), avgPx: Number(o.price), cumQty: Number(o.qty), execType: 'F', ordStatus: '2', timestamp: new Date().toISOString(), rawText: `8=FIX.4.4|35=8|49=${o.targetCompId}|56=${o.senderCompId}|11=${o.clOrdId}|17=${id}|150=F|39=2|55=${o.symbol}|54=${side}|32=${o.qty}|31=${o.price}|` };
     setExecutions((all) => mergeExecutions(all, [fill]).merged);
-    if (isWorkspaceSharingEnabled()) setWorkspaceSession({ rawText: built.pipeMessage, source: 'multi-algo-assistant' });
+    share(built);
     setNote(`Recorded: ${o.side === 'BUY' ? 'bought' : 'sold'} ${o.qty} ${o.symbol} at ${money(o.price, false, analysed[o.symbol]?.currency)}.`);
     setOrder(null);
   };
@@ -144,9 +147,9 @@ export default function StudioPage() {
       </>}
       leftTitle="Symbols and settings" leftWidth={310}
     >
-      {invented.length > 0 && <div role="alert" className="rounded-2xl border border-warn/40 bg-[var(--card)] px-3.5 py-2.5 text-sm"><strong className="text-warn">Simulated prices.</strong> Live prices are missing for {invented.join(', ')}, so these are made up. Do not trade on them.</div>}
-      {error && <div role="status" className="rounded-2xl border border-bad/30 bg-[var(--card)] px-3.5 py-2.5 text-sm text-bad">{error}</div>}
-      {note && <div role="status" className="rounded-2xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-sm">{note}</div>}
+      {invented.length > 0 && <div role="alert" className="rounded-2xl border border-warn/40 bg-[var(--card)] px-2.5 py-2 text-sm"><strong className="text-warn">Simulated prices.</strong> Live prices are missing for {invented.join(', ')}, so these are made up. Do not trade on them.</div>}
+      {error && <div role="status" className="rounded-2xl border border-bad/30 bg-[var(--card)] px-2.5 py-2 text-sm text-bad">{error}</div>}
+      {note && <div role="status" className="rounded-2xl border border-[var(--border)] bg-[var(--card)] px-2.5 py-2 text-sm">{note}</div>}
       {symbols.length === 0 ? <EmptyState icon={LineChart} title="Your watchlist is empty">Add a symbol on the left to see its signals.</EmptyState> : <>
         <Stats items={[{ label: 'Buy signals', value: tally('BUY') }, { label: 'Sell signals', value: tally('SELL') }, { label: 'Hold', value: tally('HOLD') }]} />
         <Panel flush title="Signals">
@@ -189,7 +192,7 @@ export default function StudioPage() {
         )}
       </>}
       <Ledger executions={executions} onChange={setExecutions} quotes={analysed} money={money} />
-      {order && details && <OrderDialog symbol={current} side={order} price={Number((details.price || 0).toFixed(2))} onClose={() => setOrder(null)} onRecord={record} />}
+      {order && details && <OrderDialog symbol={current} side={order} price={Number((details.price || 0).toFixed(2))} onClose={() => setOrder(null)} onRecord={record} onCopy={share} />}
       {help && (
         <Dialog title="How the studio works" icon={LineChart} size="wide" onClose={() => setHelp(false)}>
           <div className="space-y-3 text-[var(--text-muted)]">

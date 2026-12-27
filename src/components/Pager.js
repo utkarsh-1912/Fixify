@@ -11,7 +11,7 @@ export default function Pager({ page, pageCount, total, noun = 'rows', pageSize,
       <div className="flex items-center gap-3">
         <span>Page {page} of {pageCount} ({total.toLocaleString('en-US')} {noun})</span>
         {onPageSize && (
-          <select aria-label="Rows per page" value={pageSize} onChange={(e) => onPageSize(e.target.value === 'all' ? 'all' : Number(e.target.value))} className="fx-input cursor-pointer px-2 py-1.5">
+          <select aria-label="Rows per page" value={pageSize} onChange={(e) => onPageSize(e.target.value === 'all' ? 'all' : Number(e.target.value))} className="fx-input">
             {sizes.map((size) => <option key={size} value={size}>{size}</option>)}
             {allowAll && <option value="all">All ({total})</option>}
           </select>

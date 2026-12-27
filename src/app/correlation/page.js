@@ -152,7 +152,7 @@ export default function MultiHopPage() {
           { label: 'Longest wait between hops', value: hops.length > 1 ? `${slowest} ms` : 'One hop only' },
         ]} />
         <Panel flush title="Orders" actions={<SearchBox label="Find an order" placeholder="Order, symbol or any text" value={query} onChange={setQuery} />}>
-          <div className="px-3.5 pb-2.5 pt-1"><Chips label="Which orders" value={filter} onChange={setFilter} options={FILTERS.map(([id, label]) => ({ id, label, count: counts[id] }))} /></div>
+          <div className="px-2.5 pb-2.5 pt-1"><Chips label="Which orders" value={filter} onChange={setFilter} options={FILTERS.map(([id, label]) => ({ id, label, count: counts[id] }))} /></div>
           <div className="overflow-x-auto">
             <table className="fx-table">
               <thead><tr><th>Order</th><th>Symbol</th>{hops.slice(1).map((h) => <th key={h.key} className="!text-right" title={`Wait before ${h.name}`}>To {h.name}</th>)}<th className="!text-right">Round trip</th><th>Status</th></tr></thead>

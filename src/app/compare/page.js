@@ -82,7 +82,7 @@ export default function ComparePage() {
           {byMessage && (
             <label className="fx-section-label flex items-center gap-2">
               Compare
-              <select value={type} onChange={(e) => setType(e.target.value)} className="fx-input py-1.5">
+              <select value={type} onChange={(e) => setType(e.target.value)} className="fx-input">
                 <option value="values">Tag &amp; Value</option>
                 <option value="tags">Tag Presence Only</option>
               </select>
@@ -95,7 +95,7 @@ export default function ComparePage() {
             </label>
           )}
         </div>
-        <button type="button" onClick={run} disabled={!ready || busy} className="fx-btn-primary" title={byMessage ? 'Run Comparison' : 'Compare Files'}>
+        <button type="button" onClick={run} disabled={!ready || busy} className="fx-btn-primary" title={!ready ? `Add two ${byMessage ? 'messages' : 'files'} first` : byMessage ? 'Run Comparison' : 'Compare Files'}>
           {busy ? <Loader className="h-3.5 w-3.5" /> : <GitCompare className="h-3.5 w-3.5" />} {busy ? 'Comparing…' : 'Compare'}
         </button>
       </section>
@@ -117,12 +117,12 @@ export default function ComparePage() {
       onCloseRight={() => setActiveTag(null)}
     >
       {(byMessage ? pairs.length === 0 : !files) && (
-        <EmptyState preview icon={GitCompare} title={byMessage ? 'Add two messages to compare' : 'Add two files to compare'}>
+        <EmptyState start icon={GitCompare} title={byMessage ? 'Add two messages to compare' : 'Add two files to compare'}>
           {byMessage ? 'Every field is lined up, with the differences marked. Click a field to see what it means.' : 'Any text files work. Two FIX logs also get a view by order.'}
         </EmptyState>
       )}
       {byMessage && pairs.length > 0 && <MessageReport pairs={pairs} index={Math.min(pairIndex, pairs.length - 1)} onIndex={setPairIndex} delimiter={delimiter} onSelectTag={setActiveTag} />}
-      {stale && !busy && <p role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3.5 py-2 text-sm">The files changed since this comparison. <button type="button" onClick={run} className="fx-btn-primary fx-btn-sm">Compare again</button></p>}
+      {stale && !busy && <p role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-2 text-sm">The files changed since this comparison. <button type="button" onClick={run} className="fx-btn-primary fx-btn-sm">Compare again</button></p>}
       {!byMessage && files && <FileReport files={files} onSelectTag={setActiveTag} />}
     </Workspace>
   );

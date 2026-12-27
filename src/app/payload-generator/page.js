@@ -38,7 +38,7 @@ function ValueInput({ field, value, onChange, bad }) {
   if (field.values.length && !/^MULTIPLE/.test(field.type)) {
     const known = field.values.some((v) => v.value === value);
     return (
-      <select aria-label={label} aria-invalid={bad || undefined} value={value} onChange={(e) => onChange(e.target.value)} className="fx-input w-full py-2" style={style}>
+      <select aria-label={label} aria-invalid={bad || undefined} value={value} onChange={(e) => onChange(e.target.value)} className="fx-input w-full" style={style}>
         <option value="">Not set</option>
         {!known && value !== '' && <option value={value}>{value}</option>}
         {field.values.map((v) => <option key={v.value} value={v.value}>{v.value} {v.label}</option>)}
@@ -154,13 +154,13 @@ export default function PayloadGeneratorPage() {
       <PaneSection title="Message">
         <Tabs label="What to generate" value={view} onChange={(v) => { setView(v); setPicked(null); }} options={[{ id: 'message', label: 'One message' }, { id: 'scenario', label: 'Scenario' }]} />
         <Field label="FIX version">
-          <select value={version} onChange={(e) => changeVersion(e.target.value)} className="fx-input w-full py-2">
+          <select value={version} onChange={(e) => changeVersion(e.target.value)} className="fx-input w-full">
             {VERSIONS.map((v) => <option key={v} value={v}>{v.replace('FIX.', 'FIX ')}{v === 'FIX.5.0' ? ' (FIXT.1.1 session)' : ''}</option>)}
           </select>
         </Field>
         {view === 'message' ? (
           <Field label={`Message type (${messages.length} in this version)`}>
-            <select value={msgType} onChange={(e) => change({ msgType: e.target.value })} className="fx-input w-full py-2">
+            <select value={msgType} onChange={(e) => change({ msgType: e.target.value })} className="fx-input w-full">
               {[true, false].map((session) => (
                 <optgroup key={String(session)} label={session ? 'Session' : 'Orders and other messages'}>
                   {messages.filter((m) => m.session === session).map((m) => <option key={m.msgType} value={m.msgType}>{m.name} (35={m.msgType})</option>)}
@@ -170,7 +170,7 @@ export default function PayloadGeneratorPage() {
           </Field>
         ) : (
           <Field label="Scenario">
-            <select value={order.id} onChange={(e) => { setOrder((o) => ({ ...o, id: e.target.value })); setPicked(null); }} className="fx-input w-full py-2">
+            <select value={order.id} onChange={(e) => { setOrder((o) => ({ ...o, id: e.target.value })); setPicked(null); }} className="fx-input w-full">
               {SCENARIOS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
           </Field>
@@ -198,7 +198,7 @@ export default function PayloadGeneratorPage() {
           <div className="grid grid-cols-2 gap-3">
             <Field label="Symbol"><input value={order.symbol} onChange={(e) => setOrder({ ...order, symbol: e.target.value })} className="fx-input w-full" /></Field>
             <Field label="Side">
-              <select value={order.side} onChange={(e) => setOrder({ ...order, side: e.target.value })} className="fx-input w-full py-2">
+              <select value={order.side} onChange={(e) => setOrder({ ...order, side: e.target.value })} className="fx-input w-full">
                 <option value="1">Buy</option><option value="2">Sell</option><option value="5">Sell short</option>
               </select>
             </Field>
@@ -231,7 +231,7 @@ export default function PayloadGeneratorPage() {
               })}
             </div>
             {addable.length > 0 && (
-              <select aria-label="Add an optional field" value="" onChange={(e) => setValue(e.target.value, sampleValue(version, e.target.value, now))} className="fx-input w-full py-2">
+              <select aria-label="Add an optional field" value="" onChange={(e) => setValue(e.target.value, sampleValue(version, e.target.value, now))} className="fx-input w-full">
                 <option value="">Add an optional field ({addable.length} more)</option>
                 {addable.map((f) => <option key={f.tag} value={f.tag}>{f.name} ({f.tag})</option>)}
               </select>
@@ -243,7 +243,7 @@ export default function PayloadGeneratorPage() {
             return (
               <PaneSection key={g.counter} title={`${g.name} (${g.counter})`} actions={<button title="Add entry" type="button" onClick={() => setRows(g.counter, [...rows, rows.at(-1) ?? defaults.groups[g.counter][0]])} className="fx-btn-secondary"><Plus className="h-3.5 w-3.5" /> Add entry</button>}>
                 {rows.map((row, i) => (
-                  <div key={i} className="space-y-2 rounded-lg border border-[var(--border)] p-3">
+                  <div key={i} className="space-y-2 rounded-lg border border-[var(--border)] p-2.5">
                     <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
                       Entry {i + 1}
                       <button type="button" aria-label={`Remove entry ${i + 1}`} onClick={() => setRows(g.counter, rows.filter((_, n) => n !== i))} className="fx-icon-btn hover:text-bad"><Trash2 className="h-3.5 w-3.5" /></button>
@@ -291,7 +291,7 @@ export default function PayloadGeneratorPage() {
         {spec.missingGroups && <p className="text-xs text-[var(--text-muted)]">This message also uses repeating groups that the built-in dictionary does not describe. Add them under Extra fields if your counterparty needs them.</p>}
       </PaneSection>
       <PaneSection collapsible title="Deliberate error">
-        <select aria-label="Kind of error" value={fault} onChange={(e) => setFault(e.target.value)} className="fx-input w-full py-2">
+        <select aria-label="Kind of error" value={fault} onChange={(e) => setFault(e.target.value)} className="fx-input w-full">
           <option value="">None</option>
           {FAULTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
         </select>
@@ -360,7 +360,7 @@ export default function PayloadGeneratorPage() {
               </tbody>
             </table>
           </div>
-          {scenario.error && <p className="p-5 text-sm text-[var(--text-muted)]">{scenario.error}</p>}
+          {scenario.error && <p className="p-4 text-sm text-[var(--text-muted)]">{scenario.error}</p>}
         </Panel>
       )}
 

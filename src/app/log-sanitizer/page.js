@@ -144,17 +144,17 @@ export default function LogSanitizerPage() {
           <Field label="Rename tags"><input value={remaps} onChange={(e) => setRemaps(e.target.value)} placeholder="55=SYM, 1=ACCT" className="fx-input w-full" /></Field>
         </PaneSection>
       </>}
-      leftFooter={<button type="button" onClick={sanitize} disabled={busy || !log || (useHashing && !salt)} className="fx-btn-primary w-full"><ScanEye className="h-4 w-4" aria-hidden="true" /> {busy ? `Sanitizing… ${Math.round(progress * 100)}%` : 'Sanitize'}</button>}
+      leftFooter={<button type="button" onClick={sanitize} disabled={busy || !log || (useHashing && !salt)} title={!log ? 'Load a log first' : useHashing && !salt ? 'Enter a secret first' : undefined} className="fx-btn-primary w-full"><ScanEye className="h-4 w-4" aria-hidden="true" /> {busy ? `Sanitizing… ${Math.round(progress * 100)}%` : 'Sanitize'}</button>}
       leftTitle="Log and rules"
     >
       {notes.length > 0 && (
-        <div role="status" className="flex items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-sm">
+        <div role="status" className="flex items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-2.5 py-2 text-sm">
           <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${error ? 'text-bad' : 'text-warn'}`} aria-hidden="true" />
           <div className="space-y-1">{notes.map((note) => <p key={note}>{note}</p>)}</div>
         </div>
       )}
       {!output ? (
-        <EmptyState preview icon={ScanEye} title={log ? 'Ready to sanitize' : 'Load a log to sanitize'} onExample={log ? undefined : () => load(SAMPLE_LOG, 'Sample log')}>
+        <EmptyState start icon={ScanEye} title={log ? 'Ready to sanitize' : 'Load a log to sanitize'} onExample={log ? undefined : () => load(SAMPLE_LOG, 'Sample log')}>
           {log ? 'Choose what to hide on the left, then press Sanitize.' : 'The safe copy appears here.'}
         </EmptyState>
       ) : <>

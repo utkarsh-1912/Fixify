@@ -7,7 +7,7 @@ export default function MessagePreview({ text, delimiter }) {
   const lines = firstMessages(text);
   if (!lines.length) return null;
   return (
-    <details className="rounded-xl border border-[var(--border)] px-4 py-2.5 text-xs">
+    <details className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs">
       <summary className="cursor-pointer text-[var(--text-muted)]">Preview the first messages</summary>
       <div className="max-h-48 space-y-2 overflow-y-auto pt-2.5">
         {lines.map((line, i) => <SohVisualizer key={i} content={line} delimiter={delimiter} />)}

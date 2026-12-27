@@ -21,7 +21,7 @@ const SequenceView = forwardRef(function SequenceView({ parties, messages, selec
         <div className="sticky top-0 z-10 flex border-b border-[var(--border)] bg-[var(--card)]">
           <span className="shrink-0 self-center pl-3 text-xs text-[var(--text-muted)]" style={{ width: TIME }}>Time (UTC)</span>
           <div className="grid flex-1" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
-            {parties.map((p) => <span key={p} title={p} className="mx-2 my-2 truncate rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-center text-xs font-semibold">{p}</span>)}
+            {parties.map((p) => <span key={p} title={p} className="mx-2 my-2 truncate rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-center text-xs font-semibold">{p}</span>)}
           </div>
         </div>
         <ol ref={list} aria-label="Messages">
@@ -50,7 +50,7 @@ const SequenceView = forwardRef(function SequenceView({ parties, messages, selec
                       : <span className="absolute top-7 h-px" style={{ left: `${Math.min(a, b)}%`, width: `${Math.abs(b - a)}%`, background: color }}>
                           <svg viewBox="0 0 8 10" className="absolute -top-[4.5px] h-2.5 w-2" style={right ? { right: 0 } : { left: 0, transform: 'scaleX(-1)' }} aria-hidden="true"><path d="M0 0 8 5 0 10z" fill={color} /></svg>
                         </span>}
-                    <span className="absolute top-8 block truncate px-3 text-center text-xs text-[var(--text-muted)]" title={m.detail} style={self ? { left: `${a}%`, width: `${100 / n / 2}%` } : { left: `${Math.min(a, b)}%`, width: `${Math.abs(b - a)}%` }}>{m.detail}</span>
+                    <span className="absolute top-8 block truncate px-2.5 text-center text-xs text-[var(--text-muted)]" title={m.detail} style={self ? { left: `${a}%`, width: `${100 / n / 2}%` } : { left: `${Math.min(a, b)}%`, width: `${Math.abs(b - a)}%` }}>{m.detail}</span>
                   </span>
                 </button>
               </li>

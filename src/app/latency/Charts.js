@@ -32,7 +32,7 @@ export function Timeline({ points, limit, zoom, onZoom, onOpen }) {
     const log = top > 10000 && top / Math.max(1, percentile(sorted, 50)) > 10;
     const scale = (v) => (log ? Math.log10(v / 1000 + 1) / Math.log10(top / 1000 + 1) : v / top);
     const back = (part) => (log ? (10 ** (part * Math.log10(top / 1000 + 1)) - 1) * 1000 : part * top);
-    const dots = sampleExtremes(values, 2000).map((i) => ({ i, value: values[i], x: L + (i / Math.max(1, values.length - 1)) * (W - L - R), y: H - B - scale(Math.min(values[i], top)) * (H - B - T), slow: values[i] > limit || values[i] > budgetOf(shown[i].type) }));
+    const dots = sampleExtremes(values, 2000).map((i) => ({ i, value: values[i], x: L + (i / Math.max(1, values.length - 1)) * (W - L - R), y: H - B - scale(Math.min(values[i], top)) * (H - B - T), slow: values[i] > limit || values[i] > budgetOf(shown[i].type), near: values[i] > budgetOf(shown[i].type) * 0.8 }));
     const { min, max } = rangeOf(values);
     return { dots, log, back, min, max, p90: percentile(sorted, 90), p99: percentile(sorted, 99) };
   }, [shown, limit]);
@@ -58,14 +58,14 @@ export function Timeline({ points, limit, zoom, onZoom, onOpen }) {
   return (
     <div>
       <div className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-muted)]">
-        {point ? <><strong className={`text-sm ${near.slow ? 'text-bad' : 'text-[var(--foreground)]'}`}>{ms(point.value)}</strong>{point.lines.map((line) => <span key={line}>{line}</span>)}</> : <span>Point at the chart to read a value, click to open the message, drag to zoom in.{plot.log && ' The scale is logarithmic.'}</span>}
+        {point ? <><strong className={`text-sm ${near.slow ? 'text-bad' : 'text-[var(--foreground)]'}`}>{ms(point.value)}</strong>{point.lines.map((line) => <span key={line}>{line}</span>)}{point.type && <span>Should take under {budgetOf(point.type) / 1000} ms</span>}</> : <span>Point at the chart to read a value, click to open the message, drag to zoom in.{plot.log && ' The scale is logarithmic.'}</span>}
         {zoom && <button type="button" onClick={() => onZoom(null)} className="fx-btn-secondary fx-btn-sm ml-auto"><ZoomOut className="h-3.5 w-3.5" aria-hidden="true" /> Show all {points.length.toLocaleString('en-US')}</button>}
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${shown.length} values from ${ms(plot.min)} to ${ms(plot.max)}`} className="block h-auto w-full cursor-crosshair touch-pan-y select-none" onPointerDown={(e) => { if (e.button === 0) { const x = xOf(e); setDrag({ from: x, to: x }); move(e); } }} onPointerMove={move} onPointerUp={release} onPointerLeave={() => { setDrag(null); setNear(null); }}>
         {[0, 0.25, 0.5, 0.75, 1].map((part) => { const y = H - B - part * (H - B - T); return <g key={part}><line x1={L} x2={W - R} y1={y} y2={y} stroke="var(--border-subtle)" /><text x={L - 8} y={y + 4} textAnchor="end" {...TEXT}>{ms(plot.back(part), 2)}</text></g>; })}
         <text x={L} y={H - 8} {...TEXT}>Message {(from + 1).toLocaleString('en-US')}</text><text x={W - R} y={H - 8} textAnchor="end" {...TEXT}>{(from + shown.length).toLocaleString('en-US')}</text>
         <polyline points={dots.map((d) => `${d.x.toFixed(1)},${d.y.toFixed(1)}`).join(' ')} fill="none" stroke="var(--primary)" strokeWidth={dots.length > 400 ? 1.2 : 2} strokeLinejoin="round" />
-        {dots.filter((d) => d.slow || dots.length <= 150).map((d) => <circle key={d.i} cx={d.x} cy={d.y} r="3.5" fill={d.slow ? 'var(--bad)' : 'var(--card)'} stroke={d.slow ? 'var(--bad)' : 'var(--primary)'} strokeWidth="2" />)}
+        {dots.filter((d) => d.slow || dots.length <= 150).map((d) => <circle key={d.i} cx={d.x} cy={d.y} r="3.5" fill={d.slow ? 'var(--bad)' : 'var(--card)'} stroke={d.slow ? 'var(--bad)' : d.near ? 'var(--warn)' : 'var(--primary)'} strokeWidth="2" />)}
         {near && <g><line x1={near.x} x2={near.x} y1={T} y2={H - B} stroke="var(--text-muted)" strokeDasharray="2 3" /><circle cx={near.x} cy={near.y} r="5" fill="var(--primary)" stroke="var(--card)" strokeWidth="2" /></g>}
         {drag && <rect x={Math.min(drag.from, drag.to)} width={Math.abs(drag.to - drag.from)} y={T} height={H - B - T} fill="var(--primary)" opacity="0.12" />}
       </svg>

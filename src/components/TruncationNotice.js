@@ -29,7 +29,7 @@ export default function TruncationNotice() {
 
   if (!applies || names.length === 0) return null;
   return (
-    <div role="alert" className="mb-4 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-xs text-[var(--foreground)]">
+    <div role="alert" className="mb-4 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-[var(--foreground)]">
       <strong>Saved log is incomplete.</strong> Only the first part of {names.join(', ')} fits in browser storage, so
       results based on it are partial. Load the original file directly in this tool to analyse all of it.
     </div>

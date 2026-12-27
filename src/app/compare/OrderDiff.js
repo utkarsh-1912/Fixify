@@ -16,9 +16,9 @@ const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n =
 const timeOf = (m) => m.tags[52]?.split('-')[1] ?? '';
 
 function MessageCell({ message }) {
-  if (!message) return <div className="flex items-center rounded-lg border border-dashed border-bad/40 px-3 py-2 text-xs text-bad">Not in this file</div>;
+  if (!message) return <div className="flex items-center rounded-lg border border-dashed border-bad/40 px-2.5 py-2 text-xs text-bad">Not in this file</div>;
   return (
-    <div className="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--card)] px-3 py-2">
+    <div className="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--card)] px-2.5 py-2">
       <span className="block truncate text-xs font-semibold">{messageName(message)}</span>
       <span className="font-mono text-xs text-[var(--text-muted)]">line {message.lineNumber.toLocaleString('en-US')} {timeOf(message)}</span>
     </div>
@@ -73,7 +73,7 @@ function Group({ group, startOpen, onOpen }) {
   const shown = all ? group.items : group.items.filter((i) => i.status !== 'same');
   return (
     <article className="rounded-xl border border-[var(--border)] bg-[var(--background)]">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left text-xs">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-left text-xs">
         <Icon className="h-3.5 w-3.5 text-[var(--text-muted)]" />
         <b className="break-all font-mono">{groupTitle(group)}</b>
         <span className="text-[var(--text-muted)]">{[group.symbol, side, group.qty].filter(Boolean).join(' ')}</span>
@@ -81,7 +81,7 @@ function Group({ group, startOpen, onOpen }) {
         <span className={`ml-auto ${group.different ? 'text-warn' : 'text-[var(--text-muted)]'}`}>{groupVerdict(group)}</span>
       </button>
       {open && (
-        <div className="space-y-1 border-t border-[var(--border)] p-3">
+        <div className="space-y-1 border-t border-[var(--border)] p-2.5">
           {group.kind !== 'order' && (
             <label className="flex cursor-pointer items-center gap-1.5 px-2 pb-1 text-xs text-[var(--text-muted)]">
               <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Show identical messages
@@ -162,7 +162,7 @@ export default function OrderDiff({ files, parsed, suggested, onShowLines, onSel
         )}
       </div>
 
-      <div className="grid gap-x-3 gap-y-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 md:grid-cols-2">
+      <div className="grid gap-x-3 gap-y-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 md:grid-cols-2">
         <label className="fx-section-label space-y-1.5">
           <span className="block">These files are</span>
           <select value={mode} onChange={(e) => { const next = e.target.value; startTransition(() => { setChosenMode(next); setIgnore(null); setIgnoreText(null); }); }} className="fx-input w-full">
@@ -190,7 +190,7 @@ export default function OrderDiff({ files, parsed, suggested, onShowLines, onSel
       </div>
 
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[var(--border)] p-5 text-center text-xs text-[var(--text-muted)]">
+        <p className="rounded-xl border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--text-muted)]">
           {problems.length === 0 && !q ? 'Every message is the same, apart from the ignored tags.' : 'Nothing matches these filters.'}
         </p>
       ) : (

@@ -51,7 +51,7 @@ export default function StrategyDetails({ strategy, values, wire, message, onMes
     <>
       <PaneSection title="Fields to send" actions={
         <div className="flex items-center gap-1">
-          <select aria-label="Separator" title="What stands between the fields" value={separator} onChange={(e) => setSeparator(e.target.value)} className="fx-input !py-1 text-xs"><option value="|">| between fields</option><option value={'\u0001'}>SOH between fields</option></select>
+          <select aria-label="Separator" title="What stands between the fields" value={separator} onChange={(e) => setSeparator(e.target.value)} className="fx-input"><option value="|">| between fields</option><option value={'\u0001'}>SOH between fields</option></select>
           <button type="button" title="Copy" aria-label="Copy the fields" disabled={!wire} onClick={copy} className="fx-icon-btn">{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</button>
           <button type="button" title="Download" aria-label="Download the fields" disabled={!wire} onClick={download} className="fx-icon-btn"><Download aria-hidden="true" /></button>
         </div>}

@@ -101,6 +101,9 @@ export default function MissingFillsPage() {
       if (!active) return;
       const saved = readBlotter(read('fixify_blotter_raw') || '', read('fixify_blotter_name') || 'Blotter');
       setLog(kept);
+      // Which sessions were left out. It used to be saved the other way round, as the ones chosen.
+      const chosen = read('fixify_selected_sessions', JSON.parse);
+      setHidden(read('fixify_fills_hidden_sessions', JSON.parse) || (chosen?.length ? Object.fromEntries(findSessions(kept?.text || '').map((s) => [s, !chosen.includes(s)])) : {}));
       setBlotter(saved);
       if (saved) setMappings(read('fixify_blotter_columns', JSON.parse) || detectColumns(saved.headers));
       set(Object.fromEntries(Object.entries(SAVED).map(([key, [name, parse]]) => [key, read(name, parse) ?? DEFAULTS[key]])));
@@ -120,6 +123,7 @@ export default function MissingFillsPage() {
   useEffect(() => {
     if (ready) Object.entries(SAVED).forEach(([key, [name]]) => localStorage.setItem(name, typeof settings[key] === 'object' ? JSON.stringify(settings[key]) : String(settings[key])));
   }, [ready, settings]);
+  useEffect(() => { if (ready) localStorage.setItem('fixify_fills_hidden_sessions', JSON.stringify(hidden)); }, [ready, hidden]);
   useEffect(() => {
     if (ready && log && isWorkspaceSharingEnabled()) setWorkspaceSession({ rawText: log.text, source: 'missing-fills' });
   }, [ready, log]);
@@ -195,7 +199,7 @@ export default function MissingFillsPage() {
           <SourceBox label="Blotter" mode={mode} onMode={setMode}>
             {mode === 'file'
               ? <DropArea label="Blotter file" title="Drop a blotter here, or click to choose one" hint=".csv, .tsv or .txt exported from Excel" extensions={['.csv', '.tsv', '.txt']} onFiles={async ([file]) => loadBlotter(await readTextFile(file), file.name)} />
-              : <textarea aria-label="Pasted blotter" placeholder="Paste the header row and the data from Excel…" onChange={(e) => loadBlotter(e.target.value, 'Pasted blotter')} className="fx-input block h-40 w-full resize-y !p-3" />}
+              : <textarea aria-label="Pasted blotter" placeholder="Paste the header row and the data from Excel…" onChange={(e) => loadBlotter(e.target.value, 'Pasted blotter')} className="fx-input block h-40 w-full resize-y !p-2.5" />}
           </SourceBox>
         )}
         <LogSource label="FIX log" log={log} detail={`${count(messages)} messages`} onLoad={loadLog} action="Use this log" placeholder="Paste FIX messages, one per line…" />
@@ -239,12 +243,12 @@ export default function MissingFillsPage() {
           {sessions.length > 1 && <CheckList title="Sessions" options={sessions.map((s) => [s, s])} values={Object.fromEntries(sessions.map((s) => [s, !hidden[s]]))} onChange={(on) => setHidden(Object.fromEntries(sessions.map((s) => [s, !on[s]])))} />}
         </PaneSection>
       </>}
-      leftFooter={<button type="button" onClick={search} disabled={busy || !log || !blotter || (sessions.length > 0 && sessions.every((s) => hidden[s]))} className="fx-btn-primary w-full"><Search className="h-4 w-4" aria-hidden="true" /> {busy ? 'Searching…' : 'Find missing fills'}</button>}
+      leftFooter={<button type="button" onClick={search} disabled={busy || !log || !blotter || (sessions.length > 0 && sessions.every((s) => hidden[s]))} title={!log || !blotter ? 'Add a blotter and a FIX log first' : undefined} className="fx-btn-primary w-full"><Search className="h-4 w-4" aria-hidden="true" /> {busy ? 'Searching…' : 'Find missing fills'}</button>}
       leftTitle="Blotter and log" leftWidth={360}
       right={selected && <FillDetails item={selected} />} rightTitle="Fill" onCloseRight={() => setSelected(null)}
     >
       {!found ? (
-        <EmptyState preview={!busy} busy={busy} icon={ArrowRightLeft} title={busy ? 'Searching…' : log && blotter ? 'Ready to search' : 'Add a blotter and a FIX log'}>
+        <EmptyState start={!busy} busy={busy} icon={ArrowRightLeft} title={busy ? 'Searching…' : log && blotter ? 'Ready to search' : 'Add a blotter and a FIX log'}>
           {log && blotter ? 'Check the blotter columns on the left, then press Find missing fills.' : 'Every fill in the log is looked up in the blotter, and the other way round.'}
         </EmptyState>
       ) : <>
@@ -256,7 +260,7 @@ export default function MissingFillsPage() {
           { label: 'Rows in the blotter', value: count(blotter?.rows.length || 0) },
         ]} />
         <Panel flush title="Results" actions={<SearchBox label="Find a fill" placeholder="Symbol, order or execution ID" value={query} onChange={(q) => { setQuery(q); setPage(1); }} />}>
-          <div className="px-3.5 pb-2.5 pt-1"><Chips label="Which results" value={view} onChange={show} options={VIEWS.map(([id, label]) => ({ id, label, count: byType[id].length }))} /></div>
+          <div className="px-2.5 pb-2.5 pt-1"><Chips label="Which results" value={view} onChange={show} options={VIEWS.map(([id, label]) => ({ id, label, count: byType[id].length }))} /></div>
           <div className="overflow-x-auto">
             <table className="fx-table">
               <thead><tr><th>Result</th><th>Symbol</th><th>Execution ID</th><th className="!text-right">Quantity</th><th className="!text-right">Price</th><th>Time (UTC)</th><th><span className="sr-only">Open in</span></th></tr></thead>
@@ -282,7 +286,7 @@ export default function MissingFillsPage() {
               </tbody>
             </table>
           </div>
-          {shown.length > 0 && <div className="px-3.5 pb-3"><Pager page={current} pageCount={pageCount} total={shown.length} noun="results" pageSize={pageSize} sizes={[10, 25, 50, 100]} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} /></div>}
+          {shown.length > 0 && <div className="px-2.5 pb-2.5"><Pager page={current} pageCount={pageCount} total={shown.length} noun="results" pageSize={pageSize} sizes={[10, 25, 50, 100]} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} /></div>}
         </Panel>
       </>}
     </Workspace>

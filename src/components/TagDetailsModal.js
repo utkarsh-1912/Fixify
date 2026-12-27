@@ -104,7 +104,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
   );
 
   return (
-    <Overlay docked={docked} onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <Overlay docked={docked} onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
       <div
         className="fx-dialog max-w-xl"
         onClick={(e) => e.stopPropagation()}
@@ -112,7 +112,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
       >
         {/* Header */}
         <div
-          className="px-4 py-4 flex justify-between items-center shrink-0"
+          className="px-3 py-4 flex justify-between items-center shrink-0"
           style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
         >
           <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--foreground)' }}>
@@ -128,7 +128,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
         </div>
 
         {/* Content */}
-        <div className="p-4 overflow-y-auto flex-1 space-y-5">
+        <div className="p-3 overflow-y-auto flex-1 space-y-5">
           {/* Main Info Header */}
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
@@ -166,7 +166,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
           {/* Note if any */}
           {note && (
             <div 
-              className="p-4 rounded-xl border space-y-1 text-xs"
+              className="p-3 rounded-xl border space-y-1 text-xs"
               style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)' }}
             >
               <p className="font-bold text-[var(--primary)] text-xs">Note &amp; Usage</p>
@@ -216,21 +216,21 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
                 <table className="w-full text-xs font-mono text-left">
                   <thead>
                     <tr className="bg-[var(--card)] border-b border-[var(--border)] " style={{ color: 'var(--text-muted)' }}>
-                      <th className="py-2 px-3.5 font-semibold">Source</th>
-                      <th className="py-2 px-3.5 font-semibold w-20">Raw Value</th>
-                      <th className="py-2 px-3.5 font-semibold">Value Meaning</th>
+                      <th className="py-2 px-2.5 font-semibold">Source</th>
+                      <th className="py-2 px-2.5 font-semibold w-20">Raw Value</th>
+                      <th className="py-2 px-2.5 font-semibold">Value Meaning</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr className="border-b border-[var(--border)] hover:bg-[var(--card-hover)] ">
-                      <td className="py-2 px-3.5 font-bold" style={{ color: 'var(--foreground)' }}>Message 1</td>
-                      <td className="py-2 px-3.5 font-bold" style={{ color: 'var(--primary)' }}>{val1 ?? '—'}</td>
-                      <td className="py-2 px-3.5" style={{ color: 'var(--foreground)' }}>{mappedVal1 ?? '—'}</td>
+                      <td className="py-2 px-2.5 font-bold" style={{ color: 'var(--foreground)' }}>Message 1</td>
+                      <td className="py-2 px-2.5 font-bold" style={{ color: 'var(--primary)' }}>{val1 ?? '—'}</td>
+                      <td className="py-2 px-2.5" style={{ color: 'var(--foreground)' }}>{mappedVal1 ?? '—'}</td>
                     </tr>
                     <tr className="hover:bg-[var(--card-hover)] ">
-                      <td className="py-2 px-3.5 font-bold" style={{ color: 'var(--foreground)' }}>Message 2</td>
-                      <td className="py-2 px-3.5 font-bold" style={{ color: 'var(--primary)' }}>{val2 ?? '—'}</td>
-                      <td className="py-2 px-3.5" style={{ color: 'var(--foreground)' }}>{mappedVal2 ?? '—'}</td>
+                      <td className="py-2 px-2.5 font-bold" style={{ color: 'var(--foreground)' }}>Message 2</td>
+                      <td className="py-2 px-2.5 font-bold" style={{ color: 'var(--primary)' }}>{val2 ?? '—'}</td>
+                      <td className="py-2 px-2.5" style={{ color: 'var(--foreground)' }}>{mappedVal2 ?? '—'}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -244,7 +244,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
                     <Layers className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
                     Active Message Value
                   </p>
-                  <div className="overflow-x-auto rounded-xl border border-[var(--border)] p-3 flex items-center justify-between font-mono text-xs" style={{ background: 'var(--background)' }}>
+                  <div className="overflow-x-auto rounded-xl border border-[var(--border)] p-2.5 flex items-center justify-between font-mono text-xs" style={{ background: 'var(--background)' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Current Value:</span>
                     <span className="font-bold flex items-center gap-2">
                       <span className="text-[var(--primary)] font-extrabold">{val1}</span>
@@ -278,8 +278,8 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
                       <table className="w-full text-xs font-mono text-left">
                         <thead>
                           <tr className="bg-[var(--card)] border-b border-[var(--border)] " style={{ color: 'var(--text-muted)' }}>
-                            <th className="py-2 px-3.5 font-semibold w-16">Value</th>
-                            <th className="py-2 px-3.5 font-semibold">Description / Meaning</th>
+                            <th className="py-2 px-2.5 font-semibold w-16">Value</th>
+                            <th className="py-2 px-2.5 font-semibold">Description / Meaning</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -293,11 +293,11 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
                                   background: isCurrent ? 'var(--primary-faint)' : 'transparent',
                                 }}
                               >
-                                <td className="py-2 px-3.5 font-bold flex items-center gap-1.5" style={{ color: isCurrent ? 'var(--primary)' : 'var(--foreground)' }}>
+                                <td className="py-2 px-2.5 font-bold flex items-center gap-1.5" style={{ color: isCurrent ? 'var(--primary)' : 'var(--foreground)' }}>
                                   {isCurrent && <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] shrink-0 animate-pulse" />}
                                   <span style={{ color: 'var(--primary)' }}>{val.enum}</span>
                                 </td>
-                                <td className="py-2 px-3.5 font-semibold" style={{ color: isCurrent ? 'var(--primary)' : 'var(--foreground)' }}>
+                                <td className="py-2 px-2.5 font-semibold" style={{ color: isCurrent ? 'var(--primary)' : 'var(--foreground)' }}>
                                   {val.description}
                                 </td>
                               </tr>

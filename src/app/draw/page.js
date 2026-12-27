@@ -241,7 +241,7 @@ export default function WhiteboardPage() {
       flush
     >
 
-      <div role="toolbar" aria-label="Drawing tools" className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs ${fullscreen ? "fixed left-3 top-3 z-50 rounded-lg border shadow-xl" : ""}`}>
+      <div role="toolbar" aria-label="Drawing tools" className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs ${fullscreen ? "fixed left-3 top-3 z-50 rounded-lg border shadow-xl" : ""}`}>
         <Tabs label="Tool" options={TOOLS} value={tool} onChange={setTool} />
         {tool === "text" && <input type="text" aria-label="Text to place" placeholder="Type, then click the board" value={text} onChange={(e) => setText(e.target.value)} className="fx-input w-52" />}
         <input type="color" aria-label="Color" title="Color" value={color} onChange={(e) => setColor(e.target.value)} className="h-8 w-9 cursor-pointer rounded-md border border-[var(--border)] bg-[var(--background)] p-1" />

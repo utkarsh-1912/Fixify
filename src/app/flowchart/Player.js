@@ -23,7 +23,7 @@ export default function Player({ count, noun, step, onStep, playing, onPlaying, 
       <button type="button" className="fx-icon-btn" title="Next step" aria-label="Next step" disabled={step >= count - 1} onClick={() => go(step + 1)}><ChevronRight className="h-4 w-4" /></button>
       <button type="button" className="fx-icon-btn" title="Stop" aria-label="Stop" disabled={step === -1} onClick={() => go(-1)}><Square className="h-3.5 w-3.5" /></button>
       <span className="px-2 text-xs tabular-nums text-[var(--text-muted)]" role="status">{step === -1 ? `${count} ${noun}` : `${step + 1} of ${count}`}</span>
-      <select aria-label="Playback speed" value={speed} onChange={(e) => onSpeed(e.target.value)} className="fx-input ml-auto cursor-pointer !w-auto !py-1 text-xs">
+      <select aria-label="Playback speed" value={speed} onChange={(e) => onSpeed(e.target.value)} className="fx-input ml-auto !w-auto">
         {SPEEDS.map(([ms, name]) => <option key={ms} value={ms}>{name}</option>)}
       </select>
     </div>

@@ -56,7 +56,7 @@ export default function Ledger({ executions, onChange, quotes, money }) {
             })}</tbody>
           </table></div>
         </>}
-        <Field label="Add fills from Execution Reports (35=8)"><textarea rows={2} value={input} onChange={(e) => setInput(e.target.value)} placeholder="8=FIX.4.4|35=8|17=EX1|150=F|39=2|55=AAPL|54=1|32=100|31=180.50|…" spellCheck={false} className="fx-input block w-full resize-y !p-3 font-mono" /></Field>
+        <Field label="Add fills from Execution Reports (35=8)"><textarea rows={2} value={input} onChange={(e) => setInput(e.target.value)} placeholder="8=FIX.4.4|35=8|17=EX1|150=F|39=2|55=AAPL|54=1|32=100|31=180.50|…" spellCheck={false} className="fx-input block w-full resize-y !p-2.5 font-mono" /></Field>
         <div className="flex flex-wrap items-center gap-3"><button type="button" onClick={add} disabled={!input.trim()} className="fx-btn-secondary"><Upload className="h-4 w-4" aria-hidden="true" /> Add fills</button>{note && <p role="status" className={`text-sm ${note.bad ? 'text-bad' : 'text-[var(--text-muted)]'}`}>{note.text}</p>}</div>
       </div>
     </Panel>

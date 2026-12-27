@@ -144,3 +144,30 @@ for (const path of ['/live-streaming', '/interpreter']) {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 }
+
+test('every top menu fits a short window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Tools' });
+  for (const name of ['Sessions', 'Investigate', 'Build & decode', 'Desk', 'Markets']) {
+    await nav.getByRole('button', { name }).click();
+    const box = await nav.getByRole('list').boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(1280);
+    expect(box.y + box.height).toBeLessThanOrEqual(420);
+    await nav.getByRole('link').last().scrollIntoViewIfNeeded();
+    await expect(nav.getByRole('link').last()).toBeInViewport({ ratio: 0.9 });
+  }
+});
+
+test('a dropdown opens inside the screen, takes the keyboard and closes with Escape', async ({ page }) => {
+  await page.goto('/');
+  const order = page.getByLabel('Order of messages');
+  await order.click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(order).toHaveValue('desc');
+  await order.click();
+  await page.keyboard.press('Escape');
+  await expect(order).toHaveValue('desc');
+});

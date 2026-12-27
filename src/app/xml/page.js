@@ -121,7 +121,7 @@ export default function XmlPage() {
         <SourceBox label="XML" mode={mode} onMode={setMode} actions={<SampleButton onClick={() => open(SAMPLE)} />}>
           {mode === 'file'
             ? <DropArea label="XML file" title="Drop an XML file here, or click to choose one" hint=".xml, .txt or .log" extensions={['.xml', '.txt', '.log']} onFiles={async ([file]) => open(await readTextFile(file))} />
-            : <textarea aria-label="XML" value={input} onChange={(e) => setInput(e.target.value)} placeholder="<fix><fields>…" spellCheck={false} className="fx-input block h-72 w-full resize-y !p-3 font-mono" />}
+            : <textarea aria-label="XML" value={input} onChange={(e) => setInput(e.target.value)} placeholder="<fix><fields>…" spellCheck={false} className="fx-input block h-72 w-full resize-y !p-2.5 font-mono" />}
         </SourceBox>
         <PaneSection title="If the XML has mistakes">
           <Field label="What to do"><select value={style} onChange={(e) => setStyle(e.target.value)} className="fx-input w-full"><option value="regex">Format it anyway</option><option value="dom">Stop and show the mistake</option></select></Field>
@@ -129,12 +129,12 @@ export default function XmlPage() {
       </>}
       leftTitle="XML" leftWidth={400}
       leftFooter={<div className="flex gap-2">
-        <button type="button" onClick={() => run('format')} disabled={!input.trim()} title="Ctrl+Enter" className="fx-btn-primary flex-1"><Braces className="h-4 w-4" aria-hidden="true" /> Format</button>
+        <button type="button" onClick={() => run('format')} disabled={!input.trim()} title={input.trim() ? 'Ctrl+Enter' : 'Paste XML first'} className="fx-btn-primary flex-1"><Braces className="h-4 w-4" aria-hidden="true" /> Format</button>
         <button type="button" onClick={() => run('minify')} disabled={!input.trim()} title="Remove line breaks and spaces (Ctrl+Shift+M)" className="fx-btn-secondary"><Minimize2 className="h-4 w-4" aria-hidden="true" /> Minify</button>
       </div>}
     >
-      {error && <div role="alert" className="rounded-2xl border border-bad/30 bg-[var(--card)] p-4 text-sm"><p className="font-semibold text-bad">This XML could not be read</p><p className="mt-1 break-words text-[var(--text-muted)]">{error}</p></div>}
-      {!result ? !error && <EmptyState preview icon={Braces} title="Readable XML appears here" onExample={() => open(SAMPLE)}>Paste XML or open a file, then press Format.</EmptyState> : <>
+      {error && <div role="alert" className="rounded-2xl border border-bad/30 bg-[var(--card)] p-3 text-sm"><p className="font-semibold text-bad">This XML could not be read</p><p className="mt-1 break-words text-[var(--text-muted)]">{error}</p></div>}
+      {!result ? !error && <EmptyState start icon={Braces} title="Readable XML appears here" onExample={() => open(SAMPLE)}>Paste XML or open a file, then press Format.</EmptyState> : <>
         <Panel
           collapsible title="Check"
           actions={check.errors.length ? <span className="flex items-center gap-1.5 text-sm text-bad"><XCircle className="h-4 w-4" aria-hidden="true" /> {some(check.errors.length, 'mistake')}</span> : <span className="flex items-center gap-1.5 text-sm text-ok"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> No mistakes</span>}
@@ -159,7 +159,7 @@ export default function XmlPage() {
             <button type="button" title="Download (Ctrl+S)" aria-label="Download the result" onClick={save} className="fx-icon-btn"><Download aria-hidden="true" /></button>
           </>}
         >
-          <div ref={view} className="overflow-x-auto whitespace-pre-wrap break-words px-3.5 pb-3.5 font-mono text-xs leading-relaxed">
+          <div ref={view} className="overflow-x-auto whitespace-pre-wrap break-words px-2.5 pb-2.5 font-mono text-xs leading-relaxed">
             {lines.slice(0, shown).map((text, i) => <Line key={i} text={text} found={byLine.get(i)} active={active} />)}
             {lines.length > shown && <button type="button" onClick={() => setLimit(shown + LINES)} className="fx-btn-secondary mt-3">Show {some(Math.min(LINES, lines.length - shown), 'line')} more</button>}
           </div>

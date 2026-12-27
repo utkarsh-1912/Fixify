@@ -65,7 +65,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
             return (
               <div
                 key={line.id}
-                className="p-4 rounded-xl border space-y-3 transition-all"
+                className="p-3 rounded-xl border space-y-3 transition-all"
                 style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
@@ -105,7 +105,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
                 </div>
 
                 {/* Error Messages */}
-                <div className="bg-bad/10 border border-bad/30 rounded-lg p-3 space-y-1">
+                <div className="bg-bad/10 border border-bad/30 rounded-lg p-2.5 space-y-1">
                   <p className="text-xs font-bold text-bad ">Validation Errors</p>
                   <ul className="text-xs space-y-1 font-mono text-bad">
                     {line.validation.errors
@@ -126,7 +126,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
                 {/* Raw FIX Message */}
                 <div className="space-y-1">
                   <p className="text-xs font-bold text-[var(--text-muted)] ">Raw Payload</p>
-                  <div className="p-3 rounded-lg text-xs break-all font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--text-muted)] max-h-16 overflow-y-auto">
+                  <div className="p-2.5 rounded-lg text-xs break-all font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--text-muted)] max-h-16 overflow-y-auto">
                     {line.content}
                   </div>
                 </div>

@@ -254,7 +254,7 @@ export default function SettingsModal({ isOpen, onClose }) {
                 <button
                   key={f.value}
                   onClick={() => setFontFamily(f.value)}
-                  className="p-3 rounded-xl text-left transition-all"
+                  className="p-2.5 rounded-xl text-left transition-all"
                   style={{
                     border: active ? '1.5px solid var(--primary)' : '1.5px solid var(--border)',
                     background: active ? 'var(--primary-faint)' : 'var(--card)',
@@ -279,7 +279,7 @@ export default function SettingsModal({ isOpen, onClose }) {
         <div className="space-y-2">
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Font Scale</p>
           <div
-            className="flex items-center gap-4 p-3 rounded-xl"
+            className="flex items-center gap-4 p-2.5 rounded-xl"
             style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
           >
             <button

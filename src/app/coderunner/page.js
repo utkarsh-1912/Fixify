@@ -33,7 +33,7 @@ function useEditorTheme() {
 function Area({ icon: Icon, title, actions, className = '', style, children }) {
   return (
     <section aria-label={title} className={`flex min-h-0 min-w-0 flex-col ${className}`} style={style}>
-      <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 px-3.5 pt-1">
+      <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 px-2.5 pt-1">
         <h2 className="flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />{title}</h2>
         <div className="flex items-center gap-1">{actions}</div>
       </div>
@@ -92,8 +92,8 @@ export default function CodePage() {
   const copy = async () => { if (await copyText(result.text)) { setCopied(true); setTimeout(() => setCopied(false), 1500); } };
 
   const editor = (size) => <Editor loading={<Loader className="h-10 w-10 text-[var(--primary)]" />} height="100%" language={current} value={slot.code} onChange={(code) => edit({ code: code || '' })} theme={theme} options={{ fontSize: size, minimap: { enabled: false }, lineNumbersMinChars: 3, automaticLayout: true, scrollBeyondLastLine: false, scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 } }} />;
-  const task = (height) => <textarea aria-label="Task" value={slot.description} onChange={(e) => edit({ description: e.target.value })} placeholder="What should the program do?" className={`fx-input block w-full resize-y !p-3 ${height}`} />;
-  const input = (height) => <textarea aria-label="Input" value={slot.stdin} onChange={(e) => edit({ stdin: e.target.value })} placeholder="What the program reads from standard input" spellCheck={false} className={`fx-input block w-full resize-y !p-3 font-mono ${height}`} />;
+  const task = (height) => <textarea aria-label="Task" value={slot.description} onChange={(e) => edit({ description: e.target.value })} placeholder="What should the program do?" className={`fx-input block w-full resize-y !p-2.5 ${height}`} />;
+  const input = (height) => <textarea aria-label="Input" value={slot.stdin} onChange={(e) => edit({ stdin: e.target.value })} placeholder="What the program reads from standard input" spellCheck={false} className={`fx-input block w-full resize-y !p-2.5 font-mono ${height}`} />;
   const output = running ? <div role="status" className="flex items-center gap-2 text-[var(--text-muted)]"><Loader className="h-5 w-5" /> Running…</div>
     : result ? result.text : <span className="font-sans text-[var(--text-muted)]">Press Run to see what the program prints.</span>;
   const bigger = (what, name) => <button type="button" title="Show it larger" aria-label={`Show the ${name} larger`} onClick={() => setLarge(what)} className="fx-icon-btn"><Maximize2 aria-hidden="true" /></button>;
@@ -123,8 +123,8 @@ export default function CodePage() {
           icon={Cpu} title="Output" className="min-h-48 flex-1 border-t border-[var(--border)] lg:border-t-0"
           actions={<>{result && <span className={`mr-1 text-sm font-medium ${result.good ? 'text-ok' : 'text-bad'}`}>{result.status}</span>}{result && <button type="button" title={copied ? 'Copied' : 'Copy'} aria-label="Copy the output" onClick={copy} className="fx-icon-btn">{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</button>}{bigger('output', 'output')}</>}
         >
-          <div className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words px-3.5 py-2 font-mono text-xs leading-relaxed">{output}</div>
-          {result?.time && <p className="shrink-0 px-3.5 pb-2 text-xs text-[var(--text-muted)]">{result.time} s, {Number(result.memory || 0).toLocaleString('en-US')} KB of memory</p>}
+          <div className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words px-2.5 py-2 font-mono text-xs leading-relaxed">{output}</div>
+          {result?.time && <p className="shrink-0 px-2.5 pb-2 text-xs text-[var(--text-muted)]">{result.time} s, {Number(result.memory || 0).toLocaleString('en-US')} KB of memory</p>}
         </Area>
       </div>
       {large && (

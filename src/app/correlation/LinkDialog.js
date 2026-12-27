@@ -57,7 +57,7 @@ export default function LinkDialog({ messages, links, onChange, onClose }) {
         <section aria-label="Links made by hand" className="space-y-1.5">
           <h3 className="text-xs font-semibold">Links made by hand</h3>
           {links.map((l, i) => (
-            <div key={`${l.idA} ${l.idB}`} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] px-3 py-1.5 text-sm">
+            <div key={`${l.idA} ${l.idB}`} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] px-2.5 py-1.5 text-sm">
               <span className="min-w-0 break-words">{nameOf(messages.find((m) => m.id === l.idA))} and {nameOf(messages.find((m) => m.id === l.idB))}<span className="block text-xs text-[var(--text-muted)]">{REASONS.find(([id]) => id === l.field)?.[1]}</span></span>
               <button type="button" title="Remove this link" aria-label="Remove this link" onClick={() => onChange(links.filter((_, n) => n !== i))} className="fx-icon-btn shrink-0"><Unlink aria-hidden="true" /></button>
             </div>

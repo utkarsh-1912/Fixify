@@ -28,7 +28,7 @@ function GroupMenu({ group, current, tool, open, onToggle, onClose }) {
         <ChevronDown className={`h-3.5 w-3.5 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
-        <ul className="absolute left-0 top-full z-50 mt-3 w-88 space-y-0.5 rounded-[1.5rem] border border-[var(--border)] bg-[var(--card)] p-2 shadow-2xl">
+        <ul className={`absolute left-1/2 top-full z-50 mt-3 grid max-h-[calc(100dvh-5.5rem)] max-w-[calc(100vw-2rem)] -translate-x-1/2 gap-0.5 overflow-y-auto overscroll-contain rounded-[1.5rem] border border-[var(--border)] bg-[var(--card)] p-2 shadow-2xl ${group.tools.length > 4 ? 'w-[40rem] grid-cols-2' : 'w-88'}`}>
           {group.tools.map((t) => (
             <li key={t.href}>
               <Link href={t.href} onClick={onClose} aria-current={t === tool ? 'page' : undefined} className={`flex gap-3 rounded-[1.125rem] border p-2.5 ${t === tool ? activeLink : idleLink}`}>

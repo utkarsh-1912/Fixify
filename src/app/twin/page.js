@@ -116,7 +116,7 @@ function Changes({ twin, onSelect }) {
           const step = Math.max(1, Math.ceil(covered.length / 60));
           return (
             <li key={`${change.kind} ${change.id}`}>
-              <button type="button" onClick={() => onSelect(change)} className="w-full cursor-pointer rounded-xl border border-[var(--border)] p-4 text-left hover:bg-[var(--card-hover)]">
+              <button type="button" onClick={() => onSelect(change)} className="w-full cursor-pointer rounded-xl border border-[var(--border)] p-3 text-left hover:bg-[var(--card-hover)]">
                 <span className="block text-[0.9375rem] font-medium">{change.kind === 'began' ? 'Now rejects' : 'No longer rejects'} orders where {describeRule(change, twin.version)}</span>
                 <span className="mt-1 block text-sm text-[var(--text-muted)]">Since {dayOf(change.turn)}. {change.kind === 'began' ? `${count(change.accepted.length)} accepted before, ${count(change.evidence.length)} rejected since.` : `${count(change.evidence.length)} rejected before, ${count(change.accepted.length)} accepted since.`}</span>
                 <span className="mt-3 flex h-6 gap-0.5" role="img" aria-label="Orders in the order they were sent: outlined was accepted, filled was rejected">
@@ -151,7 +151,7 @@ function Practice({ twin }) {
             <p className="text-sm text-[var(--text-muted)]">Start from an order that:</p>
             <div className="flex flex-col gap-1.5">
               {orders.map((o) => (
-                <button key={o.rule?.id ?? 'ok'} type="button" aria-pressed={o.order === order} onClick={() => setOrder(o.order)} className={`cursor-pointer rounded-xl border px-3.5 py-2 text-left text-sm ${o.order === order ? 'border-[var(--primary)]' : 'border-[var(--border)] hover:bg-[var(--card-hover)]'}`}>
+                <button key={o.rule?.id ?? 'ok'} type="button" aria-pressed={o.order === order} onClick={() => setOrder(o.order)} className={`cursor-pointer rounded-xl border px-2.5 py-2 text-left text-sm ${o.order === order ? 'border-[var(--primary)]' : 'border-[var(--border)] hover:bg-[var(--card-hover)]'}`}>
                   {o.rule ? `Breaks: ${describeRule(o.rule, twin.version)}` : 'Should be accepted'}
                 </button>
               ))}
@@ -168,8 +168,8 @@ function Practice({ twin }) {
         <ol aria-label="Conversation" className="space-y-5">
           {sent.map((s, i) => (
             <li key={i} className="space-y-2">
-              <p className="ml-10 break-all rounded-2xl rounded-br-md bg-[var(--shade-5)] px-4 py-3 font-mono text-xs leading-relaxed">{s.order}</p>
-              <div className="mr-10 space-y-2 rounded-2xl rounded-bl-md border border-[var(--border)] px-4 py-3">
+              <p className="ml-10 break-all rounded-2xl rounded-br-md bg-[var(--shade-5)] px-3 py-2 font-mono text-xs leading-relaxed">{s.order}</p>
+              <div className="mr-10 space-y-2 rounded-2xl rounded-bl-md border border-[var(--border)] px-3 py-2">
                 <p className="text-sm font-semibold">{said[s.verdict]}{s.broken[0] && <span className="font-normal text-[var(--text-muted)]">: {describeRule(s.broken[0], twin.version)}</span>}</p>
                 <p className="break-all font-mono text-xs leading-relaxed text-[var(--text-muted)]">{s.reply}</p>
               </div>
@@ -226,7 +226,7 @@ function Result({ twin, selected, onSelect }) {
           <ol className="space-y-2">
             {twin.rules.map((rule, i) => (
               <li key={rule.id}>
-                <button type="button" aria-pressed={selected === rule} onClick={() => onSelect(rule)} className={`flex w-full cursor-pointer items-start gap-4 rounded-xl border p-4 text-left hover:bg-[var(--card-hover)] ${selected === rule ? 'border-[var(--primary)]' : 'border-[var(--border)]'}`}>
+                <button type="button" aria-pressed={selected === rule} onClick={() => onSelect(rule)} className={`flex w-full cursor-pointer items-start gap-4 rounded-xl border p-3 text-left hover:bg-[var(--card-hover)] ${selected === rule ? 'border-[var(--primary)]' : 'border-[var(--border)]'}`}>
                   <span className="mt-1 h-4 w-4 shrink-0 rounded-md" style={{ background: colourOf(i) }} aria-hidden="true" />
                   <span className="min-w-0 flex-1 space-y-1">
                     <span className="block text-[0.9375rem] font-medium">{describeRule(rule, twin.version)}</span>
@@ -329,7 +329,7 @@ export default function TwinPage() {
           <PaneSection collapsible title="Counterparty">
             <div className="space-y-1.5">
               {twins.map((t) => (
-                <button key={t.key} type="button" aria-pressed={t === twin} onClick={() => { setKey(t.key); setRule(null); }} className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm ${t === twin ? 'border-[var(--primary)]' : 'border-[var(--border)] hover:bg-[var(--card-hover)]'}`}>
+                <button key={t.key} type="button" aria-pressed={t === twin} onClick={() => { setKey(t.key); setRule(null); }} className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-2.5 py-2 text-left text-sm ${t === twin ? 'border-[var(--primary)]' : 'border-[var(--border)] hover:bg-[var(--card-hover)]'}`}>
                   <span className="min-w-0"><span className="block truncate font-medium">{t.counterparty}</span><span className="text-xs text-[var(--text-muted)]">{REQUEST_NAMES[t.type]}</span></span>
                   <span className="text-xs text-[var(--text-muted)]">{plural(t.rules.length, 'rule')}</span>
                 </button>

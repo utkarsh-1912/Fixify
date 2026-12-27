@@ -112,7 +112,7 @@ function FlowPager({ flow }) {
   if (flow.messages.length <= SIZES[0]) return null;
   return (
     <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-      <select aria-label="Messages per page" value={flow.pageSize} onChange={(e) => flow.setPageSize(Number(e.target.value))} className="fx-input fx-btn-sm !py-0.5">
+      <select aria-label="Messages per page" value={flow.pageSize} onChange={(e) => flow.setPageSize(Number(e.target.value))} className="fx-input">
         {SIZES.map((n) => <option key={n} value={n}>{n} per page</option>)}
         <option value={ALL}>All {count(flow.messages.length)}</option>
       </select>

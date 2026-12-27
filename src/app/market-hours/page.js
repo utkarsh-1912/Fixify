@@ -49,7 +49,7 @@ function sessionProgress(m, time) {
 function MarketCard({ m, time, selected, onSelect, onPin }) {
   const open = m.status === 'regular';
   return (
-    <li className={`relative rounded-2xl border bg-[var(--card)] p-4 shadow-[var(--shadow-card)] hover:bg-[var(--card-hover)] ${selected ? 'border-[var(--primary)]' : 'border-[var(--border)]'}`}>
+    <li className={`relative rounded-2xl border bg-[var(--card)] p-3 shadow-[var(--shadow-card)] hover:bg-[var(--card-hover)] ${selected ? 'border-[var(--primary)]' : 'border-[var(--border)]'}`}>
       <button type="button" onClick={() => onSelect(m)} aria-label={`${m.fullName}, ${m.label}`} className="absolute inset-0 cursor-pointer rounded-2xl" />
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -217,7 +217,7 @@ export default function MarketHoursPage() {
   const { timezone, view } = options;
   const offset = timezone === 'UTC' ? 0 : timezone === 'local' ? (ready ? -time.getTimezoneOffset() / 60 : 0) : getTimezoneOffset(timezone);
   const zone = timezone === 'UTC' ? 'UTC' : timezone === 'local' ? 'local time' : timezone.split('/').pop().replace(/_/g, ' ');
-  const chip = (active) => `cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium ${active ? 'fx-pill-on border-transparent' : 'border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-hover)]'}`;
+  const chip = (active) => `cursor-pointer rounded-full border px-2.5 py-1.5 text-xs font-medium ${active ? 'fx-pill-on border-transparent' : 'border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-hover)]'}`;
 
   return (
     <Workspace
@@ -273,12 +273,12 @@ export default function MarketHoursPage() {
       {shown.length > 0 && view !== 'timeline' && (
         <div className="@container space-y-3">
           <div className="grid gap-3 @3xl:grid-cols-[minmax(0,1fr)_19rem]">
-            <section aria-label="Globe" className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-[var(--shadow-card)]"><Globe markets={shown} time={time} selected={focus} onSelect={select} /></section>
+            <section aria-label="Globe" className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-card)]"><Globe markets={shown} time={time} selected={focus} onSelect={select} /></section>
             <Panel title="Up next">
               <ol className="-mx-2">
                 {upNext.map((m) => (
                   <li key={m.id}>
-                    <button type="button" onClick={() => select(m)} className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-[var(--card-hover)]">
+                    <button type="button" onClick={() => select(m)} className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-2 text-left hover:bg-[var(--card-hover)]">
                       <span className="flex min-w-0 items-center gap-3"><StatusMark status={m.status} /><span className="min-w-0"><span className="block truncate text-sm font-medium">{m.name}</span><span className="block truncate text-xs text-[var(--text-muted)]">{Number.isFinite(m.nextEventMin) ? m.nextEventLabel : m.holidayName || m.label}</span></span></span>
                       {Number.isFinite(m.nextEventMin) && <span className="shrink-0 text-base font-medium tabular-nums">{formatCountdown(m.nextEventMin)}</span>}
                     </button>

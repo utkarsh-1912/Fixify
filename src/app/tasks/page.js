@@ -36,7 +36,7 @@ const collide = (args) => {
 function QuickAdd({ label, onAdd }) {
   const [text, setText] = useState(null);
   if (text === null) {
-    return <button type="button" aria-label={`Add a task to ${label}`} onClick={() => setText('')} className="flex w-full cursor-pointer items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-muted)] hover:bg-[var(--card-hover)] hover:text-[var(--foreground)]"><Plus className="h-4 w-4" aria-hidden="true" /> Add task</button>;
+    return <button type="button" aria-label={`Add a task to ${label}`} onClick={() => setText('')} className="flex w-full cursor-pointer items-center gap-2 rounded-2xl px-2.5 py-2 text-sm text-[var(--text-muted)] hover:bg-[var(--card-hover)] hover:text-[var(--foreground)]"><Plus className="h-4 w-4" aria-hidden="true" /> Add task</button>;
   }
   return (
     <input
@@ -46,7 +46,7 @@ function QuickAdd({ label, onAdd }) {
         if (e.key === 'Escape') setText(null);
         if (e.key === 'Enter' && text.trim()) { onAdd(text.trim()); setText(''); }
       }}
-      className="fx-input w-full !border-[var(--border)] !bg-[var(--card)] !py-3"
+      className="fx-input w-full !border-[var(--border)] !bg-[var(--card)] !py-2"
     />
   );
 }
@@ -54,7 +54,7 @@ function QuickAdd({ label, onAdd }) {
 function Lane({ id, name, header, children, onAdd }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   return (
-    <section ref={setNodeRef} aria-label={name} className={`flex min-w-0 flex-1 flex-col gap-3 rounded-3xl p-3 lg:min-w-64 ${isOver ? 'bg-[var(--shade-5)]' : 'bg-[var(--lane)]'}`}>
+    <section ref={setNodeRef} aria-label={name} className={`flex min-w-0 flex-1 flex-col gap-3 rounded-3xl p-2.5 lg:min-w-64 ${isOver ? 'bg-[var(--shade-5)]' : 'bg-[var(--lane)]'}`}>
       {header}
       {children}
       <QuickAdd label={name} onAdd={onAdd} />
@@ -212,7 +212,7 @@ export default function KanbanPage() {
               {columnIds.flatMap((id) => shown.filter((t) => t.status === id)).map((t) => (
                 <tr key={t.id}>
                   <td className="min-w-56 text-[var(--foreground)]"><button type="button" onClick={() => setEditing(t)} className="cursor-pointer text-left font-medium hover:underline">{t.title}</button><span className="ml-2 font-mono text-xs text-[var(--text-muted)]">{t.id}</span></td>
-                  <td><select aria-label={`Column of ${t.id}`} value={t.status} onChange={(e) => setTasks((list) => moveTask(list, t.id, t.row, e.target.value))} className="fx-input !py-1.5">{columnIds.map((c) => <option key={c} value={c}>{columns[c].label}</option>)}</select></td>
+                  <td><select aria-label={`Column of ${t.id}`} value={t.status} onChange={(e) => setTasks((list) => moveTask(list, t.id, t.row, e.target.value))} className="fx-input">{columnIds.map((c) => <option key={c} value={c}>{columns[c].label}</option>)}</select></td>
                   <td><PriorityMark priority={t.priority} /></td>
                   <td>{t.assignee ? <span className="flex items-center gap-2"><Avatar name={t.assignee} /><span aria-hidden="true">{t.assignee}</span></span> : '–'}</td>
                   <td>{t.subtasks.length ? `${t.subtasks.filter((s) => s.completed).length} of ${t.subtasks.length}` : '–'}</td>
@@ -221,7 +221,7 @@ export default function KanbanPage() {
               ))}
             </tbody>
           </table>
-          {shown.length === 0 && <p className="p-5 text-center text-sm text-[var(--text-muted)]">{filtered ? 'No task matches these filters.' : 'No tasks yet. Press New task to add one.'}</p>}
+          {shown.length === 0 && <p className="p-4 text-center text-sm text-[var(--text-muted)]">{filtered ? 'No task matches these filters.' : 'No tasks yet. Press New task to add one.'}</p>}
         </div>
       )}
 

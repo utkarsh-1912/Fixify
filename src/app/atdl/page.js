@@ -111,7 +111,7 @@ export default function AtdlPage() {
       leftTitle="Strategy file"
       right={strategy && <StrategyDetails strategy={strategy} values={values} wire={wire} message={message} onMessage={setMessage} onFill={fill} />} rightTitle="FIX message"
     >
-      {!strategy ? <EmptyState preview icon={UserCog} title={doc ? 'Choose another region or type' : 'Open a strategy file'} onExample={doc ? undefined : () => add(SAMPLE_ATDL, 'Sample strategies')}>The order form appears here, with the FIX fields it sends next to it.</EmptyState> : (
+      {!strategy ? <EmptyState start icon={UserCog} title={doc ? 'Choose another region or type' : 'Open a strategy file'} onExample={doc ? undefined : () => add(SAMPLE_ATDL, 'Sample strategies')}>The order form appears here, with the FIX fields it sends next to it.</EmptyState> : (
         <Panel
           icon={UserCog} title={strategy.uiRep || strategy.name}
           actions={total === 0 ? <span role="status" className="flex items-center gap-1.5 text-sm text-ok"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Ready to send</span> : <><span role="status" className="flex items-center gap-1.5 text-sm text-[var(--text-muted)]"><AlertTriangle className="h-4 w-4" aria-hidden="true" /> {total} to fix</span>{!form.checked && <button type="button" onClick={() => changeForm({ values, checked: true })} className="fx-btn-secondary fx-btn-sm">Show what is missing</button>}</>}

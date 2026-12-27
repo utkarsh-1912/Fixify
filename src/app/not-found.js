@@ -23,7 +23,7 @@ export default function NotFound() {
       footer={(
         <nav aria-label="Suggested tools" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {tools.map(({ href, label, icon: Icon, desc }) => (
-            <Link key={href} href={href} className="group rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 hover:bg-[var(--card-hover)]">
+            <Link key={href} href={href} className="group rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 hover:bg-[var(--card-hover)]">
               <span className="flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" /><span className="truncate">{label}</span><ArrowRight className="ml-auto h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" /></span>
               <span className="mt-1.5 line-clamp-2 text-xs text-[var(--text-muted)]">{desc}</span>
             </Link>

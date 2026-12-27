@@ -20,14 +20,14 @@ export default function FileReport({ files, onSelectTag }) {
   const view = isFix ? chosen ?? (inOrders === 0 && lines > 0 ? 'text' : 'orders') : 'text';
   if (files.text1 === files.text2) {
     return (
-      <section aria-label="File comparison result" className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6 text-center">
+      <section aria-label="File comparison result" className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-center">
         <h2 className="text-base font-semibold">The two files are identical</h2>
         <p className="text-sm text-[var(--text-muted)]">{files.name1} and {files.name2} have exactly the same content. If you expected differences, check that you loaded the right files.</p>
       </section>
     );
   }
   return (
-    <section aria-label="File comparison result" className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5">
+    <section aria-label="File comparison result" className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5">
       {isFix && (
         <div className="fx-tab-group w-fit">
           {[['orders', 'By order', ListTree, inOrders], ['text', 'By line', FileDiff, lines]].map(([id, label, Icon, n]) => (

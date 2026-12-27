@@ -203,7 +203,7 @@ export default function LatencyPage() {
               {rows.length === 0 && <tr><td colSpan={7} className="!py-6 text-center">No messages match.</td></tr>}
             </tbody>
           </table></div>
-          {rows.length > 0 && <div className="border-t border-[var(--border)] px-4 pb-3"><Pager page={page} pageCount={Math.ceil(rows.length / pageSize)} total={rows.length} noun="messages" pageSize={size} sizes={[10, 25, 50, 100]} onPage={setPage} onPageSize={(n) => { setSize(n); setPage(1); }} /></div>}
+          {rows.length > 0 && <div className="border-t border-[var(--border)] px-3 pb-2.5"><Pager page={page} pageCount={Math.ceil(rows.length / pageSize)} total={rows.length} noun="messages" pageSize={size} sizes={[10, 25, 50, 100]} onPage={setPage} onPageSize={(n) => { setSize(n); setPage(1); }} /></div>}
         </Panel>
       </>}
       {large && <Dialog title={TITLES[large]} icon={Activity} size="lg" onClose={() => setLarge(null)} actions={<Tabs label="Measure" options={MEASURES} value={measure} onChange={setMeasure} />}>{chart(large)}</Dialog>}

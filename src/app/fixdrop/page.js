@@ -193,7 +193,7 @@ export default function FixDropPage() {
         <EmptyState icon={Shredder} title="FixDrop needs a secure address">Browsers only allow encryption on https:// pages or on localhost. Open FIXify that way on every device you want to use.</EmptyState>
       ) : (
         <div ref={main} className="scroll-mt-20 space-y-3">
-          {notice && <p role="status" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm">{notice}</p>}
+          {notice && <p role="status" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm">{notice}</p>}
           {collect && <CollectPanel key={collect.id} link={collect} onClose={() => setCollect(null)} onCollected={(list) => { receive(list, 'a secure link', 'Secure link'); setCollect(null); }} />}
           <div className="fx-tabs-scroll"><Tabs label="Way to send" options={WAYS} value={way} onChange={setWay} /></div>
           {way === 'direct' && <DirectPanel room={room} onOpen={() => start((r) => r.open())} onJoin={join} onSend={sendDirect} sendable={waiting ? 0 : files.length} autoAccept={autoAccept} onAutoAccept={changeAuto} onOtherWay={() => setWay('link')} />}

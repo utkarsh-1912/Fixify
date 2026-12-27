@@ -84,7 +84,7 @@ export default function CustomDialectPage() {
       </>}
       leftTitle="Dictionary"
     >
-      {!dialect ? <EmptyState preview icon={BookOpen} title="No dictionary loaded" onExample={() => load(SAMPLE)}>Firms often use tags from 5000 up for their own fields. Load their dictionary to see names instead of numbers.</EmptyState> : (
+      {!dialect ? <EmptyState start icon={BookOpen} title="No dictionary loaded" onExample={() => load(SAMPLE)}>Firms often use tags from 5000 up for their own fields. Load their dictionary to see names instead of numbers.</EmptyState> : (
         <Panel flush title={`Fields (${count(fields.length)})`} actions={<SearchBox label="Find a field" placeholder="Tag, name, type or value" value={query} onChange={setQuery} />}>
           <div className="overflow-x-auto"><table className="fx-table">
             <thead><tr><th>Tag</th><th>Name</th><th>Type</th><th>Values</th></tr></thead>

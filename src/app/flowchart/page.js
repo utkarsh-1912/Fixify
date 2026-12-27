@@ -239,7 +239,7 @@ function FlowPage() {
         <input key={node.id + node.data.label} defaultValue={node.data.label} maxLength={200} onBlur={(e) => { const label = e.target.value.trim(); if (label && label !== node.data.label) patch('nodes', node.id, (n) => ({ ...n, data: { ...n.data, label } })); }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} className="fx-input w-full font-normal" />
       </label>
       <label className="block space-y-1 text-xs font-semibold">Shape
-        <select value={node.type} onChange={(e) => patch('nodes', node.id, (n) => ({ ...n, type: e.target.value }))} className="fx-input w-full cursor-pointer font-normal">
+        <select value={node.type} onChange={(e) => patch('nodes', node.id, (n) => ({ ...n, type: e.target.value }))} className="fx-input w-full">
           {PALETTE.map((p) => <option key={p.type} value={p.type}>{p.label}</option>)}
         </select>
       </label>
@@ -276,7 +276,7 @@ function FlowPage() {
           <h3 className="text-xs font-semibold">Shapes</h3>
           <div className="grid grid-cols-2 gap-1.5">
             {PALETTE.map(({ type, label, icon: Icon }) => (
-              <button key={type} type="button" draggable onDragStart={(e) => { e.dataTransfer.setData(DRAG_TYPE, type); e.dataTransfer.effectAllowed = 'move'; }} onClick={() => addShape(type)} title={`Click or drag to add: ${label}`} className="flex cursor-grab items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-left text-xs font-medium hover:bg-[var(--card-hover)]">
+              <button key={type} type="button" draggable onDragStart={(e) => { e.dataTransfer.setData(DRAG_TYPE, type); e.dataTransfer.effectAllowed = 'move'; }} onClick={() => addShape(type)} title={`Click or drag to add: ${label}`} className="flex cursor-grab items-center gap-2 rounded-lg border border-[var(--border)] px-2.5 py-2 text-left text-xs font-medium hover:bg-[var(--card-hover)]">
                 <Icon className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" /> {label}
               </button>
             ))}
@@ -304,7 +304,7 @@ function FlowPage() {
           <section aria-label="Show" className="space-y-2">
             <h3 className="text-xs font-semibold">Show</h3>
             {sequence.orders.length > 0 && (
-              <select aria-label="Order" value={filter.order} onChange={(e) => changeFilter({ order: e.target.value })} className="fx-input w-full cursor-pointer">
+              <select aria-label="Order" value={filter.order} onChange={(e) => changeFilter({ order: e.target.value })} className="fx-input w-full">
                 <option value="">All orders ({sequence.orders.length.toLocaleString('en-US')})</option>
                 {sequence.orders.slice(0, 1000).map((o) => <option key={o.id} value={o.id}>{[o.name, o.symbol].filter(Boolean).join(', ')} ({o.count})</option>)}
               </select>
@@ -318,7 +318,7 @@ function FlowPage() {
     >
       <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={importJson} aria-label="Flowchart file" />
       {notice && (
-        <p role="status" className={`flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs ${notice.bad ? 'text-bad' : ''}`}>
+        <p role="status" className={`flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs ${notice.bad ? 'text-bad' : ''}`}>
           {notice.text} <button type="button" className="fx-icon-btn" aria-label="Dismiss" onClick={() => setNotice(null)}><X className="h-3.5 w-3.5" /></button>
         </p>
       )}
@@ -336,7 +336,7 @@ function FlowPage() {
         </div>
         <ChartView chart={chart} dispatch={dispatch} active={steps[step] ?? null} onSelect={onSelect} onAdd={addShape} fitKey={fitKey}>
           {ready && !count && (
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center">
               <p className="text-lg font-semibold">Start your flowchart</p>
               <p className="max-w-sm text-sm text-[var(--text-muted)]">Click a shape to add it, or begin with a ready-made scenario.</p>
               <button type="button" onClick={() => openScenario(FLOW_SCENARIOS[1])} className="fx-btn-primary pointer-events-auto">See an example</button>

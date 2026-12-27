@@ -33,7 +33,7 @@ export function Avatar({ name }) {
 export function Card({ task, blockers = [], onOpen, onStep, prev, next, lifted }) {
   const done = task.subtasks.filter((s) => s.completed).length;
   return (
-    <article className={`group relative rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-card)] hover:border-[var(--primary-border)] ${lifted ? 'rotate-2 shadow-[var(--shadow-raised)]' : ''}`}>
+    <article className={`group relative rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 shadow-[var(--shadow-card)] hover:border-[var(--primary-border)] ${lifted ? 'rotate-2 shadow-[var(--shadow-raised)]' : ''}`}>
       <div className="flex items-center justify-between gap-2">
         <PriorityMark priority={task.priority} />
         <span className="font-mono text-xs text-[var(--text-muted)]">{task.id}</span>

@@ -14,8 +14,8 @@ function Inline({ text, onAbout }) {
 }
 
 function Code({ text }) {
-  if (looksLikeFix(text)) return <div className="my-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3"><SohVisualizer content={text} /></div>;
-  return <button type="button" title="Copy" onClick={() => copyText(text)} className="my-2 block w-full cursor-copy overflow-x-auto whitespace-pre rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 text-left font-mono text-xs leading-relaxed">{text}</button>;
+  if (looksLikeFix(text)) return <div className="my-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5"><SohVisualizer content={text} /></div>;
+  return <button type="button" title="Copy" onClick={() => copyText(text)} className="my-2 block w-full cursor-copy overflow-x-auto whitespace-pre rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 text-left font-mono text-xs leading-relaxed">{text}</button>;
 }
 
 /** An answer written in simple Markdown: headings, lists, bold, code and code blocks. */

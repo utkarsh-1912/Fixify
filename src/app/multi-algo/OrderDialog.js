@@ -9,7 +9,7 @@ import { copyText } from '@/lib/copyText';
 import { previewFixNewOrderSingle } from '@/lib/portfolioEngine';
 
 /** A New Order Single from a signal. It is only copied or written in the ledger; nothing is sent. */
-export default function OrderDialog({ symbol, side, price, onClose, onRecord }) {
+export default function OrderDialog({ symbol, side, price, onClose, onRecord, onCopy }) {
   const [order, setOrder] = useState(() => ({
     symbol, side, qty: 100, price, ordType: '2', clOrdId: `CL_${symbol}_${Date.now().toString().slice(-6)}`,
     senderCompId: 'TRADER_CLIENT', targetCompId: 'EXEC_BROKER', account: 'ACCT_QUANT_01', exDestination: 'NASDAQ', timeInForce: '0',
@@ -18,7 +18,7 @@ export default function OrderDialog({ symbol, side, price, onClose, onRecord }) 
   const built = previewFixNewOrderSingle(order);
   const text = (key) => ({ value: order[key], onChange: (e) => setOrder({ ...order, [key]: e.target.value }), className: 'fx-input w-full' });
   const number = (key) => ({ type: 'number', min: 0, value: order[key], onChange: (e) => setOrder({ ...order, [key]: e.target.value === '' ? '' : Number(e.target.value) }), className: 'fx-input w-full' });
-  const copy = async () => { if (await copyText(built.pipeMessage)) { setCopied(true); setTimeout(() => setCopied(false), 1500); } };
+  const copy = async () => { onCopy(built); if (await copyText(built.pipeMessage)) { setCopied(true); setTimeout(() => setCopied(false), 1500); } };
 
   return (
     <Dialog
@@ -39,7 +39,7 @@ export default function OrderDialog({ symbol, side, price, onClose, onRecord }) 
         <Field label="From (49)"><input {...text('senderCompId')} /></Field>
         <Field label="To (56)"><input {...text('targetCompId')} /></Field>
       </div>
-      {built.ok ? <section aria-label="Message" className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3"><SohVisualizer content={built.pipeMessage} /></section> : <p role="alert" className="text-sm text-bad">{built.error}</p>}
+      {built.ok ? <section aria-label="Message" className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5"><SohVisualizer content={built.pipeMessage} /></section> : <p role="alert" className="text-sm text-bad">{built.error}</p>}
     </Dialog>
   );
 }

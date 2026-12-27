@@ -165,7 +165,7 @@ export default function BinaryDecoderPage() {
             {ENCODINGS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </div>
-        <button type="button" disabled={!hex.trim() || input.decode} onClick={() => change({ decode: true })} className="fx-btn-primary w-full"><Play className="h-4 w-4" aria-hidden="true" /> Decode</button>
+        <button type="button" disabled={!hex.trim() || input.decode} title={!hex.trim() ? 'Paste or open a message first' : input.decode ? 'Changes are decoded as you make them' : undefined} onClick={() => change({ decode: true })} className="fx-btn-primary w-full"><Play className="h-4 w-4" aria-hidden="true" /> Decode</button>
       </SourceBox>
 
       <PaneSection collapsible title="Examples">
@@ -202,7 +202,7 @@ export default function BinaryDecoderPage() {
     >
       <div className="space-y-2">
         {(error || problem || note || warnings.length > 0) && (
-          <div role="alert" className="flex items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-sm">
+          <div role="alert" className="flex items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-2.5 py-2 text-sm">
             <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${error || problem ? 'text-bad' : 'text-warn'}`} aria-hidden="true" />
             <div className="min-w-0 space-y-1 break-words">{[error, problem, note, ...warnings].filter(Boolean).map((text) => <p key={text}>{text}</p>)}</div>
           </div>

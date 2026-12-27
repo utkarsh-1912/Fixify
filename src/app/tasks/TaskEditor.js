@@ -108,7 +108,7 @@ export default function TaskEditor({ task, tasks, columns, rows, people, onSave,
           <button type="button" onClick={addComment} disabled={!comment.trim()} className="fx-btn-secondary">Post</button>
         </div>
         {draft.comments.map((c) => (
-          <div key={c.id} className="rounded-2xl bg-[var(--background)] px-4 py-3 text-sm">
+          <div key={c.id} className="rounded-2xl bg-[var(--background)] px-3 py-2 text-sm">
             <p className="flex justify-between gap-3 text-xs text-[var(--text-muted)]"><span className="font-semibold text-[var(--foreground)]">{c.author}</span>{when(c.timestamp)}</p>
             <p className="mt-1 whitespace-pre-wrap break-words">{c.text}</p>
           </div>

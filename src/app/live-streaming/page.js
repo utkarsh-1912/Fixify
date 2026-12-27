@@ -208,7 +208,7 @@ export default function LiveFeedPage() {
       </>}
       rightTitle={selected && `Message ${selected.seq}`} onCloseRight={() => setSelected(null)}
     >
-      {messages.length === 0 ? <EmptyState preview busy={running} icon={Radio} title={running ? 'Waiting for the first message…' : 'Nothing received yet'}>{!running && 'Press Start to watch a session live.'}</EmptyState> : <>
+      {messages.length === 0 ? <EmptyState start busy={running} icon={Radio} title={running ? 'Waiting for the first message…' : 'Nothing received yet'}>{!running && 'Press Start to watch a session live.'}</EmptyState> : <>
         <Stats items={[
           { label: 'Messages', value: count(stats.count) },
           { label: 'Alerts', value: count(alerts), tone: alerts ? 'bad' : undefined, active: alertsOnly, onClick: () => setAlertsOnly(!alertsOnly), title: 'Show only these' },

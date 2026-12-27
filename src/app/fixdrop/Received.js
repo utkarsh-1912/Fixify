@@ -22,7 +22,7 @@ function TextItem({ blob }) {
   };
   return (
     <div className="space-y-2">
-      <pre className="fx-custom-scroll max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-xs">{text}</pre>
+      <pre className="fx-custom-scroll max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 font-mono text-xs">{text}</pre>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={copy} className="fx-btn-secondary fx-btn-sm">{copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />} {copied ? 'Copied' : 'Copy'}</button>
         {/8=FIXT?\.\d/.test(text) && (
@@ -65,7 +65,7 @@ export default function Received({ items, onClear, onPassOn, roomCode }) {
     </>}>
       <ul className="divide-y divide-[var(--border)]">
         {items.map((item) => (
-          <li key={item.key} className="space-y-2 py-2.5 first:pt-0 last:pb-0">
+          <li key={item.key} className="space-y-2 py-2 first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 flex-1 basis-48">
                 <p className="truncate text-sm font-medium" title={item.name}>{item.name}</p>

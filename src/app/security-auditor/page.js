@@ -88,7 +88,7 @@ function Issue({ issue, selectedLine, onSelect }) {
     </button>
   );
   return (
-    <li className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-[var(--shadow-card)]">
+    <li className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-card)]">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><Severity id={severity} /><span className="text-xs text-[var(--text-muted)]">{category}</span></div>
@@ -97,7 +97,7 @@ function Issue({ issue, selectedLine, onSelect }) {
         </div>
         <p className="shrink-0 text-right"><span className="block text-3xl font-medium tabular-nums">{count(issue.findings.length)}</span><span className="text-xs text-[var(--text-muted)]">{issue.findings.length === 1 ? 'time' : 'times'}</span></p>
       </div>
-      <p className="mt-4 rounded-xl bg-[var(--background)] px-4 py-3 text-sm"><span className="font-semibold">Fix: </span>{remediation}</p>
+      <p className="mt-4 rounded-xl bg-[var(--background)] px-3 py-2 text-sm"><span className="font-semibold">Fix: </span>{remediation}</p>
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
         {all ? <RowPager items={lines} pageSize={100}>{chip}</RowPager> : lines.map(chip)}
         {issue.findings.length > 10 && <button type="button" onClick={() => setAll(!all)} className="cursor-pointer px-2 text-xs font-medium underline underline-offset-4">{all ? 'Show fewer' : `Show all ${count(issue.findings.length)}`}</button>}
@@ -274,7 +274,7 @@ export default function SecurityAuditorPage() {
       {audit?.messages.length === 0 && <EmptyState icon={ShieldAlert} title="No FIX messages in this log">Load a log with one FIX message per line.</EmptyState>}
       {audit?.messages.length > 0 && <>
         <div className="@container"><div className="grid gap-3 @4xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <section aria-label="Result" className="flex flex-col items-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-card)] sm:flex-row">
+          <section aria-label="Result" className="flex flex-col items-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 shadow-[var(--shadow-card)] sm:flex-row">
             <Score score={audit.score} grade={grade} />
             <div className="w-full min-w-0 space-y-4">
               <div>
@@ -329,7 +329,7 @@ export default function SecurityAuditorPage() {
         {tab === 'settings' && (
           <ul className="grid gap-3 lg:grid-cols-2">
             {REMEDIATION_SETTINGS.map((s) => (
-              <li key={s.key} className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-[var(--shadow-card)]">
+              <li key={s.key} className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-card)]">
                 <div className="space-y-1.5"><h3 className="text-base font-semibold">{s.key}</h3><p className="text-sm text-[var(--text-muted)]">{s.desc}</p></div>
                 <div className="flex items-center justify-between gap-3 rounded-xl bg-[var(--background)] p-2 pl-4"><code className="whitespace-pre-wrap break-all text-xs">{s.config}</code><CopyButton text={() => s.config} /></div>
               </li>

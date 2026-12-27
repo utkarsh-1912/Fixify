@@ -38,9 +38,9 @@ export default function CommandPalette({ onClose }) {
   };
 
   return (
-    <Overlay label="Search tools" onClose={onClose} className="flex items-start justify-center bg-black/60 p-4 pt-[15vh] backdrop-blur-sm">
+    <Overlay label="Search tools" onClose={onClose} className="flex items-start justify-center bg-black/60 p-3 pt-[15vh] backdrop-blur-sm">
       <div className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-[var(--border)] p-4">
+        <div className="flex items-center gap-3 border-b border-[var(--border)] p-3">
           <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
           <input
             type="text"
@@ -54,7 +54,7 @@ export default function CommandPalette({ onClose }) {
           <button type="button" onClick={onClose} className="shrink-0 cursor-pointer rounded border border-[var(--border)] px-2 py-1 text-xs text-[var(--text-muted)]">ESC</button>
         </div>
         <div className="space-y-1 overflow-y-auto p-2">
-          {results.length === 0 && <p className="p-5 text-center text-xs italic text-[var(--text-muted)]">No matching pages or tools found.</p>}
+          {results.length === 0 && <p className="p-4 text-center text-xs italic text-[var(--text-muted)]">No matching pages or tools found.</p>}
           {results.map((tool, i) => {
             const active = i === index;
             return (
@@ -63,7 +63,7 @@ export default function CommandPalette({ onClose }) {
                 href={tool.href}
                 onClick={onClose}
                 onMouseEnter={() => setIndex(i)}
-                className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-xs ${active ? 'border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'border-transparent'}`}
+                className={`flex items-center gap-3 rounded-xl border px-2.5 py-2 text-xs ${active ? 'border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'border-transparent'}`}
               >
                 <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] ${active ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-[var(--background)] text-[var(--text-muted)]'}`}>
                   <tool.icon className="h-4 w-4" />
@@ -80,7 +80,7 @@ export default function CommandPalette({ onClose }) {
             );
           })}
         </div>
-        <div className="flex justify-between border-t border-[var(--border)] bg-[var(--background)] p-3 text-xs text-[var(--text-muted)]">
+        <div className="flex justify-between border-t border-[var(--border)] bg-[var(--background)] p-2.5 text-xs text-[var(--text-muted)]">
           <span>↑↓ to move, Enter to open</span>
           <span>Ctrl+K opens this anywhere</span>
         </div>

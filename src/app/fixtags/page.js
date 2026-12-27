@@ -122,7 +122,7 @@ export default function DictionaryPage() {
             ))}
           </tbody>
         </table></div>
-        {shown.length > 0 && <div className="px-3.5 pb-3"><Pager page={now} pageCount={pageCount} total={shown.length} noun="fields" pageSize={pageSize} sizes={[30, 60, 100, 200]} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} /></div>}
+        {shown.length > 0 && <div className="px-2.5 pb-2.5"><Pager page={now} pageCount={pageCount} total={shown.length} noun="fields" pageSize={pageSize} sizes={[30, 60, 100, 200]} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} /></div>}
       </Panel>
     </Workspace>
   );
