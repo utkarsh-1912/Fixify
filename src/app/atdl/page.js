@@ -1,5 +1,6 @@
 'use client';
 
+import SampleButton from '@/components/SampleButton';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   Play,
@@ -1233,14 +1234,14 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
                 onClick={() => setActiveTab('editor')}
                 className={`fx-tab ${activeTab === 'editor' ? 'active' : ''}`}
               >
-                <Code2 className='h-3 w-3' /> XML Code
+                <Code2 className='h-3 w-3' /> XML
               </button>
               <button
                 type='button'
                 onClick={() => setActiveTab('outline')}
                 className={`fx-tab ${activeTab === 'outline' ? 'active' : ''}`}
               >
-                <Layers className='h-3 w-3' /> File Outline
+                <Layers className='h-3 w-3' /> Outline
               </button>
             </div>
       }
@@ -1256,7 +1257,7 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
             />
             <div className='flex flex-wrap items-center gap-3'>
               <button type='button' onClick={() => onParse(content)} disabled={!content.trim()} className='fx-btn-primary disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'>
-                <Play className='h-3.5 w-3.5' /> Parse &amp; Render Changes
+                <Play className='h-3.5 w-3.5' /> Apply changes
               </button>
             </div>
           </>
@@ -2191,7 +2192,7 @@ export default function ATDLRendererPage() {
             label="Strategy"
             mode={inputMode}
             onMode={setInputMode}
-            actions={<button type='button' onClick={handleLoadDemo} className='fx-btn-secondary'>Load sample</button>}
+            actions={<SampleButton onClick={handleLoadDemo} />}
           >
                 {inputMode === 'file' ? (
                   <DropArea
@@ -2216,7 +2217,7 @@ export default function ATDLRendererPage() {
                       disabled={!xmlInput.trim()}
                       className='fx-btn-primary'
                     >
-                      <Play className='h-3.5 w-3.5' /> Parse &amp; Render
+                      <Play className='h-3.5 w-3.5' /> Show form
                     </button>
                   </div>
                 )}
@@ -2398,7 +2399,7 @@ export default function ATDLRendererPage() {
                       disabled={!rawFixInput.trim()}
                       className='w-full fx-btn-primary justify-center py-1.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
                     >
-                      Sync Message to Form
+                      Fill the form from this message
                     </button>
                   </div>
                 </div>
@@ -2499,7 +2500,7 @@ export default function ATDLRendererPage() {
                         ) : (
                           <p className='text-xs text-center py-6' style={{ color: 'var(--text-muted)' }}>
                             Fill strategy parameters then click<br />
-                            <strong style={{ color: 'var(--foreground)' }}>Validate &amp; Preview FIX</strong>
+                            <strong style={{ color: 'var(--foreground)' }}>Check and build FIX message</strong>
                           </p>
                         )}
 
@@ -2526,7 +2527,7 @@ export default function ATDLRendererPage() {
                   </div>
                 </div>
 
-                {/* Card 3: Advanced Developer Telemetry (Validation Rule Debugger & Tag Coverage Analytics) */}
+                {/* Card 3: Advanced Developer Telemetry (Validation Rules & Tag Coverage Analytics) */}
                 <div className='rounded-xl border overflow-hidden bg-[var(--card)] border-[var(--border)]'>
                   <div className='px-3.5 py-2 flex items-center justify-between border-b border-[var(--border)] bg-[var(--background)]'>
                     {/* Left: Tab selection */}
@@ -2536,14 +2537,14 @@ export default function ATDLRendererPage() {
                         onClick={() => setActiveTelemetryTab('validation')}
                         className={`fx-tab ${activeTelemetryTab === 'validation' ? 'active' : ''}`}
                       >
-                        <UserCog className='h-3 w-3' /> Rule Debugger
+                        <UserCog className='h-3 w-3' /> Rules
                       </button>
                       <button
                         type='button'
                         onClick={() => setActiveTelemetryTab('coverage')}
                         className={`fx-tab ${activeTelemetryTab === 'coverage' ? 'active' : ''}`}
                       >
-                        <BarChart3 className='h-3 w-3' /> Tag Analytics
+                        <BarChart3 className='h-3 w-3' /> Tag coverage
                       </button>
                     </div>
                   </div>
@@ -2609,10 +2610,10 @@ export default function ATDLRendererPage() {
                 {/* Form Action Buttons */}
                 <div className='flex flex-wrap gap-2 pt-1'>
                   <button onClick={handleValidate} className='fx-btn-primary'>
-                    <CheckCircle2 className='h-3.5 w-3.5' /> Validate &amp; Preview FIX
+                    <CheckCircle2 className='h-3.5 w-3.5' /> Check and build FIX message
                   </button>
                   <button onClick={handleReset} className='fx-btn-secondary'>
-                    <RotateCcw className='h-3.5 w-3.5' /> Reset Fields
+                    <RotateCcw className='h-3.5 w-3.5' /> Reset fields
                   </button>
                   {/* Mobile-only status */}
                   {fixParts.length > 0 && errCount === 0 && (

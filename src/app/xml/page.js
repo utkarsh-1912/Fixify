@@ -602,7 +602,7 @@ export default function XMLFormatterPage() {
             <Upload className="h-3.5 w-3.5" /> <span>Upload</span>
           </label>
 
-          <Tabs label="Formatter engine" options={[{ id: 'dom', label: 'DOM Parser' }, { id: 'regex', label: 'Regex Walk' }]} value={formatMode} onChange={setFormatMode} />
+          <Tabs label="Formatter engine" options={[{ id: 'dom', label: 'Strict' }, { id: 'regex', label: 'Tolerant' }]} value={formatMode} onChange={setFormatMode} />
         </div>
       </>}
       flush

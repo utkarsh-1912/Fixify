@@ -102,10 +102,10 @@ export default function ChatLobbyPage() {
               <Shield className="h-6 w-6" style={{ color: "var(--primary)" }} />
             </div>
             <h2 className="text-lg font-bold tracking-tight" style={{ color: "var(--foreground)", fontFamily: "var(--font-mono)" }}>
-              E2EE Encrypted Chat Lobby
+              Encrypted chat
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
-              Establish a secure E2EE connection using a custom secret key.
+              Join a room. Messages are encrypted in your browser with a passphrase only the room knows.
             </p>
           </div>
 
@@ -123,7 +123,7 @@ export default function ChatLobbyPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="fx-section-label">Room Identifier</label>
+              <label className="fx-section-label">Room name</label>
               <input
                 type="text"
                 value={roomId}
@@ -138,7 +138,7 @@ export default function ChatLobbyPage() {
             </div>
             <div className="space-y-1.5">
               <label className="fx-section-label flex items-center gap-1">
-                <Key className="h-3 w-3" /> Secret Decryption Key (E2EE)
+                <Key className="h-3 w-3" /> Room passphrase
               </label>
               <div className="relative">
                 <input
@@ -165,7 +165,7 @@ export default function ChatLobbyPage() {
                 disabled={!username.trim() || !roomId.trim() || !!validatePassphrase(secretKey)}
                 title={validatePassphrase(secretKey) || undefined}
               >
-                Join Secured Room
+                Join room
               </button>
               <button
                 onClick={resetForm}

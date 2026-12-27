@@ -28,11 +28,11 @@ function GroupMenu({ group, current, tool, open, onToggle, onClose }) {
         <ChevronDown className={`h-3.5 w-3.5 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
-        <ul className="absolute left-0 top-full z-50 mt-3 w-88 space-y-0.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-2 shadow-2xl">
+        <ul className="absolute left-0 top-full z-50 mt-3 w-88 space-y-0.5 rounded-[1.5rem] border border-[var(--border)] bg-[var(--card)] p-2 shadow-2xl">
           {group.tools.map((t) => (
             <li key={t.href}>
-              <Link href={t.href} onClick={onClose} aria-current={t === tool ? 'page' : undefined} className={`flex gap-3 rounded-xl border p-2.5 ${t === tool ? activeLink : idleLink}`}>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--background)] text-[var(--primary)]"><t.icon className="h-4 w-4" aria-hidden="true" /></span>
+              <Link href={t.href} onClick={onClose} aria-current={t === tool ? 'page' : undefined} className={`flex gap-3 rounded-[1.125rem] border p-2.5 ${t === tool ? activeLink : idleLink}`}>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.75rem] bg-[var(--background)] text-[var(--primary)]"><t.icon className="h-4 w-4" aria-hidden="true" /></span>
                 <span>
                   <span className="block text-[0.8125rem] font-medium text-[var(--foreground)]">{t.label}</span>
                   <span className="block text-xs leading-snug text-[var(--text-muted)]">{t.desc}</span>
@@ -136,7 +136,7 @@ export default function Navbar() {
     <>
       <header className="sticky top-0 z-50 w-full select-none">
         <div className="flex h-14 items-center gap-4 px-3 md:px-3.5">
-          <Link href="/" className="logo-container shrink-0">
+          <Link href="/" className="logo-container flex shrink-0 items-center rounded-full xl:h-[2.625rem] xl:border xl:border-[var(--border)] xl:bg-[var(--card)] xl:px-3.5 xl:shadow-[var(--shadow-card)]">
             <Logo />
           </Link>
           <nav ref={navRef} aria-label="Tools" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] p-1 shadow-[var(--shadow-card)] xl:flex">

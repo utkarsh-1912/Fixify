@@ -6,7 +6,7 @@ import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } 
 import { loadPastedLog } from "@/lib/sharedLog";
 import { analyseLatency, rangeOf, sampleExtremes } from "@/lib/latencyEngine";
 import LogSource from "@/components/LogSource";
-import Overlay from "@/components/Overlay";
+import Dialog from "@/components/Dialog";
 import Pager from "@/components/Pager";
 import Panel from "@/components/Panel";
 import Stats from "@/components/Stats";
@@ -1002,23 +1002,11 @@ export default function LatencyDashboard() {
       )}
 
       {expandedChart && (
-        <Overlay label={CHART_TITLES[expandedChart]} onClose={() => setExpandedChart(null)} className="flex items-center justify-center bg-black/60 p-4">
-          <Panel
-            icon={Activity}
-            title={CHART_TITLES[expandedChart]}
-            className="max-h-[90vh] w-full max-w-4xl !overflow-y-auto shadow-2xl"
-            actions={
-              <>
-                <Tabs label="Measure" options={MEASURES} value={activeTab} onChange={setActiveTab} />
-                <button type="button" onClick={() => setExpandedChart(null)} className="fx-btn-secondary !p-2" title="Close" aria-label="Close"><X className="h-4 w-4" /></button>
-              </>
-            }
-          >
-            {expandedChart === "timeline" && renderSVGChart()}
-            {expandedChart === "distribution" && renderDistributionCurve()}
-            {expandedChart === "cdf" && renderCDFCurve()}
-          </Panel>
-        </Overlay>
+        <Dialog title={CHART_TITLES[expandedChart]} icon={Activity} size="lg" onClose={() => setExpandedChart(null)} actions={<Tabs label="Measure" options={MEASURES} value={activeTab} onChange={setActiveTab} />}>
+          {expandedChart === "timeline" && renderSVGChart()}
+          {expandedChart === "distribution" && renderDistributionCurve()}
+          {expandedChart === "cdf" && renderCDFCurve()}
+        </Dialog>
       )}
     </Workspace>
   );

@@ -1,16 +1,10 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
-import {
-  ArrowPathIcon,
-  TrashIcon,
-  ArrowUturnLeftIcon,
-  ArrowUturnRightIcon,
-  ArrowsPointingOutIcon,
-  XMarkIcon,
-  PencilIcon,
-} from "@heroicons/react/24/outline";
-import { PenTool } from 'lucide-react';
+import { Download, Maximize2, PenTool, Pencil, Redo2, Trash2, Type, Undo2, X } from 'lucide-react';
+import Tabs from '@/components/Tabs';
 import Workspace from '@/components/Workspace';
+
+const TOOLS = [{ id: "pen", label: "Pen", icon: Pencil }, { id: "text", label: "Text", icon: Type }];
 
 export default function WhiteboardPage() {
   const canvasRef = useRef(null);
@@ -18,7 +12,7 @@ export default function WhiteboardPage() {
 
   const [drawing, setDrawing] = useState(false);
   const [tool, setTool] = useState("pen");
-  const [color, setColor] = useState("#dc2626");
+  const [color, setColor] = useState("#18181b");
   const [lineWidth, setLineWidth] = useState(3);
   const [text, setText] = useState("");
   const [fullscreen, setFullscreen] = useState(false);
@@ -72,6 +66,8 @@ export default function WhiteboardPage() {
       observer.disconnect();
       window.removeEventListener("resize", resizeCanvas);
     };
+    // Runs once: the board is set up and the saved drawing restored when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Save settings on change
@@ -162,25 +158,29 @@ export default function WhiteboardPage() {
     }
   };
 
-  const restoreState = (stack, opposite) => {
-    if (!stack.current.length) return;
+  const show = (state) => {
     const canvas = canvasRef.current;
-    if (!canvas || canvas.width < 1 || canvas.height < 1) return;
-    const last = stack.current.pop();
-    ctxRef.current.putImageData(last, 0, 0);
-    opposite.current.push(ctxRef.current.getImageData(0, 0, canvas.width, canvas.height));
-
-    // Persist drawing
+    ctxRef.current.clearRect(0, 0, canvas.width, canvas.height); // the canvas may have grown since
+    ctxRef.current.putImageData(state, 0, 0);
     try {
-      const dataUrl = canvas.toDataURL();
-      localStorage.setItem("fixify-whiteboard-data", dataUrl);
+      localStorage.setItem("fixify-whiteboard-data", canvas.toDataURL());
     } catch (e) {
       console.warn("Failed to save whiteboard image to localStorage", e);
     }
   };
 
-  const undo = () => restoreState(undoStack, redoStack);
-  const redo = () => restoreState(redoStack, undoStack);
+  // The top of the undo stack is what the board shows now.
+  const undo = () => {
+    if (undoStack.current.length < 2) return;
+    redoStack.current.push(undoStack.current.pop());
+    show(undoStack.current.at(-1));
+  };
+  const redo = () => {
+    const next = redoStack.current.pop();
+    if (!next) return;
+    undoStack.current.push(next);
+    show(next);
+  };
 
   const handleStart = (e) => {
     e.preventDefault();
@@ -194,6 +194,7 @@ export default function WhiteboardPage() {
       ctxRef.current.font = `${lineWidth * 5}px Arial`;
       ctxRef.current.fillText(text, x, y);
       saveState();
+      redoStack.current = [];
     }
   };
 
@@ -217,6 +218,7 @@ export default function WhiteboardPage() {
   const clearCanvas = () => {
     ctxRef.current.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
     saveState();
+    redoStack.current = [];
   };
 
   const downloadCanvas = () => {
@@ -235,92 +237,23 @@ export default function WhiteboardPage() {
     <Workspace
       id="draw"
       icon={PenTool} title="Whiteboard"
-      actions={<>
-<button
-          onClick={toggleFullscreen}
-          title="Fullscreen" aria-label="Toggle fullscreen" className="fx-btn-secondary"
-        >
-          {fullscreen ? (
-            <>
-              <XMarkIcon className="w-4 h-4" /> <span className="hidden sm:inline">Exit Fullscreen</span>
-            </>
-          ) : (
-            <>
-              <ArrowsPointingOutIcon className="w-4 h-4" /> <span className="hidden sm:inline">Fullscreen</span>
-            </>
-          )}
-        </button>
-      </>}
-      left={<>
-      {!fullscreen && (
-        <div className="flex flex-col gap-4 bg-[var(--card)] p-4 rounded-xl border border-[var(--border)] font-mono text-xs text-[var(--foreground)]">
-          <div className="flex items-center gap-2">
-            <span className="text-[var(--text-muted)]">Tool:</span>
-            <select
-              value={tool}
-              onChange={(e) => setTool(e.target.value)}
-              className="fx-input"
-            >
-              <option value="pen">Pen</option>
-              <option value="text">Text</option>
-            </select>
-          </div>
-
-          {tool === "text" && (
-            <input
-              type="text"
-              placeholder="Enter text"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              className="fx-input"
-            />
-          )}
-
-          <div className="flex items-center gap-2">
-            <span className="text-[var(--text-muted)]">Color:</span>
-            <input
-              type="color"
-              value={color}
-              onChange={(e) => setColor(e.target.value)}
-              className="w-10 h-8 cursor-pointer rounded border border-[var(--border)] bg-[var(--background)]"
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-[var(--text-muted)]">Width:</span>
-            <input
-              type="range"
-              min="1"
-              max="10"
-              value={lineWidth}
-              onChange={(e) => setLineWidth(Number(e.target.value))}
-              className="accent-ok"
-            />
-          </div>
-
-          <div className="flex items-center gap-1 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)]">
-            <button onClick={undo} className="fx-icon-btn" title="Undo">
-              <ArrowUturnLeftIcon className="w-4 h-4" />
-            </button>
-            <button onClick={redo} className="fx-icon-btn" title="Redo">
-              <ArrowUturnRightIcon className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button onClick={clearCanvas} className="fx-btn-secondary">
-              <TrashIcon className="w-4 h-4" /> <span className="inline">Clear</span>
-            </button>
-            <button onClick={downloadCanvas} className="fx-btn-secondary">
-              <ArrowPathIcon className="w-4 h-4" /> <span className="inline">Save PNG</span>
-            </button>
-          </div>
-        </div>
-      )}
-      </>}
-      leftTitle="Tools" leftWidth={260}
+      description="Sketch a flow or a message layout. The drawing stays in this browser."
       flush
     >
+
+      <div role="toolbar" aria-label="Drawing tools" className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs ${fullscreen ? "fixed left-3 top-3 z-50 rounded-lg border shadow-xl" : ""}`}>
+        <Tabs label="Tool" options={TOOLS} value={tool} onChange={setTool} />
+        {tool === "text" && <input type="text" aria-label="Text to place" placeholder="Type, then click the board" value={text} onChange={(e) => setText(e.target.value)} className="fx-input w-52" />}
+        <input type="color" aria-label="Color" title="Color" value={color} onChange={(e) => setColor(e.target.value)} className="h-8 w-9 cursor-pointer rounded-md border border-[var(--border)] bg-[var(--background)] p-1" />
+        <label className="flex items-center gap-2 text-[var(--text-muted)]">Size <input type="range" min="1" max="10" value={lineWidth} onChange={(e) => setLineWidth(Number(e.target.value))} className="w-24" /></label>
+        <div className="ml-auto flex items-center gap-0.5">
+          <button type="button" onClick={undo} className="fx-icon-btn" title="Undo" aria-label="Undo"><Undo2 aria-hidden="true" /></button>
+          <button type="button" onClick={redo} className="fx-icon-btn" title="Redo" aria-label="Redo"><Redo2 aria-hidden="true" /></button>
+          <button type="button" onClick={clearCanvas} className="fx-icon-btn hover:text-bad" title="Clear the board" aria-label="Clear the board"><Trash2 aria-hidden="true" /></button>
+          <button type="button" onClick={downloadCanvas} className="fx-icon-btn" title="Save as an image" aria-label="Save as an image"><Download aria-hidden="true" /></button>
+          <button type="button" onClick={toggleFullscreen} className="fx-icon-btn" title={fullscreen ? "Exit full screen" : "Full screen"} aria-label={fullscreen ? "Exit full screen" : "Full screen"}>{fullscreen ? <X aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}</button>
+        </div>
+      </div>
 
       {/* Canvas */}
       <div className="h-[75vh] overflow-auto lg:h-auto lg:min-h-0 lg:flex-1">
@@ -337,52 +270,6 @@ export default function WhiteboardPage() {
         className={`block cursor-crosshair bg-[var(--card)] ${fullscreen ? "fixed inset-0 z-40 touch-none" : ""}`}
       />
       </div>
-
-      {/* Floating toolbox in fullscreen */}
-      {fullscreen && (
-        <div className="absolute top-4 left-4 z-50 flex flex-col gap-3 bg-[var(--background)] border border-[var(--border)] p-3 rounded-xl shadow-2xl">
-          <button
-            onClick={() => setTool("pen")}
-            className={`p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--foreground)] ${tool === "pen" ? "bg-[var(--card)] border border-[var(--border)]" : ""}`}
-            title="Pen"
-          >
-            <PencilIcon className="w-5 h-5" />
-          </button>
-          <input
-            type="color"
-            value={color}
-            onChange={(e) => setColor(e.target.value)}
-            className="w-8 h-8 cursor-pointer rounded border border-[var(--border)] bg-[var(--background)]"
-            title="Select Color"
-          />
-          <input
-            type="range"
-            min="1"
-            max="10"
-            value={lineWidth}
-            onChange={(e) => setLineWidth(Number(e.target.value))}
-            className="w-16 accent-ok"
-            title="Line Width"
-          />
-          <hr className="border-[var(--border)]" />
-          <button onClick={undo} className="fx-icon-btn" title="Undo">
-            <ArrowUturnLeftIcon className="w-5 h-5" />
-          </button>
-          <button onClick={redo} className="fx-icon-btn" title="Redo">
-            <ArrowUturnRightIcon className="w-5 h-5" />
-          </button>
-          <hr className="border-[var(--border)]" />
-          <button onClick={clearCanvas} className="fx-icon-btn text-bad" title="Clear Canvas">
-            <TrashIcon className="w-5 h-5" />
-          </button>
-          <button onClick={downloadCanvas} className="fx-icon-btn" title="Download Canvas">
-            <ArrowPathIcon className="w-5 h-5" />
-          </button>
-          <button onClick={toggleFullscreen} className="fx-icon-btn" title="Exit Fullscreen">
-            <XMarkIcon className="w-5 h-5" />
-          </button>
-        </div>
-      )}
     </Workspace>
   );
 }

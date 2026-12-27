@@ -1,5 +1,6 @@
 'use client';
 
+import SampleButton from '@/components/SampleButton';
 import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -319,7 +320,7 @@ export default function MissingFillsPage() {
   useEffect(() => {
     if (blotterHeaders.length === 0) return;
     
-    const newMappings = { ...columnMappings };
+    const newMappings = {};
     TARGET_FIELDS.forEach(field => {
       // Find matching header by alias
       const matchedHeader = blotterHeaders.find(header => {
@@ -336,7 +337,7 @@ export default function MissingFillsPage() {
         }
       }
     });
-    setColumnMappings(newMappings);
+    setColumnMappings((current) => ({ ...current, ...newMappings }));
   }, [blotterHeaders]);
 
   // Session auto-discovery from raw FIX text
@@ -976,16 +977,11 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
   return (
     <Workspace
       id="fills"
-      icon={ArrowRightLeft} title="Missing Fills Analyzer" description="Compare raw FIX logs against a blotter report (CSV/Excel) to instantly isolate missing executions."
+      icon={ArrowRightLeft} title="Missing Fills Analyzer" description="Compare a FIX log with a blotter (CSV or Excel) to find executions that were never booked."
       actions={<>
 <div className="flex items-center gap-2">
           {matchedResults.length === 0 && (
-            <button
-              onClick={handleLoadDemo}
-              className="fx-btn-secondary"
-            >
-              Load sample
-            </button>
+            <SampleButton onClick={handleLoadDemo} />
           )}
           {matchedResults.length > 0 && filteredResults.length > 0 && (
             <button title="Export CSV"
@@ -1002,7 +998,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
             title="Reset all imported data, column mappings, and results"
           >
             <RotateCcw className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-            Reset All
+            Clear
           </button>
         </div>
       </>}
@@ -1152,11 +1148,11 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                   >
                     {isAnalyzing ? (
                       <>
-                        <Loader /> Analyzing Logs...
+                        <Loader /> Searching…
                       </>
                     ) : (
                       <>
-                        Run Missing Fills Match
+                        Find missing fills
                       </>
                     )}
                   </button>
@@ -1326,7 +1322,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
 
       {matchedResults.length === 0 ? (
         <EmptyState preview icon={ArrowRightLeft} title="Add a blotter and a FIX log">
-          Every fill in the log is looked up in the blotter. Load both on the left, then press Run Missing Fills Match.
+          Every fill in the log is looked up in the blotter. Load both on the left, then press Find missing fills.
         </EmptyState>
       ) : (
         /* Results Section */
@@ -1494,7 +1490,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                                   }}
                                   disabled={!clOrdId}
                                   className="fx-btn-secondary fx-btn-sm"
-                                  title="Investigate in Latency Hop Dashboard"
+                                  title="Open in Latency"
                                 >
                                   <ExternalLink className="h-3 w-3" /> Latency
                                 </button>
@@ -1505,7 +1501,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                                   }}
                                   disabled={!clOrdId}
                                   className="fx-btn-secondary fx-btn-sm"
-                                  title="Investigate in Sequence Topology Correlation Engine"
+                                  title="Open in Multi-Hop"
                                 >
                                   <ExternalLink className="h-3 w-3" /> Correlation
                                 </button>
@@ -1546,7 +1542,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
               }}
               className="fx-btn-primary"
             >
-              Apply & Analyze
+              Apply and search
             </button>
           </>}
         >

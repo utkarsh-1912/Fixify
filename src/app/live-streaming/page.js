@@ -22,7 +22,6 @@ import {
 
 const EMPTY_STATS = { receivedCount: 0, gapDetections: 0, avgLatency: 0, p95: 0, p99: 0 };
 import Dialog from '@/components/Dialog';
-import Overlay from '@/components/Overlay';
 import MessageDetails from '@/components/MessageDetails';
 import Workspace from '@/components/Workspace';
 
@@ -404,7 +403,7 @@ export default function LiveStreamingPage() {
   return (
     <Workspace
       id="live"
-      icon={Radio} title="Live Session Socket Feed Simulator" description="Monitor dynamic real-time simulated FIX session traffic and observe processing sequence gaps." extra={<div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-bold ml-1.5 transition-all "
+      icon={Radio} title="Live FIX Feed" description="Watch simulated or real FIX traffic and get told about gaps, rejects and slow messages." extra={<div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-bold ml-1.5 transition-all "
               style={{
                 borderColor: sessionState === "ESTABLISHED" ? 'color-mix(in srgb, var(--ok) 30%, transparent)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'color-mix(in srgb, var(--warn) 30%, transparent)' : 'var(--border)',
                 background: sessionState === "ESTABLISHED" ? 'color-mix(in srgb, var(--ok) 8%, transparent)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'color-mix(in srgb, var(--warn) 8%, transparent)' : 'var(--background)',
@@ -479,7 +478,7 @@ export default function LiveStreamingPage() {
                   onClick={startFeed}
                   className="fx-btn-primary w-full justify-center py-2"
                 >
-                  <Play className="h-4 w-4" /> Start Feed
+                  <Play className="h-4 w-4" /> Start
                 </button>
               ) : (
                 <div className="flex gap-2">
@@ -501,13 +500,13 @@ export default function LiveStreamingPage() {
                 onClick={handleReset}
                 className="fx-btn-secondary w-full justify-center py-2 border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] text-xs font-semibold"
               >
-                <RotateCcw className="h-4 w-4" /> Reset Session
+                <RotateCcw className="h-4 w-4" /> Reset
               </button>
             </div>
 
             {/* Stats Summary */}
             <div className="space-y-3 pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
-              <span className="text-xs font-bold text-[var(--text-muted)] block ">Telemetry Data:</span>
+              <span className="text-xs font-bold text-[var(--text-muted)] block ">Session details</span>
               <div className="space-y-1.5 text-xs font-mono text-[var(--text-muted)]">
                 <div className="flex justify-between"><span>Received count:</span> <span className="font-bold text-[var(--foreground)]">{stats.receivedCount}</span></div>
                 <div className="flex justify-between"><span>Sequence gaps:</span> <span className="font-bold text-bad">{stats.gapDetections}</span></div>
@@ -522,7 +521,7 @@ export default function LiveStreamingPage() {
             className="p-5 rounded-xl border space-y-4"
             style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
           >
-            <span className="text-xs font-bold text-[var(--text-muted)] block ">Alert Rules Engine:</span>
+            <span className="text-xs font-bold text-[var(--text-muted)] block ">Alerts</span>
             
             {/* Latency Threshold */}
             <div className="space-y-2">
@@ -726,7 +725,7 @@ export default function LiveStreamingPage() {
               }).length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-1 text-center font-sans">
                   <p className="text-lg font-semibold tracking-tight text-[var(--foreground)]">{feedLogs.length === 0 ? 'No messages yet' : 'No message matches'}</p>
-                  <p className="text-sm text-[var(--text-muted)]">{feedLogs.length === 0 ? 'Press Start Feed to watch a session live.' : 'Change the filters to see more.'}</p>
+                  <p className="text-sm text-[var(--text-muted)]">{feedLogs.length === 0 ? 'Press Start to watch a session live.' : 'Change the filters to see more.'}</p>
                 </div>
               ) : (
                 feedLogs.filter(log => {
@@ -817,46 +816,13 @@ export default function LiveStreamingPage() {
 
       {/* ─── MODAL 3: Overuse / Activity Stopper Safeguard Prompt ───────── */}
       {showConfirmModal && (
-        <Overlay onClose={handleConfirmContinue} dismissable={false} className="bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="fx-dialog max-w-sm gap-4 p-4 text-center" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-            <div className="h-12 w-12 rounded-full bg-warn/10 text-warn border border-warn/30 flex items-center justify-center mx-auto mb-2 animate-bounce">
-              <AlertCircle className="h-6 w-6" />
-            </div>
-            
-            <div className="space-y-1">
-              <h3 className="text-sm font-bold text-[var(--foreground)] ">
-                Still Monitoring Feed?
-              </h3>
-              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                To prevent background CPU and memory misuse, please confirm you are still observing the simulated socket connection.
-              </p>
-            </div>
-
-            <div className="p-2 bg-[var(--background)] rounded-lg border border-[var(--border)] text-xs font-mono text-bad">
-              Disconnecting automatically in <span className="font-bold text-sm text-bad animate-pulse">{confirmCountdown}</span> seconds
-            </div>
-
-            <div className="flex gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={handleConfirmContinue}
-                className="fx-btn-primary flex-1 justify-center py-2 text-xs font-semibold"
-              >
-                Continue Stream
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowConfirmModal(false);
-                  stopFeed();
-                }}
-                className="fx-btn-secondary flex-1 justify-center py-2 border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] text-xs font-semibold"
-              >
-                Disconnect Feed
-              </button>
-            </div>
-          </div>
-        </Overlay>
+        <Dialog title="Still watching?" size="sm" dismissable={false} onClose={handleConfirmContinue}
+          footer={<>
+            <button type="button" onClick={() => { setShowConfirmModal(false); stopFeed(); }} className="fx-btn-secondary">Stop</button>
+            <button type="button" onClick={handleConfirmContinue} className="fx-btn-primary">Keep watching</button>
+          </>}>
+          <p className="text-[var(--text-muted)]">The feed stops by itself when nobody is watching, to save memory. It stops in <strong className="tabular-nums text-[var(--foreground)]">{confirmCountdown}</strong> seconds.</p>
+        </Dialog>
       )}
     </Workspace>
   );

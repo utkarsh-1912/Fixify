@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import DropArea from './DropArea';
 import LogTextarea from './LogTextarea';
+import SampleButton from './SampleButton';
 import MessagePreview from './MessagePreview';
 import SourceBox, { SourceSummary } from './SourceBox';
 import { readTextFile } from '@/lib/readTextFile';
@@ -42,7 +43,7 @@ export default function LogSource({ label = 'Log', title, log, detail, onLoad, s
               Use loaded log
             </button>
           )}
-          {sample && <button type="button" disabled={busy} onClick={() => load(sample, 'Sample log')} className="fx-btn-secondary">Load sample</button>}
+          {sample && <SampleButton disabled={busy} onClick={() => load(sample, 'Sample log')} />}
           {log && <button type="button" onClick={() => setChanging(false)} className="fx-btn-secondary">Cancel</button>}
         </>
       }

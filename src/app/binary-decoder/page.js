@@ -1,5 +1,6 @@
 'use client';
 
+import SampleButton from '@/components/SampleButton';
 import React, { useState, useRef, useMemo } from 'react';
 import {
   Layers,
@@ -287,7 +288,7 @@ export default function BinaryDecoderPage() {
       bg: 'var(--primary-faint)'
     },
     {
-      label: 'Encoding Scheme',
+      label: 'Encoding',
       value: encoding.toUpperCase(),
       icon: Cpu,
       color: 'var(--warn)',
@@ -307,10 +308,10 @@ export default function BinaryDecoderPage() {
             label="Message"
             mode={inputMode}
             onMode={setInputMode}
-            actions={!isDecoded && <button type="button" onClick={handleLoadDemo} className="fx-btn-secondary">Load sample</button>}
+            actions={!isDecoded && <SampleButton onClick={handleLoadDemo} />}
           >
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-[var(--text-muted)] font-sans">Binary Encoding Scheme</label>
+                    <label className="text-xs font-semibold text-[var(--text-muted)] font-sans">Encoding</label>
                     <select
                       value={encoding}
                       onChange={(e) => {
@@ -341,7 +342,7 @@ export default function BinaryDecoderPage() {
                     />
                   ) : (
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-[var(--text-muted)] font-sans">Hex Payload Stream</label>
+                    <label className="text-xs font-semibold text-[var(--text-muted)] font-sans">Message bytes (hex)</label>
                     <div className="relative">
                       <textarea
                         value={hexInput}
@@ -354,7 +355,7 @@ export default function BinaryDecoderPage() {
                         onClick={formatHexInput}
                         className="absolute bottom-3.5 right-3.5 px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
                       >
-                        Format Bytes
+                        Tidy spacing
                       </button>
                     </div>
                   </div>
@@ -363,7 +364,7 @@ export default function BinaryDecoderPage() {
                   {encoding !== 'ascii_hex' && (
                     <div className="space-y-1.5">
                       <div className="flex justify-between items-center">
-                        <label className="text-xs font-semibold text-[var(--text-muted)] font-sans">XML Schema Definition</label>
+                        <label className="text-xs font-semibold text-[var(--text-muted)] font-sans">Schema (XML)</label>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -393,7 +394,7 @@ export default function BinaryDecoderPage() {
                   )}
 
             <button type="button" onClick={() => handleDecode()} className="fx-btn-primary">
-              <Play className="h-4 w-4" /> Decode Binary Payload
+              <Play className="h-4 w-4" /> Decode
             </button>
           </SourceBox>
   );
@@ -401,7 +402,7 @@ export default function BinaryDecoderPage() {
   return (
     <Workspace
       id="binary"
-      icon={Cpu} title="Binary Decoder" description="Professional high-frequency trading diagnostic sandbox. Decode, modify, and re-compile binary market data frames dynamically." onInfo={() => setInfoModalOpen(true)}
+      icon={Cpu} title="Binary Decoder" description="Decode SBE and FAST messages, edit the fields and encode them again." onInfo={() => setInfoModalOpen(true)}
       actions={<>
 {/* Coupled stats and preset selectors in header - no separate stats dashboard or success sections */}
         {isDecoded && (
@@ -644,13 +645,13 @@ export default function BinaryDecoderPage() {
                       onClick={() => setActiveTab('form')}
                       className={`fx-tab flex-1 justify-center ${activeTab === 'form' ? 'active' : ''}`}
                     >
-                      Payload Compiler
+                      Edit and encode
                     </button>
                     <button
                       onClick={() => setActiveTab('pmap')}
                       className={`fx-tab flex-1 justify-center ${activeTab === 'pmap' ? 'active' : ''}`}
                     >
-                      FAST PMap / Context
+                      Presence map
                     </button>
                   </div>
 
@@ -730,7 +731,7 @@ export default function BinaryDecoderPage() {
                             className="fx-btn-secondary font-bold flex items-center gap-1.5 rounded-lg cursor-pointer"
                           >
                             <RefreshCcw className="h-3.5 w-3.5" />
-                            Compile to HEX
+                            Encode to hex
                           </button>
                         </div>
 
@@ -868,9 +869,9 @@ export default function BinaryDecoderPage() {
             <p className="font-bold text-[var(--foreground)]">Usage Guidelines:</p>
             <ul className="list-disc pl-4 space-y-1 text-[var(--text-muted)] text-xs leading-relaxed">
               <li><strong>Select Preset:</strong> Choose a preset (e.g., CME SBE or OPRA FAST) to automatically load demo schemas and payloads.</li>
-              <li><strong>Custom Payloads:</strong> Paste any raw Hex bytes in the &quot;Paste Hex&quot; input field, choose the protocol type, edit your XML schema, and click <strong>Decode Binary Payload</strong>.</li>
+              <li><strong>Custom Payloads:</strong> Paste any raw Hex bytes in the &quot;Paste Hex&quot; input field, choose the protocol type, edit your XML schema, and click <strong>Decode</strong>.</li>
               <li><strong>Hex Dump Inspector:</strong> Hover over fields in the decoded table to view their byte boundaries highlighted in the grid. Double-click any byte cell to edit it directly.</li>
-              <li><strong>Payload Compiler:</strong> Edit values in the &quot;Payload Compiler&quot; tab and click &quot;Compile to HEX&quot; to re-encode standard tag-value segments or binary frames.</li>
+              <li><strong>Edit and encode:</strong> Edit values in the &quot;Edit and encode&quot; tab and click &quot;Encode to hex&quot; to re-encode standard tag-value segments or binary frames.</li>
             </ul>
           </div>
         </Dialog>

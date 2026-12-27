@@ -231,6 +231,8 @@ export default function MultiAlgoStudio() {
   // Initial trigger fetch
   useEffect(() => {
     fetchMarketData(symbols, range);
+    // Adding or removing a symbol fetches by itself; this covers opening the page and another period.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [range]);
 
   // Select recommendation from autocomplete dropdown
@@ -723,13 +725,13 @@ export default function MultiAlgoStudio() {
             <option value="2y">2 Years History</option>
             <option value="5y">5 Years History</option>
           </select>
-          <button title="Scan Updates"
+          <button title="Refresh prices"
             onClick={() => fetchMarketData(symbols, range)}
             className="fx-btn-secondary shrink-0"
             disabled={loading}
           >
             {loading ? <Loader className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />}
-            <span>Scan Updates</span>
+            <span>Refresh prices</span>
           </button>
         </div>
       </>}
@@ -737,7 +739,7 @@ export default function MultiAlgoStudio() {
           {/* Symbols Search & Autocomplete */}
           <div className="p-5 rounded-xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <h2 className="fx-section-label border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
-              Symbol Scanner List
+              Watchlist
             </h2>
             
             {/* Search Input Box */}
@@ -877,7 +879,7 @@ export default function MultiAlgoStudio() {
           {/* Strategy parameters adjustment */}
           <div className="p-5 rounded-xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <h2 className="fx-section-label border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
-              Parameter Adjustments
+              Strategy settings
             </h2>
             <div className="space-y-4">
               
@@ -1022,7 +1024,7 @@ export default function MultiAlgoStudio() {
           <div className="rounded-xl border overflow-hidden" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="p-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border-subtle)', background: 'var(--background)' }}>
               <h2 className="fx-section-label">
-                Market Signals Matrix
+                Signals
               </h2>
               <span className="text-xs font-mono text-[var(--text-muted)]">
                 Click any symbol row below to load detailed technical chart overlays
@@ -1139,19 +1141,19 @@ export default function MultiAlgoStudio() {
                     onClick={() => setChartViewMode('price')}
                     className={`fx-tab text-xs font-bold shrink-0${chartMode === 'price' ? ' active' : ''}`}
                   >
-                    Overlay Price
+                    Price
                   </button>
                   <button
                     onClick={() => setChartViewMode('rsi')}
                     className={`fx-tab text-xs font-bold shrink-0${chartMode === 'rsi' ? ' active' : ''}`}
                   >
-                    RSI Wave
+                    RSI
                   </button>
                   <button
                     onClick={() => setChartViewMode('macd')}
                     className={`fx-tab text-xs font-bold shrink-0${chartMode === 'macd' ? ' active' : ''}`}
                   >
-                    MACD Bars
+                    MACD
                   </button>
                   <button
                     onClick={() => setChartViewMode('backtest')}
@@ -1163,7 +1165,7 @@ export default function MultiAlgoStudio() {
                     onClick={() => setChartViewMode('unseen')}
                     className={`fx-tab text-xs font-bold shrink-0${chartMode === 'unseen' ? ' active' : ''}`}
                   >
-                    Unseen data
+                    Out of sample
                   </button>
                 </div>
               </div>
@@ -1442,7 +1444,7 @@ export default function MultiAlgoStudio() {
                         </>
                       )}
 
-                      {/* Render Subchart: RSI Wave */}
+                      {/* Render Subchart: RSI */}
                       {chartMode === 'rsi' && (
                         <>
                           <line
@@ -1469,7 +1471,7 @@ export default function MultiAlgoStudio() {
                         </>
                       )}
 
-                      {/* Render Subchart: MACD Bars */}
+                      {/* Render Subchart: MACD */}
                       {chartMode === 'macd' && (
                         <>
                           <line
@@ -1782,7 +1784,7 @@ export default function MultiAlgoStudio() {
                   onClick={handleImportExecutionReport}
                   className="fx-btn-primary shrink-0 flex items-center gap-1.5"
                 >
-                  <UploadCloud className="h-4 w-4" /> Ingest Fills
+                  <UploadCloud className="h-4 w-4" /> Import fills
                 </button>
               </div>
             </div>
@@ -1809,14 +1811,14 @@ export default function MultiAlgoStudio() {
                 className="fx-btn-secondary"
               >
                 <Copy className="h-3.5 w-3.5" />
-                <span>{copiedPayload ? 'Copied!' : 'Copy Wire Payload Only'}</span>
+                <span>{copiedPayload ? 'Copied!' : 'Copy message'}</span>
               </button>
               <button
                 onClick={() => handleDispatchFixOrder(true)}
                 className="fx-btn-primary"
               >
                 <Send className="h-3.5 w-3.5" />
-                <span>Confirm &amp; Record Execution</span>
+                <span>Record this order</span>
               </button>
             </div>
           </>}
@@ -1926,7 +1928,7 @@ export default function MultiAlgoStudio() {
               onClick={() => setInfoModalOpen(false)}
               className="fx-btn-primary"
             >
-              Got It
+              Close
             </button>
           </>}
         >

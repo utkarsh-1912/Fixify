@@ -127,7 +127,7 @@ public class Main {
 `,
 };
 
-const defaultDescription = `# Coding Interview Task: FIX Message Parsing
+const defaultDescription = `# Practice task: FIX Message Parsing
 
 ## Objective
 Write a function or program that parses a raw FIX message string, extracts each tag-value pair, and prints it.
@@ -539,7 +539,7 @@ export default function CodeRunnerPage() {
               >
                 <span className="fx-section-label flex items-center gap-1.5">
                   <BookOpen className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-                  Question Details
+                  Task
                 </span>
                 <div className="flex items-center gap-1">
                   <button
@@ -610,13 +610,13 @@ export default function CodeRunnerPage() {
                 >
                   <span className="fx-section-label flex items-center gap-1.5">
                     <Terminal className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-                    Source Editor
+                    Editor
                   </span>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setEditorHeight(0)}
                       className="fx-icon-btn"
-                      title="Collapse Source Editor"
+                      title="Collapse Editor"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
                     </button>
@@ -682,7 +682,7 @@ export default function CodeRunnerPage() {
                   >
                     <span className="fx-section-label flex items-center gap-1.5">
                       <CornerDownLeft className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-                      Stdin Stream
+                      Input (stdin)
                     </span>
                     <div className="flex items-center gap-1">
                       <button
@@ -728,7 +728,7 @@ export default function CodeRunnerPage() {
                   >
                     <span className="fx-section-label flex items-center gap-1.5">
                       <Cpu className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-                      Console Output
+                      Output
                     </span>
                     <div className="flex items-center gap-2">
                       {output && (
@@ -760,7 +760,7 @@ export default function CodeRunnerPage() {
                     className="p-4 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap font-mono flex-1 min-h-0"
                     style={{ background: 'var(--card)', color: 'var(--foreground)' }}
                   >
-                    {output || <span className="italic" style={{ color: 'var(--text-muted)' }}>Execute program to view output…</span>}
+                    {output || <span className="italic" style={{ color: 'var(--text-muted)' }}>Run the program to see its output</span>}
                   </div>
                   {statusInfo && (
                     <div
@@ -828,7 +828,7 @@ export default function CodeRunnerPage() {
               >
                 <span className="fx-section-label flex items-center gap-1.5">
                   <Terminal className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-                  Source Editor
+                  Editor
                 </span>
                 <div className="flex items-center gap-1">
                   <button
@@ -892,7 +892,7 @@ export default function CodeRunnerPage() {
               background: 'transparent'
             }}
           >
-            {/* Panel 4: Console Output */}
+            {/* Panel 4: Output */}
             {editorHeight > 0 && (
               <div
                 className={`flex flex-col min-w-0 ${isDesktop ? 'h-full overflow-hidden' : ''}`}
@@ -909,7 +909,7 @@ export default function CodeRunnerPage() {
                 >
                   <span className="fx-section-label flex items-center gap-1.5">
                     <Cpu className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-                    Console Output
+                    Output
                   </span>
                   <div className="flex items-center gap-2">
                     {output && (
@@ -924,7 +924,7 @@ export default function CodeRunnerPage() {
                     <button
                       onClick={() => setEditorHeight(0)}
                       className="fx-icon-btn"
-                      title="Collapse Console Output"
+                      title="Collapse Output"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
                     </button>
@@ -941,7 +941,7 @@ export default function CodeRunnerPage() {
                   className="p-4 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap font-mono flex-1 min-h-0"
                   style={{ background: 'var(--card)', color: 'var(--foreground)' }}
                 >
-                  {output || <span className="italic" style={{ color: 'var(--text-muted)' }}>Execute program to view output…</span>}
+                  {output || <span className="italic" style={{ color: 'var(--text-muted)' }}>Run the program to see its output</span>}
                 </div>
                 {statusInfo && (
                   <div
@@ -984,13 +984,13 @@ export default function CodeRunnerPage() {
                 >
                   <span className="fx-section-label flex items-center gap-1.5">
                     <CornerDownLeft className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-                    Stdin Stream
+                    Input (stdin)
                   </span>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setEditorHeight(100)}
                       className="fx-icon-btn"
-                      title="Collapse Stdin Stream"
+                      title="Collapse Input (stdin)"
                     >
                       <ChevronDown className="h-3.5 w-3.5" />
                     </button>
@@ -1026,7 +1026,7 @@ export default function CodeRunnerPage() {
                   borderColor: 'var(--border)',
                   color: 'var(--primary)',
                 }}
-                title="Expand Console Output"
+                title="Expand Output"
               >
                 <ChevronDown className="h-4 w-4" />
               </button>
@@ -1041,7 +1041,7 @@ export default function CodeRunnerPage() {
                   borderColor: 'var(--border)',
                   color: 'var(--primary)',
                 }}
-                title="Expand Stdin Stream"
+                title="Expand Input (stdin)"
               >
                 <ChevronUp className="h-4 w-4" />
               </button>
@@ -1069,7 +1069,7 @@ export default function CodeRunnerPage() {
 
       {/* Fullscreen Overlay Modals */}
       {activeModal && (
-        <Dialog title={{ description: 'Question Details', editor: 'Source Editor', stdin: 'Stdin Stream', output: 'Console Output' }[activeModal]} icon={{ description: BookOpen, editor: Terminal, stdin: CornerDownLeft, output: Cpu }[activeModal]} size="full" onClose={() => setActiveModal(null)}>
+        <Dialog title={{ description: 'Task', editor: 'Editor', stdin: 'Input (stdin)', output: 'Output' }[activeModal]} icon={{ description: BookOpen, editor: Terminal, stdin: CornerDownLeft, output: Cpu }[activeModal]} size="full" onClose={() => setActiveModal(null)}>
           {/* Modal Body */}
           <div className="h-full overflow-hidden rounded-xl p-4" style={{ background: 'var(--background)' }}>
             {activeModal === 'description' && (

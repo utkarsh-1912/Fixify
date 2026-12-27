@@ -5,8 +5,8 @@ test('main page processes a pasted log', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /paste/i }).first().click();
   await page.getByPlaceholder(/Paste raw FIX logs/).fill(tradeLog());
-  await page.getByTitle('Process Logs').click();
-  await expect(page.getByText('Total Messages')).toBeVisible();
+  await page.getByRole('button', { name: 'Check and sort' }).click();
+  await expect(page.getByText('Checksum errors').first()).toBeVisible();
   await expect(page.getByText('AAPL').first()).toBeVisible();
 });
 
@@ -73,7 +73,7 @@ test('binary decoder decodes an SBE message', async ({ page }) => {
   await page.goto('/binary-decoder');
   await page.getByPlaceholder(/Paste hex data stream/).fill(PRESETS.sbe_cme.payload);
   await page.getByPlaceholder(/XML layout schemas/).fill(PRESETS.sbe_cme.schema);
-  await page.getByRole('button', { name: 'Decode Binary Payload' }).first().click();
+  await page.getByRole('button', { name: 'Decode', exact: true }).first().click();
   await expect(page.getByText('Payload Decoded')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'ClOrdID' })).toBeVisible();
 });
@@ -84,7 +84,7 @@ test('chat stores only ciphertext on the server', async ({ page }) => {
   await page.getByPlaceholder('e.g. Jammie').fill('tester');
   await page.getByPlaceholder('e.g. general').fill(room);
   await page.getByPlaceholder(/Secret key/).fill('correct horse battery');
-  await page.getByRole('button', { name: 'Join Secured Room' }).click();
+  await page.getByRole('button', { name: 'Join room' }).click();
   await expect(page).toHaveURL(new RegExp(`/chat/${room}`));
   const input = page.getByPlaceholder(/message/i).last();
   await input.fill('hello from e2e');

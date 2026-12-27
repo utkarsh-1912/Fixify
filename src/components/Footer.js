@@ -39,7 +39,7 @@ const Footer = () => {
           style={{ background: 'var(--bad)', color: 'var(--card)' }}
         >
           <div className="flex-1 text-center">
-            <span>⚠️ Connection Lost: FIXify is running in offline mode.</span>
+            <span>You are offline. Tools that work in your browser still run.</span>
           </div>
           <button
             onClick={() => setDismissedOffline(true)}
@@ -52,7 +52,7 @@ const Footer = () => {
       )}
 
       <footer
-        className="px-3.5 pb-1 text-xs"
+        className="px-4 pb-5 pt-3 text-xs lg:px-3.5 lg:pb-1 lg:pt-0"
         style={{ color: 'var(--text-muted)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">

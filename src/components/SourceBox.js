@@ -10,14 +10,14 @@ export const FILE_OR_PASTE = [
 export default function SourceBox({ label, title, mode, onMode, disabled, actions, children }) {
   return (
     <section aria-label={label} className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-card)]">
-      <div className="fx-head flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 pb-1 pt-2">
+      <div className="fx-head flex min-h-10 flex-wrap items-center justify-between gap-2 px-3.5 pb-1 pt-1.5">
         <div className="flex flex-wrap items-center gap-3">
-          {title && <h2 className="text-base font-semibold tracking-tight">{title}</h2>}
+          {title && <h2 className="text-sm font-semibold tracking-tight">{title}</h2>}
           {onMode && <Tabs label={`${label} source`} options={FILE_OR_PASTE} value={mode} onChange={onMode} disabled={disabled} />}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      <div className="fx-body space-y-3 px-4 pb-4 pt-1">{children}</div>
+      <div className="fx-body space-y-3 px-3.5 pb-3.5 pt-1">{children}</div>
     </section>
   );
 }

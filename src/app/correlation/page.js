@@ -213,7 +213,7 @@ function MessageInspectModal({ msg, onClose }) {
             : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
           }
           <span className="fx-section-label" style={{ color: showPayload ? 'var(--primary)' : undefined }}>
-            Raw Message Payload
+            Raw message
           </span>
         </button>
         {showPayload && (
@@ -372,13 +372,13 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
         className="fx-btn-secondary w-full disabled:cursor-not-allowed"
       >
         <Plus className="h-3.5 w-3.5" />
-        Link These Messages into Same Chain
+        Link these messages
       </button>
 
-      {/* Active Manual Links */}
+      {/* Linked by hand */}
       {manualLinks.length > 0 && (
         <div>
-          <span className="fx-section-label block mb-2">Active Manual Links ({manualLinks.length})</span>
+          <span className="fx-section-label block mb-2">Linked by hand ({manualLinks.length})</span>
           <div className="space-y-1.5">
             {manualLinks.map((link, i) => {
               const mA = allMessages.find(m => m.id === link.idA);
@@ -652,7 +652,7 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
                     {/* Missing hop prompt */}
                     {isMissing && (
                       <div className="mt-2 text-xs font-mono italic" style={{ color: 'var(--text-muted)' }}>
-                        No matching messages found for this session. Use Manual Link to connect related messages.
+                        No matching messages found for this session. Use Link by hand to connect related messages.
                       </div>
                     )}
                   </div>
@@ -1014,7 +1014,7 @@ export default function MultiHopCorrelationPage() {
               style={{ color: manualLinks.length > 0 ? 'var(--primary)' : undefined }}
             >
               <Link2 className="h-3.5 w-3.5" />
-              Manual Link
+              Link by hand
               {manualLinks.length > 0 && (
                 <span
                   className="ml-0.5 px-1.5 py-0.5 rounded-full text-xs font-bold"
@@ -1199,7 +1199,7 @@ export default function MultiHopCorrelationPage() {
                       onClick={() => setActiveTab(tab)}
                       className={`fx-tab ${activeTab === tab ? 'active' : ''}`}
                     >
-                      {tab === 'all' ? 'All' : tab === 'bottlenecks' ? 'Bottlenecks' : 'Incomplete'}
+                      {tab === 'all' ? 'All' : tab === 'bottlenecks' ? 'Slow' : 'Incomplete'}
                     </button>
                   ))}
                 </div>
@@ -1322,7 +1322,7 @@ export default function MultiHopCorrelationPage() {
                 <Info className="h-3 w-3 mt-0.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
                 <p className="text-xs font-mono leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                   Click a row or <strong className="font-semibold">Trace</strong> to inspect hop-by-hop messages.
-                  {manualLinks.length === 0 && ' If orders are unlinked, use the Manual Link button.'}
+                  {manualLinks.length === 0 && ' If orders are unlinked, use the Link by hand button.'}
                 </p>
               </div>
             )}

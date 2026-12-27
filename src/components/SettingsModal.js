@@ -371,7 +371,7 @@ export default function SettingsModal({ isOpen, onClose }) {
             onClick={handleExportProfile}
             className="flex-1 fx-btn-secondary"
           >
-            <Download className="h-3.5 w-3.5" /> Export Profile
+            <Download className="h-3.5 w-3.5" /> Export settings
           </button>
           <label
             className="flex-1 fx-btn-secondary text-center"
@@ -402,7 +402,7 @@ export default function SettingsModal({ isOpen, onClose }) {
             onClick={handleClearCache}
             className="fx-btn-secondary w-full text-bad"
           >
-            <Trash2 className="h-3.5 w-3.5" /> Clear Workspace Cache
+            <Trash2 className="h-3.5 w-3.5" /> Clear saved data
           </button>
         </div>
       </section>

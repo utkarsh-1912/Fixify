@@ -154,7 +154,7 @@ function Preview() {
 /** What the results area says before there are any results. `onExample` offers to fill it with the sample. */
 export function EmptyState({ icon: Icon, title, children, onExample, preview = false, busy = false }) {
   return (
-    <div className="relative flex h-full min-h-72 flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 text-center">
+    <div className={`${(preview || onExample) && !busy ? 'fx-start' : ''} relative flex h-full min-h-72 flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 text-center`}>
       {(preview || onExample) && <Preview />}
       <div className="relative flex max-w-xl flex-col items-center gap-3 rounded-3xl bg-[var(--card)] px-6 py-5 shadow-[0_0_2.5rem_2rem_var(--card)]">
       {busy && <Loader className="mb-2 h-16 w-16 text-[var(--primary)]" />}
@@ -170,7 +170,7 @@ export function EmptyState({ icon: Icon, title, children, onExample, preview = f
 /** A titled block in a side pane. */
 export function PaneSection({ title, actions, children }) {
   return (
-    <section aria-label={title} className="space-y-3">
+    <section aria-label={title} className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-[var(--foreground)]">{title}</h2>
         {actions}

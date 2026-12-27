@@ -897,7 +897,7 @@ export default function RoomChatPage({ params }) {
                 <Shield className="h-5 w-5 sm:h-6 sm:w-6" style={{ color: "var(--primary)" }} />
               </div>
               <h2 className="text-base sm:text-lg font-bold tracking-tight" style={{ color: "var(--foreground)", fontFamily: "var(--font-mono)" }}>
-                Room Lobby: #{roomId}
+                Room {roomId}
               </h2>
               <p className="text-xs sm:text-xs text-[var(--text-muted)]">
                 Provide decryption key and username to start messaging.
@@ -920,7 +920,7 @@ export default function RoomChatPage({ params }) {
 
               <div className="space-y-1.5">
                 <label className="fx-section-label flex items-center gap-1">
-                  <Key className="h-3 w-3" /> Secret Decryption Key (E2EE)
+                  <Key className="h-3 w-3" /> Room passphrase
                 </label>
                 <div className="relative">
                   <input
@@ -946,7 +946,7 @@ export default function RoomChatPage({ params }) {
                 disabled={!username.trim() || !!validatePassphrase(secretKey)}
                 title={validatePassphrase(secretKey) || undefined}
               >
-                Join Secured Room
+                Join room
               </button>
             </div>
           </div>
@@ -1617,7 +1617,7 @@ export default function RoomChatPage({ params }) {
                     onClick={handleShareState}
                     className="fx-btn-primary w-full"
                   >
-                    Send Encrypted State
+                    Send encrypted
                   </button>
                 </div>
               </>
@@ -1796,7 +1796,7 @@ export default function RoomChatPage({ params }) {
               </div>
 
               <div className="space-y-1">
-                <label className="fx-section-label">Secret Decryption Key</label>
+                <label className="fx-section-label">Room passphrase</label>
                 <div className="relative">
                   <input
                     type={showSecretKey ? "text" : "password"}
@@ -1815,7 +1815,7 @@ export default function RoomChatPage({ params }) {
               </div>
 
               <div className="space-y-1">
-                <label className="fx-section-label">Active Room Identifier</label>
+                <label className="fx-section-label">Room name</label>
                 <input
                   type="text"
                   value={roomId}

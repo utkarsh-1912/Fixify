@@ -172,12 +172,9 @@ export default function CustomDialectPage() {
             </div>
 
             {!customDialect ? (
-              <div className="flex flex-col items-center justify-center p-6 text-center border border-dashed rounded-xl" style={{ borderColor: 'var(--border)' }}>
-                <Info className="h-8 w-8 text-[var(--text-muted)] mb-3" />
-                <p className="text-sm font-bold text-[var(--foreground)]">No custom XML dialect loaded</p>
-                <p className="text-xs text-[var(--text-muted)] max-w-sm mt-1">
-                  Upload a standard QuickFIX XML file to parse proprietary counterparty tags and display them in parsed logs.
-                </p>
+              <div className="py-8 text-center">
+                <p className="text-sm font-semibold text-[var(--foreground)]">No dictionary loaded</p>
+                <p className="mx-auto mt-1 max-w-sm text-xs text-[var(--text-muted)]">Load a QuickFIX XML file, and a counterparty&apos;s own tags get names in every tool.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">

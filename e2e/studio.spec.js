@@ -23,7 +23,7 @@ test('the studio reports results on unseen data and a measured hit rate', async 
   await expect(page.getByRole('columnheader', { name: 'Past hit rate' })).toBeVisible();
   await page.getByRole('button', { name: 'Backtest Report' }).click();
   await expect(page.getByText(/for simply holding over the same \d+ days/)).toBeVisible();
-  await page.getByRole('button', { name: 'Unseen data' }).click();
+  await page.getByRole('button', { name: 'Out of sample' }).click();
   await expect(page.getByText(/On days it had not seen, the strategy returned/)).toBeVisible();
   await expect(page.locator('tr', { hasText: ' to 20' })).toHaveCount(4);
 });

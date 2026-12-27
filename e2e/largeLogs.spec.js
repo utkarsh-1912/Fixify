@@ -35,7 +35,7 @@ test('a large log loaded once is analysed in full by every tool', async ({ page 
   await timed('main page', async () => {
     await page.goto('/');
     await page.locator('input[type=file]').first().setInputFiles(file);
-    await page.getByTitle('Process Logs').click({ timeout: wait.timeout });
+    await page.getByRole('button', { name: 'Check and sort' }).click({ timeout: wait.timeout });
     await expect(page.getByText(String(LINES), { exact: true }).first()).toBeVisible(wait);
     await expect(page.getByText(`1 to 1,000 of ${total}`)).toBeVisible(wait);
     // The full copy is stored in the background.
@@ -68,10 +68,10 @@ test('a large log loaded once is analysed in full by every tool', async ({ page 
     await page.getByRole('button', { name: 'Load sample' }).click(); // for its blotter
     await page.getByRole('region', { name: 'FIX log' }).getByRole('button', { name: 'Change' }).click();
     await page.getByRole('button', { name: 'Use loaded log' }).click();
-    await page.getByRole('button', { name: /Analyze|Reconcile|Run/ }).first().click(wait);
+    await page.getByRole('button', { name: 'Find missing fills' }).click(wait);
     await expect(page.getByText(`(${(LINES / 2).toLocaleString('en-US')} results)`)).toBeVisible(wait); // every execution report
     // Handing the log to another tool passes all of it on.
-    await page.getByTitle('Investigate in Latency Hop Dashboard').first().click();
+    await page.getByTitle('Open in Latency').first().click();
     await expect(page).toHaveURL(/latency/, wait);
     await expect(page.getByText(String(LINES), { exact: true }).first()).toBeVisible(wait);
   });
@@ -91,7 +91,7 @@ test('a large log loaded once is analysed in full by every tool', async ({ page 
       Object.defineProperty(IDBRequest.prototype, 'onsuccess', { set(fn) { set.call(this, (e) => setTimeout(() => fn.call(this, e), 1500)); } });
     });
     await page.goto('/');
-    await page.getByTitle('Process Logs').click();
+    await page.getByRole('button', { name: 'Check and sort' }).click();
     await expect(page.getByText(`1 to 1,000 of ${total}`)).toBeVisible(wait);
     await page.getByPlaceholder(/Filter messages/).fill(`11=${lastOrder}`);
     await expect(page.getByText(lastOrder).first()).toBeVisible(wait);

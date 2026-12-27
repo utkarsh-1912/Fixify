@@ -1,5 +1,6 @@
 'use client';
 
+import Dialog from '@/components/Dialog';
 import React, { useState, useRef, useEffect } from "react";
 import {
   Brain,
@@ -24,7 +25,6 @@ import { validateFIXMessage } from "@/lib/fixParser";
 import TagDetailsModal from "@/components/TagDetailsModal";
 import SohVisualizer from "@/components/SohVisualizer";
 import { getWorkspaceSession } from "@/lib/workspaceSession";
-import Overlay from '@/components/Overlay';
 import Workspace from '@/components/Workspace';
 import Loader from '@/components/Loader';
 import { answerFromLog, mayBeAboutLog } from '@/lib/aura/logAnswers';
@@ -41,7 +41,7 @@ export default function InterpreterPage() {
   const [messages, setMessages] = useState([
     {
       role: "bot",
-      text: "Hello! I am AURA, your AI-powered companion for FIX protocol diagnostics.\n\nYou can ask me general questions about the FIX session layers, or paste a raw FIX message string (beginning with '8=FIX.') to run structural validations and tag lookup audits.",
+      text: "Hello, I'm AURA. Ask me about FIX, about the log you have loaded, or paste a message that starts with 8=FIX and I'll read it for you.",
     }
   ]);
   const [input, setInput] = useState("");
@@ -573,7 +573,7 @@ export default function InterpreterPage() {
             className="flex items-center gap-1 hover:text-[var(--foreground)] text-[var(--text-muted)] transition-colors"
           >
             <PlusCircle className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-            <span>Clear Chat</span>
+            <span>Clear chat</span>
           </button>
         </div>
       </>}
@@ -670,7 +670,7 @@ export default function InterpreterPage() {
                 onClick={() => setInput("Explain current global market hours impact on FIX order routing and execution latency")}
                 className="text-xs font-bold underline hover:text-ok ml-2 shrink-0"
               >
-                Analyze Market Impact
+                Explain market impact
               </button>
             </div>
           )}
@@ -811,9 +811,9 @@ export default function InterpreterPage() {
             {messages.length === 1 && !loading && (
               <div className="grid gap-3 pt-2 sm:grid-cols-2 lg:ml-10 lg:max-w-3xl">
                 {STARTERS.map(({ icon: Icon, title, query }) => (
-                  <button key={title} type="button" onClick={() => setInput(query)} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[var(--border)] p-4 text-left hover:bg-[var(--card-hover)]">
+                  <button key={title} type="button" onClick={() => setInput(query)} className="flex min-w-0 cursor-pointer items-start gap-3 rounded-2xl border border-[var(--border)] p-3 text-left hover:bg-[var(--card-hover)]">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-faint)]"><Icon className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" /></span>
-                    <span className="min-w-0"><span className="block text-sm font-semibold">{title}</span><span className="mt-0.5 block break-words text-xs text-[var(--text-muted)]">{query}</span></span>
+                    <span className="min-w-0"><span className="block text-sm font-semibold">{title}</span><span className="mt-0.5 block break-all text-xs text-[var(--text-muted)]">{query}</span></span>
                   </button>
                 ))}
               </div>
@@ -910,44 +910,7 @@ export default function InterpreterPage() {
 
       {/* Model Details Modal */}
       {modelDetails && (
-        <Overlay onClose={() => setModelDetails(null)} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text">
-          <div 
-            className="fx-dialog max-w-md"
-            onClick={(e) => e.stopPropagation()}
-            style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-          >
-            {/* Header */}
-            <div
-              className="px-4 py-4 flex justify-between items-start gap-4 shrink-0"
-              style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
-            >
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl border flex items-center justify-center shrink-0 shadow-sm overflow-hidden bg-[var(--background)]" style={{ borderColor: 'var(--border)' }}>
-                  <img 
-                    src={modelDetails === 'aura' ? "/aura_logo_icon.png" : "/gemini_logo.jpeg"} 
-                    alt={modelDetails === 'aura' ? "AURA Logo" : "Gemini Logo"} 
-                    className="h-full w-full object-cover" 
-                  />
-                </div>
-                <div className="space-y-0.5">
-                  <h3 className={`text-sm font-extrabold bg-gradient-to-r bg-clip-text text-transparent font-sans ${modelDetails === 'aura' ? 'from-[var(--foreground)] via-[var(--foreground)] to-[var(--text-muted)]' : 'from-[var(--foreground)] via-[var(--foreground)] to-[var(--text-muted)]'}`}>
-                    {modelDetails === 'aura' ? "AURA" : "Gemini 2.5 Flash"}
-                  </h3>
-                  <p className="text-xs leading-none" style={{ color: 'var(--text-muted)' }}>
-                    {modelDetails === 'aura' ? "AUgmented Response Agent (Offline)" : "Google LLM Assistant (Online)"}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setModelDetails(null)}
-                className="fx-icon-btn mt-1"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Content */}
-            <div className="p-4 overflow-y-auto flex-1 space-y-4 text-xs">
+        <Dialog title={modelDetails === 'aura' ? 'AURA' : 'Gemini 2.5 Flash'} subtitle={modelDetails === 'aura' ? 'Answers without an outside AI service' : 'Google\u2019s model, with your own key'} onClose={() => setModelDetails(null)}>
               {modelDetails === 'aura' ? (
                 <div className="space-y-4">
                   <div className="space-y-1">
@@ -1002,22 +965,7 @@ export default function InterpreterPage() {
                   </div>
                 </div>
               )}
-            </div>
-
-            {/* Footer */}
-            <div
-              className="px-4 py-3.5 flex justify-end shrink-0"
-              style={{ borderTop: '1px solid var(--border)', background: 'var(--background)' }}
-            >
-              <button 
-                onClick={() => setModelDetails(null)}
-                className="fx-btn-secondary font-sans font-bold"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </Overlay>
+        </Dialog>
       )}
     </Workspace>
   );

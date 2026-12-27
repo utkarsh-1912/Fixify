@@ -36,7 +36,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const title = errorType === 'checksum' ? 'Checksum Errors Diagnostic Report' : 'Body Length Errors Diagnostic Report';
+  const title = errorType === 'checksum' ? 'Checksum errors' : 'Length errors';
   const color = errorType === 'checksum' ? 'var(--bad)' : 'var(--shade-2)';
 
   return (
@@ -46,7 +46,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
           onClick={onClose}
           className="fx-btn-secondary "
         >
-          Close Report
+          Close
         </button>
       </>}
     >
@@ -89,7 +89,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
                       ) : (
                         <>
                           <Copy className="h-3 w-3" />
-                          <span className="text-xs">Copy Message</span>
+                          <span className="text-xs">Copy message</span>
                         </>
                       )}
                     </button>

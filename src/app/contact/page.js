@@ -32,7 +32,7 @@ export default function ContactPage() {
       title: "General support",
       badge: "General",
       desc: "For general questions and help with the tools or a FIX session log.",
-      email: "support@fixify.4u",
+      email: "support@fixify.tools",
       subject: "[FIXify Support Inquiry]"
     },
     {
@@ -40,7 +40,7 @@ export default function ContactPage() {
       title: "Dialects and schemas",
       badge: "XML & Dialects",
       desc: "For custom QuickFIX XML dictionaries, wrong tag names and FIXatdl questions.",
-      email: "schema@fixify.4u",
+      email: "schema@fixify.tools",
       subject: "[FIXify Custom Dialect Request]"
     },
     {
@@ -48,7 +48,7 @@ export default function ContactPage() {
       title: "Security",
       badge: "Audit & InfoSec",
       desc: "For security questions, reporting a vulnerability, or running FIXify on your own server.",
-      email: "security@fixify.4u",
+      email: "security@fixify.tools",
       subject: "[FIXify Security Verification]"
     }
   ];
@@ -60,7 +60,7 @@ export default function ContactPage() {
     },
     {
       q: "How do I request support for a custom QuickFIX XML dialect?",
-      a: "You can load custom tags directly using the Custom Dialect Manager tool (`/custom-dialect`). For complex broker specs, email your XML schema to schema@fixify.4u for validation."
+      a: "You can load custom tags directly using the Custom Dialect Manager tool (`/custom-dialect`). For complex broker specs, email your XML schema to schema@fixify.tools for validation."
     },
     {
       q: "Can FIXify be deployed on-premise in an air-gapped corporate environment?",
@@ -81,7 +81,7 @@ export default function ContactPage() {
   const handleFormSubmit = (e) => {
     e.preventDefault();
     setFormSent(true);
-    const mailtoUrl = `mailto:support@fixify.4u?subject=${encodeURIComponent(`[${formCategory.toUpperCase()}] ${subject}`)}&body=${encodeURIComponent(message)}`;
+    const mailtoUrl = `mailto:support@fixify.tools?subject=${encodeURIComponent(`[${formCategory.toUpperCase()}] ${subject}`)}&body=${encodeURIComponent(message)}`;
     window.location.href = mailtoUrl;
   };
 
@@ -117,7 +117,7 @@ export default function ContactPage() {
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs sm:text-xs font-mono pt-1 sm:pt-2" style={{ color: 'var(--text-muted)' }}>
             <div className="flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5 text-[var(--primary)] shrink-0" />
-              <span>Replies usually within 24 to 48 hours</span>
+              <span>Mask your logs before you send them</span>
             </div>
             <span className="hidden sm:inline text-[var(--text-muted)]">•</span>
             <div className="flex items-center gap-1.5">
@@ -250,18 +250,18 @@ export default function ContactPage() {
           </button>
         </form>
 
-        {/* Card Footer: Primary Email & Operating Hours (Embedded in Single Card) */}
+        {/* Card Footer: Primary Email & Before you write (Embedded in Single Card) */}
         <div className="pt-4 sm:pt-5 border-t grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="space-y-2 sm:space-y-2.5">
             <div className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-[var(--primary)] shrink-0" />
-              <h4 className="text-xs sm:text-xs font-bold text-[var(--foreground)] ">Primary Support Email</h4>
+              <h4 className="text-xs sm:text-xs font-bold text-[var(--foreground)] ">Email</h4>
             </div>
             <div className="p-3 sm:p-3.5 rounded-xl border flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3"
                  style={{ background: 'var(--background)', borderColor: 'var(--border)' }}>
-              <span className="font-mono text-xs font-bold select-all text-[var(--primary)] truncate">support@fixify.4u</span>
+              <span className="font-mono text-xs font-bold select-all text-[var(--primary)] truncate">support@fixify.tools</span>
               <button
-                onClick={() => handleCopyEmail('support@fixify.4u')}
+                onClick={() => handleCopyEmail('support@fixify.tools')}
                 className="fx-btn-secondary w-full sm:w-auto shrink-0"
               >
                 {copiedEmail ? <Check className="h-3 w-3 text-ok" /> : <Copy className="h-3 w-3" />}
@@ -273,10 +273,10 @@ export default function ContactPage() {
           <div className="space-y-1.5 sm:space-y-2">
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-[var(--primary)] shrink-0" />
-              <h4 className="text-xs sm:text-xs font-bold text-[var(--foreground)] ">Operating Hours</h4>
+              <h4 className="text-xs sm:text-xs font-bold text-[var(--foreground)] ">Before you write</h4>
             </div>
             <p className="text-xs sm:text-xs text-[var(--text-muted)] leading-relaxed">
-              Support engineers monitor queues Monday through Friday during standard trading session hours (08:00 – 18:00 UTC). Emergency air-gapped deployment queries receive priority response.
+              Say which tool you used and what you expected. Mask any log with the Log Sanitizer first, and never send live client data.
             </p>
           </div>
         </div>
@@ -286,7 +286,7 @@ export default function ContactPage() {
       <div className="space-y-4 sm:space-y-6">
         <div>
           <h2 className="text-base font-semibold text-[var(--foreground)]">
-            Frequently Asked Questions
+            Questions and answers
           </h2>
           <p className="text-xs sm:text-xs text-[var(--text-muted)] mt-0.5">
             Privacy, custom dialects and running FIXify yourself.

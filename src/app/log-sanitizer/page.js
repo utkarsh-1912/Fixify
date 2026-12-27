@@ -175,7 +175,7 @@ export default function LogSanitizerPage() {
             <div className="flex items-center gap-2">
               <Lock className="h-4 w-4 text-warn" />
               <div>
-                <p className="font-bold text-[var(--foreground)]">Mask Credentials &amp; Key Material</p>
+                <p className="font-bold text-[var(--foreground)]">Mask passwords and keys</p>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">Password (554), RawData (96), Signature (89)</p>
               </div>
             </div>
