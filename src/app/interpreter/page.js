@@ -27,11 +27,13 @@ import { getWorkspaceSession } from "@/lib/workspaceSession";
 import Overlay from '@/components/Overlay';
 import Workspace from '@/components/Workspace';
 import Loader from '@/components/Loader';
+import { answerFromLog, mayBeAboutLog } from '@/lib/aura/logAnswers';
+import { loadSharedLog } from '@/lib/sharedLog';
 
 const STARTERS = [
   { icon: BookText, title: 'Look up a tag', query: 'What is tag 150?' },
   { icon: ListChecks, title: 'Required fields', query: 'what tags are mandatory in a New Order Single 35=D?' },
-  { icon: CircleAlert, title: 'Understand a reject', query: 'execution reject reason codes 103 lookup' },
+  { icon: CircleAlert, title: 'Understand a reject', query: 'Any rejects in my log?' },
   { icon: ScanLine, title: 'Read a message', query: '8=FIX.4.4|9=63|35=0|49=CLIENT|56=BROKER|34=12|52=20261201-09:30:00.000|10=000|' },
 ];
 
@@ -86,10 +88,10 @@ export default function InterpreterPage() {
 
     if (suggestionAlgo === "markets") {
       return [
-        { label: "Analyze NYSE Session Impact", query: "how does NYSE trading session open affect FIX execution latency and order routing?" },
-        { label: "LSE & Euronext Overlap Rules", query: "explain FIX session timing behavior during European market overlap" },
-        { label: "Pre-Market FIX Heartbeat Intervals", query: "what are optimal HeartBeat 108 values for pre-market session preparation?" },
-        { label: "Weekend Sequence Reset Rules", query: "explain sequence number reset 35=4 requirements before Monday market open" }
+        { label: "When does NYSE open?", query: "When does NYSE open?" },
+        { label: "Which markets are open now?", query: "Which markets are open now?" },
+        { label: "Trading hours in Japan", query: "Trading hours in Japan" },
+        { label: "Settlement cycle on the LSE", query: "Settlement cycle on the LSE" }
       ];
     }
 
@@ -504,6 +506,17 @@ export default function InterpreterPage() {
     setLoading(true);
 
     try {
+      // Questions about the loaded log are answered here in the browser. The log is not sent.
+      if (!localValidation && mayBeAboutLog(queryText)) {
+        const log = await loadSharedLog();
+        const own = answerFromLog(queryText, log.text);
+        if (own) {
+          const note = log.text && log.incomplete.length ? '\n\n*Only part of this log was saved, so the counts can be too low.*' : '';
+          setMessages([...newMessages, { role: "bot", text: own.answer + note, related: own.related, local: true }]);
+          return;
+        }
+      }
+
       const savedKey = localStorage.getItem('fixify-gemini-key') || "";
       const customDialectRaw = localStorage.getItem('fixify-custom-dialect');
       const customDialect = customDialectRaw ? JSON.parse(customDialectRaw) : null;
@@ -511,13 +524,19 @@ export default function InterpreterPage() {
       const res = await fetch("/interpreter/api/query", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-gemini-key": savedKey },
-        body: JSON.stringify({ query: queryText, customDialect }),
+        body: JSON.stringify({
+          query: queryText,
+          customDialect,
+          // Earlier turns give a follow-up its meaning. Turns about the loaded log stay out.
+          history: messages.filter((m, i) => i > 0 && !m.local && !(m.role === "user" && messages[i + 1]?.local)).slice(-6).map(({ role, text }) => ({ role, text: String(text).slice(0, 2000) })),
+        }),
       });
       const data = await res.json();
       setMessages([...newMessages, {
         role: "bot",
         text: data.answer || data.error,
         table: data.table || null,
+        related: Array.isArray(data.related) ? data.related : [],
         validation: localValidation // Diagnostics card rendered under bot response bubble only
       }]);
       if (data.hfConnected !== undefined) setHfConnected(data.hfConnected);
@@ -542,10 +561,10 @@ export default function InterpreterPage() {
             {hfConnected ? (
               <Wifi className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
             ) : (
-              <WifiOff className="h-3.5 w-3.5 text-bad" />
+              <WifiOff className="h-3.5 w-3.5 text-[var(--text-muted)]" />
             )}
-            <span style={{ color: hfConnected ? 'var(--primary)' : 'var(--bad)' }}>
-              AI: {hfConnected ? 'Online' : 'Offline'}
+            <span style={{ color: hfConnected ? 'var(--primary)' : 'var(--text-muted)' }}>
+              Answers: {hfConnected ? 'Gemini' : 'AURA'}
             </span>
           </div>
           <span style={{ color: 'var(--border)' }}>|</span>
@@ -703,7 +722,7 @@ export default function InterpreterPage() {
                         </p>
                       )
                     ) : (
-                      <div className="font-mono text-[var(--foreground)] space-y-1 break-all">
+                      <div className="space-y-1 break-words text-[var(--foreground)]">
                         {formatBotResponse(msg.text)}
                       </div>
                     )}                    {/* Validation Card (rendered ONLY in bot response if present) */}
@@ -740,6 +759,14 @@ export default function InterpreterPage() {
                             <span>All checksums, body length, and header constraints verified.</span>
                           </div>
                         )}
+                      </div>
+                    )}
+
+                    {!isUser && idx === messages.length - 1 && !loading && msg.related?.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-1" aria-label="Related questions">
+                        {msg.related.slice(0, 3).map((question) => (
+                          <button key={question} type="button" onClick={() => sendQuery(question)} className="cursor-pointer rounded-full border border-[var(--border)] px-3 py-1 text-left text-xs text-[var(--text-muted)] hover:border-[var(--primary-border)] hover:text-[var(--foreground)]">{question}</button>
+                        ))}
                       </div>
                     )}
 
@@ -810,7 +837,7 @@ export default function InterpreterPage() {
                   }}
                 >
                   <Loader className="h-5 w-5 text-[var(--primary)]" />
-                  <span>FIXi is auditing the protocol flow…</span>
+                  <span>AURA is looking that up…</span>
                 </div>
               </div>
             )}
@@ -855,7 +882,7 @@ export default function InterpreterPage() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Enter the query..."
+          placeholder="Ask about FIX, paste a message, or ask about your loaded log"
           disabled={loading}
           onFocus={e => e.target.style.borderColor = 'var(--primary)'}
           onBlur={e => e.target.style.borderColor = 'var(--border)'}
@@ -891,7 +918,7 @@ export default function InterpreterPage() {
           >
             {/* Header */}
             <div
-              className="px-6 py-4 flex justify-between items-start gap-4 shrink-0"
+              className="px-4 py-4 flex justify-between items-start gap-4 shrink-0"
               style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
             >
               <div className="flex items-center gap-3">
@@ -920,13 +947,13 @@ export default function InterpreterPage() {
             </div>
 
             {/* Content */}
-            <div className="p-6 overflow-y-auto flex-1 space-y-4 text-xs">
+            <div className="p-4 overflow-y-auto flex-1 space-y-4 text-xs">
               {modelDetails === 'aura' ? (
                 <div className="space-y-4">
                   <div className="space-y-1">
                     <h4 className="text-xs font-semibold" style={{ color: 'var(--foreground)' }}>Role & Architecture</h4>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                      AURA is your built-in local offline intelligence assistant. It runs 100% client-side inside your browser, ensuring total privacy and immediate response times.
+                      AURA answers from FIXify&apos;s own FIX dictionaries and written notes, without an outside AI service. Your question goes to the FIXify server you are using. Questions about your loaded log are answered in this browser.
                     </p>
                   </div>
 
@@ -941,10 +968,10 @@ export default function InterpreterPage() {
 
                   <div className="rounded-lg p-2.5 border" style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)' }}>
                     <p className="text-xs font-semibold flex items-center gap-1.5 text-warn">
-                      <Zap className="h-3.5 w-3.5" /> Client-Side Offline Priority
+                      <Zap className="h-3.5 w-3.5" /> No outside AI service
                     </p>
                     <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                      No network requests are ever sent. Your data never leaves your machine.
+                      Your loaded log is never sent. If you save a Gemini key in Settings, your questions and pasted messages go to Google instead.
                     </p>
                   </div>
                 </div>
@@ -979,7 +1006,7 @@ export default function InterpreterPage() {
 
             {/* Footer */}
             <div
-              className="px-6 py-3.5 flex justify-end shrink-0"
+              className="px-4 py-3.5 flex justify-end shrink-0"
               style={{ borderTop: '1px solid var(--border)', background: 'var(--background)' }}
             >
               <button 

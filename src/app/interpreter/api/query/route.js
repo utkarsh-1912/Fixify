@@ -13,6 +13,7 @@ import fix50 from "@/data/FIX/FIX50.json";
 import fixt11 from "@/data/FIX/FIXT11.json";
 import fixDescription from "@/data/fix-description.json";
 import { logError } from '@/lib/serverLog';
+import { answerQuestion } from "@/lib/aura/engine";
 
 const FIX_SPECS = {
   "FIX.4.0": fix40,
@@ -25,71 +26,6 @@ const FIX_SPECS = {
 };
 
 const GREETING_WORDS = new Set(["hi", "hello", "hey", "hola", "yo", "greetings", "good morning", "good afternoon", "good evening", "welcome"]);
-
-const MARKETS_LIST = [
-  { id: "nyse", name: "NYSE", fullName: "New York Stock Exchange", region: "Americas", timezone: "America/New_York", mic: "XNYS", city: "New York, USA", currency: "USD", index: "S&P 500 / DJIA", settlement: "T+1", fixVersion: "FIX 4.2 / FIX 4.4 / FIX 5.0", protocols: "NYSE Pillar / FAST", latency: "< 50 μs", sessions: { preMarket: { start: 4, end: 9.5 }, regular: { start: 9.5, end: 16 }, postMarket: { start: 16, end: 20 } } },
-  { id: "nasdaq", name: "NASDAQ", fullName: "NASDAQ Stock Market", region: "Americas", timezone: "America/New_York", mic: "XNAS", city: "New York, USA", currency: "USD", index: "NASDAQ 100", settlement: "T+1", fixVersion: "FIX 4.2 / FIX 5.0", protocols: "OUCH / ITCH", latency: "< 30 μs", sessions: { preMarket: { start: 4, end: 9.5 }, regular: { start: 9.5, end: 16 }, postMarket: { start: 16, end: 20 } } },
-  { id: "tsx", name: "TSX", fullName: "Toronto Stock Exchange", region: "Americas", timezone: "America/Toronto", mic: "XTSE", city: "Toronto, Canada", currency: "CAD", index: "S&P/TSX Composite", settlement: "T+1", fixVersion: "FIX 4.2", protocols: "TSX QuantumFeed", latency: "< 100 μs", sessions: { preMarket: { start: 7, end: 9.5 }, regular: { start: 9.5, end: 16 }, postMarket: { start: 16, end: 17 } } },
-  { id: "bmv", name: "BMV", fullName: "Bolsa Mexicana de Valores", region: "Americas", timezone: "America/Mexico_City", mic: "XMEX", city: "Mexico City, Mexico", currency: "MXN", index: "S&P/BMV IPC", settlement: "T+2", fixVersion: "FIX 4.4", protocols: "BMV Sentra", latency: "< 500 μs", sessions: { regular: { start: 8.5, end: 15 } } },
-  { id: "b3", name: "B3", fullName: "B3 São Paulo", region: "Americas", timezone: "America/Sao_Paulo", mic: "BVMF", city: "São Paulo, Brazil", currency: "BRL", index: "Ibovespa", settlement: "T+2", fixVersion: "FIX 4.4", protocols: "PUMA Trading System", latency: "< 150 μs", sessions: { regular: { start: 10, end: 17.5 } } },
-  { id: "lse", name: "LSE", fullName: "London Stock Exchange", region: "Europe", timezone: "Europe/London", mic: "XLON", city: "London, UK", currency: "GBP / GBX", index: "FTSE 100", settlement: "T+2", fixVersion: "FIX 4.4 / FIX 5.0 SP2", protocols: "MillenniumIT / MITCH", latency: "< 40 μs", sessions: { preMarket: { start: 7, end: 8 }, regular: { start: 8, end: 16.5 } } },
-  { id: "euronext", name: "Euronext", fullName: "Euronext Paris", region: "Europe", timezone: "Europe/Paris", mic: "XPAR", city: "Paris, France", currency: "EUR", index: "CAC 40", settlement: "T+2", fixVersion: "FIX 5.0 SP2", protocols: "Optiq OEG", latency: "< 50 μs", sessions: { regular: { start: 9, end: 17.5 } } },
-  { id: "xetra", name: "XETRA", fullName: "Deutsche Börse XETRA", region: "Europe", timezone: "Europe/Berlin", mic: "XETR", city: "Frankfurt, Germany", currency: "EUR", index: "DAX 40", settlement: "T+2", fixVersion: "FIX 5.0 (T7)", protocols: "T7 ETI / ETI FIX / MDI", latency: "< 25 μs", sessions: { regular: { start: 9, end: 17.5 } } },
-  { id: "six", name: "SIX", fullName: "SIX Swiss Exchange", region: "Europe", timezone: "Europe/Zurich", mic: "XSWX", city: "Zurich, Switzerland", currency: "CHF", index: "SMI", settlement: "T+2", fixVersion: "FIX 5.0 (T7)", protocols: "SIX OTI / MDI", latency: "< 35 μs", sessions: { regular: { start: 9, end: 17.5 } } },
-  { id: "tse", name: "TSE", fullName: "Tokyo Stock Exchange", region: "Asia-Pacific", timezone: "Asia/Tokyo", mic: "XJPX", city: "Tokyo, Japan", currency: "JPY", index: "NIKKEI 225", settlement: "T+2", fixVersion: "FIX 4.2 / FIX 4.4", protocols: "Arrowhead", latency: "< 200 μs", sessions: { regular: { start: 9, end: 15.5 } } },
-  { id: "sse", name: "SSE", fullName: "Shanghai Stock Exchange", region: "Asia-Pacific", timezone: "Asia/Shanghai", mic: "XSHG", city: "Shanghai, China", currency: "CNY", index: "SSE Composite", settlement: "T+1", fixVersion: "FIX 4.4", protocols: "STEP Protocol", latency: "< 1 ms", sessions: { regular: { start: 9.5, end: 15 } } },
-  { id: "hkex", name: "HKEX", fullName: "Hong Kong Exchanges", region: "Asia-Pacific", timezone: "Asia/Hong_Kong", mic: "XHKG", city: "Hong Kong", currency: "HKD", index: "Hang Seng Index", settlement: "T+2", fixVersion: "FIX 4.4", protocols: "HKEX Orion (OTP-C)", latency: "< 100 μs", sessions: { preMarket: { start: 9, end: 9.5 }, regular: { start: 9.5, end: 16 } } },
-  { id: "sgx", name: "SGX", fullName: "Singapore Exchange", region: "Asia-Pacific", timezone: "Asia/Singapore", mic: "XSES", city: "Singapore", currency: "SGD", index: "STI", settlement: "T+2", fixVersion: "FIX 4.4", protocols: "SGX REACH", latency: "< 200 μs", sessions: { regular: { start: 9, end: 17 } } },
-  { id: "asx", name: "ASX", fullName: "Australian Securities Exchange", region: "Asia-Pacific", timezone: "Australia/Sydney", mic: "XASX", city: "Sydney, Australia", currency: "AUD", index: "S&P/ASX 200", settlement: "T+2", fixVersion: "FIX 4.4 / FIX 5.0", protocols: "ASX Trade", latency: "< 100 μs", sessions: { preMarket: { start: 7, end: 10 }, regular: { start: 10, end: 16 } } },
-  { id: "krx", name: "KRX", fullName: "Korea Exchange", region: "Asia-Pacific", timezone: "Asia/Seoul", mic: "XKRX", city: "Seoul, South Korea", currency: "KRW", index: "KOSPI", settlement: "T+2", fixVersion: "FIX 4.4", protocols: "KRX Extranet", latency: "< 150 μs", sessions: { regular: { start: 9, end: 15.5 } } },
-  { id: "nse", name: "NSE", fullName: "National Stock Exchange of India", region: "South Asia", timezone: "Asia/Kolkata", mic: "XNSE", city: "Mumbai, India", currency: "INR", index: "NIFTY 50", settlement: "T+1", fixVersion: "FIX 4.2 / FIX 4.4", protocols: "NEAT / TAP", latency: "< 50 μs", sessions: { preMarket: { start: 9, end: 9.25 }, regular: { start: 9.25, end: 15.5 } } },
-  { id: "tadawul", name: "Tadawul", fullName: "Saudi Stock Exchange", region: "Middle East", timezone: "Asia/Riyadh", mic: "XSAU", city: "Riyadh, Saudi Arabia", currency: "SAR", index: "TASI", settlement: "T+2", fixVersion: "FIX 4.4", protocols: "Tadawul X-Stream", latency: "< 300 μs", sessions: { regular: { start: 10, end: 15 } } },
-  { id: "dfm", name: "DFM", fullName: "Dubai Financial Market", region: "Middle East", timezone: "Asia/Dubai", mic: "XDFM", city: "Dubai, UAE", currency: "AED", index: "DFMGI", settlement: "T+2", fixVersion: "FIX 4.4", protocols: "DFM X-Stream", latency: "< 300 μs", sessions: { regular: { start: 10, end: 14 } } },
-  { id: "jse", name: "JSE", fullName: "Johannesburg Stock Exchange", region: "Africa", timezone: "Africa/Johannesburg", mic: "XJSE", city: "Johannesburg, South Africa", currency: "ZAR", index: "JSE Top 40", settlement: "T+3", fixVersion: "FIX 4.4", protocols: "JSE MillenniumIT", latency: "< 150 μs", sessions: { regular: { start: 9, end: 17 } } }
-];
-
-function tryMarketHoursLookup(query) {
-  const lowercaseQuery = query.toLowerCase();
-  for (const m of MARKETS_LIST) {
-    const nameMatch = lowercaseQuery.includes(m.name.toLowerCase()) || 
-                      lowercaseQuery.includes(m.fullName.toLowerCase()) ||
-                      lowercaseQuery.includes(m.id);
-                      
-    const askHours = lowercaseQuery.includes("hour") || 
-                     lowercaseQuery.includes("session") || 
-                     lowercaseQuery.includes("open") || 
-                     lowercaseQuery.includes("close") || 
-                     lowercaseQuery.includes("time") ||
-                     lowercaseQuery.includes("mic") ||
-                     lowercaseQuery.includes("settle") ||
-                     lowercaseQuery.includes("timezone") ||
-                     lowercaseQuery.includes("latenc");
-                     
-    if (nameMatch && askHours) {
-      const preSession = m.sessions.preMarket ? `${m.sessions.preMarket.start}:00 - ${m.sessions.preMarket.end === 9.5 ? "09:30" : m.sessions.preMarket.end === 9.25 ? "09:15" : m.sessions.preMarket.end + ":00"}` : "None";
-      const regularSession = `${m.sessions.regular.start === 9.25 ? "09:15" : m.sessions.regular.start === 9.5 ? "09:30" : m.sessions.regular.start + ":00"} - ${m.sessions.regular.end === 15.5 ? "15:30" : m.sessions.regular.end === 17.42 ? "17:25" : m.sessions.regular.end + ":00"}`;
-      const postSession = m.sessions.postMarket ? `${m.sessions.postMarket.start}:00 - ${m.sessions.postMarket.end}:00` : "None";
-      
-      return `### 🌍 ${m.fullName} (${m.name}) Operating Spec & Session Hours
-
-- **Exchange MIC Code**: \`${m.mic || "N/A"}\`
-- **Location**: ${m.city || "N/A"}
-- **Local Timezone**: \`${m.timezone || "UTC"}\`
-- **Clearing Settlement Cycle**: \`${m.settlement || "T+2"}\`
-- **Supported FIX Protocol Versions**: \`${m.fixVersion || "FIX 4.4"}\`
-- **Native Gateway Protocols**: \`${m.protocols || "N/A"}\`
-- **Matching Engine Latency**: \`${m.latency || "N/A"}\`
-
-#### ⏱️ Trading Session Hours (Local Time):
-- **Pre-Market Session**: ${preSession}
-- **Regular Trading Session**: ${regularSession}
-- **Post-Market / After-Hours**: ${postSession}
-
-*Response resolved by AURA (Market Session Analysis).*`;
-    }
-  }
-  return null;
-}
 
 function isGreeting(query) {
   const normalized = query.trim().toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g, "");
@@ -329,49 +265,6 @@ function detectVersion(queryText) {
   return null;
 }
 
-function tryMessageSchemaLookup(queryText) {
-  const q = queryText.toLowerCase();
-  const detectedVer = detectVersion(queryText) || "FIX.4.4";
-  const spec = FIX_SPECS[detectedVer];
-  if (!spec || !Array.isArray(spec.messages)) return null;
-  
-  let matchedMsg = null;
-  for (const msg of spec.messages) {
-    const msgTypeLower = msg.msgtype.toLowerCase();
-    const msgNameSpaced = msg.name.replace(/([A-Z])/g, ' $1').trim().toLowerCase();
-    
-    const msgTypePattern = new RegExp(`(?:msgtype|35)\\s*=\\s*${msgTypeLower}\\b`, 'i');
-    const namePattern = new RegExp(`\\b${msgNameSpaced.replace(/\s+/g, '\\s*')}\\b`, 'i');
-    
-    if (msgTypePattern.test(q)) {
-      matchedMsg = msg;
-      break;
-    }
-    
-    if (namePattern.test(q)) {
-      matchedMsg = msg;
-    }
-  }
-  
-  if (!matchedMsg) return null;
-  
-  let fieldsList = "";
-  if (Array.isArray(matchedMsg.fields)) {
-    fieldsList = matchedMsg.fields.map(f => {
-      const specField = spec.fields?.find(sf => String(sf.tag) === String(f.tag));
-      const typeStr = specField ? ` (${specField.type})` : "";
-      const reqStr = f.required ? "**Required**" : "Optional";
-      return `- **Tag ${f.tag} (${f.name})**${typeStr}: ${reqStr}`;
-    }).join('\n');
-  }
-  
-  return `### Message Schema: ${matchedMsg.name} (MsgType 35=${matchedMsg.msgtype}) [${detectedVer}]\n` +
-    `*Category: ${matchedMsg.category || 'N/A'}*\n\n` +
-    `## Message Fields:\n` +
-    fieldsList + `\n\n` +
-    `*This schema contains field definitions specifically for the ${detectedVer} protocol version.*`;
-}
-
 // Check if message is a FIX message (supports single or multi-line)
 function looksLikeFIX(input) {
   if (!input) return false;
@@ -532,7 +425,7 @@ async function getMarketData(symbol) {
 }
 
 // Direct REST API call to Google Gemini 2.5 Flash
-async function queryGemini(prompt, apiKey, systemInstruction = "") {
+async function queryGemini(prompt, apiKey, systemInstruction = "", history = []) {
   if (!apiKey) {
     return {
       answer: "[Warning] Gemini API key not found.",
@@ -545,10 +438,9 @@ async function queryGemini(prompt, apiKey, systemInstruction = "") {
 
   const body = {
     contents: [
-      {
-        parts: [{ text: prompt }]
-      }
-    ]
+      ...history.map((h) => ({ role: h.role === "user" ? "user" : "model", parts: [{ text: h.text }] })),
+      { role: "user", parts: [{ text: prompt }] },
+    ],
   };
 
   if (systemInstruction) {
@@ -586,306 +478,6 @@ async function queryGemini(prompt, apiKey, systemInstruction = "") {
       connected: false
     };
   }
-}
-
-const FIX_GUIDES = {
-  "nyse trading session": `### NYSE Trading Session Open: FIX Execution Latency & Order Routing Impact
-
-The NYSE market open (09:30:00 EST) is one of the highest message throughput events in global financial markets. Here is how it affects FIX protocol session layers and order routing:
-
-#### 1. Pre-Market Order Queuing vs. Opening Auction (35=D)
-- **Pre-Market Routing**: Orders submitted before 09:30 EST with \`TimeInForce\` Tag 59=2 (At the Opening) or Tag 59=0 (Day) are queued in the exchange order book or broker Smart Order Router (SOR).
-- **Opening Cross Uncrossing**: At 09:30:00 EST, the NYSE execution engine runs the Opening Auction. All accumulated orders are paired off in a single batch uncrossing transaction.
-
-#### 2. FIX Latency Spikes & Timestamp Delays (Tag 52 vs. Tag 60)
-- **TransactTime (Tag 60) vs SendingTime (Tag 52)**: During the opening cross, a massive volume of \`Execution Reports (35=8)\` is generated within milliseconds. 
-- **Queue Latency**: The delta between \`TransactTime (60)\` (when the trade matched in the matching engine) and \`SendingTime (52)\` (when the FIX engine serialized and sent the message) can spike from <100 microseconds to several milliseconds.
-- **Clock Skew Audits**: If \`SendingTime (52)\` lags behind system clock by more than maximum allowed threshold (typically 120s), counterparties will reject messages with Session Reject \`Tag 373=10\` (SendingTime accuracy problem).
-
-#### 3. Order Modification & Cancellation Queuing (35=F / 35=G)
-- **Pending Status**: Order Cancel Requests (\`35=F\`) sent right around 09:30:00 EST may return \`OrdStatus 39=6\` (Pending Cancel) or be rejected with \`ExecType 150=8\` / \`OrdRejReason 103=4\` ("Too late to enter / cancel").
-- **Execution vs Cancel Race**: If an execution occurs during the opening cross before the cancel request is processed, the exchange issues a filled Execution Report (\`39=2\` or \`39=1\`) and rejects the cancel request with an Order Cancel Reject (\`35=9\`).
-
----
-*Response resolved by AURA (Market Session Analysis).*`,
-
-  "european market overlap": `### FIX Session Timing & Behavior During European & US Market Overlap
-
-The overlap period between European exchanges (LSE, Euronext, XETRA - closing between 16:30 - 17:30 CET / 10:30 - 11:30 EST) and US exchanges (NYSE, NASDAQ - opening at 09:30 EST) represents the peak liquidity window of the global trading day (13:30 UTC - 16:30 UTC).
-
-#### 1. Message Throughput & Network Congestion
-- **Volume Burst**: FIX message throughput increases 3x to 5x as institutional algorithms adjust positions, hedge cross-asset exposure, and execute FX benchmark fixes (e.g. 4:00 PM London Fix).
-- **Buffer Bloat & TCP Retransmissions**: High packet rates can saturate TCP socket buffers. FIX engines must monitor TCP send/receive queues to prevent socket buffer overflows.
-
-#### 2. Sequence Gap Recovery & Resend Requests (35=2)
-- **Out of Sequence Detection**: High throughput increases the probability of packet loss or delayed packet arrival across trans-Atlantic fiber/microwave routes.
-- **Resend Request Handling**: If a gap is detected, the engine issues a Resend Request (\`35=2\`). During peak overlap, incoming messages should set \`PossDupFlag (Tag 43=Y)\` and include \`OrigSendingTime (Tag 122)\` to prevent session disconnects.
-
-#### 3. Cross-Market Time Synchronization (PTP / NTP)
-- High-frequency FIX routers synchronization must adhere to MiFID II RTS 25 requirements (maximum 100-microsecond timestamp granularity relative to UTC) during cross-border execution reporting.
-
----
-*Response resolved by AURA (European Overlap Analysis).*`,
-
-  "pre-market session preparation": `### Optimal FIX HeartBeat (Tag 108) & Pre-Market Session Preparation
-
-Preparing FIX sessions prior to pre-market session open (e.g., 04:00 EST for US Equities or 07:00 LSE) requires specific session layer parameter tuning:
-
-#### 1. Optimal HeartBeat Interval (Tag 108) Configuration
-- **Standard Session**: \`HeartBtInt (108) = 30\` (30 seconds) is the standard for low-volume or normal trading sessions.
-- **Pre-Market & High-Volume Preparation**: Recommended \`HeartBtInt (108) = 10 to 15\` seconds.
-  - *Why*: A lower heartbeat interval detects network link failures faster before market open, allowing network failover to secondary gateways before live order flow begins.
-- **Test Request Verification**: Ensure automated \`Test Request (35=1)\` probes verify that response \`Heartbeat (35=0)\` returns matching \`TestReqID (Tag 112)\` within 2x \`HeartBtInt\`.
-
-#### 2. Pre-Market Checklist for FIX Connectivity
-1. **Sequence Synchronization**: Issue \`Logon (35=A)\` and verify sequence numbers match counterparty expectations.
-2. **Data Dictionary Audit**: Confirm custom dialect tags and venue-specific enum values are loaded.
-3. **Session Reset Check**: Confirm whether sequence numbers reset to 1 overnight or follow custom session schedules.
-
----
-*Response resolved by AURA (Session Preparation Guide).*`,
-
-  "sequence number reset": `### Sequence Number Reset (35=4) Requirements Before Monday Market Open
-
-Managing FIX sequence numbers across non-trading periods (weekends or holidays) is critical to prevent session disconnects on Monday morning.
-
-#### 1. Automatic Reset via Logon (ResetSeqNumFlag 141=Y)
-- **Daily/Weekly Reset Standard**: Most exchanges and brokers reset session sequence numbers to \`1\` at the start of a new trading day or week.
-- **Logon Message**: Send \`Logon (35=A)\` with \`ResetSeqNumFlag (Tag 141 = Y)\` and \`MsgSeqNum (Tag 34 = 1)\`.
-- **Counterparty Expectation**: Both initiator and acceptor set expected sequence numbers to 1.
-
-#### 2. Mid-Session or Administrative Reset Mode (35=4 with GapFillFlag=N)
-- **When to Use**: If sequence numbers fall out of sync over the weekend without an automatic reset.
-- **Sequence Reset (Reset Mode)**: Send \`MsgType 35=4\` with \`GapFillFlag (Tag 123 = N)\` or omitted, and \`NewSeqNo (Tag 36 = [next expected sequence])\`.
-- **Effect**: Forces the receiver to accept the new sequence number immediately without requesting missing intermediate messages.
-
----
-*Response resolved by AURA (Sequence Reset Guide).*`,
-
-  "nyse time": `### NYSE Operating Hours & FIX Timestamping Standard
-
-The New York Stock Exchange (NYSE) operates on US Eastern Time (ET - America/New_York), converting between EST (UTC-5) and EDT (UTC-4) depending on Daylight Saving Time.
-
-#### 1. Operating Hours Summary
-- **Pre-Market Session**: 04:00 - 09:30 EST
-- **Regular Trading Session**: 09:30 - 16:00 EST (Core Market)
-- **Post-Market / After-Hours Session**: 16:00 - 20:00 EST
-
-#### 2. FIX Timestamp Formatting (Tag 52 & Tag 60)
-All FIX timestamp fields (\`SendingTime Tag 52\`, \`TransactTime Tag 60\`, \`OrigSendingTime Tag 122\`) **MUST be specified in UTC** in format \`YYYYMMDD-HH:MM:SS.sss\` per standard specification:
-- **Example**: 09:30 EST (Regular Open) is \`14:30:00.000 UTC\` (during EST) or \`13:30:00.000 UTC\` (during EDT).
-
----
-*Response resolved by AURA (Market Time Analysis).*`,
-
-  "tag 43": `**Tag 43 (PossDupFlag) Rules & Requirements**
-
-Tag 43 (PossDupFlag) is a standard header field used to flag potential duplicate transmissions.
-
-- **When it is required/used**:
-  - Must be set to \`Y\` when resending a message with a sequence number that has already been sent (e.g., in response to a **Resend Request (35=2)** or when re-transmitting due to suspected connection issues).
-  - Failing to set Tag 43 to \`Y\` on a repeated sequence number will cause the receiver to reject the session due to a duplicate sequence error (Out of Sequence).
-- **Conditional Requirement**:
-  - When Tag 43 is set to \`Y\`, **Tag 122 (OrigSendingTime)** becomes **strictly required** by the FIX protocol standard to indicate the timestamp of the original transmission.
-  - Tag 52 (SendingTime) should contain the timestamp of the current retransmission.`,
-
-  "possdupflag": `**Tag 43 (PossDupFlag) Rules & Requirements**
-
-Tag 43 (PossDupFlag) is a standard header field used to flag potential duplicate transmissions.`,
-
-  "custom fields": `**Custom Fields in the FIX Protocol**
-
-Under the FIX protocol, custom tags (also known as User-Defined Fields or UDFs) are used to transmit proprietary business data that is not part of the standard FIX specification.
-
-- **Reserved Tag Range**: Tags **5000 to 9999** are officially reserved for user-defined custom fields.
-- **Structure**: Custom fields follow the standard key-value format (e.g., \`5001=Value\`).
-- **Data Dictionary**: Define them in your engine's XML Data Dictionary (e.g., QuickFIX XML schema) so that the engine knows their data type and validation rules.`,
-
-  "custom tags": `**Custom Tags in the FIX Protocol**
-
-Under the FIX protocol, custom tags (also known as User-Defined Fields or UDFs) are used to transmit proprietary business data that is not part of the standard FIX specification.`,
-
-  "upload a quickfix xml": `**Uploading a QuickFIX XML Data Dictionary**
-
-In FIXify, you can upload a custom QuickFIX XML Data Dictionary to define proprietary custom tags, messages, and enum values.
-
-1. Navigate to the **Tags Reference Page** (\`/fixtags\`).
-2. Select your XML Data Dictionary file (\`.xml\` extension).
-3. Upload or drag-and-drop the file into the upload zone.
-4. Parsing runs automatically to resolve custom tags across all tools.`,
-
-  "xml data dictionary": `**QuickFIX XML Data Dictionaries in FIXify**
-
-In FIXify, you can upload a custom QuickFIX XML Data Dictionary to define proprietary custom tags, messages, and enum values.`,
-
-  "when should sequence reset": `**When Sequence Reset (35=4) should be sent**
-
-A Sequence Reset (35=4) message is used to recover from sequence gaps or to reset sequence numbers. There are two modes:
-
-1. **Gap Fill Mode (GapFillFlag 123=Y)**:
-   - In response to a **Resend Request (35=2)**, when the sender wants to skip transmitting administrative messages or stale application messages.
-2. **Reset Mode (GapFillFlag 123=N or absent)**:
-   - Used to recover from unrecoverable sequence discrepancies or to establish a new baseline.`,
-
-  "35=4": `**Sequence Reset Message (MsgType 35=4)**
-
-A Sequence Reset (35=4) message is used to recover from sequence gaps or to reset sequence numbers.`,
-
-  "logon": `**FIX Logon Session Flow (MsgType 35=A)**
-
-The Logon message is transmitted by both initiator (client) and acceptor (server) to establish a FIX session.
-- **Tag 98 (EncryptMethod)**: Encryption method (0 = None).
-- **Tag 108 (HeartBtInt)**: Heartbeat interval in seconds (e.g. 30).
-- **Tag 141 (ResetSeqNumFlag)**: Reset sequence numbers to 1 if set to 'Y'.`,
-
-  "heartbeat": `**FIX Heartbeat (MsgType 35=0)**
-
-Heartbeat messages are transmitted at the HeartBtInt interval during periods of inactivity to verify link connectivity.
-- If responding to a **Test Request (35=1)**, the Heartbeat must include the matching **TestReqID (Tag 112)** to verify sequence integrity.`,
-
-  "sequence": `**FIX Sequence Reset / Sequence Gap Recovery (MsgType 35=4)**
-
-Used to recover from missed message sequence gaps or skip past administrative messages.
-- **Tag 36 (NewSeqNo)**: The next expected MsgSeqNum.
-- **Tag 123 (GapFillFlag)**: \`Y\` (Gap Fill) or \`N\` (Reset).`,
-
-  "checksum": `**FIX Checksum Calculation (Tag 10)**
-
-Every standard FIX message must terminate with Tag 10 containing a 3-character checksum.
-- It is calculated by summing the binary ASCII values of all characters in the raw message modulo 256.`,
-
-  "body": `**FIX BodyLength Calculation (Tag 9)**
-
-Tag 9 represents the total length of the message body in bytes starting immediately after Tag 9 SOH and ending before Tag 10.`,
-
-  "resend": `**FIX Resend Request (MsgType 35=2)**
-
-Sent when a sequence number gap is detected.
-- **Tag 7 (BeginSeqNo)**: The first sequence number requested.
-- **Tag 16 (EndSeqNo)**: The last sequence number requested (use 0 for all subsequent).`,
-
-  "fix protocol": `**FIX (Financial Information eXchange) Protocol**
-
-The FIX Protocol is an industry-standard, open-source electronic communications protocol developed for real-time exchange of securities transactions and market data.`,
-  
-  "fix": `**FIX (Financial Information eXchange) Protocol**\n\nThe FIX Protocol is an industry-standard, open-source electronic communications protocol developed for real-time exchange of securities transactions and market data.\nIt is widely used by buy-side and sell-side institutions, stock exchanges, brokers, and investment funds to automate electronic trading, order routing, and trade execution.\n\n- **Session Layer**: Manages logon (35=A), logout (35=5), heartbeats (35=0), sequence synchronization, and retransmissions.\n- **Application Layer**: Carries business data like New Order Single (35=D), Execution Report (35=8), and Order Cancel/Replace (35=G).`,
-
-  "futures": `**Futures (FUT) Trading in the FIX Protocol**
-
-Futures are traded using standard New Order Single (35=D) and Execution Report (35=8) messages with specific contract metadata tags:
-- **Product (Tag 460)**: Set to \`2\` (COMMODITY).
-- **SecurityType (Tag 167)**: Set to \`FUT\` (Future).
-- **SecurityExchange (Tag 207)**: Identifies the exchange (e.g., \`CME\`, \`ICE\`, \`EUREX\`).
-- **MaturityMonthYear (Tag 200)**: Specifies the contract delivery month in format \`YYYYMM\` (e.g., \`202612\`).
-- **MaturityDate (Tag 541)**: (FIX 4.4+) Complete expiration date in format \`YYYYMMDD\` (e.g., \`20261218\`).
-- **ContractMultiplier (Tag 231)**: Specifies the multiplier used to determine the contract value (e.g., \`50\` for E-mini S&P 500).
-- **MinPriceIncrement (Tag 969)**: Tick size/minimum price fluctuation (e.g. \`0.25\`).
-- **Currency (Tag 15)**: Trading currency (e.g., \`USD\`).`,
-
-  "future": `**Futures (FUT) Trading in the FIX Protocol**
-
-Futures are traded using standard New Order Single (35=D) and Execution Report (35=8) messages with specific contract metadata tags:
-- **Product (Tag 460)**: Set to \`2\` (COMMODITY).
-- **SecurityType (Tag 167)**: Set to \`FUT\` (Future).
-- **SecurityExchange (Tag 207)**: Identifies the exchange (e.g., \`CME\`, \`ICE\`, \`EUREX\`).
-- **MaturityMonthYear (Tag 200)**: Specifies the contract delivery month in format \`YYYYMM\` (e.g., \`202612\`).
-- **MaturityDate (Tag 541)**: (FIX 4.4+) Complete expiration date in format \`YYYYMMDD\` (e.g., \`20261218\`).
-- **ContractMultiplier (Tag 231)**: Specifies the multiplier used to determine the contract value (e.g., \`50\` for E-mini S&P 500).
-- **MinPriceIncrement (Tag 969)**: Tick size/minimum price fluctuation (e.g. \`0.25\`).
-- **Currency (Tag 15)**: Trading currency (e.g., \`USD\`).`,
-
-  "forex": `**Forex (FX) Spot and Forward Trading in the FIX Protocol**
-
-Foreign Exchange (FX) trades are represented using specific currency pair formats and settlement values:
-- **Product (Tag 460)**: Set to \`4\` (CURRENCY).
-- **SecurityType (Tag 167)**: Set to \`FOR\` (Foreign Exchange Contract / Forward) or \`SPOT\` (Spot FX).
-- **Symbol (Tag 55)**: Represents the currency pair (e.g., \`EUR/USD\` or \`EURUSD\`).
-- **Currency (Tag 15)**: The base currency of the transaction (e.g., \`EUR\` in \`EUR/USD\`).
-- **SettlCurrency (Tag 120)**: The counter/settlement currency (e.g., \`USD\` in \`EUR/USD\`).
-- **SettlType (Tag 63)**: Settlement method/value date:
-  - \`0\` = Regular / T+2 (Standard Spot)
-  - \`1\` = Cash / Same Day
-  - \`2\` = Next Day
-  - \`C\` = FX Forward (Value Date is specified in SettlDate)
-- **SettlDate (Tag 64)**: The value/settlement date of the spot or forward transaction (e.g., \`20260715\` in \`YYYYMMDD\` format).
-- **OrderQty (Tag 38)**: The size of the transaction in the base currency (Tag 15).`,
-
-  "swap": `**FX Swap Trading in the FIX Protocol**
-
-An FX Swap consists of two legs (near leg and far leg) executed simultaneously.
-- **Product (Tag 460)**: Set to \`4\` (CURRENCY).
-- **SecurityType (Tag 167)**: Set to \`FXSWAP\`.
-- **Symbol (Tag 55)**: The currency pair (e.g., \`EUR/USD\`).
-- **Currency (Tag 15)**: Base currency of the swap.
-- **Multi-leg representation (FIX 4.4+)**:
-  - Traded using **New Order Multi-leg (35=AB)** and **Multileg Execution Report (35=ASE)**.
-  - Or represented using **Leg Groups** (repeating group starting with Tag 555 - NoLegs):
-    - **LegSymbol (Tag 600)**: Currency pair.
-    - **LegSide (Tag 624)**: Side of this leg (e.g., near leg Sell, far leg Buy).
-    - **LegOrderQty (Tag 685)**: Leg order size.
-    - **LegSettlDate (Tag 588)**: Leg value date.
-    - **LegPrice (Tag 566)**: Leg execution rate.
-- **Legacy (Pre-FIX 4.4) FX Swaps**:
-  - Often processed via New Order Single (35=D) with:
-    - **OrderQty (Tag 38)**: Near leg quantity.
-    - **OrderQty2 (Tag 192)**: Far leg quantity.
-    - **SettlDate (Tag 64)**: Near leg value date.
-    - **FutSettDate2 (Tag 193)**: Far leg value date.`,
-
-  "forward": `**Forex (FX) Forward Trading in the FIX Protocol**
-
-An FX Forward contract is an agreement to buy or sell a currency pair at a future date at an agreed rate.
-- **Product (Tag 460)**: Set to \`4\` (CURRENCY).
-- **SecurityType (Tag 167)**: Set to \`FOR\` (Foreign Exchange Contract / Forward).
-- **Symbol (Tag 55)**: Represents the currency pair (e.g., \`GBP/USD\` or \`GBPUSD\`).
-- **SettlType (Tag 63)**: Set to \`C\` (FX Forward) to specify a custom settlement date.
-- **SettlDate (Tag 64)**: The forward value date in format \`YYYYMMDD\` (e.g., \`20261022\`).
-- **Currency (Tag 15)**: Base currency (e.g., \`GBP\` in \`GBP/USD\`).
-- **SettlCurrency (Tag 120)**: The counter currency (e.g., \`USD\`).`,
-
-  "asset class": `**Asset Classes and Products in the FIX Protocol**
-
-FIX supports multiple asset classes mapped using Tag 460 (Product) and Tag 167 (SecurityType):
-- **Equities (Product 460 = 5)**:
-  - **SecurityType (Tag 167)**: \`CS\` (Common Stock), \`PS\` (Preferred Stock), \`ADR\`.
-  - Main tags: Tag 55 (Symbol), Tag 48 (SecurityID), Tag 22 (SecurityIDSource).
-- **Futures & Options (Product 460 = 2 or 5)**:
-  - **SecurityType (Tag 167)**: \`FUT\` (Future), \`OPT\` (Option), \`WAR\` (Warrant).
-  - Main tags: Tag 200 (MaturityMonthYear), Tag 201 (PutOrCall: 0=Put, 1=Call), Tag 202 (StrikePrice).
-- **FX / Foreign Exchange (Product 460 = 4)**:
-  - **SecurityType (Tag 167)**: \`SPOT\`, \`FOR\` (Forward), \`FXSWAP\`.
-  - Main tags: Tag 15 (Currency), Tag 120 (SettlCurrency), Tag 63 (SettlType), Tag 64 (SettlDate).
-- **Fixed Income / Debt (Product 460 = 3, 6, 11)**:
-  - **SecurityType (Tag 167)**: \`TBOND\` (Treasury Bond), \`CORP\` (Corporate Bond).
-  - Main tags: Tag 223 (CouponRate), Tag 235 (YieldType), Tag 236 (Yield).`,
-
-  "asset classes": `**Asset Classes and Products in the FIX Protocol**
-
-FIX supports multiple asset classes mapped using Tag 460 (Product) and Tag 167 (SecurityType):
-- **Equities (Product 460 = 5)**:
-  - **SecurityType (Tag 167)**: \`CS\` (Common Stock), \`PS\` (Preferred Stock), \`ADR\`.
-  - Main tags: Tag 55 (Symbol), Tag 48 (SecurityID), Tag 22 (SecurityIDSource).
-- **Futures & Options (Product 460 = 2 or 5)**:
-  - **SecurityType (Tag 167)**: \`FUT\` (Future), \`OPT\` (Option), \`WAR\` (Warrant).
-  - Main tags: Tag 200 (MaturityMonthYear), Tag 201 (PutOrCall: 0=Put, 1=Call), Tag 202 (StrikePrice).
-- **FX / Foreign Exchange (Product 460 = 4)**:
-  - **SecurityType (Tag 167)**: \`SPOT\`, \`FOR\` (Forward), \`FXSWAP\`.
-  - Main tags: Tag 15 (Currency), Tag 120 (SettlCurrency), Tag 63 (SettlType), Tag 64 (SettlDate).
-- **Fixed Income / Debt (Product 460 = 3, 6, 11)**:
-  - **SecurityType (Tag 167)**: \`TBOND\` (Treasury Bond), \`CORP\` (Corporate Bond).
-  - Main tags: Tag 223 (CouponRate), Tag 235 (YieldType), Tag 236 (Yield).`
-};
-
-function generateLocalBreakdown(tagList) {
-  let breakdown = "\n\n**Field Explanations**:\n";
-  tagList.forEach(t => {
-    breakdown += `- **Tag ${t.tag} (${t.name})**: ${t.val}`;
-    if (t.meaning && String(t.meaning) !== String(t.val)) {
-      breakdown += ` *(meaning: ${t.meaning})*`;
-    }
-    breakdown += "\n";
-  });
-  return breakdown;
 }
 
 function sanitizeQueryForNumbers(text) {
@@ -946,7 +538,7 @@ function tryModelAwarenessLookup(queryText, hasApiKey) {
                `I am **AURA** (AUgmented Response Agent), your intelligent companion for FIX protocol diagnostics.\n\n` +
                `- **Current Active Engine**: **${activeModelName}**\n` +
                `- **How I work**:\n` +
-               `  - **AURA (Offline)**: If no API key is provided, I run 100% locally in your browser using structured FIX schemas, validation rulebooks, and status translation tables. Your data never leaves your device.\n` +
+               `  - **AURA (Offline)**: If no API key is provided, I answer on the FIXify server from its own FIX dictionaries, without sending your question to any AI service, using structured FIX schemas, validation rulebooks, and status translation tables. Your data never leaves your device.\n` +
                `  - **Gemini (Online)**: If a Gemini API key is configured in your settings, I utilize Google Gemini 2.5 Flash to answer complex questions, summarize logs, and simulate counterparties.\n\n`;
     
     if (hasApiKey) {
@@ -959,6 +551,25 @@ function tryModelAwarenessLookup(queryText, hasApiKey) {
   }
   
   return null;
+}
+
+/** What the loaded custom dialect says about a question, or null. */
+function dialectAnswer(query, dialect) {
+  if (!dialect?.fields?.length) return null;
+  if (/\b(dialect|custom)\b/i.test(query) && /\b(list|all|show|which|enums?|values?)\b/i.test(query) && !/\btag\s+\d/i.test(query)) {
+    const shown = dialect.fields.slice(0, 40).map((f) => {
+      const values = (f.values ?? []).slice(0, 6).map((v) => `\`${v.enum}\` ${v.description}`).join(", ");
+      return `- **${f.name} (${f.tag})**${values ? `: ${values}` : ""}`;
+    });
+    return `Your custom dialect has ${dialect.fields.length} field${dialect.fields.length === 1 ? "" : "s"}:\n\n${shown.join("\n")}${dialect.fields.length > 40 ? `\n- and ${dialect.fields.length - 40} more` : ""}`;
+  }
+  return mentionsDialect(query, dialect) ? tryLocalLookup(query, dialect) : null;
+}
+
+/** True when the question names a tag or a field that the custom dialect defines. */
+function mentionsDialect(query, dialect) {
+  const words = new Set(query.toLowerCase().split(/[^a-z0-9_]+/));
+  return dialect.fields?.some((f) => words.has(String(f.tag)) || words.has(String(f.name).toLowerCase()));
 }
 
 // Local offline tag dictionary lookups
@@ -1190,348 +801,7 @@ function tryLocalLookup(query, customDialect) {
   return null;
 }
 
-// Partial word/number extractor for general offline queries
-function tryPartialLookup(query, customDialect) {
-  const matchedTags = new Set();
-  const customMatches = [];
-  
-  // Extract number strings
-  const sanitizedQuery = sanitizeQueryForNumbers(query);
-  const numbers = sanitizedQuery.match(/\b\d+\b/g) || [];
-  for (const num of numbers) {
-    if (customDialect && Array.isArray(customDialect.fields)) {
-      const found = customDialect.fields.find(f => String(f.tag) === String(num));
-      if (found) {
-        customMatches.push(found);
-        continue;
-      }
-    }
-    if (FIX_TAGS[num]) {
-      matchedTags.add(num);
-    }
-  }
-
-  // Extract whole word matching field names (ignoring noise/stop-words)
-  const stopWords = new Set(["for", "to", "in", "by", "at", "of", "and", "the", "a", "an", "is", "or", "what", "how", "why", "who", "which", "tag", "tags"]);
-  const words = query.toLowerCase().split(/[^a-zA-Z0-9]+/);
-  for (const word of words) {
-    if (!word || stopWords.has(word) || word.length < 3) continue;
-    
-    if (customDialect && Array.isArray(customDialect.fields)) {
-      customDialect.fields.forEach(f => {
-        if (f.name.toLowerCase().includes(word) && !customMatches.some(m => m.tag === f.tag)) {
-          customMatches.push(f);
-        }
-        if (f.values && Array.isArray(f.values)) {
-          const hasEnumMatch = f.values.some(v => 
-            v.enum.toLowerCase() === word ||
-            v.description.toLowerCase().includes(word) ||
-            v.description.toLowerCase().replace(/_/g, ' ').includes(word)
-          );
-          if (hasEnumMatch && !customMatches.some(m => m.tag === f.tag)) {
-            customMatches.push(f);
-          }
-        }
-      });
-    }
-    
-    for (const [tag, name] of Object.entries(FIX_TAGS)) {
-      if (name.toLowerCase().includes(word)) {
-        matchedTags.add(tag);
-      }
-    }
-
-    for (const [tag, enums] of Object.entries(FIX_VALUES)) {
-      for (const [enumVal, enumDesc] of Object.entries(enums)) {
-        if (
-          String(enumVal).toLowerCase() === word ||
-          enumDesc.toLowerCase().includes(word) ||
-          enumDesc.toLowerCase().replace(/_/g, ' ').includes(word)
-        ) {
-          matchedTags.add(tag);
-        }
-      }
-    }
-  }
-
-  let result = "";
-  if (customMatches.length > 0) {
-    result += `\n\n*Custom Dialect matches (${customDialect.version}):*`;
-    customMatches.forEach(f => {
-      result += `\n- **Tag ${f.tag} (${f.name})**: Type ${f.type}`;
-      if (f.values && f.values.length > 0) {
-        result += ` (Enums: ${f.values.slice(0, 3).map(v => `${v.enum}=${v.description}`).join(', ')}${f.values.length > 3 ? '...' : ''})`;
-      }
-    });
-  }
-
-  if (matchedTags.size > 0) {
-    result += "\n\n*Standard FIX matches:*";
-    Array.from(matchedTags).slice(0, 6).forEach(tag => {
-      const name = FIX_TAGS[tag];
-      const enums = FIX_VALUES[tag];
-      result += `\n- **Tag ${tag} (${name})**: Standard field.`;
-      if (enums) {
-        result += ` (Common values: ${Object.entries(enums).slice(0, 4).map(([v, n]) => `${v}=${n}`).join(', ')}${Object.keys(enums).length > 4 ? '...' : ''})`;
-      }
-    });
-  }
-  
-  return result;
-}
-
 /* --- Advanced Offline Query Upgrades ------------------------------------- */
-
-const CONDITIONAL_RULES = {
-  "logon": `* **Tag 98 (EncryptMethod)**: Required (0 = None / plaintext, etc.).\n* **Tag 108 (HeartBtInt)**: Required (Heartbeat interval in seconds, e.g. \`30\`).\n* **Tag 141 (ResetSeqNumFlag)**: Optional (\`Y\` or \`N\`).`,
-  
-  "new order": `* **Tag 11 (ClOrdID)**: Required (Unique identifier for the order).\n* **Tag 21 (HandlInst)**: Required (1 = Automated exec private, 2 = Automated public, 3 = Manual).\n* **Tag 55 (Symbol)**: Required (ticker symbol, e.g. \`AAPL\`).\n* **Tag 54 (Side)**: Required (1 = Buy, 2 = Sell, etc.).\n* **Tag 38 (OrderQty)**: Required (quantity of shares).\n* **Tag 40 (OrdType)**: Required (1 = Market, 2 = Limit, 3 = Stop, etc.).\n* **Tag 44 (Price)**: Required if \`OrdType=2\` (Limit order), omitted for Market orders.`,
-  
-  "cancel": `* **Tag 11 (ClOrdID)**: Required (New identifier for this cancel request).\n* **Tag 41 (OrigClOrdID)**: Required (ClOrdID of the order you are trying to cancel).\n* **Tag 55 (Symbol)**: Required.\n* **Tag 54 (Side)**: Required.\n* **Tag 38 (OrderQty)**: Required.`,
-  
-  "replace": `* **Tag 11 (ClOrdID)**: Required (New identifier for this modify request).\n* **Tag 41 (OrigClOrdID)**: Required (ClOrdID of the order you are modifying).\n* **Tag 55 (Symbol)**: Required.\n* **Tag 54 (Side)**: Required.\n* **Tag 38 (OrderQty)**: Required.\n* **Tag 40 (OrdType)**: Required.\n* **Tag 44 (Price)**: Required if \`OrdType=2\` (Limit).`
-};
-
-const REJECT_REASONS_373 = {
-  "0": "Invalid Tag (Tag does not exist in this version of the protocol).",
-  "1": "Required Tag Missing (A tag that must be present is missing).",
-  "2": "Tag not defined for this message type (The tag is defined, but not permitted on this MsgType).",
-  "3": "Undefined Tag Value (The value is undefined/missing).",
-  "4": "Tag specified without a value (e.g. tag= followed immediately by delimiter).",
-  "5": "Value is incorrect (out of range) for this tag.",
-  "6": "Incorrect data format for value (e.g. letters in a float field).",
-  "7": "Decryption problem.",
-  "8": "Signature problem.",
-  "9": "CompID problem (SenderCompID or TargetCompID does not match expected session parameters).",
-  "10": "SendingTime accuracy problem (SendingTime tag 52 deviates from system time by more than max clock skew, e.g. 120s).",
-  "11": "Invalid MsgType (The msgType tag 35 value is unknown or unpermitted).",
-  "18": "Invalid/Unsupported Version (Tag 8 value is unsupported)."
-};
-
-const REJECT_REASONS_103 = {
-  "0": "Broker Option (Default reason code).",
-  "1": "Unknown Symbol (The ticker symbol tag 55 does not exist).",
-  "2": "Exchange Closed.",
-  "3": "Order exceeds limit (Order value or shares exceed account size limit).",
-  "4": "Too late to enter (Order entered after trading session close).",
-  "5": "Unknown Order (Attempt to cancel/modify a non-existent ClOrdID).",
-  "6": "Duplicate Order (ClOrdID tag 11 already exists).",
-  "7": "Duplicate of a verbally communicated order.",
-  "8": "Stale Order.",
-  "9": "Trade along required.",
-  "13": "Incorrect Quantity (e.g. round lot mismatch, negative shares).",
-  "15": "Invalid Price (e.g. limit price is outside tick boundaries)."
-};
-
-const FIX_TERM_EXPLANATIONS = {
-  "done for day": `### Done for Day (OrdStatus 39 = 3)
-**Definition**: Done for Day is a standard execution order status in the FIX protocol. 
-It indicates that the broker or exchange has finished executing the order for the current trading day. 
-
-**Usage Context**:
-- Any remaining unfilled quantity is handled based on the TimeInForce (Tag 59) rule. For example, for a Day order, the remaining quantity is canceled.
-- This status is commonly returned at the market close for orders that cannot be executed further today.`,
-
-  "partially filled": `### Partially Filled (OrdStatus 39 = 1)
-**Definition**: The order has been executed for a portion of its original quantity.
-
-**Usage Context**:
-- LeavesQty (Tag 151) will represent the remaining shares to be filled.
-- CumQty (Tag 14) will show the cumulative filled quantity.
-- Further Execution Reports (35=8) can follow as additional fills occur.`,
-
-  "filled": `### Filled (OrdStatus 39 = 2)
-**Definition**: The order has been completely executed.
-
-**Usage Context**:
-- CumQty (Tag 14) equals the original OrderQty (Tag 38).
-- LeavesQty (Tag 151) is set to 0.
-- This represents the final state of a successfully executed order.`,
-
-  "pending cancel": `### Pending Cancel (OrdStatus 39 = 6)
-**Definition**: An Order Cancel Request (35=F) has been received, and the cancel is pending processing by the exchange.
-
-**Usage Context**:
-- The order remains active in the order book until a final Canceled (39=4) status is returned.`,
-
-  "pending replace": `### Pending Replace (OrdStatus 39 = E)
-**Definition**: An Order Cancel/Replace Request (35=G) has been received, and the replace is pending processing by the exchange.`,
-
-  "stopped": `### Stopped (OrdStatus 39 = 7)
-**Definition**: The order has been stopped on the exchange (e.g. trading halt, price limit hit, or specialist action).`,
-
-  "suspended": `### Suspended (OrdStatus 39 = 9)
-**Definition**: The order has been temporarily suspended from trading (e.g., due to a short sale restriction or regulatory halt).`,
-
-  "ioc": `### Immediate or Cancel / IOC (TimeInForce 59 = 3)
-**Definition**: Immediate or Cancel (IOC) requires all or part of the order to be executed immediately upon receipt. Any unfilled portion of the order is immediately canceled.
-
-**Usage Context**:
-- Unlike Fill or Kill (FOK), partial fills are permitted for IOC orders.`,
-
-  "immediate or cancel": `### Immediate or Cancel / IOC (TimeInForce 59 = 3)
-**Definition**: Immediate or Cancel (IOC) requires all or part of the order to be executed immediately upon receipt. Any unfilled portion of the order is immediately canceled.`,
-
-  "gtc": `### Good Till Cancel / GTC (TimeInForce 59 = 1)
-**Definition**: Good Till Cancel (GTC) indicates that the order remains active in the market until it is either completely filled, explicitly canceled by the client, or reaches its maximum lifetime (typically 30 to 90 days depending on broker/exchange rules).`,
-
-  "good till cancel": `### Good Till Cancel / GTC (TimeInForce 59 = 1)
-**Definition**: Good Till Cancel (GTC) indicates that the order remains active in the market until it is either completely filled, explicitly canceled by the client, or reaches its maximum lifetime (typically 30 to 90 days depending on broker/exchange rules).`,
-
-  "fok": `### Fill or Kill / FOK (TimeInForce 59 = 4)
-**Definition**: Fill or Kill (FOK) requires the order to be executed in its entirety immediately upon receipt. If the order cannot be completely filled immediately, the entire order is canceled (no partial fills are allowed).`,
-
-  "fill or kill": `### Fill or Kill / FOK (TimeInForce 59 = 4)
-**Definition**: Fill or Kill (FOK) requires the order to be executed in its entirety immediately upon receipt. If the order cannot be completely filled immediately, the entire order is canceled (no partial fills are allowed).`,
-
-  "day order": `### Day Order (TimeInForce 59 = 0)
-**Definition**: A Day order is only active for the current trading session. If it remains unfilled at the market close, the remaining quantity is automatically canceled.`
-};
-
-function tryStatusLookup(query) {
-  const q = query.toLowerCase();
-  for (const [term, explanation] of Object.entries(FIX_TERM_EXPLANATIONS)) {
-    const escapedTerm = term.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-    const regex = new RegExp(`\\b${escapedTerm}\\b`, 'i');
-    if (regex.test(q)) {
-      return explanation;
-    }
-  }
-  return null;
-}
-
-function tryBatchTagLookup(query, customDialect) {
-  const sanitizedQuery = sanitizeQueryForNumbers(query);
-  const numbers = sanitizedQuery.match(/\b\d+\b/g) || [];
-  const uniqNumbers = Array.from(new Set(numbers)).filter(n => Number(n) > 0 && Number(n) < 20000);
-  
-  if (uniqNumbers.length <= 1) return null;
-  
-  let result = `### Batch Tag Lookup Results\n\n`;
-  let foundAny = false;
-  
-  uniqNumbers.forEach(tag => {
-    if (customDialect && Array.isArray(customDialect.fields)) {
-      const customField = customDialect.fields.find(f => String(f.tag) === String(tag));
-      if (customField) {
-        foundAny = true;
-        result += `* **Tag ${tag} (${customField.name})** [Custom Dialect]: Type ${customField.type}.\n`;
-        if (customField.values && customField.values.length > 0) {
-          result += `  * Values: ${customField.values.map(v => `\`${v.enum}\` = ${v.description}`).join(', ')}\n`;
-        }
-        return;
-      }
-    }
-    
-    const name = FIX_TAGS[tag];
-    if (name) {
-      foundAny = true;
-      result += `* **Tag ${tag} (${name})**: Standard field.\n`;
-      
-      const descObj = getTagDescription(tag);
-      if (descObj) {
-        const cleanDesc = descObj.description.split('\n')[0].replace(/\*\*/g, '');
-        result += `  * *Description*: ${cleanDesc}\n`;
-      }
-      
-      const enums = FIX_VALUES[tag];
-      if (enums) {
-        result += `  * Allowed values: ${Object.entries(enums).slice(0, 8).map(([v, d]) => `\`${v}\` = ${d}`).join(', ')}${Object.keys(enums).length > 8 ? '...' : ''}\n`;
-      }
-    }
-  });
-  
-  return foundAny ? result : null;
-}
-
-function tryConditionalRulesLookup(query) {
-  const q = query.toLowerCase();
-  let matchedTopic = null;
-  if (q.includes("logon") || q.includes("35=a") || q.includes("encryptmethod") || q.includes("heartbtint")) {
-    matchedTopic = "logon";
-  } else if (q.includes("replace") || q.includes("modify") || q.includes("35=g")) {
-    matchedTopic = "replace";
-  } else if (q.includes("cancel") || q.includes("35=f") || q.includes("origclordid")) {
-    matchedTopic = "cancel";
-  } else if (q.includes("new order") || q.includes("35=d") || q.includes("order single") || q.includes("price") || q.includes("ordtype") || q.includes("orderqty") || q.includes("handlinst")) {
-    matchedTopic = "new order";
-  }
-  
-  if (matchedTopic) {
-    return `### Conditional Field Rules for ${matchedTopic.toUpperCase()}\n\n` + 
-      CONDITIONAL_RULES[matchedTopic] + 
-      `\n\n*This list contains key session/execution field validation rules.*`;
-  }
-  return null;
-}
-
-function tryRejectReasonLookup(query) {
-  const q = query.toLowerCase();
-  
-  const reject373Match = q.match(/(?:373\s*=\s*|session\s*reject\s*(?:reason\s*)?)(\d+)/i);
-  if (reject373Match) {
-    const val = reject373Match[1];
-    const meaning = REJECT_REASONS_373[val];
-    if (meaning) {
-      return `### Session Reject Reason (Tag 373 = ${val})\n\n**Definition**: ${meaning}\n\n*Session Reject messages (MsgType 35=3) include Tag 373 to indicate why a message was rejected at the session layer.*`;
-    }
-  }
-  
-  const reject103Match = q.match(/(?:103\s*=\s*|ord\s*rej\s*(?:reason\s*)?)(\d+)/i);
-  if (reject103Match) {
-    const val = reject103Match[1];
-    const meaning = REJECT_REASONS_103[val];
-    if (meaning) {
-      return `### Order Reject Reason (Tag 103 = ${val})\n\n**Definition**: ${meaning}\n\n*Execution Reports (MsgType 35=8, OrdStatus 39=8) include Tag 103 to indicate why an order was rejected at the business layer.*`;
-    }
-  }
-  
-  if (q.includes("reject reason") || q.includes("rejection codes") || q.includes("reject codes")) {
-    return `### Common FIX Rejection Reason Lookup\n\n` +
-      `**Session Rejections (Tag 373)**:\n` +
-      Object.entries(REJECT_REASONS_373).slice(0, 6).map(([c, m]) => `- **${c}**: ${m}`).join('\n') + `\n\n` +
-      `**Order Rejections (Tag 103)**:\n` +
-      Object.entries(REJECT_REASONS_103).slice(0, 6).map(([c, m]) => `- **${c}**: ${m}`).join('\n') + `\n\n` +
-      `*Query specifically (e.g., "373=5" or "103=1") for detailed breakdowns.*`;
-  }
-  return null;
-}
-
-function recalculateFixMessage(queryText) {
-  const parsed = validateFIXMessage(queryText);
-  if (!parsed) return null;
-  
-  if (parsed.isValid) {
-    return null; // Already valid
-  }
-  
-  const tagList = parsed.tagList;
-  const beginString = parsed.tags['8'] || 'FIX.4.4';
-  const msgType = parsed.tags['35'] || '0';
-  const middleFields = tagList.filter(t => t.tag !== '8' && t.tag !== '9' && t.tag !== '10' && t.tag !== '35');
-  const sep = parsed.separator;
-  
-  const bodyText = `35=${msgType}` + (middleFields.length > 0 ? sep + middleFields.map(f => `${f.tag}=${f.val}`).join(sep) : "") + sep;
-  const correctedLength = bodyText.length;
-  const fullMessageUpToTen = `8=${beginString}${sep}9=${correctedLength}${sep}${bodyText}`;
-  
-  const standardDelimited = fullMessageUpToTen.split(sep).join('\x01');
-  let sum = 0;
-  for (let i = 0; i < standardDelimited.length; i++) {
-    sum += standardDelimited.charCodeAt(i);
-  }
-  const correctedChecksum = (sum % 256).toString().padStart(3, '0');
-  const correctedMessage = `${fullMessageUpToTen}10=${correctedChecksum}${sep}`;
-  
-  return `### FIX Message Re-calculation Report\n` +
-    `* **BeginString (8)**: \`${beginString}\`\n` +
-    `* **Original BodyLength (9)**: \`${parsed.tags['9'] || 'N/A'}\` -> **Corrected**: \`${correctedLength}\`\n` +
-    `* **Original Checksum (10)**: \`${parsed.tags['10'] || 'N/A'}\` -> **Corrected**: \`${correctedChecksum}\`\n\n` +
-    `## Corrected raw message payload:\n` +
-    `\`\`\`\n` +
-    `${correctedMessage}\n` +
-    `\`\`\``;
-}
 
 export async function POST(req) {
   // Callers who bring their own key get a normal limit; anyone riding the server's key gets a tight one.
@@ -1540,7 +810,7 @@ export async function POST(req) {
   if (limited) return limited;
 
   try {
-    const { query, customDialect: rawDialect } = await readJson(req, 512 * 1024);
+    const { query, customDialect: rawDialect, history: rawHistory } = await readJson(req, 512 * 1024);
     // The dialect is client-supplied and ends up inside the LLM prompt: rebuild it from known fields with caps.
     // An invalid dialect is ignored (the query still runs) rather than rejected.
     let customDialect = null;
@@ -1550,6 +820,13 @@ export async function POST(req) {
     }
     if (typeof query !== "string" || !query.trim()) return jsonError("A non-empty query is required.", 400);
     if (query.length > 20000) return jsonError("Query is longer than 20,000 characters.", 413);
+
+    // The last few turns, so a follow-up such as "when is it required?" makes sense.
+    const history = (Array.isArray(rawHistory) ? rawHistory : [])
+      .filter((h) => h && typeof h.text === "string" && (h.role === "user" || h.role === "bot"))
+      .slice(-6)
+      .map((h) => ({ role: h.role, text: h.text.slice(0, 2000) }));
+    const previous = history.filter((h) => h.role === "user").at(-1)?.text ?? "";
 
     // Extract Gemini API key from client request header, fallback to server process env
     const clientKey = req.headers.get("x-gemini-key");
@@ -1570,10 +847,12 @@ export async function POST(req) {
     }
 
     const systemInstruction = 
-      "You are FIXi, a helpful AI consultant specialized in the FIX (Financial Information eXchange) protocol. " +
+      "You are AURA, the assistant inside FIXify, specialized in the FIX (Financial Information eXchange) protocol. " +
       "You help developers, traders, and QA engineers analyze FIX messages, troubleshoot trading session logs, " +
       "explain tag numbers, data types, and enum values, and audit conformance flows. " +
-      "Keep explanations clear, professional, and code-focused. If a FIX message table is provided, " +
+      "Answer the question in the first sentence, then add only the details that help. Use short bullets, name fields as Name (tag) and show values as `tag=value`. " +
+      "If the answer depends on the FIX version or the counterparty, say so. If you are not sure, say that instead of guessing. Do not invent tags. " +
+      "Text marked as reference notes comes from FIXify's FIX dictionary: prefer it when it answers the question. Use headings, bold, bullets and code only, no tables. If a FIX message table is provided, " +
       "explain the transaction flow and highlight any fields that might indicate errors or mismatches. " +
       "You are highly knowledgeable about asset class mapping in the FIX protocol: " +
       "- Equities: mapped via Product (Tag 460=5), SecurityType (Tag 167=CS), Symbol (Tag 55), SecurityID (Tag 48), and SecurityIDSource (Tag 22). " +
@@ -1586,6 +865,7 @@ export async function POST(req) {
     let table = null;
     let answer = "";
     let hfConnected = false;
+    let related = [];
 
     const hasApiKey = !!apiKey.trim();
 
@@ -1637,9 +917,15 @@ export async function POST(req) {
         if (modelAwareness) {
           answer = modelAwareness + `\n\n*Response resolved by AURA.*`;
         } else {
-          const geminiRes = await queryGemini(query, apiKey, systemInstruction);
-          answer = geminiRes.answer;
+          // A custom dialect can redefine a tag, so its meaning goes first.
+          const custom = dialectAnswer(query, customDialect);
+          const own = custom ? { answer: custom, related: [], known: true } : answerQuestion(query, { previous });
+          const prompt = own.known ? `${query}\n\nReference notes:\n${own.answer}` : query;
+          const geminiRes = await queryGemini(prompt, apiKey, systemInstruction, history);
           hfConnected = geminiRes.connected;
+          related = own.known ? own.related : [];
+          // Gemini could not be reached: AURA's own answer is better than an error.
+          answer = geminiRes.connected || !own.known ? geminiRes.answer : `${own.answer}\n\n*Gemini did not answer, so this comes from AURA's own FIX notes. ${geminiRes.answer.replace("[Warning] ", "")}*`;
         }
       }
     } else {
@@ -1722,112 +1008,21 @@ How can I help you today? You can:
           if (modelAwareness) {
             answer = modelAwareness + `\n\n*Response resolved by AURA.*`;
           } else {
-            // Evaluate offline lookups in order of specificity
-            const statusLookup = tryStatusLookup(query);
-            const rejectLookup = tryRejectReasonLookup(query);
-            const localResult = tryLocalLookup(query, customDialect);
-          
-          // Prioritize conditional rules if they ask for rules/validation/requirements
-          const lowercaseQuery = query.toLowerCase();
-          const asksForRules = lowercaseQuery.includes("rule") || 
-                               lowercaseQuery.includes("conditional") || 
-                               lowercaseQuery.includes("validat") || 
-                               lowercaseQuery.includes("when is") || 
-                               lowercaseQuery.includes("require") ||
-                               lowercaseQuery.includes("optional");
-
-          const asksForSchema = lowercaseQuery.includes("schema") || 
-                                lowercaseQuery.includes("fields") || 
-                                lowercaseQuery.includes("structure") ||
-                                lowercaseQuery.includes("format");
-                               
-          let condRulesLookup = null;
-          let schemaLookup = null;
-          
-          if (asksForRules) {
-            condRulesLookup = tryConditionalRulesLookup(query);
-            if (!condRulesLookup) {
-              schemaLookup = tryMessageSchemaLookup(query);
-            }
-          } else {
-            schemaLookup = tryMessageSchemaLookup(query);
-            if (!schemaLookup) {
-              condRulesLookup = tryConditionalRulesLookup(query);
-            }
-          }
-          
-          const batchLookup = tryBatchTagLookup(query, customDialect);
-
-          // Check specific guide topics (prioritized before tag-value mapping)
-          let specificGuideMatch = null;
-          for (const [topic, text] of Object.entries(FIX_GUIDES)) {
-            if (topic === "fix" || topic === "fix protocol") continue; // skip general/broad guides
-            if (lowercaseQuery.includes(topic)) {
-              // Avoid matching simple single-word topics when the user asks a longer complex question
-              const isSingleWordTopic = !topic.includes(" ");
-              if (isSingleWordTopic && lowercaseQuery.length > 25) {
-                continue;
-              }
-              specificGuideMatch = text;
-              break;
-            }
-          }
-
-          // Check dynamic market hours query first
-          const marketHoursLookup = tryMarketHoursLookup(query);
-
-          if (marketHoursLookup) {
-            answer = marketHoursLookup;
-          } else if (specificGuideMatch) {
-            const cleanedGuide = specificGuideMatch.replace(/---?\s*\*Response resolved by AURA.*?\*\.?/gi, "").trim();
-            answer = cleanedGuide + `\n\n*Response resolved by AURA (Displaying local quick-guide).*`;
-          } else if (asksForRules && condRulesLookup) {
-            answer = `${condRulesLookup}\n\n*Response resolved by AURA (Displaying local validation rulebook).*`;
-          } else if (asksForSchema && schemaLookup) {
-            answer = `${schemaLookup}\n\n*Response resolved by AURA (Displaying local message schema).*`;
-          } else if (statusLookup) {
-            answer = `${statusLookup}\n\n*Response resolved by AURA (Displaying status/terminology guides).*`;
-          } else if (rejectLookup) {
-            answer = `${rejectLookup}\n\n*Response resolved by AURA (Displaying local reject guides).*`;
-          } else if (localResult) {
-            answer = `${localResult}\n\n*Response resolved by AURA.*`;
-          } else if (condRulesLookup) {
-            answer = `${condRulesLookup}\n\n*Response resolved by AURA (Displaying local validation rulebook).*`;
-          } else if (schemaLookup) {
-            answer = `${schemaLookup}\n\n*Response resolved by AURA (Displaying local message schema).*`;
-          } else if (batchLookup) {
-            answer = `${batchLookup}\n\n*Response resolved by AURA (Running offline batch lookups).*`;
-          } else {
-            // Check general/broad quick-guides as fallback
-            let generalGuideMatch = null;
-            for (const [topic, text] of Object.entries(FIX_GUIDES)) {
-              if (topic === "fix" || topic === "fix protocol") {
-                if (lowercaseQuery.includes(topic)) {
-                  generalGuideMatch = text;
-                  break;
-                }
-              }
-            }
-
-            if (generalGuideMatch) {
-              const cleanedGeneral = generalGuideMatch.replace(/---?\s*\*Response resolved by AURA.*?\*\.?/gi, "").trim();
-              answer = cleanedGeneral + `\n\n*Response resolved by AURA (Displaying local quick-guide).*`;
+            const custom = dialectAnswer(query, customDialect);
+            if (custom) {
+              answer = custom;
             } else {
-              const partials = tryPartialLookup(query, customDialect);
-              if (partials && partials.trim()) {
-                answer = `*Response resolved by AURA.*\n\n${partials}\n\n*Try searching for general terms like logon, sequence, checksum, body, or resend for quick reference.*`;
-              } else {
-                answer = `*Response resolved by AURA.*\n\n*Try searching for general terms like logon, sequence, checksum, body, or resend for quick reference.*`;
-              }
+              const own = answerQuestion(query, { previous });
+              answer = own.answer;
+              related = own.related;
             }
           }
         }
       }
-    }
     hfConnected = false;
   }
 
-    return NextResponse.json({ answer, table, hfConnected });
+    return NextResponse.json({ answer, table, hfConnected, related });
   } catch (err) {
     logError("interpreter", err);
     return NextResponse.json({ 
