@@ -125,11 +125,39 @@ body {
 
 /* ─── Dark ─────────────────────────────────────────────────────────────── */
 body.theme-dark, body.theme-midnight, body.theme-matrix {
-  --action: #22c55e; --action-hover: #4ade80; --on-action: #010a01; --raised: #0a3d0a;
-  --shadow-card:   none;
-  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --bad: #f0868c;
-  color-scheme: dark;
+  --action: #3ddc6f; --action-hover: #6be892; --on-action: #050a06;
+  --background: #050a06;
+  --foreground: #c9f5d3;
+  --card: #0b140d;
+  --card-hover: #122016;
+  --border: #1f3525;
+  --border-subtle: #15241a;
+  --text-muted: #86b894;
+  --text-faint: #35523d;
+  --primary: #3ddc6f;
+  --primary-hover: #6be892;
+  --primary-faint: rgba(61,220,111,0.09);
+  --primary-border: rgba(61,220,111,0.28);
+  --raised: #1f3d28;
+  --ambient-glow-1: rgba(61,220,111,0.09);
+  --ambient-glow-2: transparent;
+  --color-emerald-500: #3ddc6f;
+  --color-emerald-400: #6be892;
+  --color-zinc-950: #050a06;
+  --color-zinc-900: #0b140d;
+  --color-zinc-850: #122016;
+  --color-zinc-800: #1f3525;
+  --color-zinc-750: #1f3d28;
+  --color-zinc-700: #35523d;
+  --color-zinc-100: #c9f5d3;
+  --color-zinc-200: #c9f5d3;
+  --color-zinc-300: #c9f5d3;
+  --color-zinc-400: #86b894;
+  --color-zinc-450: #86b894;
+  --color-zinc-500: #86b894;
+  --color-zinc-550: #35523d;
+  --color-zinc-650: #35523d;
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
 }
 body.theme-dark {
   --background:    #09090b;
@@ -216,41 +244,39 @@ body.theme-matrix {
 
 /* ─── Midnight Theme ────────────────────────────────────────────────────── */
 body.theme-midnight {
-  --action: #5b5ff0; --action-hover: #6d71f7; --on-action: #ffffff; --raised: #1e293b;
-  --background:     #020617;
-  --foreground:     #e2e8f0;
-  --card:           #0b1324;
-  --card-hover:     #131e35;
-  --border:         #202c44;
-  --border-subtle:  #0f172a;
-  --text-muted:     #94a3b8;
-  --text-faint:     #3b4a63;
-
-  --primary:        #818cf8;
-  --primary-hover:  #6366f1;
-  --primary-faint:  rgba(129,140,248,0.08);
-  --primary-border: rgba(129,140,248,0.2);
-
-  --ambient-glow-1: rgba(129, 140, 248, 0.04);
-  --ambient-glow-2: rgba(129, 140, 248, 0.03);
-
-  --color-emerald-500: #818cf8;
-  --color-emerald-400: #a5b4fc;
-
-  --color-zinc-950: #020617;
-  --color-zinc-900: #0a1120;
-  --color-zinc-850: #1e293b;
-  --color-zinc-800: #1e293b;
-  --color-zinc-750: #334155;
-  --color-zinc-700: #475569;
-  --color-zinc-100: #f1f5f9;
-  --color-zinc-200: #e2e8f0;
-  --color-zinc-300: #cbd5e1;
-  --color-zinc-400: #94a3b8;
-  --color-zinc-450: #64748b;
-  --color-zinc-500: #475569;
-  --color-zinc-550: #334155;
-  --color-zinc-650: #334155;
+  --action: #9db1ff; --action-hover: #b9c7ff; --on-action: #0a0e1c;
+  --background: #0a0e1c;
+  --foreground: #e6eaf5;
+  --card: #121829;
+  --card-hover: #1a2238;
+  --border: #28324d;
+  --border-subtle: #1c2439;
+  --text-muted: #9aa6c4;
+  --text-faint: #3f4b6b;
+  --primary: #9db1ff;
+  --primary-hover: #b9c7ff;
+  --primary-faint: rgba(157,177,255,0.09);
+  --primary-border: rgba(157,177,255,0.28);
+  --raised: #2a3554;
+  --ambient-glow-1: rgba(157,177,255,0.09);
+  --ambient-glow-2: transparent;
+  --color-emerald-500: #9db1ff;
+  --color-emerald-400: #b9c7ff;
+  --color-zinc-950: #0a0e1c;
+  --color-zinc-900: #121829;
+  --color-zinc-850: #1a2238;
+  --color-zinc-800: #28324d;
+  --color-zinc-750: #2a3554;
+  --color-zinc-700: #3f4b6b;
+  --color-zinc-100: #e6eaf5;
+  --color-zinc-200: #e6eaf5;
+  --color-zinc-300: #e6eaf5;
+  --color-zinc-400: #9aa6c4;
+  --color-zinc-450: #9aa6c4;
+  --color-zinc-500: #9aa6c4;
+  --color-zinc-550: #3f4b6b;
+  --color-zinc-650: #3f4b6b;
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
 }
 
 /* ─── Corporate Theme ───────────────────────────────────────────────────── */
@@ -292,8 +318,13 @@ body.theme-corporate {
   --color-zinc-650: #94a3b8;
 }
 
-/* The logo is black, so dark themes show it in white. */
-body:is(.theme-dark, .theme-midnight, .theme-matrix) .logo-container img { filter: invert(1); }
+/* The logo takes the theme's colour; its shading is in the mask. */
+.fx-logo {
+  display: block; height: 1.75rem; aspect-ratio: 473 / 133;
+  background: var(--primary);
+  -webkit-mask: url("/logo-mask.png") center / contain no-repeat;
+  mask: url("/logo-mask.png") center / contain no-repeat;
+}
 
 /* ─── Font Family ───────────────────────────────────────────────────────── */
 body.font-family-sans  { font-family: var(--font-sans), sans-serif; }

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { ChevronDown, InfoIcon, Menu, Search, Settings as SettingsIcon, X } from 'lucide-react';
 import CommandPalette from './CommandPalette';
@@ -137,7 +136,7 @@ export default function Navbar() {
       <header className="sticky top-0 z-50 w-full select-none">
         <div className="flex h-18 items-center gap-4 px-4 md:px-5">
           <Link href="/" className="logo-container shrink-0">
-            <Image src="/logo-full.png" alt="FIXify" width={96} height={30} className="h-7 w-auto" priority />
+            <span role="img" aria-label="FIXify" className="fx-logo" />
           </Link>
           <nav ref={navRef} aria-label="Tools" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] p-1 shadow-[var(--shadow-card)] xl:flex">
             {TOOL_GROUPS.map((g) => (
