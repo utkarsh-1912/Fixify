@@ -27,7 +27,7 @@ describe('AURA answers in plain words', () => {
 
 describe('the assistant page', () => {
   it('only suggests questions AURA can answer', () => {
-    const page = fs.readFileSync('src/app/interpreter/page.js', 'utf8');
+    const page = fs.readFileSync('src/lib/aura/suggestions.js', 'utf8');
     const asked = [...page.matchAll(/query: ["']([^"'$]+)["']/g)].map((m) => m[1]).filter((q) => !q.startsWith('8=FIX') && !/ my log/.test(q));
     expect(asked.length).toBeGreaterThan(15);
     expect(asked.filter((q) => !answerQuestion(q).known)).toEqual([]);

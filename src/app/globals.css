@@ -660,6 +660,8 @@ body.theme-matrix .matrix-mono-text {
 }
 @media (max-width: 1023px) {
   .ws-actions > .ws-toggle { display: none; }
+  /* The left pane is offered in a pop-up instead. */
+  .ws-main-only .ws-left { display: none; }
   /* A placeholder for results only pushes the input away on a small screen. */
   .fx-start { display: none; }
   .ws-bar > :first-child { flex-basis: 100% !important; }

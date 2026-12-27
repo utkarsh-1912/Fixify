@@ -139,7 +139,7 @@ function Room({ roomId, me, onMe }) {
         <button type="button" title="Chat settings" aria-label="Chat settings" onClick={() => { setDraft(me); setPopup('settings'); }} className="fx-icon-btn"><Settings2 aria-hidden="true" /></button>
         <button type="button" title="Leave the room" aria-label="Leave the room" onClick={leave} className="fx-icon-btn"><LogOut aria-hidden="true" /></button>
       </>}
-      left={<div className="ws-group hidden lg:block"><PaneSection title="Rooms">{roomList}</PaneSection><PaneSection title={`People (${people.present.length} here)`}>{peopleList}</PaneSection></div>}
+      className="ws-main-only" left={<><PaneSection title="Rooms">{roomList}</PaneSection><PaneSection title={`People (${people.present.length} here)`}>{peopleList}</PaneSection></>}
       leftTitle="Rooms and people" leftWidth={260}
     >
       <div className="flex h-[calc(100dvh-13rem)] min-h-80 flex-col lg:h-auto lg:min-h-0 lg:flex-1">

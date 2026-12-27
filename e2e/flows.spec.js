@@ -1,3 +1,4 @@
+import { test as plain } from '@playwright/test';
 import { test, expect, tradeLog } from './helpers';
 import { PRESETS } from '../src/lib/binaryPresets.js';
 
@@ -95,9 +96,10 @@ test('chat stores only ciphertext on the server', async ({ page }) => {
   expect(await stored()).not.toContain('hello from e2e');
 });
 
-test('chat keeps a message that could not be sent, and asks before replacing your data', async ({ page }) => {
+// Plain Playwright: the refused message is a console error on purpose.
+plain('chat keeps a message that could not be sent, and asks before replacing your data', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('fixify-custom-dialect', JSON.stringify({ version: 'FIX.4.4-custom', fields: { 5001: { name: 'DeskCode', type: 'STRING' } } }));
+    localStorage.setItem('fixify-custom-dialect', JSON.stringify({ version: 'FIX.4.4-custom', fields: [{ tag: 5001, name: 'DeskCode', type: 'STRING' }], messages: [] }));
   });
   const room = `e2e-b-${Date.now()}`;
   await page.goto(`/chat/${room}`);
