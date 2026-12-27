@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copyText';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Clipboard, Download, Layers, Plus, RotateCcw, Route, ShieldAlert, ShieldCheck, Trash2, X } from 'lucide-react';
 import MessageDetails from '@/components/MessageDetails';
@@ -127,7 +128,7 @@ export default function PayloadGeneratorPage() {
   const scenarioProblems = scenario.steps.flatMap((s) => s.problems.map((p) => `${s.label}: ${p.text}`));
 
   const copy = async (id, text) => {
-    await navigator.clipboard.writeText(text);
+    await copyText(text);
     setCopied(id);
     setTimeout(() => setCopied(''), 2000);
   };
@@ -176,7 +177,7 @@ export default function PayloadGeneratorPage() {
         )}
       </PaneSection>
 
-      <PaneSection title="Session">
+      <PaneSection collapsible title="Session">
         <div className="grid grid-cols-2 gap-3">
           <Field label="SenderCompID (49)"><input value={setup.sender} onChange={(e) => change({ sender: e.target.value })} className="fx-input w-full" /></Field>
           <Field label="TargetCompID (56)"><input value={setup.target} onChange={(e) => change({ target: e.target.value })} className="fx-input w-full" /></Field>
@@ -193,7 +194,7 @@ export default function PayloadGeneratorPage() {
       </PaneSection>
 
       {view === 'scenario' && order.id !== 'session' && (
-        <PaneSection title="Order">
+        <PaneSection collapsible title="Order">
           <div className="grid grid-cols-2 gap-3">
             <Field label="Symbol"><input value={order.symbol} onChange={(e) => setOrder({ ...order, symbol: e.target.value })} className="fx-input w-full" /></Field>
             <Field label="Side">
@@ -209,7 +210,7 @@ export default function PayloadGeneratorPage() {
 
       {view === 'message' && (
         <>
-          <PaneSection title="Fields">
+          <PaneSection collapsible title="Fields">
             {shown.length === 0 && spec.groups.length === 0 && <p className="text-xs text-[var(--text-muted)]">This message needs no fields of its own.</p>}
             <div className="grid grid-cols-2 gap-3">
               {shown.map((f) => {
@@ -260,7 +261,7 @@ export default function PayloadGeneratorPage() {
             );
           })}
 
-          <PaneSection title="Extra fields" actions={<button type="button" onClick={() => setExtra([...extra, { id: Date.now() + extra.length, tag: '', val: '' }])} className="fx-btn-secondary"><Plus className="h-3.5 w-3.5" /> Add field</button>}>
+          <PaneSection collapsible title="Extra fields" actions={<button type="button" onClick={() => setExtra([...extra, { id: Date.now() + extra.length, tag: '', val: '' }])} className="fx-btn-secondary"><Plus className="h-3.5 w-3.5" /> Add field</button>}>
             {extra.length === 0 && <p className="text-xs text-[var(--text-muted)]">For your own tags, such as 5000 to 9999.</p>}
             {extra.map((f) => (
               <div key={f.id} className="flex items-center gap-2">
@@ -289,7 +290,7 @@ export default function PayloadGeneratorPage() {
         {problems.length ? list(problems.map((p) => p.text)) : passed('Required fields, values and formats are all correct.')}
         {spec.missingGroups && <p className="text-xs text-[var(--text-muted)]">This message also uses repeating groups that the built-in dictionary does not describe. Add them under Extra fields if your counterparty needs them.</p>}
       </PaneSection>
-      <PaneSection title="Deliberate error">
+      <PaneSection collapsible title="Deliberate error">
         <select aria-label="Kind of error" value={fault} onChange={(e) => setFault(e.target.value)} className="fx-input w-full py-2">
           <option value="">None</option>
           {FAULTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
@@ -300,7 +301,7 @@ export default function PayloadGeneratorPage() {
           </p>
         )}
       </PaneSection>
-      <PaneSection title="Length and checksum">
+      <PaneSection collapsible title="Length and checksum">
         <dl className="space-y-2 text-xs">
           {[
             ['BodyLength (9)', fields.find((f) => f.tag === '9')?.val],

@@ -1,5 +1,6 @@
 'use client';
 
+import { fullLogStore } from '@/lib/fullLogStore';
 import { useState, useEffect } from 'react';
 import {
   Settings,
@@ -144,7 +145,7 @@ export default function SettingsModal({ isOpen, onClose }) {
   };
 
   const handleClearCache = async () => {
-    if (confirm("Are you sure you want to clear all cached workspace data? This will delete all your settings, custom dialects, log inputs, correlation chains, tasks, and drawings.")) {
+    if (confirm("Are you sure you want to clear everything FIXify saved in this browser? This deletes your settings, custom dialects, log inputs, correlation chains, tasks, and drawings.")) {
       const keysToRemove = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
@@ -153,8 +154,9 @@ export default function SettingsModal({ isOpen, onClose }) {
         }
       }
       keysToRemove.forEach(k => localStorage.removeItem(k));
-      await clearSharedLog(); // the full copies of large logs
-      alert("Workspace cache cleared successfully. Reloading...");
+      await clearSharedLog();
+      await fullLogStore.clear().catch(() => {}); // the logs other tools had open
+      alert("Saved data cleared. The page will reload.");
       window.location.reload();
     }
   };

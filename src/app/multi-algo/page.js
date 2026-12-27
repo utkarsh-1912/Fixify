@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copyText';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   RefreshCw,
@@ -27,7 +28,7 @@ import {
 } from '@/lib/portfolioEngine';
 import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
 import Dialog from '@/components/Dialog';
-import Workspace from '@/components/Workspace';
+import Workspace, { PaneSection } from '@/components/Workspace';
 import Stats from '@/components/Stats';
 import Loader from '@/components/Loader';
 
@@ -348,7 +349,7 @@ export default function MultiAlgoStudio() {
 
     // Copy to clipboard
     try {
-      navigator.clipboard.writeText(generatedPayload.pipeMessage);
+      copyText(generatedPayload.pipeMessage);
       setCopiedPayload(true);
       setTimeout(() => setCopiedPayload(false), 2500);
     } catch (e) {}
@@ -737,10 +738,7 @@ export default function MultiAlgoStudio() {
       </>}
       left={<>
           {/* Symbols Search & Autocomplete */}
-          <div className="p-5 rounded-xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-            <h2 className="fx-section-label border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
-              Watchlist
-            </h2>
+          <PaneSection collapsible title="Watchlist">
             
             {/* Search Input Box */}
             <div ref={searchContainerRef} className="relative">
@@ -822,20 +820,17 @@ export default function MultiAlgoStudio() {
                       e.stopPropagation();
                       handleRemoveSymbol(sym);
                     }}
-                    className="fx-icon-btn hover:text-bad"
+                    title={`Remove ${sym}`} aria-label={`Remove ${sym}`} className="fx-icon-btn hover:text-bad"
                   >
                     <Trash className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ))}
             </div>
-          </div>
+          </PaneSection>
 
           {/* Strategies Checkbox Config */}
-          <div className="p-5 rounded-xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-            <h2 className="fx-section-label border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
-              Active Algorithms
-            </h2>
+          <PaneSection collapsible title="Active algorithms">
             <div className="space-y-3">
               <label className="flex items-center justify-between text-xs cursor-pointer select-none">
                 <span className="font-semibold" style={{ color: 'var(--foreground)' }}>SMA Crossover</span>
@@ -874,13 +869,10 @@ export default function MultiAlgoStudio() {
                 />
               </label>
             </div>
-          </div>
+          </PaneSection>
 
           {/* Strategy parameters adjustment */}
-          <div className="p-5 rounded-xl border space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-            <h2 className="fx-section-label border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
-              Strategy settings
-            </h2>
+          <PaneSection collapsible title="Strategy settings">
             <div className="space-y-4">
               
               {/* RSI Slider */}
@@ -973,7 +965,7 @@ export default function MultiAlgoStudio() {
               </div>
 
             </div>
-          </div>
+          </PaneSection>
       </>}
       leftTitle="Scanner" leftWidth={300}
     >

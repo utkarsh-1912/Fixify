@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copyText';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ReactFlowProvider, getNodesBounds, getViewportForBounds, useReactFlow } from 'reactflow';
 import { toPng } from 'html-to-image';
@@ -170,7 +171,7 @@ function FlowPage() {
 
   const copyMermaid = async () => {
     try {
-      await navigator.clipboard.writeText(isChart ? chartToMermaid(chart) : sequenceToMermaid(shown));
+      await copyText(isChart ? chartToMermaid(chart) : sequenceToMermaid(shown));
       say('Mermaid code copied.');
     } catch { say('The browser did not allow copying.', true); }
   };

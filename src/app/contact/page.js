@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copyText';
 import { useState } from 'react';
 import {
   Mail,
@@ -73,7 +74,7 @@ export default function ContactPage() {
   ];
 
   const handleCopyEmail = (emailStr) => {
-    navigator.clipboard.writeText(emailStr);
+    copyText(emailStr);
     setCopiedEmail(true);
     setTimeout(() => setCopiedEmail(false), 2000);
   };

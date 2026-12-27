@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copyText';
 import { useState, useEffect } from "react";
 import Editor from "@monaco-editor/react";
 import {
@@ -312,7 +313,7 @@ export default function CodeRunnerPage() {
   };
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(output);
+    await copyText(output);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

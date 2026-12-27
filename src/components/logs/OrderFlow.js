@@ -61,7 +61,7 @@ function Id({ label, value, more = 0 }) {
 }
 
 /** What is shown, and the switches for it. Lays out in a narrow pane as well as in a wide pop-up. */
-function FlowHeader({ flow, onChain, children }) {
+function FlowHeader({ flow, onChain, marks = false, children }) {
   const { ids, messages, fileNames } = flow;
   const from = messages[0] && senderOf(messages[0]);
   const parties = new Set(messages.flatMap((m) => [senderOf(m), targetOf(m)])).size;
@@ -85,7 +85,7 @@ function FlowHeader({ flow, onChain, children }) {
           {fileNames.length > 1 && (
             <select aria-label="Files" value={flow.file} onChange={(e) => flow.setFile(e.target.value)} className="fx-input w-full">
               <option value="">All files merged</option>
-              {fileNames.map((name, i) => <option key={name} value={name}>{letter(i)}: {name}</option>)}
+              {fileNames.map((name, i) => <option key={name} value={name}>{marks ? `${letter(i)}: ${name}` : name}</option>)}
             </select>
           )}
           {ids.orderIds.length > 1 && (
@@ -99,7 +99,7 @@ function FlowHeader({ flow, onChain, children }) {
       <p className="text-xs text-[var(--text-muted)]">
         {count(messages.length)} {messages.length === 1 ? 'message' : 'messages'}: {count(sent)} from {from}, {count(messages.length - sent)} from others, {parties} {parties === 1 ? 'party' : 'parties'}
       </p>
-      {fileNames.length > 1 && !flow.file && (
+      {marks && fileNames.length > 1 && !flow.file && (
         <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
           {fileNames.map((name, i) => <span key={name} className="flex min-w-0 items-center gap-1"><b className="fx-file-mark">{letter(i)}</b><span className="truncate" title={name}>{name}</span></span>)}
         </p>
@@ -160,7 +160,7 @@ export function OrderTimeline({ flow, selected, onSelect, onChain }) {
   const manyFiles = flow.fileNames.length > 1;
   return (
     <div className="space-y-3">
-      <FlowHeader flow={flow} onChain={onChain} />
+      <FlowHeader flow={flow} onChain={onChain} marks />
       <FlowPager flow={flow} />
       <ol className="ml-1.5 space-y-1.5 border-l border-[var(--border)] pl-3.5">
         {flow.shown.map((m, i) => {
@@ -216,10 +216,9 @@ export function SequenceFlow({ flow, selected, onSelect, onChain, onExpand }) {
 
   // Only the parties of the messages on this page, so a busy log does not squeeze the ones that matter.
   const parties = [...new Set([...flow.shown.slice(0, 1), ...flow.shown].flatMap((m) => [senderOf(m), targetOf(m)]))];
-  const gutter = flow.fileNames.length > 1 ? 34 : 0;
-  const lane = Math.max(150, (room - gutter) / parties.length) * zoom;
-  const width = gutter + lane * parties.length;
-  const x = (party) => gutter + lane * (parties.indexOf(party) + 0.5);
+  const lane = Math.max(150, room / parties.length) * zoom;
+  const width = lane * parties.length;
+  const x = (party) => lane * (parties.indexOf(party) + 0.5);
   const height = flow.shown.length * ROW + 12;
 
   return (
@@ -233,7 +232,7 @@ export function SequenceFlow({ flow, selected, onSelect, onChain, onExpand }) {
       <FlowPager flow={flow} />
       <div ref={box} className={`fx-custom-scroll overflow-auto rounded-lg border border-[var(--border)] ${onExpand ? 'max-h-[60vh]' : 'max-h-[62vh]'}`}>
         <div style={{ width }}>
-          <div className="sticky top-0 z-10 flex border-b border-[var(--border)] bg-[var(--card)]" style={{ height: HEAD, paddingLeft: gutter }}>
+          <div className="sticky top-0 z-10 flex border-b border-[var(--border)] bg-[var(--card)]" style={{ height: HEAD }}>
             {parties.map((party) => <div key={party} className="flex items-center justify-center px-1.5" style={{ width: lane }}><span className="truncate rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-0.5 font-mono text-xs font-semibold" title={party}>{party}</span></div>)}
           </div>
           <svg width={width} height={height} role="group" aria-label="Sequence of messages" className="block font-mono text-[11px]">
@@ -253,7 +252,6 @@ export function SequenceFlow({ flow, selected, onSelect, onChain, onExpand }) {
                 <g key={m.id} role="button" tabIndex={0} aria-label={`${typeName(m)} from ${senderOf(m)} to ${targetOf(m)}, ${note}`} onClick={pick} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }} className="group cursor-pointer outline-none">
                   <title>{`${typeName(m)}\n${note}\n${clock(m)}\n${m.files.join(' and ')}`}</title>
                   <rect x={0} y={y - 21} width={width} height={ROW} fill="var(--primary-faint)" className={current ? '' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'} />
-                  {gutter > 0 && <text x={gutter / 2} y={y + 4} textAnchor="middle" fontWeight="600" fill="var(--text-muted)">{flow.fileMark(m)}</text>}
                   {dir !== 0 && <>
                     <line x1={from} x2={to - dir * 5} y1={y} y2={y} stroke={line} strokeWidth={current ? 2 : 1.25} strokeDasharray={bad ? '4 3' : undefined} />
                     <polygon points={`${to - dir * 7},${y - 4} ${to},${y} ${to - dir * 7},${y + 4}`} fill={line} />

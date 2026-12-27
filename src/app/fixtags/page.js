@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copyText';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
@@ -191,7 +192,7 @@ export default function FIXDictionaryPage() {
 
   const handleCopyTag = (e, tagNum) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(String(tagNum));
+    copyText(String(tagNum));
     setCopiedTag(tagNum);
     setTimeout(() => setCopiedTag(null), 1800);
   };

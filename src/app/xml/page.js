@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copyText';
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   Braces,
@@ -270,7 +271,7 @@ export default function XMLFormatterPage() {
   };
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(formatted);
+    await copyText(formatted);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

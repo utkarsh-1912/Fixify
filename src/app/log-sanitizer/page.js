@@ -1,5 +1,7 @@
 'use client';
 
+import { useStoredState } from '@/lib/useStoredState';
+import { copyText } from '@/lib/copyText';
 import React, { useState, useEffect } from 'react';
 import {
   ScanEyeIcon,
@@ -28,10 +30,12 @@ const PREVIEW_CHARS = 200000;
 const SAMPLE_LOG = `8=FIX.4.4|9=122|35=A|49=SENDER_A|56=TARGET_B|34=1|52=20260716-12:00:00|554=MySecretPassword99|10=188|
 8=FIX.4.4|9=154|35=D|49=SENDER_A|56=TARGET_B|34=2|52=20260716-12:00:05|11=CLORD_7788|55=MSFT|54=1|38=500|44=182.25|60=20260716-12:00:05|10=210|`;
 
+const FLAG = { parse: (text) => text === 'true' };
+
 export default function LogSanitizerPage() {
   const [inputText, setInputText] = useState('');
   const [outputText, setOutputText] = useState('');
-  const [useHashing, setUseHashing] = useState(false);
+  const [useHashing, setUseHashing] = useStoredState('fixify-sanitizer-useHashing', false, FLAG);
   const [saltVal, setSaltVal] = useState('');
   const [copied, setCopied] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -41,16 +45,16 @@ export default function LogSanitizerPage() {
   const [infoModalOpen, setInfoModalOpen] = useState(false);
 
   // Masking configuration
-  const [maskCredentials, setMaskCredentials] = useState(true);
-  const [maskCompIds, setMaskCompIds] = useState(true);
-  const [maskAccounts, setMaskAccounts] = useState(true);
-  const [maskIpAddress, setMaskIpAddress] = useState(true);
-  const [maskFinancialPii, setMaskFinancialPii] = useState(true);
-  const [maskPrices, setMaskPrices] = useState(false);
-  const [maskSizes, setMaskSizes] = useState(false);
-  const [customTagsStr, setCustomTagsStr] = useState('');
-  const [tagRemapsStr, setTagRemapsStr] = useState('');
-  const [replacementStr, setReplacementStr] = useState('[MASKED]');
+  const [maskCredentials, setMaskCredentials] = useState(true); // never remembered as off
+  const [maskCompIds, setMaskCompIds] = useStoredState('fixify-sanitizer-maskCompIds', true, FLAG);
+  const [maskAccounts, setMaskAccounts] = useStoredState('fixify-sanitizer-maskAccounts', true, FLAG);
+  const [maskIpAddress, setMaskIpAddress] = useStoredState('fixify-sanitizer-maskIpAddress', true, FLAG);
+  const [maskFinancialPii, setMaskFinancialPii] = useStoredState('fixify-sanitizer-maskFinancialPii', true, FLAG);
+  const [maskPrices, setMaskPrices] = useStoredState('fixify-sanitizer-maskPrices', false, FLAG);
+  const [maskSizes, setMaskSizes] = useStoredState('fixify-sanitizer-maskSizes', false, FLAG);
+  const [customTagsStr, setCustomTagsStr] = useStoredState('fixify-sanitizer-customTagsStr', '');
+  const [tagRemapsStr, setTagRemapsStr] = useStoredState('fixify-sanitizer-tagRemapsStr', '');
+  const [replacementStr, setReplacementStr] = useStoredState('fixify-sanitizer-replacementStr', '[MASKED]');
 
   // Stats
   const [stats, setStats] = useState({
@@ -149,7 +153,7 @@ export default function LogSanitizerPage() {
 
   const handleCopy = () => {
     if (!outputText) return;
-    navigator.clipboard.writeText(outputText);
+    copyText(outputText);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

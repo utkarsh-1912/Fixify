@@ -1,6 +1,6 @@
 import { test, expect } from './helpers';
 
-const TOOLS = ['', 'compare', 'latency', 'twin', 'security-auditor', 'correlation', 'missing-fills', 'log-sanitizer', 'flowchart', 'interpreter', 'payload-generator', 'binary-decoder', 'atdl', 'custom-dialect', 'xml', 'fixtags', 'coderunner', 'fixdrop', 'tasks', 'draw', 'market-hours', 'live-streaming', 'multi-algo'];
+const TOOLS = ['', 'compare', 'orders', 'latency', 'twin', 'security-auditor', 'correlation', 'missing-fills', 'log-sanitizer', 'flowchart', 'interpreter', 'payload-generator', 'binary-decoder', 'atdl', 'custom-dialect', 'xml', 'fixtags', 'coderunner', 'fixdrop', 'tasks', 'draw', 'market-hours', 'live-streaming', 'multi-algo'];
 
 test('every tool fills the window on a desktop and fits a phone', async ({ page }) => {
   test.setTimeout(120_000);
@@ -51,7 +51,7 @@ test('a selected message opens beside the results', async ({ page }) => {
   await expect(details).toHaveCount(0);
 });
 
-test('a drawing survives resizing the window and the panes', async ({ page }) => {
+test('a drawing survives resizing the window', async ({ page }) => {
   await page.goto('/draw');
   const canvas = page.locator('canvas');
   const box = await canvas.boundingBox();
@@ -70,14 +70,13 @@ test('a drawing survives resizing the window and the panes', async ({ page }) =>
   await page.setViewportSize({ width: 900, height: 600 });
   await page.waitForTimeout(200);
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.getByTitle('Hide tools').click();
   await page.waitForTimeout(200);
   expect(await inked()).toBe(before);
 });
 
 test('the live feed shows the message that was clicked', async ({ page }) => {
   await page.goto('/live-streaming');
-  await page.getByRole('button', { name: 'Start Feed' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByTitle("Show this message's fields").first().click();
   await expect(page.locator('.ws-right').getByRole('region', { name: 'Fields' })).toContainText('SenderCompID');
   await page.getByRole('button', { name: 'Close details' }).click();

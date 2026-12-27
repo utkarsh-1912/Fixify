@@ -1,5 +1,6 @@
 "use client";
 
+import { loadRemembered, useRememberLog } from '@/lib/rememberedLog';
 import { useState, useCallback, useEffect } from "react";
 import { Activity, Download, FileText, Maximize2, RotateCcw, Search, X } from "lucide-react";
 import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
@@ -113,12 +114,15 @@ export default function LatencyDashboard() {
     worker.postMessage(rawLogsText);
   }, [showResult]);
 
+  const [restored, setRestored] = useState(false);
+  useRememberLog("latency", log, restored);
+
   // Pre-seed search term & auto-load logs from localStorage (or Workspace Session if enabled)
   useEffect(() => {
     let active = true;
-    const load = (text) => {
+    const load = (text, name = "Loaded log") => {
       if (!active || !text?.trim()) return false;
-      processLatencyLogs(text, "Loaded log");
+      processLatencyLogs(text, name);
       return true;
     };
     (async () => {
@@ -128,8 +132,10 @@ export default function LatencyDashboard() {
         localStorage.removeItem("fixify_investigate_clordid");
         if (load((await loadPastedLog()).text)) return;
       }
-      if (isWorkspaceSharingEnabled()) load((await loadWorkspaceSession())?.rawText);
-    })();
+      if (isWorkspaceSharingEnabled() && load((await loadWorkspaceSession())?.rawText)) return;
+      const kept = await loadRemembered("latency");
+      load(kept?.text, kept?.name);
+    })().finally(() => active && setRestored(true));
     return () => {
       active = false;
     };
@@ -889,7 +895,7 @@ export default function LatencyDashboard() {
         placeholder="Paste FIX messages with SendingTime (52) and TransactTime (60)…"
       />
         {parsedData.length > 0 && (
-          <PaneSection title="Chart">
+          <PaneSection collapsible title="Chart">
             <Tabs label="Measure" options={MEASURES} value={activeTab} onChange={setActiveTab} />
             <div className="space-y-3 text-xs text-[var(--text-muted)]">
               <label className="flex items-center justify-between gap-2">

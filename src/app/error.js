@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copyText';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, Copy, Home, RotateCcw } from 'lucide-react';
@@ -13,7 +14,7 @@ export default function ErrorPage({ error, retry }) {
   const details = [`${error?.name || 'Error'}: ${message}`, error?.digest && `Reference: ${error.digest}`, error?.stack].filter(Boolean).join('\n');
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(details);
+      await copyText(details);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch { /* the details can still be selected by hand */ }

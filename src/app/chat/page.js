@@ -151,6 +151,7 @@ export default function ChatLobbyPage() {
                 <button
                   type="button"
                   onClick={() => setShowSecretKey(!showSecretKey)}
+                  title={showSecretKey ? 'Hide the passphrase' : 'Show the passphrase'} aria-label={showSecretKey ? 'Hide the passphrase' : 'Show the passphrase'}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
                 >
                   {showSecretKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

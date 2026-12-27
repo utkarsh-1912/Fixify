@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { copyText } from '@/lib/copyText';
 import { Copy, Check } from 'lucide-react';
 
 export default function SohVisualizer({ content, delimiter }) {
@@ -9,7 +10,7 @@ export default function SohVisualizer({ content, delimiter }) {
   const handleCopy = (e) => {
     e.stopPropagation();
     e.preventDefault();
-    navigator.clipboard.writeText(content);
+    copyText(content);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

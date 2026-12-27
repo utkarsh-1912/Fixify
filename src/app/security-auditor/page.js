@@ -1,5 +1,7 @@
 'use client';
 
+import { loadRemembered, useRememberLog } from '@/lib/rememberedLog';
+import { copyText } from '@/lib/copyText';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ClipboardCopy, Copy, Download, RotateCcw, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
 import LogSource from '@/components/LogSource';
@@ -107,7 +109,7 @@ function Issue({ issue, selectedLine, onSelect }) {
 function CopyButton({ text, label = 'Copy' }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    await navigator.clipboard.writeText(text());
+    await copyText(text());
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -142,6 +144,8 @@ export default function SecurityAuditorPage() {
   const [rules, setRules] = useState(() => Object.fromEntries(AUDIT_RULES.map((r) => [r.id, r.defaultOn])));
   const [exchange, setExchange] = useState({ on: false, venue: 'cme' });
   const [ready, setReady] = useState(false);
+  const [restored, setRestored] = useState(false);
+  useRememberLog('security-auditor', log, restored);
   const [tab, setTab] = useState('findings');
   const [severity, setSeverity] = useState(null);
   const [query, setQuery] = useState('');
@@ -153,8 +157,11 @@ export default function SecurityAuditorPage() {
     let active = true;
     (async () => {
       const session = isWorkspaceSharingEnabled() ? await loadWorkspaceSession() : null;
-      const text = session?.rawText || localStorage.getItem('fixify-security-raw');
-      if (active && text) setLog((current) => current || { text, name: 'Loaded log' });
+      const kept = session?.rawText ? null : await loadRemembered('security-auditor');
+      const text = session?.rawText || kept?.text || localStorage.getItem('fixify-security-raw');
+      if (!active) return;
+      if (text) setLog((current) => current || { text, name: kept?.name || 'Loaded log' });
+      setRestored(true);
     })();
     return () => {
       active = false;
@@ -223,7 +230,7 @@ export default function SecurityAuditorPage() {
       </>}
       left={<>
         <LogSource log={log} detail={audit ? plural(audit.messages.length, 'message') : ''} onLoad={load} sample={DEMO_LOGS} action="Audit" placeholder="Paste FIX logs, one message per line…" />
-        <PaneSection title="Checks">
+        <PaneSection collapsible title="Checks">
           {AUDIT_RULES.map((rule) => (
             <label key={rule.id} className="flex cursor-pointer items-start justify-between gap-4">
               <span className="space-y-0.5"><span className="block text-sm font-medium">{rule.label}</span><span className="block text-xs text-[var(--text-muted)]">{rule.desc}</span></span>
@@ -231,7 +238,7 @@ export default function SecurityAuditorPage() {
             </label>
           ))}
         </PaneSection>
-        <PaneSection title="Exchange rules">
+        <PaneSection collapsible title="Exchange rules">
           <label className="flex cursor-pointer items-start justify-between gap-4">
             <span className="text-xs text-[var(--text-muted)]">Also check the messages against what one exchange requires.</span>
             <input type="checkbox" aria-label="Exchange rules" checked={exchange.on} onChange={(e) => setExchange({ ...exchange, on: e.target.checked })} />

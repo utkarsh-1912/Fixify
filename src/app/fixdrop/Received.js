@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copyText';
 import { useEffect, useState } from 'react';
 import { Archive, Check, Copy, Download, ExternalLink, GitCompare, Inbox, Users } from 'lucide-react';
 import Panel from '@/components/Panel';
@@ -15,7 +16,7 @@ function TextItem({ blob }) {
     return () => { live = false; };
   }, [blob]);
   const copy = async () => {
-    await navigator.clipboard.writeText(await blob.text());
+    await copyText(await blob.text());
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };

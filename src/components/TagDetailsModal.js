@@ -121,7 +121,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
           </div>
           <button
             onClick={onClose}
-            className="fx-icon-btn"
+            title="Close" aria-label="Close" className="fx-icon-btn"
           >
             <X className="h-4 w-4" />
           </button>

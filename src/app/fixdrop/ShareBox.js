@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copyText';
 import { useEffect, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 
@@ -19,7 +20,7 @@ export default function ShareBox({ url, label }) {
         <label className="block space-y-1 text-sm font-medium">{label}
           <input readOnly value={url} onFocus={(e) => e.target.select()} className="fx-input w-full font-mono text-xs" />
         </label>
-        <button type="button" className="fx-btn-secondary" onClick={async () => { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
+        <button type="button" className="fx-btn-secondary" onClick={async () => { await copyText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
           {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />} {copied ? 'Copied' : 'Copy link'}
         </button>
       </div>

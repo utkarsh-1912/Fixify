@@ -23,7 +23,7 @@ import {
 const EMPTY_STATS = { receivedCount: 0, gapDetections: 0, avgLatency: 0, p95: 0, p99: 0 };
 import Dialog from '@/components/Dialog';
 import MessageDetails from '@/components/MessageDetails';
-import Workspace from '@/components/Workspace';
+import Workspace, { PaneSection } from '@/components/Workspace';
 
 export default function LiveStreamingPage() {
   const [isRunning, setIsRunning] = useState(false);
@@ -505,23 +505,18 @@ export default function LiveStreamingPage() {
             </div>
 
             {/* Stats Summary */}
-            <div className="space-y-3 pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
-              <span className="text-xs font-bold text-[var(--text-muted)] block ">Session details</span>
+            <PaneSection collapsible title="Session details">
               <div className="space-y-1.5 text-xs font-mono text-[var(--text-muted)]">
                 <div className="flex justify-between"><span>Received count:</span> <span className="font-bold text-[var(--foreground)]">{stats.receivedCount}</span></div>
                 <div className="flex justify-between"><span>Sequence gaps:</span> <span className="font-bold text-bad">{stats.gapDetections}</span></div>
                 <div className="flex justify-between"><span>Avg latency:</span> <span className="font-bold text-[var(--primary)]">{stats.avgLatency} ms</span></div>
                 <div className="flex justify-between"><span>p95 / p99 latency:</span> <span className="font-bold text-[var(--foreground)]">{stats.p95} / {stats.p99} ms</span></div>
               </div>
-            </div>
+            </PaneSection>
           </div>
 
           {/* Alert Rules Engine Card */}
-          <div
-            className="p-5 rounded-xl border space-y-4"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <span className="text-xs font-bold text-[var(--text-muted)] block ">Alerts</span>
+          <PaneSection collapsible title="Alerts">
             
             {/* Latency Threshold */}
             <div className="space-y-2">
@@ -593,7 +588,7 @@ export default function LiveStreamingPage() {
                 </div>
               </div>
             )}
-          </div>
+          </PaneSection>
       </>}
       right={selectedLogMsg && (
         <>

@@ -123,7 +123,7 @@ test('comparing two other text files shows the lines that differ', async ({ page
   const upload = (n, name, text) => page.locator('input[type=file]').nth(n).setInputFiles({ name, mimeType: '', buffer: Buffer.from(text) });
   await upload(0, 'old.cfg', lines.join('\r\n'));
   await upload(1, 'new.cfg', edited.join('\n'));
-  await expect(page.getByText('new.cfg')).toBeVisible();
+  await expect(page.getByText('new.cfg').first()).toBeVisible();
   await page.getByTitle('Compare Files').click();
   const result = page.getByRole('region', { name: 'File comparison result' });
   await expect(result.getByRole('heading')).toContainText('2 differences');

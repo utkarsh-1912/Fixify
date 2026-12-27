@@ -143,7 +143,7 @@ function MarketDetails({ m, time, onPin }) {
         <p className="text-4xl font-medium tabular-nums tracking-tight">{clockIn(time, m.timezone, true)}</p>
         <p className="flex items-center gap-2 text-sm"><StatusMark status={m.status} /><span className="font-medium">{m.label}</span><span className="text-[var(--text-muted)]">{nextEvent(m)}</span></p>
       </section>
-      <PaneSection title="Trading hours, local time">
+      <PaneSection collapsible title="Trading hours, local time">
         <Facts items={[
           ...SESSIONS.filter((s) => m.sessions[s.id]).map((s) => [s.label, `${formatHourDecimal(m.sessions[s.id].start)} to ${formatHourDecimal(m.sessions[s.id].end)}`]),
           ['Trading days', m.tradingDays || (m.weekendDays?.includes(5) ? 'Sun - Thu' : 'Mon - Fri')],
@@ -152,12 +152,12 @@ function MarketDetails({ m, time, onPin }) {
         ]} />
       </PaneSection>
       {kb && (
-        <PaneSection title="Connectivity">
+        <PaneSection collapsible title="Connectivity">
           <Facts items={[['MIC', kb.mic], ['FIX version', kb.fixVersion], ['Protocols', kb.protocols], ['Typical latency', kb.latency], ['Settlement', kb.settlement], ['Currency', kb.currency], ['Main index', kb.index]]} />
           <p className="text-sm leading-relaxed text-[var(--text-muted)]">{kb.notes}</p>
         </PaneSection>
       )}
-      <PaneSection title="Next holidays">
+      <PaneSection collapsible title="Next holidays">
         <Facts items={coming.map((d) => [`${Number(d.slice(3))} ${MONTHS[Number(d.slice(0, 2)) - 1]}`, holidays[d]])} />
       </PaneSection>
     </>
@@ -244,13 +244,13 @@ export default function MarketHoursPage() {
             <input type="search" aria-label="Find an exchange" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or region" className="fx-input w-full !pl-9" />
           </div>
         </PaneSection>
-        <PaneSection title="Status">
+        <PaneSection collapsible title="Status">
           <div className="flex flex-wrap gap-1.5">{FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={options.session === id} onClick={() => set('session')(id)} className={chip(options.session === id)}>{label}</button>)}</div>
         </PaneSection>
-        <PaneSection title="Region">
+        <PaneSection collapsible title="Region">
           <div className="flex flex-wrap gap-1.5">{REGIONS.map((region) => <button key={region} type="button" aria-pressed={options.region === region} onClick={() => set('region')(region)} className={chip(options.region === region)}>{region}</button>)}</div>
         </PaneSection>
-        <PaneSection title="Size">
+        <PaneSection collapsible title="Size">
           <div className="flex flex-wrap gap-1.5">{[['all', 'All'], ['major', 'Major'], ['minor', 'Minor']].map(([id, label]) => <button key={id} type="button" aria-pressed={options.tier === id} onClick={() => set('tier')(id)} className={chip(options.tier === id)}>{label}</button>)}</div>
         </PaneSection>
       </>}

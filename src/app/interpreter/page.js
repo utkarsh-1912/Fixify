@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copyText';
 import Dialog from '@/components/Dialog';
 import React, { useState, useRef, useEffect } from "react";
 import {
@@ -300,7 +301,7 @@ export default function InterpreterPage() {
                 style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--primary)' }}
                 title="Click to copy raw code"
                 onClick={() => {
-                  navigator.clipboard.writeText(codeText);
+                  copyText(codeText);
                 }}
               >
                 <code>{codeText}</code>
@@ -421,7 +422,7 @@ export default function InterpreterPage() {
           style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--primary)' }}
           title="Click to copy raw code"
           onClick={() => {
-            navigator.clipboard.writeText(codeText);
+            copyText(codeText);
           }}
         >
           <code>{codeText}</code>
@@ -585,12 +586,12 @@ export default function InterpreterPage() {
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
                   <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)]">
                     <Sparkles className="h-4 w-4 text-[var(--primary)]" />
-                    <span>Prompt Assistant</span>
+                    <span>Common questions</span>
                   </div>
                   <button 
                     type="button" 
                     onClick={() => setShowSidebar(false)}
-                    className="fx-icon-btn"
+                    title="Close" aria-label="Close" className="fx-icon-btn"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -854,6 +855,7 @@ export default function InterpreterPage() {
       >
         <button
           type="button"
+          title="Common questions" aria-label="Common questions" aria-expanded={showSidebar}
           onClick={() => setShowSidebar(!showSidebar)}
           className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono transition-all border shrink-0 ${
  showSidebar
@@ -889,6 +891,7 @@ export default function InterpreterPage() {
         />
         <button
           type="submit"
+          title="Send" aria-label="Send"
           disabled={loading || !input.trim()}
           className="fx-btn-primary shrink-0"
         >

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { copyText } from '@/lib/copyText';
 import { AlertTriangle, Copy, Check, Eye } from 'lucide-react';
 import Dialog from './Dialog';
 import RowPager from '@/components/RowPager';
@@ -31,7 +32,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
   });
 
   const handleCopy = (id, text) => {
-    navigator.clipboard.writeText(text);
+    copyText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };

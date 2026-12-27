@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copyText';
 import { useMemo, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { validateFIXMessage } from '@/lib/fixParser';
@@ -9,12 +10,12 @@ export default function MessageDetails({ text, delimiter, raw = true }) {
   const [copied, setCopied] = useState('');
   const message = useMemo(() => validateFIXMessage(text, delimiter), [text, delimiter]);
   const copy = async () => {
-    await navigator.clipboard.writeText(text);
+    await copyText(text);
     setCopied(text);
   };
   return (
     <>
-      <section aria-label="Fields" className="!p-0">
+      <section aria-label="Fields" className="overflow-x-auto !p-0">
         <table className="fx-table fx-table-compact">
           <thead className="sticky top-0"><tr><th>Tag</th><th>Field</th><th>Value</th></tr></thead>
           <tbody>

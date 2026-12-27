@@ -1,5 +1,6 @@
 'use client';
 
+import { loadRemembered, useRememberLog } from '@/lib/rememberedLog';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Network,
@@ -477,7 +478,7 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
             </button>
             <button
               onClick={onClose}
-              className="fx-icon-btn"
+              title="Close" aria-label="Close" className="fx-icon-btn"
             >
               <X className="h-4 w-4" />
             </button>
@@ -688,6 +689,7 @@ export default function MultiHopCorrelationPage() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [inspectedMessage, setInspectedMessage] = useState(null); // message obj for modal
   const [showManualLink, setShowManualLink] = useState(false);
+  useRememberLog('correlation', useMemo(() => (rawLogs.trim() ? { text: rawLogs, name: sourceName } : null), [rawLogs, sourceName]), isLoaded);
   const [manualLinks, setManualLinks] = useState([]); // [{idA, idB, field}]
 
 
@@ -698,9 +700,12 @@ export default function MultiHopCorrelationPage() {
     const cachedConfig = localStorage.getItem('fixify-correlation-connections-config');
     const cachedLinks = localStorage.getItem('fixify-correlation-manual-links');
     const session = isWorkspaceSharingEnabled() ? await loadWorkspaceSession() : null;
-    const logs = session?.rawText || localStorage.getItem('fixify-correlation-raw-logs') || (await loadPastedLog()).text;
+    // A log handed over by another tool goes before the one that was open here.
+    const kept = session?.rawText || localStorage.getItem('fixify_investigate_clordid') ? null : await loadRemembered('correlation');
+    const logs = session?.rawText || kept?.text || localStorage.getItem('fixify-correlation-raw-logs') || (await loadPastedLog()).text;
     if (!active) return;
     if (logs) setRawLogs(logs);
+    if (kept) setSourceName(kept.name);
 
     if (cachedConfig !== null) {
       try { setConnectionsConfig(JSON.parse(cachedConfig)); } catch {}
@@ -1108,14 +1113,14 @@ export default function MultiHopCorrelationPage() {
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             disabled={idx === 0 || !cfg.enabled}
-                            onClick={() => moveConfigUp(idx)}
+                            title="Move up" aria-label="Move up" onClick={() => moveConfigUp(idx)}
                             className="fx-icon-btn"
                           >
                             <ArrowUp className="h-3 w-3" style={{ color: 'var(--foreground)' }} />
                           </button>
                           <button
                             disabled={idx === connectionsConfig.length - 1 || !cfg.enabled}
-                            onClick={() => moveConfigDown(idx)}
+                            title="Move down" aria-label="Move down" onClick={() => moveConfigDown(idx)}
                             className="fx-icon-btn"
                           >
                             <ArrowDown className="h-3 w-3" style={{ color: 'var(--foreground)' }} />

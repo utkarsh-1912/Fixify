@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copyText';
 import SampleButton from '@/components/SampleButton';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import {
@@ -2004,7 +2005,7 @@ export default function ATDLRendererPage() {
   const handleCopy = () => {
     if (!fixPreview) return;
     const cleanMsg = fixDelimiter === '\\u0001' ? fixPreview.replace(/\u0001/g, '|') : fixPreview;
-    navigator.clipboard.writeText(cleanMsg)
+    copyText(cleanMsg)
       .then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
   };
 
@@ -2138,7 +2139,7 @@ export default function ATDLRendererPage() {
                   <span>{tab.name}</span>
                   <button
                     type='button'
-                    onClick={(e) => handleTabClose(tab.id, e)}
+                    title={`Close ${tab.name}`} aria-label={`Close ${tab.name}`} onClick={(e) => handleTabClose(tab.id, e)}
                     className="fx-icon-btn"
                   >
                     <X className='h-2.5 w-2.5' />

@@ -20,6 +20,7 @@ const saved = async (page, name) => {
 };
 
 test('two devices connect after approval and exchange files both ways', async ({ page, browser, baseURL }) => {
+  test.slow(); // two browsers and a 9 MB file
   await page.goto('/fixdrop');
   await page.getByRole('button', { name: 'Open a room' }).click();
   const code = await page.getByTestId('room-code').textContent();

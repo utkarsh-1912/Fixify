@@ -26,7 +26,7 @@ test('an order recorded in two files is one timeline, and can be split by file',
   await openOrder(page, 'Sequence flow');
   const messages = page.getByRole('group', { name: 'Sequence of messages' }).getByRole('button');
   await expect(messages).toHaveCount(3); // the acknowledgement both files hold is shown once
-  await page.getByLabel('Files', { exact: true }).selectOption({ label: 'B: broker.log' });
+  await page.getByLabel('Files', { exact: true }).selectOption({ label: 'broker.log' });
   await expect(messages).toHaveCount(2);
   await page.getByRole('button', { name: 'Expand sequence flow' }).click();
   const dialog = page.getByRole('dialog', { name: 'Sequence flow' });

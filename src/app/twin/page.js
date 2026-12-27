@@ -1,5 +1,7 @@
 'use client';
 
+import { loadRemembered, useRememberLog } from '@/lib/rememberedLog';
+import { copyText } from '@/lib/copyText';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, CircleHelp, Copy, Download, Fingerprint, History, RotateCcw, Send, ShieldCheck, ShieldX } from 'lucide-react';
 import LogSource from '@/components/LogSource';
@@ -212,7 +214,7 @@ function Result({ twin, selected, onSelect }) {
         <Panel
           title={`What ${twin.counterparty} rejects`}
           actions={twin.rules.length > 0 && <>
-            <button type="button" onClick={async () => { await navigator.clipboard.writeText(text()); setCopied(true); }} className="fx-btn-secondary">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? 'Copied' : 'Copy'}</button>
+            <button type="button" onClick={async () => { await copyText(text()); setCopied(true); }} className="fx-btn-secondary">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? 'Copied' : 'Copy'}</button>
             <button type="button" onClick={download} className="fx-btn-primary"><Download className="h-4 w-4" /> Rulebook</button>
           </>}
         >
@@ -270,6 +272,17 @@ function Result({ twin, selected, onSelect }) {
 
 export default function TwinPage() {
   const [log, setLog] = useState(null);
+  const [restored, setRestored] = useState(false);
+  useRememberLog('twin', log, restored);
+  useEffect(() => {
+    let active = true;
+    loadRemembered('twin').then((kept) => {
+      if (!active) return;
+      if (kept) setLog((current) => current || kept);
+      setRestored(true);
+    });
+    return () => { active = false; };
+  }, []);
   const [twins, setTwins] = useState(null);
   const [key, setKey] = useState(null);
   const [rule, setRule] = useState(null);
@@ -313,7 +326,7 @@ export default function TwinPage() {
       left={<>
         <LogSource log={log} busy={Boolean(log && !twins)} detail={twins ? plural(twins.reduce((sum, t) => sum + t.total, 0), 'order message') : ''} onLoad={load} sample={sample} action="Learn" placeholder="Paste a log with orders and the answers to them…" />
         {twins?.length > 1 && (
-          <PaneSection title="Counterparty">
+          <PaneSection collapsible title="Counterparty">
             <div className="space-y-1.5">
               {twins.map((t) => (
                 <button key={t.key} type="button" aria-pressed={t === twin} onClick={() => { setKey(t.key); setRule(null); }} className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm ${t === twin ? 'border-[var(--primary)]' : 'border-[var(--border)] hover:bg-[var(--card-hover)]'}`}>
