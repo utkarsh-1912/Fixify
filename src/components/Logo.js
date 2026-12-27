@@ -1,12 +1,13 @@
 import { Fredoka } from 'next/font/google';
-import { LOGO_PETALS, LOGO_VIEWBOX } from '@/lib/logo';
+import { LOGO_CENTER, LOGO_PETALS, LOGO_VIEWBOX } from '@/lib/logo';
 
 const lettering = Fredoka({ subsets: ['latin'], weight: '600' });
 
 export function LogoMark({ className = 'h-9 w-9' }) {
   return (
     <svg viewBox={LOGO_VIEWBOX} className={`shrink-0 ${className}`} aria-hidden="true">
-      {LOGO_PETALS.map((p) => <path key={p.d} d={p.d} fill={`var(--logo-${p.shade})`} />)}
+      {LOGO_PETALS.map((d, i) => <path key={d} d={d} style={{ fill: `color-mix(in oklab, var(--logo-to) ${i * 20}%, var(--logo-from))` }} />)}
+      <circle {...LOGO_CENTER} fill="var(--logo-to)" />
     </svg>
   );
 }

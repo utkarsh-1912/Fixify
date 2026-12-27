@@ -48,7 +48,7 @@
 
 /* ─── Light, the default ──────────────────────────────────────────────── */
 :root {
-  --logo-1: #0a0a0a; --logo-2: #55555c; --logo-3: #a0a0a8; --logo-text: #0a0a0a; --logo-i: #85858d;
+  --logo-from: #a0a0a8; --logo-to: #0a0a0a; --logo-text: #0a0a0a; --logo-i: #85858d;
   --background:    #f1f1f3;
   --foreground:    #09090b;
   --card:          #ffffff;
@@ -133,7 +133,7 @@ body.theme-dark, body.theme-midnight, body.theme-matrix {
   color-scheme: dark;
 }
 body.theme-dark {
-  --logo-1: #ffffff; --logo-2: #a9a9b2; --logo-3: #5f5f68; --logo-text: #fafafa; --logo-i: #8f8f99;
+  --logo-from: #5f5f68; --logo-to: #ffffff; --logo-text: #fafafa; --logo-i: #8f8f99;
   --background:    #09090b;
   --foreground:    #fafafa;
   --card:          #131316;
@@ -178,7 +178,7 @@ body.theme-dark {
 
 /* ─── Matrix Theme ──────────────────────────────────────────────────────── */
 body.theme-matrix {
-  --logo-1: #a7f5bf; --logo-2: #3ddc6f; --logo-3: #1f7a3f; --logo-text: #c9f5d3; --logo-i: #3ddc6f;
+  --logo-from: #1f7a3f; --logo-to: #a7f5bf; --logo-text: #c9f5d3; --logo-i: #3ddc6f;
   --action: #3ddc6f; --action-hover: #6be892; --on-action: #050a06;
   --background: #050a06;
   --foreground: #c9f5d3;
@@ -216,7 +216,7 @@ body.theme-matrix {
 
 /* ─── Midnight Theme ────────────────────────────────────────────────────── */
 body.theme-midnight {
-  --logo-1: #d0daff; --logo-2: #8fa5ff; --logo-3: #4c5ca8; --logo-text: #e6eaf5; --logo-i: #8fa5ff;
+  --logo-from: #4c5ca8; --logo-to: #d0daff; --logo-text: #e6eaf5; --logo-i: #8fa5ff;
   --action: #9db1ff; --action-hover: #b9c7ff; --on-action: #0a0e1c;
   --background: #0a0e1c;
   --foreground: #e6eaf5;
@@ -254,7 +254,7 @@ body.theme-midnight {
 
 /* ─── Corporate Theme ───────────────────────────────────────────────────── */
 body.theme-corporate {
-  --logo-1: #8a3c05; --logo-2: #c9670f; --logo-3: #eab07a; --logo-text: #1e293b; --logo-i: #c0600c;
+  --logo-from: #eab07a; --logo-to: #8a3c05; --logo-text: #1e293b; --logo-i: #c0600c;
   --action: linear-gradient(#b5530c, #a04506); --action-hover: #8a3c05; --on-action: #ffffff; --raised: #ffffff;
   --background:     #f1f5f9;
   --foreground:     #1e293b;
