@@ -136,7 +136,7 @@ export default function Navbar() {
     <>
       <header className="sticky top-0 z-50 w-full select-none">
         <div className="flex h-14 items-center gap-4 px-3 md:px-3.5">
-          <Link href="/" className="logo-container flex shrink-0 items-center rounded-full xl:h-[2.625rem] xl:border xl:border-[var(--border)] xl:bg-[var(--card)] xl:px-3.5 xl:shadow-[var(--shadow-card)]">
+          <Link href="/" className="logo-container flex shrink-0 items-center h-[2.625rem] rounded-full border border-[var(--border)] bg-[var(--card)] px-3 shadow-[var(--shadow-card)] xl:px-3.5">
             <Logo />
           </Link>
           <nav ref={navRef} aria-label="Tools" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] p-1 shadow-[var(--shadow-card)] xl:flex">

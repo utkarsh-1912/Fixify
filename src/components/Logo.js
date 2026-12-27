@@ -14,9 +14,9 @@ export function LogoMark({ className = 'h-7 w-7' }) {
 
 export default function Logo() {
   return (
-    <span role="img" aria-label="FIXify" className="flex items-center gap-2">
-      <LogoMark />
-      <span className={`${lettering.className} text-[1.3125rem] leading-none tracking-[-0.01em] text-[var(--logo-text)]`} aria-hidden="true">
+    <span role="img" aria-label="FIXify" className="flex items-center gap-1.5 xl:gap-2">
+      <LogoMark className="h-[1.125rem] w-[1.125rem] xl:h-7 xl:w-7" />
+      <span className={`${lettering.className} text-[0.9375rem] xl:text-[1.3125rem] leading-none tracking-[-0.01em] text-[var(--logo-text)]`} aria-hidden="true">
         FIX<span className="text-[var(--logo-i)]">i</span>fy
       </span>
     </span>

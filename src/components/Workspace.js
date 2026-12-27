@@ -54,11 +54,12 @@ function Divider({ side, label, width, onWidth }) {
  * stays mounted, so nothing typed in it is lost.
  * With `onCloseRight` the right pane holds the selected item: it opens when `right` is set and closes with its
  * button or Escape. Set `rightTitle={null}` when the content brings its own heading and close button.
+ * `leftFooter` holds the main button of the left pane; it stays in view while the pane scrolls.
  * `flush` drops the padding around the results, for canvases and editors.
  */
 export default function Workspace({
   id, icon, title, description, onInfo, extra, actions,
-  left, leftTitle = 'Input', leftWidth = 340,
+  left, leftFooter, leftTitle = 'Input', leftWidth = 340,
   right, rightTitle = 'Details', rightWidth = 380, onCloseRight,
   flush = false, className = '', children,
 }) {
@@ -111,6 +112,7 @@ export default function Workspace({
           <>
             <aside aria-label={leftTitle} className={`ws-side ws-left ${showLeft ? '' : 'ws-hidden'}`} style={{ '--ws-width': `${width.left}px` }}>
               <div className="ws-side-body">{left}</div>
+              {leftFooter && <div className="ws-side-foot">{leftFooter}</div>}
             </aside>
             {showLeft && <Divider side="left" label={leftTitle.toLowerCase()} width={width.left} onWidth={(w) => change({ left: w })} />}
           </>
@@ -169,7 +171,6 @@ export function EmptyState({ icon: Icon, title, children, onExample, preview = f
   );
 }
 
-/** A titled block in a side pane. */
 /** A titled block of a side pane. With `collapsible` its title folds it away, and that is remembered. */
 export function PaneSection({ title, actions, collapsible = false, children }) {
   const [closed, toggle] = useClosed(title, collapsible);

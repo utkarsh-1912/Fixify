@@ -460,7 +460,7 @@ select.fx-input option { background: var(--card); color: var(--foreground); }
 
 /* In a layer, so a cell can still set its own colour, width or alignment. */
 @layer components {
-  .fx-table { width: 100%; text-align: left; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  .fx-table { position: relative; width: 100%; text-align: left; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
   .fx-table th {
     padding: 0.5rem 0.75rem;
     font-size: 0.75rem;
@@ -611,6 +611,7 @@ body.theme-matrix .matrix-mono-text {
   }
   .ws-side-body > * { padding: 0.75rem 0.875rem; }
   .ws-side-body > * + * { border-top: 1px solid var(--border); }
+  .ws-side-foot { display: grid; gap: 0.5rem; padding: 0.625rem 0.875rem; border-top: 1px solid var(--border); }
   .ws-main { flex: 1 1 0%; min-width: 0; min-height: 0; border-radius: var(--radius-xl); }
   .ws-main:not(.ws-flush) > * + * { margin-top: 0.5rem; }
   .ws-main.ws-flush { display: flex; flex-direction: column; overflow: hidden; background: var(--card); border: 1px solid var(--border); }
