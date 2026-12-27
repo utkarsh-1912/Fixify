@@ -30,6 +30,7 @@ test('an order recorded in two files is one timeline, and can be split by file',
   await expect(messages).toHaveCount(2);
   await page.getByRole('button', { name: 'Expand sequence flow' }).click();
   const dialog = page.getByRole('dialog', { name: 'Sequence flow' });
+  expect(await dialog.boundingBox()).toMatchObject({ x: 0, y: 0, height: page.viewportSize().height }); // it covers the whole window
   await expect(dialog.getByRole('group', { name: 'Sequence of messages' }).getByRole('button')).toHaveCount(2);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
@@ -109,4 +110,20 @@ test('files can be added and removed after sorting, and the totals follow', asyn
   await expect(page.getByText('1 to 5 of 5 messages')).toBeVisible();
   await page.reload();
   await expect(total).toHaveText('5');
+});
+
+test('message details: find a field, what a tag means, and the list of errors', async ({ page }) => {
+  await load(page);
+  await page.locator('[id^="main-msg-"]').first().click();
+  const pane = page.getByRole('complementary', { name: 'Message details' });
+  await expect(pane.getByRole('region', { name: 'Checks' })).toContainText(/errors|correct/);
+  await pane.getByLabel('Find a field').fill('symbol');
+  await expect(pane.locator('tbody tr')).toHaveCount(1);
+  await pane.locator('tbody tr').first().click();
+  await expect(page.getByRole('dialog', { name: 'Tag 55' })).toContainText('Symbol');
+  await page.keyboard.press('Escape');
+  await pane.getByRole('button', { name: 'Timeline' }).click();
+  await expect(pane.getByRole('region', { name: 'Timeline' })).toBeVisible();
+  await page.getByRole('button', { name: /^Checksum errors: / }).click();
+  await expect(page.getByRole('dialog', { name: 'Checksum errors' }).getByRole('listitem').first()).toBeVisible();
 });

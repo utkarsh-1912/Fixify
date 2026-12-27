@@ -2,15 +2,7 @@
 
 import { fullLogStore } from '@/lib/fullLogStore';
 import { useState, useEffect } from 'react';
-import {
-  Settings,
-  Check,
-  Palette,
-  Type,
-  Download,
-  Upload,
-  Trash2,
-} from 'lucide-react';
+import { Check, Download, Minus, Plus, Settings, Trash2, Upload } from 'lucide-react';
 import { clearSharedLog } from '@/lib/sharedLog';
 
 // Applies settings directly to document.body and documentElement
@@ -70,14 +62,22 @@ const themes = [
 ];
 
 import { isWorkspaceSharingEnabled, setWorkspaceSharingEnabled } from '@/lib/workspaceSession';
-import { Database } from 'lucide-react';
 import Dialog from './Dialog';
+import Option from './Option';
+
+const choice = (on) => `cursor-pointer rounded-xl border p-2 ${on ? 'border-[var(--primary)] bg-[var(--primary-faint)]' : 'border-[var(--border)] hover:bg-[var(--card-hover)]'}`;
+
+function Group({ title, children }) {
+  return <section aria-label={title} className="space-y-3 border-t border-[var(--border)] pt-3 first:border-t-0 first:pt-0"><h3 className="text-sm font-semibold">{title}</h3>{children}</section>;
+}
 
 export default function SettingsModal({ isOpen, onClose }) {
   const [theme, setTheme] = useState('light');
   const [fontScale, setFontScale] = useState(1.0);
   const [fontFamily, setFontFamily] = useState('sans');
   const [workspaceSharing, setWorkspaceSharing] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -113,12 +113,14 @@ export default function SettingsModal({ isOpen, onClose }) {
       downloadAnchor.click();
       downloadAnchor.remove();
     } catch (e) {
-      alert("Failed to export profile: " + e.message);
+      setNotice(`The backup could not be made: ${e.message}`);
     }
   };
 
   const handleImportProfile = (event) => {
     const file = event.target.files[0];
+    event.target.value = '';
+    setNotice('');
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -132,42 +134,32 @@ export default function SettingsModal({ isOpen, onClose }) {
           }
         });
         if (count > 0) {
-          alert(`Successfully imported ${count} configuration keys! Reloading workspace to apply profiles.`);
-          window.location.reload();
+          window.location.reload(); // every page reads its settings when it opens
         } else {
-          alert("Invalid profile file. No FIXify keys found.");
+          setNotice('This file is not a FIXify backup.');
         }
       } catch (err) {
-        alert("Failed to parse profile file: " + err.message);
+        setNotice(`This backup could not be read: ${err.message}`);
       }
     };
     reader.readAsText(file);
   };
 
   const handleClearCache = async () => {
-    if (confirm("Are you sure you want to clear everything FIXify saved in this browser? This deletes your settings, custom dialects, log inputs, correlation chains, tasks, and drawings.")) {
-      const keysToRemove = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('fixify')) {
-          keysToRemove.push(key);
-        }
-      }
-      keysToRemove.forEach(k => localStorage.removeItem(k));
-      await clearSharedLog();
-      await fullLogStore.clear().catch(() => {}); // the logs other tools had open
-      alert("Saved data cleared. The page will reload.");
-      window.location.reload();
-    }
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+    keys.filter((key) => key?.startsWith('fixify')).forEach((key) => localStorage.removeItem(key));
+    await clearSharedLog();
+    await fullLogStore.clear().catch(() => {}); // the logs other tools had open
+    window.location.reload();
   };
 
   const adjustScale = (delta) =>
     setFontScale(prev => Math.min(1.6, Math.max(0.8, parseFloat((prev + delta).toFixed(1)))));
 
   const fontFamilies = [
-    { value: 'sans',  label: 'Sans Serif', sub: 'Geist Sans — clean & modern' },
-    { value: 'mono',  label: 'Monospace',  sub: 'Geist Mono — developer terminal' },
-    { value: 'serif', label: 'Serif',      sub: 'Georgia — technical literature' },
+    { value: 'sans',  label: 'Sans Serif', sub: 'Geist Sans' },
+    { value: 'mono',  label: 'Monospace',  sub: 'Geist Mono' },
+    { value: 'serif', label: 'Serif',      sub: 'Georgia' },
   ];
 
   return (
@@ -181,233 +173,59 @@ export default function SettingsModal({ isOpen, onClose }) {
         </button>
       </>}
     >
-      {/* Theme Selection */}
-      <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Palette className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-          <span className="fx-section-label">Theme</span>
-        </div>
-        <div className="grid grid-cols-5 gap-2">
-          {themes.map(t => {
-            const active = theme === t.id;
-            return (
-              <button
-                key={t.id}
-                onClick={() => setTheme(t.id)}
-                className="relative flex flex-col items-center gap-2 p-2 rounded-xl transition-all group"
-                style={{
-                  border: active
-                    ? `2px solid var(--primary)`
-                    : '2px solid var(--border)',
-                  background: active ? 'var(--primary-faint)' : 'var(--background)',
-                }}
-                title={`${t.name} — ${t.desc}`}
-              >
-                {/* Mini preview swatch */}
-                <div
-                  className="w-full h-10 rounded-lg flex items-center justify-center relative overflow-hidden"
-                  style={{ background: t.preview.bg }}
-                >
-                  <div
-                    className="absolute bottom-1 right-1 w-3 h-3 rounded-full"
-                    style={{ background: t.preview.accent }}
-                  />
-                  <div
-                    className="w-5 h-3 rounded-sm"
-                    style={{ background: t.preview.card, border: `1px solid ${t.preview.accent}22` }}
-                  />
-                </div>
-                <span
-                  className="text-xs font-semibold text-center leading-tight"
-                  style={{ color: active ? 'var(--primary)' : 'var(--text-muted)' }}
-                >
-                  {t.name}
-                </span>
-                {active && (
-                  <div
-                    className="absolute top-1.5 left-1.5 h-3.5 w-3.5 rounded-full flex items-center justify-center"
-                    style={{ background: 'var(--primary)' }}
-                  >
-                    <Check className="h-2 w-2 text-[var(--card)]" />
-                  </div>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Typography */}
-      <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Type className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-          <span className="fx-section-label">Typography</span>
-        </div>
-
-        {/* Font Family */}
-        <div className="space-y-2">
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Font Family</p>
-          <div className="grid grid-cols-3 gap-2">
-            {fontFamilies.map(f => {
-              const active = fontFamily === f.value;
-              return (
-                <button
-                  key={f.value}
-                  onClick={() => setFontFamily(f.value)}
-                  className="p-2.5 rounded-xl text-left transition-all"
-                  style={{
-                    border: active ? '1.5px solid var(--primary)' : '1.5px solid var(--border)',
-                    background: active ? 'var(--primary-faint)' : 'var(--card)',
-                  }}
-                >
-                  <span
-                    className="block text-xs font-semibold"
-                    style={{ color: active ? 'var(--primary)' : 'var(--foreground)' }}
-                  >
-                    {f.label}
-                  </span>
-                  <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                    {f.sub}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Font Scale */}
-        <div className="space-y-2">
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Font Scale</p>
-          <div
-            className="flex items-center gap-4 p-2.5 rounded-xl"
-            style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
-          >
-            <button
-              onClick={() => adjustScale(-0.2)}
-              disabled={fontScale <= 0.8}
-              className="h-8 w-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all"
-              style={{
-                background: 'var(--card)',
-                border: '1px solid var(--border)',
-                color: 'var(--foreground)',
-                opacity: fontScale <= 0.8 ? 0.4 : 1
-              }}
-            >
-              −
-            </button>
-            <div className="flex-1 flex flex-col items-center">
-              <span
-                className="text-lg font-bold font-mono"
-                style={{ color: 'var(--primary)' }}
-              >
-                {fontScale.toFixed(1)}×
+      <Group title="Theme">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {themes.map((t) => (
+            <button key={t.id} type="button" aria-pressed={theme === t.id} onClick={() => setTheme(t.id)} title={t.desc} className={choice(theme === t.id)}>
+              <span className="flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[var(--border)]" style={{ background: t.preview.bg }} aria-hidden="true">
+                <span className="h-4 w-6 rounded" style={{ background: t.preview.card }} />
+                <span className="h-3 w-3 rounded-full" style={{ background: t.preview.accent }} />
               </span>
-              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                {fontScale < 1.0 ? 'Compact' : fontScale > 1.0 ? 'Large' : 'Default'}
-              </span>
-            </div>
-            <button
-              onClick={() => adjustScale(0.2)}
-              disabled={fontScale >= 1.6}
-              className="h-8 w-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all"
-              style={{
-                background: 'var(--card)',
-                border: '1px solid var(--border)',
-                color: 'var(--foreground)',
-                opacity: fontScale >= 1.6 ? 0.4 : 1
-              }}
-            >
-              +
+              <span className="mt-1.5 block text-center text-xs font-medium">{t.name}</span>
             </button>
-          </div>
-          {/* Scale bar visualization */}
-          <div className="flex gap-1 px-1">
-            {[0.8, 1.0, 1.2, 1.4, 1.6].map(s => (
-              <div
-                key={s}
-                onClick={() => setFontScale(s)}
-                className="flex-1 h-1 rounded-full cursor-pointer transition-all"
-                style={{
-                  background: fontScale >= s ? 'var(--primary)' : 'var(--border)'
-                }}
-                title={`${s}×`}
-              />
-            ))}
-          </div>
+          ))}
         </div>
-      </section>
+      </Group>
 
-      {/* Workspace Log Sharing Control */}
-      <section className="space-y-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Database className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-            <span className="fx-section-label">Workspace Context Sharing</span>
-          </div>
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={workspaceSharing}
-              onChange={e => setWorkspaceSharing(e.target.checked)}
-              className="sr-only peer"
-            />
-            <div className="w-9 h-5 bg-[var(--border)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[var(--border)] after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[var(--primary)]"></div>
-          </label>
+      <Group title="Text">
+        <div className="grid grid-cols-3 gap-2">
+          {fontFamilies.map((f) => (
+            <button key={f.value} type="button" aria-pressed={fontFamily === f.value} onClick={() => setFontFamily(f.value)} className={`${choice(fontFamily === f.value)} text-left`}>
+              <span className="block text-sm font-medium">{f.label}</span>
+              <span className="block text-xs text-[var(--text-muted)]">{f.sub}</span>
+            </button>
+          ))}
         </div>
-        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          When enabled, parsed FIX logs are shared across Latency, Correlation, Missing Fills, and Sanitizer workspaces. When disabled, each tool runs in isolated mode.
-        </p>
-      </section>
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-sm font-medium">Text size</span>
+          <span className="flex items-center gap-1">
+            <button type="button" onClick={() => adjustScale(-0.2)} disabled={fontScale <= 0.8} className="fx-icon-btn" title="Smaller text" aria-label="Smaller text"><Minus aria-hidden="true" /></button>
+            <output className="w-12 text-center text-sm font-semibold tabular-nums">{fontScale.toFixed(1)}×</output>
+            <button type="button" onClick={() => adjustScale(0.2)} disabled={fontScale >= 1.6} className="fx-icon-btn" title="Larger text" aria-label="Larger text"><Plus aria-hidden="true" /></button>
+          </span>
+        </div>
+      </Group>
 
-      {/* Workspace Profile Backup & Restore */}
-      <section className="space-y-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
-        <div className="flex items-center gap-2">
-          <Download className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-          <span className="fx-section-label">Workspace Profile Manager</span>
+      <Group title="Data">
+        <Option label="Share the loaded log between tools" hint="The log you open in Logs Processor is offered in Latency, Multi-Hop Tracker, Missing Fills and Log Sanitizer." checked={workspaceSharing} onChange={setWorkspaceSharing} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="min-w-0"><span className="block text-sm font-medium">Backup</span><span className="block text-xs text-[var(--text-muted)]">Settings, dictionaries, tasks and drawings in one file.</span></span>
+          <span className="flex gap-2">
+            <button type="button" onClick={handleExportProfile} className="fx-btn-secondary"><Download className="h-3.5 w-3.5" aria-hidden="true" /> Export</button>
+            <label className="fx-btn-secondary"><Upload className="h-3.5 w-3.5" aria-hidden="true" /> Import<input type="file" accept=".json" aria-label="Import a backup" onChange={handleImportProfile} className="sr-only" /></label>
+          </span>
         </div>
-        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Backup or restore your custom dialects, settings, Kanban tasks, and sketches.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-3 pt-1">
-          <button
-            onClick={handleExportProfile}
-            className="flex-1 fx-btn-secondary"
-          >
-            <Download className="h-3.5 w-3.5" /> Export settings
-          </button>
-          <label
-            className="flex-1 fx-btn-secondary text-center"
-            style={{ margin: 0 }}
-          >
-            <Upload className="h-3.5 w-3.5" /> Import Profile
-            <input
-              type="file"
-              accept=".json"
-              onChange={handleImportProfile}
-              className="hidden"
-            />
-          </label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="min-w-0"><span className="block text-sm font-medium">{clearing ? 'Delete everything FIXify saved in this browser?' : 'Saved data'}</span><span className="block text-xs text-[var(--text-muted)]">{clearing ? 'Settings, dictionaries, logs, tasks and drawings. This cannot be undone.' : 'Everything is kept in this browser.'}</span></span>
+          {clearing ? (
+            <span className="flex gap-2">
+              <button type="button" onClick={() => setClearing(false)} className="fx-btn-secondary">Keep it</button>
+              <button type="button" onClick={handleClearCache} className="fx-btn-secondary text-bad"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete all</button>
+            </span>
+          ) : <button type="button" onClick={() => setClearing(true)} className="fx-btn-secondary text-bad"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Clear saved data</button>}
         </div>
-      </section>
-
-      {/* Cache & Data Management */}
-      <section className="space-y-3 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
-        <div className="flex items-center gap-2">
-          <Trash2 className="h-3.5 w-3.5 text-bad" />
-          <span className="fx-section-label text-bad">Cache &amp; Data Management</span>
-        </div>
-        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Permanently delete all workspace data cached in your browser. This action cannot be undone.
-        </p>
-        <div className="pt-1">
-          <button
-            onClick={handleClearCache}
-            className="fx-btn-secondary w-full text-bad"
-          >
-            <Trash2 className="h-3.5 w-3.5" /> Clear saved data
-          </button>
-        </div>
-      </section>
+        {notice && <p role="alert" className="text-sm text-bad">{notice}</p>}
+      </Group>
     </Dialog>
   );
 }

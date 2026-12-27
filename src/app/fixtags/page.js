@@ -104,7 +104,7 @@ export default function DictionaryPage() {
         <PaneSection title="Kind of field"><Chips label="Kind of field" value={category} onChange={(c) => { setCategory(c); setPage(1); }} options={CATEGORIES.map(([id, label]) => ({ id, label, count: found.filter((f) => inCategory(f, id)).length }))} /></PaneSection>
       </>}
       leftTitle="Search" leftWidth={300}
-      right={openTag && <TagDetailsModal docked isOpen tag={openTag} version={current.value} onClose={() => setOpenTag(null)} onTagSelect={setOpenTag} />} rightTitle={null} onCloseRight={() => setOpenTag(null)}
+      right={openTag && <TagDetailsModal docked isOpen tag={openTag} version={current.value} onClose={() => setOpenTag(null)} onTagSelect={setOpenTag} />} rightTitle={`Tag ${openTag}`} onCloseRight={() => setOpenTag(null)}
     >
       <Panel flush title={`${current.label} fields (${shown.length.toLocaleString('en-US')})`}>
         <div className="overflow-x-auto"><table className="fx-table">

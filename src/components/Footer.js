@@ -3,6 +3,12 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ShieldAlert, BookOpen, Mail, X } from 'lucide-react';
 
+const LINKS = [
+  { href: '/about', icon: BookOpen, label: 'About' },
+  { href: '/privacy', icon: ShieldAlert, label: 'Privacy' },
+  { href: '/contact', icon: Mail, label: 'Contact' },
+];
+
 const Footer = () => {
   const currentYear = new Date().getFullYear();
   const [isOnline, setIsOnline] = useState(true);
@@ -32,73 +38,25 @@ const Footer = () => {
 
   return (
     <>
-      {/* Floating Offline Alert Banner */}
       {!isOnline && !dismissedOffline && (
-        <div 
-          className="fixed top-0 left-0 right-0 py-2 px-4 text-center text-xs font-mono font-bold flex items-center justify-between gap-2 z-[9999] shadow-lg"
-          style={{ background: 'var(--bad)', color: 'var(--card)' }}
-        >
-          <div className="flex-1 text-center">
-            <span>You are offline. Tools that work in your browser still run.</span>
-          </div>
-          <button
-            onClick={() => setDismissedOffline(true)}
-            className="p-1 hover:bg-white/15 rounded transition-colors shrink-0 flex items-center justify-center cursor-pointer"
-            title="Dismiss Warning"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+        <div role="status" className="fixed inset-x-0 top-0 z-[9999] flex items-center justify-between gap-2 bg-[var(--bad)] px-4 py-1.5 text-sm font-medium text-[var(--card)]">
+          <span className="flex-1 text-center">You are offline. Tools that work in your browser still run.</span>
+          <button type="button" onClick={() => setDismissedOffline(true)} className="cursor-pointer rounded-md p-1 hover:opacity-70" title="Hide this" aria-label="Hide this"><X className="h-4 w-4" aria-hidden="true" /></button>
         </div>
       )}
 
-      <footer
-        className="px-4 pb-5 pt-3 text-xs lg:px-3.5 lg:pb-1 lg:pt-0"
-        style={{ color: 'var(--text-muted)' }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <div className="flex items-center gap-2">
-            <span>© {currentYear}</span>
-            <Link
-              href="/"
-              className="font-semibold transition-colors"
-              style={{ color: 'var(--foreground)' }}
-              onMouseEnter={e => e.currentTarget.style.color = 'var(--primary)'}
-              onMouseLeave={e => e.currentTarget.style.color = 'var(--foreground)'}
-            >
-              FIXify™
-            </Link>
-            <span style={{ color: 'var(--border)' }}>|</span>
-            <div className="flex items-center gap-1.5 ml-1 select-none">
-              <span 
-                className={`h-2 w-2 rounded-full transition-all duration-300 ${isOnline ? 'bg-ok ' : 'bg-bad animate-pulse '}`}
-              />
-              <span className="text-xs font-medium" style={{ color: isOnline ? 'var(--text-muted)' : 'var(--bad)' }}>
-                {isOnline ? 'Online' : 'Offline'}
-              </span>
-            </div>
-          </div>
-
-          <ul className="flex items-center gap-5">
-            {[
-              { href: '/about',   icon: BookOpen,    label: 'About' },
-              { href: '/privacy', icon: ShieldAlert, label: 'Privacy' },
-              { href: '/contact', icon: Mail,        label: 'Contact' },
-            ].map(item => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="flex items-center gap-1 transition-colors"
-                  style={{ color: 'var(--text-muted)' }}
-                  onMouseEnter={e => e.currentTarget.style.color = 'var(--foreground)'}
-                  onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
-                >
-                  <item.icon className="h-3.5 w-3.5" />
-                  <span>{item.label}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+      <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pb-5 pt-3 text-xs text-[var(--text-muted)] lg:px-3.5 lg:pb-1 lg:pt-0">
+        <div className="flex items-center gap-2">
+          <span>© {currentYear}</span>
+          <Link href="/" className="font-semibold text-[var(--foreground)] hover:underline">FIXify™</Link>
+          <span className={`ml-2 h-2 w-2 rounded-full ${isOnline ? 'bg-ok' : 'bg-bad'}`} aria-hidden="true" />
+          <span className={isOnline ? '' : 'text-bad'}>{isOnline ? 'Online' : 'Offline'}</span>
         </div>
+        <ul className="flex items-center gap-5">
+          {LINKS.map(({ href, icon: Icon, label }) => (
+            <li key={href}><Link href={href} className="flex items-center gap-1 hover:text-[var(--foreground)]"><Icon className="h-3.5 w-3.5" aria-hidden="true" /> {label}</Link></li>
+          ))}
+        </ul>
       </footer>
     </>
   );

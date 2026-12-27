@@ -1,141 +1,50 @@
-import React, { useState } from 'react';
-import { copyText } from '@/lib/copyText';
-import { AlertTriangle, Copy, Check, Eye } from 'lucide-react';
+'use client';
+
+import { useMemo, useState } from 'react';
+import { AlertTriangle, Check, Copy, Eye } from 'lucide-react';
 import Dialog from './Dialog';
-import RowPager from '@/components/RowPager';
+import RowPager from './RowPager';
+import { copyText } from '@/lib/copyText';
 
+const WORD = { checksum: 'checksum', length: 'bodylength' };
+
+/** Every message with a wrong checksum or a wrong length, with what was expected. */
 export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose, onInspect }) {
-  const [copiedId, setCopiedId] = useState(null);
-
+  const [copied, setCopied] = useState(null);
+  const failed = useMemo(() => files.flatMap((file) => file.parsedLines.flatMap((line, i) => {
+    const errors = line.validation && !line.validation.isValid ? line.validation.errors.filter((e) => e.toLowerCase().includes(WORD[errorType])) : [];
+    return errors.length ? [{ file: file.name, number: i + 1, line, errors }] : [];
+  })), [files, errorType]);
   if (!isOpen || !errorType) return null;
 
-  // Gather matching error lines
-  const errors = [];
-  files.forEach(fileObj => {
-    fileObj.parsedLines.forEach((lineObj, idx) => {
-      if (lineObj.validation && !lineObj.validation.isValid) {
-        const isChecksumErr = lineObj.validation.errors.some(e => e.toLowerCase().includes("checksum"));
-        const isLengthErr = lineObj.validation.errors.some(e => e.toLowerCase().includes("bodylength"));
-        
-        if (
-          (errorType === 'checksum' && isChecksumErr) ||
-          (errorType === 'length' && isLengthErr)
-        ) {
-          errors.push({
-            fileName: fileObj.name,
-            lineIndex: idx + 1,
-            line: lineObj
-          });
-        }
-      }
-    });
-  });
-
-  const handleCopy = (id, text) => {
-    copyText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+  const copy = (line) => {
+    copyText(line.content);
+    setCopied(line.id);
+    setTimeout(() => setCopied(null), 2000);
   };
-
-  const title = errorType === 'checksum' ? 'Checksum errors' : 'Length errors';
-  const color = errorType === 'checksum' ? 'var(--bad)' : 'var(--shade-2)';
-
   return (
-    <Dialog title={title} subtitle={`${errors.length} failed`} icon={AlertTriangle} size="lg" onClose={onClose}
-      footer={<>
-        <button
-          onClick={onClose}
-          className="fx-btn-secondary "
-        >
-          Close
-        </button>
-      </>}
-    >
-      {errors.length === 0 ? (
-        <div className="text-center py-6 text-[var(--text-muted)] text-xs italic">
-          No matching errors found in current session.
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <RowPager items={errors} pageSize={100}>
-          {({ fileName, lineIndex, line }) => {
-            const seq = line.validation?.msgSeqNum || 'N/A';
-            const isCopied = copiedId === line.id;
-            
-            return (
-              <div
-                key={line.id}
-                className="p-3 rounded-xl border space-y-3 transition-all"
-                style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                  <div className="flex items-center gap-2">
-                    <span className="font-extrabold px-1.5 py-0.5 rounded" style={{ background: `${color}15`, color }}>
-                      {line.validation?.msgTypeName || 'Unknown'} (35={line.msgType || '?'})
-                    </span>
-                    <span className="text-[var(--text-muted)]">
-                      Source: {fileName} · Line {lineIndex} · Seq: {seq}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => handleCopy(line.id, line.content)}
-                      className="fx-btn-secondary fx-btn-sm"
-                    >
-                      {isCopied ? (
-                        <>
-                          <Check className="h-3 w-3 text-ok" />
-                          <span className="text-xs text-ok">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" />
-                          <span className="text-xs">Copy message</span>
-                        </>
-                      )}
-                    </button>
-                    <button
-                      onClick={() => onInspect(line)}
-                      className="fx-btn-secondary fx-btn-sm"
-                    >
-                      <Eye className="h-3 w-3" />
-                      <span className="text-xs">Inspect</span>
-                    </button>
-                  </div>
+    <Dialog title={errorType === 'checksum' ? 'Checksum errors' : 'Length errors'} subtitle={`${failed.length.toLocaleString('en-US')} failed`} icon={AlertTriangle} size="lg" onClose={onClose}>
+      {failed.length === 0 && <p className="text-[var(--text-muted)]">No message has this error.</p>}
+      <ul className="divide-y divide-[var(--border)]">
+        <RowPager items={failed} pageSize={100}>
+          {({ file, number, line, errors }) => (
+            <li key={line.id} className="space-y-1 py-2.5 first:pt-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium">{line.validation?.msgTypeName || 'Unknown'} (35={line.msgType || '?'})</p>
+                  <p className="break-all text-xs text-[var(--text-muted)]">{file}, message {number.toLocaleString('en-US')}, sequence {line.validation?.msgSeqNum || 'unknown'}</p>
                 </div>
-
-                {/* Error Messages */}
-                <div className="bg-bad/10 border border-bad/30 rounded-lg p-2.5 space-y-1">
-                  <p className="text-xs font-bold text-bad ">Validation Errors</p>
-                  <ul className="text-xs space-y-1 font-mono text-bad">
-                    {line.validation.errors
-                      .filter(err => {
-                        if (errorType === 'checksum') {
-                          return err.toLowerCase().includes("checksum");
-                        } else {
-                          return err.toLowerCase().includes("bodylength");
-                        }
-                      })
-                      .map((err, eIdx) => (
-                        <li key={eIdx}>· {err}</li>
-                      ))
-                    }
-                  </ul>
-                </div>
-
-                {/* Raw FIX Message */}
-                <div className="space-y-1">
-                  <p className="text-xs font-bold text-[var(--text-muted)] ">Raw Payload</p>
-                  <div className="p-2.5 rounded-lg text-xs break-all font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--text-muted)] max-h-16 overflow-y-auto">
-                    {line.content}
-                  </div>
+                <div className="flex shrink-0">
+                  <button type="button" onClick={() => copy(line)} className="fx-icon-btn" title="Copy message" aria-label="Copy message">{copied === line.id ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</button>
+                  <button type="button" onClick={() => onInspect(line)} className="fx-icon-btn" title="Inspect" aria-label="Inspect"><Eye aria-hidden="true" /></button>
                 </div>
               </div>
-            );
-          }}
-          </RowPager>
-        </div>
-      )}
+              {errors.map((e, i) => <p key={i} className="break-words text-xs text-bad">{e}</p>)}
+              <p className="line-clamp-2 break-all font-mono text-xs text-[var(--text-muted)]" title={line.content}>{line.content}</p>
+            </li>
+          )}
+        </RowPager>
+      </ul>
     </Dialog>
   );
 }

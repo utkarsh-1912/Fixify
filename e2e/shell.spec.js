@@ -35,7 +35,15 @@ test('mobile menu lists the tools', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Toggle menu' }).click();
-  await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: /Whiteboard/ }).click();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await expect(menu.getByLabel('Search tools')).not.toBeFocused(); // no keyboard over the list
+  await expect(menu.getByRole('link', { name: /^Logs Processor/ })).toHaveAttribute('aria-current', 'page');
+  expect((await menu.getByRole('link', { name: /^Message Comparator/ }).boundingBox()).width).toBe(390); // rows use the full width
+  await menu.getByRole('button', { name: 'Markets' }).click();
+  await expect(menu.getByRole('link', { name: /Multi-Algo Studio/ })).toBeInViewport();
+  await menu.getByLabel('Search tools').fill('sketch');
+  await expect(menu.getByRole('listitem').first()).toContainText('Whiteboard');
+  await menu.getByRole('link', { name: /Whiteboard/ }).click();
   await expect(page).toHaveURL(/\/draw$/);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
@@ -64,7 +72,7 @@ test('compare filters fields, opens tag details and survives a reload', async ({
   await result.getByRole('button', { name: /^Different/ }).click();
   await expect(result.locator('tbody tr')).toHaveCount(2);
   await result.getByRole('button', { name: 'Details of tag 54' }).click();
-  const details = page.getByRole('complementary', { name: 'Details' });
+  const details = page.getByRole('complementary', { name: 'Tag 54' });
   await expect(details).toContainText('54');
   await expect(result).toBeVisible(); // beside the results, not over them
   await page.keyboard.press('Escape');

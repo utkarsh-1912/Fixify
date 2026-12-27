@@ -9,7 +9,7 @@ const NO_ID = new Set(['', '0', 'NONE', 'UNKNOWN']);
 const id = (value) => (value && !NO_ID.has(value.toUpperCase()) ? value : null);
 const num = (value) => (value !== undefined && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null);
 /** PARTIALLY_FILLED as people write it. */
-const plain = (code) => { const words = String(code).replace(/_/g, ' ').toLowerCase(); return words.charAt(0).toUpperCase() + words.slice(1); };
+export const plain = (code) => { const words = String(code).replace(/_/g, ' ').toLowerCase(); return words.charAt(0).toUpperCase() + words.slice(1); };
 const REQUEST_NAMES = { D: 'New order', G: 'Change request', F: 'Cancel request', AB: 'New multileg order', AC: 'Multileg change request' };
 const near = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
 
@@ -20,7 +20,7 @@ export function sentAt(message) {
 }
 
 /** The same message logged twice, for instance by both sides, is counted once. */
-function withoutCopies(messages) {
+export function withoutCopies(messages) {
   const seen = new Set();
   return messages.filter((m) => {
     const key = m.fields.map((f) => f.join('=')).join('\x01');
@@ -142,7 +142,7 @@ export function buildSessions(messages) {
     if (!s) sessions.set(key, (s = { key, count: 0, sides: new Map(), events: [], heartbeat: null, first: null, last: null, tests: new Map() }));
     s.count++;
     const time = sentAt(m);
-    const add = (kind, severity, text) => s.events.push({ kind, severity, text, time, message: m });
+    const add = (kind, severity, text, more) => s.events.push({ kind, severity, text, time, message: m, ...more });
     if (time !== null) {
       s.first = s.first === null ? time : Math.min(s.first, time);
       s.last = s.last === null ? time : Math.max(s.last, time);
@@ -175,7 +175,7 @@ export function buildSessions(messages) {
       if (side.next !== null && seq > side.next) {
         const n = seq - side.next;
         side.missing += n;
-        add('gap', 'bad', n === 1 ? `Message ${side.next} from ${from} is missing` : `Messages ${side.next} to ${seq - 1} from ${from} are missing (${n})`);
+        add('gap', 'bad', n === 1 ? `Message ${side.next} from ${from} is missing` : `Messages ${side.next} to ${seq - 1} from ${from} are missing (${n})`, { first: side.next });
       } else if (side.next !== null && seq < side.next && type !== '4' && type !== 'A') add('low', 'bad', `${from} sent number ${seq}, but ${side.next} was due`);
       if (side.next === null || seq >= side.next || type === 'A') side.next = seq + 1;
     }
@@ -207,7 +207,7 @@ export function readLog(text) {
   return { total: messages.length, copies: messages.length - unique.length, otherLines, orders: buildOrders(unique), sessions: buildSessions(unique) };
 }
 
-const cell = (value) => {
+export const cell = (value) => {
   const text = String(value ?? '');
   return `"${(/^[=+@\t]|^-(?![\d.]+$)/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
 };

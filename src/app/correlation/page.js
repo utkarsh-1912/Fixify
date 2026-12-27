@@ -1,6 +1,6 @@
 'use client';
 
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState, useRef } from 'react';
 import { ArrowDown, ArrowUp, Link2, Network, RotateCcw, Tag } from 'lucide-react';
 import Chips from '@/components/Chips';
 import Dialog from '@/components/Dialog';
@@ -46,6 +46,7 @@ export default function MultiHopPage() {
   const [selectedId, setSelectedId] = useState(null);
   const [message, setMessage] = useState(null);
   const [linking, setLinking] = useState(false);
+  const touched = useRef(false); // a log loaded before the saved one was read must stay
 
   useEffect(() => {
     let active = true;
@@ -57,7 +58,7 @@ export default function MultiHopPage() {
       const text = session?.rawText || kept?.text || (!order && localStorage.getItem('fixify-correlation-raw-logs')) || (await loadPastedLog()).text;
       if (!active) return;
       const savedLinks = order ? [] : read('fixify-correlation-manual-links') || [];
-      if (text?.trim()) {
+      if (text?.trim() && !touched.current) {
         setLog({ text, name: kept?.name || 'Loaded log' });
         setConnections(discoverConnections(text, read('fixify-correlation-connections-config') || []));
         setLinks(savedLinks);
@@ -85,6 +86,7 @@ export default function MultiHopPage() {
   }, [ready, log]);
 
   const load = (text, name) => {
+    touched.current = true;
     const next = text.trim() ? { text, name } : null;
     setLog(next);
     setConnections((prev) => (next ? discoverConnections(text, prev) : []));

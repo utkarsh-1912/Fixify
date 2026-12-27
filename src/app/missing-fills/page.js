@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRightLeft, Download, Network, RotateCcw, Search, Timer } from 'lucide-react';
 import Chips from '@/components/Chips';
@@ -86,6 +86,7 @@ export default function MissingFillsPage() {
   const messages = useMemo(() => (log ? log.text.split('\n').filter((l) => l.includes('8=FIX')).length : 0), [log]);
   const set = (changes) => setSettings((s) => ({ ...s, ...changes }));
 
+  const touched = useRef({}); // what the user loaded before the saved copy was read; that must stay
   useEffect(() => {
     let active = true;
     (async () => {
@@ -100,12 +101,12 @@ export default function MissingFillsPage() {
       const kept = session?.rawText ? { text: session.rawText, name: 'Loaded log' } : (await loadRemembered('missing-fills')) || (older ? { text: older, name: read('fixify_fix_name') || 'Loaded log' } : null);
       if (!active) return;
       const saved = readBlotter(read('fixify_blotter_raw') || '', read('fixify_blotter_name') || 'Blotter');
-      setLog(kept);
+      if (!touched.current.log) setLog(kept);
       // Which sessions were left out. It used to be saved the other way round, as the ones chosen.
       const chosen = read('fixify_selected_sessions', JSON.parse);
-      setHidden(read('fixify_fills_hidden_sessions', JSON.parse) || (chosen?.length ? Object.fromEntries(findSessions(kept?.text || '').map((s) => [s, !chosen.includes(s)])) : {}));
-      setBlotter(saved);
-      if (saved) setMappings(read('fixify_blotter_columns', JSON.parse) || detectColumns(saved.headers));
+      if (!touched.current.log) setHidden(read('fixify_fills_hidden_sessions', JSON.parse) || (chosen?.length ? Object.fromEntries(findSessions(kept?.text || '').map((s) => [s, !chosen.includes(s)])) : {}));
+      if (!touched.current.blotter) setBlotter(saved);
+      if (saved && !touched.current.blotter) setMappings(read('fixify_blotter_columns', JSON.parse) || detectColumns(saved.headers));
       set(Object.fromEntries(Object.entries(SAVED).map(([key, [name, parse]]) => [key, read(name, parse) ?? DEFAULTS[key]])));
       setReady(true);
     })();
@@ -130,12 +131,14 @@ export default function MissingFillsPage() {
 
   const clearResults = () => { setFound(null); setSelected(null); };
   const loadBlotter = (text, name) => {
+    touched.current.blotter = true;
     const next = readBlotter(text, name);
     setBlotter(next);
     setMappings(next ? detectColumns(next.headers) : {});
     clearResults();
   };
   const loadLog = (text, name) => {
+    touched.current.log = true;
     setLog(text.trim() ? { text, name } : null);
     setHidden({});
     clearResults();

@@ -72,3 +72,24 @@ test('sanitizer: stand-ins need a secret and stay the same for the same value', 
   expect(senders).toHaveLength(2);
   expect(senders[0]).toBe(senders[1]);
 });
+
+for (const route of ['/missing-fills', '/correlation']) {
+  test(`${route}: a sample loaded before the saved log was read is kept`, async ({ page }) => {
+    // Reading the saved log is held back, as on a slow computer.
+    await page.addInitScript(() => {
+      const open = indexedDB.open.bind(indexedDB);
+      indexedDB.open = (...args) => {
+        const request = open(...args);
+        let handler = null;
+        Object.defineProperty(request, 'onsuccess', { set: (f) => { handler = f; }, get: () => handler });
+        request.addEventListener('success', (e) => setTimeout(() => handler?.call(request, e), 1500));
+        return request;
+      };
+    });
+    await page.goto(route);
+    await page.getByRole('button', { name: 'Load sample' }).click();
+    await expect(page.getByText('Sample log').first()).toBeVisible();
+    await page.waitForTimeout(2500);
+    await expect(page.getByText('Sample log').first()).toBeVisible();
+  });
+}

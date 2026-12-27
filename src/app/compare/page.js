@@ -113,7 +113,7 @@ export default function ComparePage() {
         )}
       </>}
       right={activeTag && <TagDetailsModal docked {...activeTag} isOpen onClose={() => setActiveTag(null)} onTagSelect={(tag) => setActiveTag({ ...activeTag, tag })} />}
-      rightTitle={null}
+      rightTitle={activeTag ? `Tag ${activeTag.tag}` : 'Field'}
       onCloseRight={() => setActiveTag(null)}
     >
       {(byMessage ? pairs.length === 0 : !files) && (

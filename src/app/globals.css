@@ -748,7 +748,8 @@ body.theme-matrix .matrix-mono-text {
 }
 
 /* ─── Pop-ups: a soft veil and one large rounded card ───────────────────── */
-.fx-overlay.fx-overlay { background: color-mix(in srgb, var(--background) 60%, rgb(0 0 0 / 0.45)); backdrop-filter: blur(10px); }
+/* A pop-up opened inside a pane must not take the spacing meant for panels: that left a strip uncovered at the top. */
+.fx-overlay.fx-overlay { margin: 0 !important; background: rgb(0 0 0 / 0.38); backdrop-filter: blur(3px); }
 .fx-overlay > .absolute.inset-0 { background: transparent; backdrop-filter: none; }
 .fx-overlay > .rounded-xl { border-radius: var(--radius-xl); box-shadow: 0 24px 64px -12px rgb(0 0 0 / 0.28); }
 

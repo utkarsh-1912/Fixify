@@ -19,6 +19,7 @@ Logs are analysed in the browser. The few features that need a server or an outs
 | Investigate | **Missing Fills** | `/missing-fills` | Reconcile execution reports in a FIX log against your trade blotter. |
 | Investigate | **Orders and Sessions** | `/orders` | See where every order in a log ended up, and find gaps, resends and silent periods on the connection. |
 | Investigate | **Counterparty Twin** | `/twin` | Learn why a broker or venue rejects orders from past logs, and check an order before you send it. |
+| Investigate | **Certification Checklist** | `/certification` | Check a log against a broker's certification or conformance tests, and see what failed or is still to do. |
 | Investigate | **FIX Security Auditor** | `/security-auditor` | Scan logs for exposed credentials, replays, sequence problems and injection, with fixes. |
 | Investigate | **Flowchart Maker** | `/flowchart` | Draw a log as a sequence of messages, or build and export your own flowchart. |
 | Investigate | **FIXi Interpreter** | `/interpreter` | Ask about FIX fields, messages and your loaded log. Works without an AI key. |

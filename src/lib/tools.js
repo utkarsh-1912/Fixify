@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowRightLeft, BookOpen, Braces, Brain, ClipboardList, Cpu, FileCog, Fingerprint, GitCompare, Globe2, Layers, LayoutGrid,
+  Activity, ArrowRightLeft, BadgeCheck, BookOpen, Braces, Brain, ClipboardList, Cpu, FileCog, Fingerprint, GitCompare, Globe2, Layers, LayoutGrid,
   LineChart, MessageSquare, Network, PenTool, Radio, ScanEyeIcon, ShieldAlert, Shredder, Terminal, UserCog, Waypoints,
 } from 'lucide-react';
 
@@ -22,6 +22,7 @@ export const TOOL_GROUPS = [
       { href: '/correlation', label: 'Multi-Hop Tracker', icon: Waypoints, short: 'Correlation', desc: 'Follow each order across several systems and see where time was spent.' },
       { href: '/missing-fills', label: 'Missing Fills', icon: ArrowRightLeft, short: 'Fills', desc: 'Reconcile execution reports in a FIX log against your trade blotter.' },
       { href: '/twin', label: 'Counterparty Twin', icon: Fingerprint, short: 'Twin', desc: 'Learn why a broker or venue rejects orders from past logs, and check an order before you send it.' },
+      { href: '/certification', label: 'Certification Checklist', icon: BadgeCheck, short: 'Certify', desc: 'Check a log against a broker\'s certification or conformance tests, and see what failed or is still to do.' },
       { href: '/security-auditor', label: 'FIX Security Auditor', icon: ShieldAlert, short: 'Security', desc: 'Scan logs for exposed credentials, replays, sequence problems and injection, with fixes.' },
       { href: '/flowchart', label: 'Flowchart Maker', icon: Network, short: 'Flow', desc: 'Draw a log as a sequence of messages, or build and export your own flowchart.' },
       { href: '/interpreter', label: 'FIXi Interpreter', icon: Brain, short: 'FIXi AI', desc: 'Ask about FIX fields, messages and your loaded log. Works without an AI key.' },

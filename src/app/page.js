@@ -3,20 +3,7 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
-import {
-  FileText,
-  Trash2,
-  AlertTriangle,
-  CheckCircle,
-  ArrowRightLeft,
-  ArrowUpDown,
-  Download,
-  Search,
-  ChevronDown,
-  ChevronRight,
-  RefreshCw,
-  X,
-} from 'lucide-react';
+import { FileText, Trash2, ArrowRightLeft, ArrowUpDown, Download, ChevronDown, RefreshCw, X } from 'lucide-react';
 import {
   extractTimestamp,
   getTagValue,
@@ -25,19 +12,19 @@ import {
 } from "@/lib/fixParser";
 import TagDetailsModal from "@/components/TagDetailsModal";
 import ErrorAnalyticsModal from "@/components/ErrorAnalyticsModal";
-import SohVisualizer from "@/components/SohVisualizer";
 import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
 import { clearSharedLog, loadLogFiles, loadPastedLog, saveFilesLog, savePastedLog } from "@/lib/sharedLog";
 import LogTextarea from "@/components/LogTextarea";
 import Dialog from '@/components/Dialog';
 import MessageList from '@/components/logs/MessageList';
+import MessagePanel from '@/components/logs/MessagePanel';
+import IdHistory from '@/components/logs/IdHistory';
 import SearchBox from '@/components/SearchBox';
 import SampleButton from '@/components/SampleButton';
 import Tabs from '@/components/Tabs';
-import { OrderTimeline, SequenceFlow, useOrderFlow } from '@/components/logs/OrderFlow';
+import { SequenceFlow, useOrderFlow } from '@/components/logs/OrderFlow';
 import { freeName, mergeByTime } from '@/lib/orderFlow';
 import { useStoredState } from '@/lib/useStoredState';
-import Overlay from '@/components/Overlay';
 import { ArrowRight, FileCog, Plus } from 'lucide-react';
 import { Field } from '@/components/Option';
 import Link from 'next/link';
@@ -139,7 +126,7 @@ export default function LogsProcessorPage() {
   const [activeErrorType, setActiveErrorType] = useState(null); // 'checksum', 'length' or null
   const [isClOrdChainModalOpen, setIsClOrdChainModalOpen] = useState(false);
   const [editingSource, setEditingSource] = useState(false);
-  const [showDetailPayload, setShowDetailPayload] = useState(false);
+  const [notice, setNotice] = useState('');
 
   const [openFiles, setOpenFiles] = useState({});
   const [highlightedLineId, setHighlightedLineId] = useState(null);
@@ -218,41 +205,12 @@ export default function LogsProcessorPage() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [activeTag, setActiveTag] = useState(null);
 
-  // Tag Breakdown Table Search States
-  const [tagSearchQuery, setTagSearchQuery] = useState("");
-  const [showTagSearch, setShowTagSearch] = useState(false);
-
-  // Derived state: filtered tags based on search query
   // Parsed lines are stored in light mode (no per-tag names); the full tag list is built only for the
   // single message being inspected.
   const selectedTagList = useMemo(
     () => (selectedLineInfo ? validateFIXMessage(selectedLineInfo.content, delimiter)?.tagList || [] : []),
     [selectedLineInfo, delimiter]
   );
-  const displayedTags = (() => {
-    const allTags = selectedTagList;
-    if (!tagSearchQuery.trim()) return allTags;
-    const query = tagSearchQuery.toLowerCase().trim();
-    return allTags.filter((t) => {
-      const tagStr = String(t.tag).toLowerCase();
-      const nameStr = String(t.name || "").toLowerCase();
-      const valStr = String(t.val || "").toLowerCase();
-      const meaningStr = String(t.meaning || "").toLowerCase();
-      return (
-        tagStr.includes(query) ||
-        nameStr.includes(query) ||
-        valStr.includes(query) ||
-        meaningStr.includes(query)
-      );
-    });
-  })();
-
-  // Reset tag search when the selected message changes
-  useEffect(() => {
-    setTagSearchQuery("");
-    setShowTagSearch(false);
-  }, [selectedLineInfo?.id]);
-
   // If no files are present in file mode, automatically clear/reset stats to return to default UI
   useEffect(() => {
     if (inputMode === 'file' && files.length === 0 && stats.totalMessages > 0) {
@@ -465,6 +423,7 @@ export default function LogsProcessorPage() {
   const onDrop = useCallback((acceptedFiles) => {
     if (acceptedFiles.length === 0) return;
     setIsProcessing(true);
+    setNotice('');
     setParsingProgress(0);
 
     const tempFiles = [];
@@ -484,7 +443,7 @@ export default function LogsProcessorPage() {
 
       const file = acceptedFiles[fileIndex];
       if (file.size > MAX_FILE_BYTES) {
-        alert(`"${file.name}" is ${(file.size / (1024 * 1024)).toFixed(0)} MB; the limit is ${MAX_FILE_BYTES / (1024 * 1024)} MB. Split the log first.`);
+        setNotice((n) => `${n} "${file.name}" is ${(file.size / (1024 * 1024)).toFixed(0)} MB; the limit is ${MAX_FILE_BYTES / (1024 * 1024)} MB. Split the log first.`.trim());
         fileIndex++;
         processNextFile();
         return;
@@ -510,7 +469,7 @@ export default function LogsProcessorPage() {
         });
       };
       reader.onerror = () => {
-        alert(`Could not read "${file.name}".`);
+        setNotice((n) => `${n} Could not read "${file.name}".`.trim());
         fileIndex++;
         processNextFile();
       };
@@ -528,6 +487,7 @@ export default function LogsProcessorPage() {
   };
 
   const clearAll = () => {
+    setNotice('');
     setEditingSource(false);
     setFiles([]);
     setPastedText('');
@@ -814,7 +774,6 @@ export default function LogsProcessorPage() {
   const pickLinked = (m, source) => {
     lastClickSourceRef.current = source;
     setSelectedLineInfo(files.flatMap((f) => f.parsedLines).find((l) => l.id === m.id) || m);
-    setShowDetailPayload(false);
   };
   const merged = files.length > 1 && layout === 'merged';
   const lists = useMemo(() => (merged ? [{ name: MERGED, parsedLines: mergeByTime(files, sortOrder) }] : files), [files, merged, sortOrder]);
@@ -972,308 +931,19 @@ export default function LogsProcessorPage() {
       </>}
       left={<>
         {sourceBox}
+        {notice && <section aria-label="Notice"><p role="alert" className="text-sm text-bad">{notice}</p></section>}
         {fileList}
         {settings}
       </>}
       leftFooter={processButton}
       right={selectedLineInfo && (
-        <Overlay docked>
-        <div
-          className="flex flex-col"
-          style={{
-            background: 'var(--card)',
-            borderLeft: '1px solid var(--border)',
-          }}
-        >
-          {/* Inspector header */}
-          <div
-            className="flex items-center justify-between px-2.5 py-2"
-            style={{ borderBottom: '1px solid var(--border)' }}
-          >
-            <div>
-              <h3 className="text-base font-bold" style={{ color: 'var(--foreground)' }}>
-                Message details
-              </h3>
-              <p className="text-xs font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                {selectedLineInfo.validation?.msgTypeName || selectedLineInfo.msgType || 'Unknown type'}, sequence {selectedLineInfo.validation?.msgSeqNum || 'unknown'}{files.length > 1 && files.find((f) => f.parsedLines.some((l) => l.id === selectedLineInfo.id)) && `, ${files.find((f) => f.parsedLines.some((l) => l.id === selectedLineInfo.id)).name}`}
-              </p>
-            </div>
-            <button
-              onClick={() => setSelectedLineInfo(null)}
-              className="fx-icon-btn"
-              title="Close"
-              aria-label="Close message details"
-            >
-              <X aria-hidden="true" />
-            </button>
-          </div>
-
-          {/* Tab Selector */}
-          {(selectedLineInfo.clOrdID || selectedLineInfo.validation?.tags?.['37'] || selectedLineInfo.validation?.tags?.['70'] || selectedLineInfo.validation?.tags?.['72'] || selectedLineInfo.validation?.tags?.['23'] || selectedLineInfo.validation?.tags?.['26']) && (
-            <div className="fx-tab-group m-3 mb-0 shrink-0">
-              <button
-                className={`fx-tab flex-1 justify-center ${inspectorTab === 'details' ? 'active' : ''}`}
-                onClick={() => setInspectorTab('details')}
-              >
-                Details
-              </button>
-              <button
-                className={`fx-tab flex-1 justify-center ${inspectorTab === 'lifecycle' ? 'active' : ''}`}
-                onClick={() => setInspectorTab('lifecycle')}
-              >
-                Timeline
-              </button>
-              <button
-                className={`fx-tab flex-1 justify-center ${inspectorTab === 'sequence' ? 'active' : ''}`}
-                onClick={() => setInspectorTab('sequence')}
-              >
-                Sequence flow
-              </button>
-            </div>
-          )}
-
-          <div className="flex-1 overflow-y-auto px-2.5 py-3.5 space-y-4">
-            {inspectorTab === 'details' ? (
-              <>
-                {/* Validation status */}
-                <div>
-                  <p className="fx-section-label mb-2">Checks</p>
-                  {selectedLineInfo.validation?.errors?.length > 0 ? (
-                    <div
-                      className="p-3 rounded-xl space-y-2"
-                      style={{ background: 'color-mix(in srgb, var(--bad) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--bad) 20%, transparent)' }}
-                    >
-                      <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--bad)' }}>
-                        <AlertTriangle className="h-4 w-4" /> This message has errors
-                      </div>
-                      <ul className="text-xs space-y-1 font-mono" style={{ color: 'var(--bad)' }}>
-                        {selectedLineInfo.validation.errors.map((err, idx) => (
-                          <li key={idx}>· {err}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : (
-                    <div
-                      className="p-3 rounded-xl flex items-center gap-2 text-xs font-semibold"
-                      style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)', color: 'var(--primary)' }}
-                    >
-                      <CheckCircle className="h-4 w-4" /> Checksum and length are correct
-                    </div>
-                  )}
-                </div>
-
-                {/* Meta grid */}
-                {(() => {
-                  const fallbackIds = [];
-                  if (selectedLineInfo.clOrdID) {
-                    fallbackIds.push({ label: "ClOrdID (Tag 11)", value: selectedLineInfo.clOrdID });
-                  } else {
-                    const tags = selectedLineInfo.validation?.tags || {};
-                    if (tags['70']) fallbackIds.push({ label: "AllocID (Tag 70)", value: tags['70'] });
-                    if (tags['72']) fallbackIds.push({ label: "RefAllocID (Tag 72)", value: tags['72'] });
-                    if (tags['23']) fallbackIds.push({ label: "IOIid (Tag 23)", value: tags['23'] });
-                    if (tags['26']) fallbackIds.push({ label: "IOIRefID (Tag 26)", value: tags['26'] });
-                    if (tags['37']) fallbackIds.push({ label: "OrderID (Tag 37)", value: tags['37'] });
-                    if (tags['117']) fallbackIds.push({ label: "QuoteID (Tag 117)", value: tags['117'] });
-                    if (tags['17']) fallbackIds.push({ label: "ExecID (Tag 17)", value: tags['17'] });
-                    if (fallbackIds.length === 0) {
-                      fallbackIds.push({ label: "ClOrdID (Tag 11)", value: "N/A" });
-                    }
-                  }
-                  return (
-                    <div
-                      className="grid grid-cols-2 gap-4 p-3 rounded-xl text-xs font-mono"
-                      style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
-                    >
-                      <div>
-                        <span className="block mb-0.5" style={{ color: 'var(--text-muted)' }}>Sent at</span>
-                        <span className="font-semibold" style={{ color: 'var(--foreground)' }}>
-                          {(() => {
-                            const ts = selectedLineInfo.timestampObj instanceof Date 
-                              ? selectedLineInfo.timestampObj 
-                              : new Date(selectedLineInfo.timestampObj);
-                            return isNaN(ts.getTime()) || ts.getTime() === 0 ? 'N/A' : ts.toISOString();
-                          })()}
-                        </span>
-                      </div>
-                      {fallbackIds.map((item, idx) => (
-                        <div key={idx}>
-                          <span className="block mb-0.5" style={{ color: 'var(--text-muted)' }}>{item.label}</span>
-                          <span className="font-semibold break-all text-[var(--foreground)]">
-                            {item.value}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })()}
-
-                {/* Tags table */}
-                <div>
-                  <div className="flex items-center justify-between gap-4 mb-2 select-none">
-                    <p className="fx-section-label">
-                      Fields ({selectedTagList.length})
-                    </p>
-                    
-                    {/* Search Trigger / Bar */}
-                    <div className="flex items-center gap-1">
-                      {showTagSearch ? (
-                        <div 
-                          className="flex items-center p-0.5 rounded-lg border animate-in slide-in-from-right-2 duration-150"
-                          style={{
-                            backgroundColor: 'var(--background)',
-                            borderColor: 'var(--border)'
-                          }}
-                        >
-                          <Search className="h-3 w-3 ml-1.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                          <input
-                            type="text"
-                            value={tagSearchQuery}
-                            onChange={(e) => {
-                              setTagSearchQuery(e.target.value);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Escape') {
-                                e.preventDefault();
-                                setTagSearchQuery("");
-                                setShowTagSearch(false);
-                              }
-                            }}
-                            placeholder="Find tag / name..."
-                            className="bg-transparent border-none text-xs font-sans outline-none px-1 w-28 py-0.5"
-                            style={{
-                              color: 'var(--foreground)'
-                            }}
-                            autoFocus
-                          />
-                          
-                          {tagSearchQuery.trim() && (
-                            <span 
-                              className="text-xs font-mono shrink-0 px-1.5 border-l"
-                              style={{ 
-                                color: displayedTags.length > 0 ? 'var(--text-muted)' : 'var(--bad)',
-                                borderColor: 'var(--border)'
-                              }}
-                            >
-                              {displayedTags.length} {displayedTags.length === 1 ? 'match' : 'matches'}
-                            </span>
-                          )}
-
-                          <button 
-                            onClick={() => {
-                              setTagSearchQuery("");
-                              setShowTagSearch(false);
-                            }} 
-                            className="fx-icon-btn shrink-0"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => setShowTagSearch(true)}
-                          title="Search Fields"
-                          className="fx-icon-btn"
-                        >
-                          <Search className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="overflow-x-auto rounded-xl" style={{ border: '1px solid var(--border)' }}>
-                    <table className="fx-table fx-table-compact min-w-[320px]">
-                      <thead>
-                        <tr>
-                          <th>Tag</th>
-                          <th>Field Name</th>
-                          <th>Value</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {displayedTags.length > 0 ? (
-                          displayedTags.map((t, idx) => {
-                            const isCrucial = ['8', '9', '35', '11', '10', '52', '90052'].includes(t.tag);
-                            return (
-                              <tr
-                                key={idx}
-                                onClick={() => setActiveTag(t.tag)}
-                                style={{
-                                  borderBottom: '1px solid var(--border-subtle)',
-                                  background: isCrucial
-                                    ? 'var(--primary-faint)'
-                                    : 'transparent',
-                                  cursor: 'pointer',
-                                  transition: 'all 0.2s ease'
-                                }}
-                                className="hover:bg-[var(--card-hover)] "
-                              >
-                                <td
-                                  className="font-bold"
-                                  style={{ color: isCrucial ? 'var(--primary)' : 'var(--foreground)' }}
-                                >
-                                  {t.tag}
-                                </td>
-                                <td style={{ color: 'var(--text-muted)' }}>
-                                  {t.name}
-                                </td>
-                                <td className="truncate max-w-[130px]" style={{ color: 'var(--foreground)' }} title={t.val}>
-                                  {t.meaning !== t.val ? (
-                                    <span
-                                      className="underline decoration-dotted"
-                                      style={{ color: 'var(--primary)' }}
-                                      title={`Mapped: ${t.meaning}`}
-                                    >
-                                      {t.val}
-                                    </span>
-                                  ) : t.val}
-                                </td>
-                              </tr>
-                            );
-                          })
-                        ) : (
-                          <tr>
-                            <td colSpan={3} className="py-4 text-center text-[var(--text-muted)]" style={{ color: 'var(--text-muted)' }}>
-                              No matching fields found.
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </>
-            ) : inspectorTab === 'lifecycle' ? (
-              <OrderTimeline flow={flow} selected={selectedLineInfo} onSelect={(m) => pickLinked(m, 'timeline')} onChain={() => setIsClOrdChainModalOpen(true)} />
-            ) : (
-              <SequenceFlow flow={flow} selected={selectedLineInfo} onSelect={(m) => pickLinked(m, 'sequence')} onChain={() => setIsClOrdChainModalOpen(true)} onExpand={() => setIsFlowExpanded(true)} />
-            )}
-          </div>
-
-          {/* Raw message */}
-          <div className="px-3 py-2" style={{ borderTop: '1px solid var(--border)' }}>
-            <button
-              className="flex items-center gap-1.5 w-full text-left mb-1"
-              onClick={() => setShowDetailPayload(p => !p)}
-            >
-              {showDetailPayload
-                ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
-                : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-              }
-              <p className="fx-section-label">Raw message</p>
-            </button>
-            {showDetailPayload && (
-              <div
-                className="p-2.5 rounded-lg text-xs break-all font-mono max-h-20 overflow-y-auto"
-                style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
-              >
-                <SohVisualizer content={selectedLineInfo.content} delimiter={delimiter} />
-              </div>
-            )}
-          </div>
-        </div>
-        </Overlay>
+        <MessagePanel
+          line={selectedLineInfo} fields={selectedTagList} delimiter={delimiter} flow={flow} view={inspectorTab} onView={setInspectorTab}
+          file={files.length > 1 ? files.find((f) => f.parsedLines.some((l) => l.id === selectedLineInfo.id))?.name : undefined}
+          onTag={setActiveTag} onPick={pickLinked} onChain={() => setIsClOrdChainModalOpen(true)} onExpand={() => setIsFlowExpanded(true)}
+        />
       )}
-      rightTitle={null}
+      rightTitle="Message details"
       onCloseRight={() => setSelectedLineInfo(null)}
     >
 
@@ -1379,148 +1049,8 @@ export default function LogsProcessorPage() {
 
       {/* Client Order ID Chain Modal */}
       {isClOrdChainModalOpen && (
-        <ClOrdIdChainModal
-          isOpen={isClOrdChainModalOpen}
-          onClose={() => setIsClOrdChainModalOpen(false)}
-          chain={getClOrdChain()}
-        />
+        <IdHistory sessions={getClOrdChain()} onClose={() => setIsClOrdChainModalOpen(false)} />
       )}
     </Workspace>
-  );
-}
-
-function ClOrdIdChainModal({ isOpen, onClose, chain: sessionsData }) {
-  if (!isOpen) return null;
-  return (
-    <Dialog title="How the IDs changed" subtitle="Grouped by trading session" onClose={onClose}>
-      {sessionsData.length === 0 ? (
-        <p className="text-xs text-center italic text-[var(--text-muted)]">No trading sessions found.</p>
-      ) : (
-        sessionsData.map((session) => (
-          <div 
-            key={session.sessionKey}
-            className="space-y-4 p-3 rounded-xl border"
-            style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-          >
-            {/* Session Header */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-dashed" style={{ borderColor: 'var(--border)' }}>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[var(--primary)]" />
-                <span className="text-xs font-bold font-mono text-[var(--foreground)] break-all max-w-[200px] sm:max-w-xs">
-                  {session.sessionKey}
-                </span>
-              </div>
-              <div className="text-xs font-mono text-[var(--text-muted)] bg-[var(--card)] px-2 py-0.5 rounded border border-[var(--border)]">
-                Cycle: <strong className="text-[var(--primary)] font-bold">{session.transitionsCount}</strong> transitions · <strong className="text-[var(--foreground)]">{session.totalMessages}</strong> total msgs
-              </div>
-            </div>
-
-            {/* Session Timeline */}
-            <div className="relative pl-5 border-l space-y-4 ml-1.5" style={{ borderColor: 'var(--border)' }}>
-              {session.chain.map((step, idx) => {
-                if (step.type === 'transition') {
-                  return (
-                    <div key={step.id} className="relative">
-                      {/* Bullet */}
-                      <div 
-                        className="absolute -left-[25px] top-1.5 w-2 h-2 rounded-full border" 
-                        style={{ background: 'var(--primary)', borderColor: 'var(--primary-border)' }}
-                      />
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between text-xs font-mono">
-                          <span className="font-extrabold text-[var(--primary)]">{step.msgTypeName} ({step.msgType})</span>
-                          <span style={{ color: 'var(--text-muted)' }}>Seq: {step.seq}</span>
-                        </div>
-                        <div className="text-xs font-mono p-2.5 rounded-lg border space-y-1" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-                          {step.msgType === '6' ? (
-                            <>
-                              {step.ioiRefID && (
-                                <div className="flex justify-between gap-2">
-                                  <span style={{ color: 'var(--text-muted)' }}>IOIRefID (26):</span>
-                                  <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)', opacity: 0.8 }}>{step.ioiRefID}</span>
-                                </div>
-                              )}
-                              {step.ioiID && (
-                                <div className="flex justify-between gap-2">
-                                  <span style={{ color: 'var(--text-muted)' }}>IOIid (23):</span>
-                                  <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)' }}>{step.ioiID}</span>
-                                </div>
-                              )}
-                              {step.ioiTransType && (
-                                <div className="flex justify-between gap-2">
-                                  <span style={{ color: 'var(--text-muted)' }}>IOITransType (28):</span>
-                                  <span className="font-bold select-all break-all text-right" style={{ color: 'var(--primary)' }}>
-                                    {step.ioiTransType === 'N' ? 'New (N)' : step.ioiTransType === 'R' ? 'Replace (R)' : step.ioiTransType === 'C' ? 'Cancel (C)' : step.ioiTransType}
-                                  </span>
-                                </div>
-                              )}
-                            </>
-                          ) : step.msgType === 'J' || step.msgType === 'AS' || step.allocID || step.refAllocID ? (
-                            <>
-                              {step.refAllocID && (
-                                <div className="flex justify-between gap-2">
-                                  <span style={{ color: 'var(--text-muted)' }}>RefAllocID (72):</span>
-                                  <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)', opacity: 0.8 }}>{step.refAllocID}</span>
-                                </div>
-                              )}
-                              {step.allocID && (
-                                <div className="flex justify-between gap-2">
-                                  <span style={{ color: 'var(--text-muted)' }}>AllocID (70):</span>
-                                  <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)' }}>{step.allocID}</span>
-                                </div>
-                              )}
-                            </>
-                          ) : (
-                            <>
-                              {step.origClOrd && (
-                                <div className="flex justify-between gap-2">
-                                  <span style={{ color: 'var(--text-muted)' }}>OrigClOrdID (41):</span>
-                                  <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)', opacity: 0.8 }}>{step.origClOrd}</span>
-                                </div>
-                              )}
-                              {step.clOrd && (
-                                <div className="flex justify-between gap-2">
-                                  <span style={{ color: 'var(--text-muted)' }}>ClOrdID (11):</span>
-                                  <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)' }}>{step.clOrd}</span>
-                                </div>
-                              )}
-                            </>
-                          )}
-                        </div>
-                        <div className="text-xs text-right font-mono text-[var(--text-muted)]">
-                          {(() => {
-                            const ts = step.timestamp instanceof Date ? step.timestamp : new Date(step.timestamp);
-                            return isNaN(ts.getTime()) ? 'N/A' : ts.toISOString().split('T')[1].replace('Z', '');
-                          })()}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                } else if (step.type === 'summary') {
-                  return (
-                    <div key={idx} className="relative py-1">
-                      {/* Connector Line overlaying the left border */}
-                      <div className="absolute -left-[21px] top-0 bottom-0 border-l border-dashed border-[var(--border)] w-0" />
-                      <div 
-                        className="text-xs font-mono px-2.5 py-1.5 rounded-lg border flex items-center justify-between text-[var(--text-muted)] bg-[var(--background)] border-dashed"
-                        style={{ borderColor: 'var(--border)' }}
-                      >
-                        <span>
-                          {step.totalCount} message{step.totalCount === 1 ? '' : 's'} in between
-                        </span>
-                        <span className="text-xs bg-[var(--card)] px-1.5 py-0.5 rounded border border-[var(--border)] font-bold">
-                          {step.execCount} execution{step.execCount === 1 ? '' : 's'}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                }
-                return null;
-              })}
-            </div>
-          </div>
-        ))
-      )}
-    </Dialog>
   );
 }

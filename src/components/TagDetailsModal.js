@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X, BookOpen, Layers, Info, Hash, ArrowRight } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { getCustomDialect } from '@/lib/dialect';
 import { FIX_DICTS } from '@/lib/fixVersions';
 import fixDescriptions from '@/data/fix-description.json';
-import Overlay from '@/components/Overlay';
+import Dialog from '@/components/Dialog';
+import SearchBox from '@/components/SearchBox';
+import { PaneSection } from '@/components/Workspace';
 
 
 // Helper to parse simple markdown formatting: **bold**, *italic*, `code`, and newlines
@@ -17,17 +19,11 @@ function formatRichText(text) {
     const splitParts = line.split(tokenRegex);
     const formattedLine = splitParts.map((part, partIdx) => {
       if (part.startsWith('**') && part.endsWith('**')) {
-        return <strong key={partIdx} className="font-extrabold" style={{ color: 'var(--foreground)' }}>{part.slice(2, -2)}</strong>;
+        return <strong key={partIdx} className="font-semibold text-[var(--foreground)]">{part.slice(2, -2)}</strong>;
       }
-      if (part.startsWith('*') && part.endsWith('*')) {
-        return <em key={partIdx} className="italic opacity-90" style={{ color: 'var(--foreground)' }}>{part.slice(1, -1)}</em>;
-      }
+      if (part.startsWith('*') && part.endsWith('*')) return <em key={partIdx}>{part.slice(1, -1)}</em>;
       if (part.startsWith('`') && part.endsWith('`')) {
-        return (
-          <code key={partIdx} className="px-1.5 py-0.5 rounded border font-mono text-xs" style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)', color: 'var(--primary)' }}>
-            {part.slice(1, -1)}
-          </code>
-        );
+        return <code key={partIdx} className="rounded border border-[var(--border)] px-1 py-0.5 font-mono text-[0.9em]">{part.slice(1, -1)}</code>;
       }
       return part;
     });
@@ -103,218 +99,69 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
     normalize(val.description).includes(normalize(enumSearch))
   );
 
-  return (
-    <Overlay docked={docked} onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
-      <div
-        className="fx-dialog max-w-xl"
-        onClick={(e) => e.stopPropagation()}
-        style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-      >
-        {/* Header */}
-        <div
-          className="px-3 py-4 flex justify-between items-center shrink-0"
-          style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
+  const compared = val1 !== undefined && val2 !== undefined;
+  const heading = `Tag ${tagStr}`;
+  const body = (
+    <>
+      <section aria-label="Field" className="space-y-2">
+        <h3 className="break-words text-lg font-semibold leading-snug tracking-tight">{tagName}</h3>
+        <p className="flex flex-wrap gap-1.5 text-xs text-[var(--text-muted)]">
+          {[tagType, version, isCustomDialectField && 'Custom dictionary'].filter(Boolean).map((t) => <span key={t} className="rounded-md bg-[var(--primary-faint)] px-2 py-0.5">{t}</span>)}
+        </p>
+        <p className="text-sm leading-relaxed">{formatRichText(description)}</p>
+        {note && <p className="text-sm leading-relaxed text-[var(--text-muted)]">{formatRichText(note)}</p>}
+      </section>
+
+      {relatedTags.length > 0 && (
+        <PaneSection title="Related fields">
+          <div className="flex flex-wrap gap-1.5">
+            {relatedTags.map((t) => (
+              <button key={t} type="button" onClick={() => onTagSelect?.(t)} disabled={!onTagSelect} className="fx-btn-secondary fx-btn-sm">
+                {t} <span className="text-[var(--text-muted)]">{dictData?.fields?.find((f) => String(f.tag) === String(t))?.name}</span>
+              </button>
+            ))}
+          </div>
+        </PaneSection>
+      )}
+
+      {compared && (
+        <PaneSection title="In the two messages">
+          <table className="fx-table fx-table-compact">
+            <thead><tr><th>Message</th><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              {[['1', val1, mappedVal1], ['2', val2, mappedVal2]].map(([n, value, meaning]) => (
+                <tr key={n}><td>{n}</td><td className="break-all font-semibold text-[var(--foreground)]">{value ?? 'Not sent'}</td><td>{meaning ?? ''}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </PaneSection>
+      )}
+      {!compared && val1 !== undefined && (
+        <PaneSection title="In this message">
+          <p className="break-all text-sm"><span className="font-semibold">{val1}</span>{mappedVal1 && mappedVal1 !== val1 && <span className="text-[var(--text-muted)]"> {mappedVal1}</span>}</p>
+        </PaneSection>
+      )}
+      {!compared && enums.length > 0 && (
+        <PaneSection
+          title={`Allowed values (${enumSearch.trim() ? `${filteredEnums.length} of ${enums.length}` : enums.length})`}
+          actions={enums.length > 5 && <SearchBox label="Find a value" placeholder="Value or meaning" value={enumSearch} onChange={setEnumSearch} className="w-44" />}
         >
-          <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--foreground)' }}>
-            <BookOpen className="h-4 w-4" style={{ color: 'var(--primary)' }} />
-            <span>Tag Specification</span>
-          </div>
-          <button
-            onClick={onClose}
-            title="Close" aria-label="Close" className="fx-icon-btn"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="p-3 overflow-y-auto flex-1 space-y-5">
-          {/* Main Info Header */}
-          <div className="flex items-start justify-between gap-4">
-            <div className="space-y-1">
-              <h2 className="text-xl font-extrabold tracking-tight flex items-baseline gap-2" style={{ color: 'var(--foreground)' }}>
-                <span className="text-[var(--primary)] font-mono">Tag {tagStr}</span>
-                <span className="text-lg font-bold">{tagName}</span>
-              </h2>
-              <div className="flex items-center gap-2 pt-1">
-                <span className="text-xs font-bold bg-[var(--card)] text-[var(--text-muted)] px-2 py-0.5 rounded border border-[var(--border)] ">
-                  {tagType}
-                </span>
-                <span className="text-xs font-bold bg-[var(--primary-faint)] text-[var(--primary)] px-2 py-0.5 rounded border border-[var(--primary-border)]">
-                  {version}
-                </span>
-                {isCustomDialectField && (
-                  <span className="text-xs font-bold bg-warn/10 text-warn px-2 py-0.5 rounded border border-warn/30">
-                    Custom Dialect
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Description */}
-          <div className="space-y-2">
-            <p className="fx-section-label flex items-center gap-1.5 text-[var(--text-muted)] font-mono text-xs">
-              <Info className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-              Definition
-            </p>
-            <p className="text-sm leading-relaxed text-[var(--text-muted)] ">
-              {formatRichText(description)}
-            </p>
-          </div>
-
-          {/* Note if any */}
-          {note && (
-            <div 
-              className="p-3 rounded-xl border space-y-1 text-xs"
-              style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)' }}
-            >
-              <p className="font-bold text-[var(--primary)] text-xs">Note &amp; Usage</p>
-              <p className="leading-relaxed" style={{ color: 'var(--foreground)' }}>{formatRichText(note)}</p>
-            </div>
-          )}
-
-          
-          {/* Tag Relations (Jump Map) */}
-          {relatedTags.length > 0 && (
-            <div className="space-y-2">
-              <p className="fx-section-label flex items-center gap-1.5 text-[var(--text-muted)] font-mono text-xs">
-                <Layers className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-                Related Workflow Tags
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {relatedTags.map((t) => {
-                  const relField = dictData?.fields?.find((f) => String(f.tag) === String(t)) || {};
-                  const relLabel = relField.name || `Tag ${t}`;
-                  return (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => onTagSelect && onTagSelect(t)}
-                      disabled={!onTagSelect}
-                      className="fx-btn-secondary fx-btn-sm"
-                    >
-                      <Hash className="h-2.5 w-2.5 text-[var(--primary)]" />
-                      <span>{t}</span>
-                      <span className="opacity-60 text-xs">({relLabel})</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Render Compared Values if available, otherwise fallback to standard Allowed Values */}
-          {/* Render Compared Values if both are available */}
-          {(val1 !== undefined && val2 !== undefined) ? (
-            <div className="space-y-2.5">
-              <p className="fx-section-label flex items-center gap-1.5 text-[var(--text-muted)] font-mono text-xs">
-                <Layers className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-                Compared Message Values
-              </p>
-              <div className="overflow-x-auto rounded-xl border border-[var(--border)] ">
-                <table className="w-full text-xs font-mono text-left">
-                  <thead>
-                    <tr className="bg-[var(--card)] border-b border-[var(--border)] " style={{ color: 'var(--text-muted)' }}>
-                      <th className="py-2 px-2.5 font-semibold">Source</th>
-                      <th className="py-2 px-2.5 font-semibold w-20">Raw Value</th>
-                      <th className="py-2 px-2.5 font-semibold">Value Meaning</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="border-b border-[var(--border)] hover:bg-[var(--card-hover)] ">
-                      <td className="py-2 px-2.5 font-bold" style={{ color: 'var(--foreground)' }}>Message 1</td>
-                      <td className="py-2 px-2.5 font-bold" style={{ color: 'var(--primary)' }}>{val1 ?? '—'}</td>
-                      <td className="py-2 px-2.5" style={{ color: 'var(--foreground)' }}>{mappedVal1 ?? '—'}</td>
-                    </tr>
-                    <tr className="hover:bg-[var(--card-hover)] ">
-                      <td className="py-2 px-2.5 font-bold" style={{ color: 'var(--foreground)' }}>Message 2</td>
-                      <td className="py-2 px-2.5 font-bold" style={{ color: 'var(--primary)' }}>{val2 ?? '—'}</td>
-                      <td className="py-2 px-2.5" style={{ color: 'var(--foreground)' }}>{mappedVal2 ?? '—'}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : (
-            <>
-              {val1 !== undefined && (
-                <div className="space-y-2">
-                  <p className="fx-section-label flex items-center gap-1.5 text-[var(--text-muted)] font-mono text-xs">
-                    <Layers className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-                    Active Message Value
-                  </p>
-                  <div className="overflow-x-auto rounded-xl border border-[var(--border)] p-2.5 flex items-center justify-between font-mono text-xs" style={{ background: 'var(--background)' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Current Value:</span>
-                    <span className="font-bold flex items-center gap-2">
-                      <span className="text-[var(--primary)] font-extrabold">{val1}</span>
-                      {mappedVal1 && mappedVal1 !== val1 && (
-                        <span style={{ color: 'var(--foreground)' }}>({mappedVal1})</span>
-                      )}
-                    </span>
-                  </div>
-                </div>
-              )}
-              {enums.length > 0 && (
-                <div className="space-y-2.5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <p className="fx-section-label flex items-center gap-1.5 text-[var(--text-muted)] font-mono text-xs">
-                      <Layers className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-                      Allowed Values {enumSearch.trim() ? `(${filteredEnums.length} of ${enums.length})` : `(${enums.length})`}
-                    </p>
-                    {enums.length > 5 && (
-                      <input
-                        type="text"
-                        placeholder="Filter allowed values..."
-                        value={enumSearch}
-                        onChange={(e) => setEnumSearch(e.target.value)}
-                        className="fx-input font-mono w-full sm:w-44"
-                      />
-                    )}
-                  </div>
-
-                  {filteredEnums.length > 0 ? (
-                    <div className="overflow-x-auto rounded-xl border border-[var(--border)] ">
-                      <table className="w-full text-xs font-mono text-left">
-                        <thead>
-                          <tr className="bg-[var(--card)] border-b border-[var(--border)] " style={{ color: 'var(--text-muted)' }}>
-                            <th className="py-2 px-2.5 font-semibold w-16">Value</th>
-                            <th className="py-2 px-2.5 font-semibold">Description / Meaning</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {filteredEnums.map((val) => {
-                            const isCurrent = String(val.enum) === String(val1);
-                            return (
-                              <tr 
-                                key={val.enum} 
-                                className="border-b border-[var(--border)] hover:bg-[var(--card-hover)] "
-                                style={{
-                                  background: isCurrent ? 'var(--primary-faint)' : 'transparent',
-                                }}
-                              >
-                                <td className="py-2 px-2.5 font-bold flex items-center gap-1.5" style={{ color: isCurrent ? 'var(--primary)' : 'var(--foreground)' }}>
-                                  {isCurrent && <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] shrink-0 animate-pulse" />}
-                                  <span style={{ color: 'var(--primary)' }}>{val.enum}</span>
-                                </td>
-                                <td className="py-2 px-2.5 font-semibold" style={{ color: isCurrent ? 'var(--primary)' : 'var(--foreground)' }}>
-                                  {val.description}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <p className="text-xs italic text-[var(--text-muted)] font-mono py-1">No allowed values match your search.</p>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </Overlay>
+          <table className="fx-table fx-table-compact">
+            <thead><tr><th>Value</th><th>Meaning</th></tr></thead>
+            <tbody>
+              {filteredEnums.map((v) => {
+                const current = String(v.enum) === String(val1);
+                return <tr key={v.enum} aria-current={current || undefined} className={current ? 'bg-[var(--primary-faint)] font-semibold' : ''}><td className="text-[var(--foreground)]">{v.enum}</td><td>{v.description}</td></tr>;
+              })}
+              {filteredEnums.length === 0 && <tr><td colSpan={2} className="py-4 text-center text-[var(--text-muted)]">No value matches.</td></tr>}
+            </tbody>
+          </table>
+        </PaneSection>
+      )}
+    </>
   );
+
+  // Beside the results it is part of the pane; elsewhere it is a pop-up.
+  if (!docked) return <Dialog title={heading} icon={BookOpen} onClose={onClose}>{body}</Dialog>;
+  return body;
 }
