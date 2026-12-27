@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowRightLeft, BookOpen, Braces, Brain, Cpu, FileCog, Fingerprint, GitCompare, Globe2, Layers, LayoutGrid,
+  Activity, ArrowRightLeft, BookOpen, Braces, Brain, ClipboardList, Cpu, FileCog, Fingerprint, GitCompare, Globe2, Layers, LayoutGrid,
   LineChart, MessageSquare, Network, PenTool, Radio, ScanEyeIcon, ShieldAlert, Shredder, Terminal, UserCog, Waypoints,
 } from 'lucide-react';
 
@@ -17,6 +17,7 @@ export const TOOL_GROUPS = [
   {
     title: 'Investigate',
     tools: [
+      { href: '/orders', label: 'Orders and Sessions', icon: ClipboardList, short: 'Orders', desc: 'See where every order in a log ended up, and find gaps, resends and silent periods on the connection.' },
       { href: '/latency', label: 'Latency Dashboard', icon: Activity, short: 'Latency', desc: 'Measure order-to-report times and see averages, percentiles and the slowest messages.' },
       { href: '/correlation', label: 'Multi-Hop Tracker', icon: Waypoints, short: 'Correlation', desc: 'Follow each order across several systems and see where time was spent.' },
       { href: '/missing-fills', label: 'Missing Fills', icon: ArrowRightLeft, short: 'Fills', desc: 'Reconcile execution reports in a FIX log against your trade blotter.' },

@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { PanelLeft, PanelRight, X } from 'lucide-react';
 import PageTitle from './PageTitle';
+import FoldButton from './FoldButton';
 import Loader from './Loader';
+import useClosed from './useClosed';
 
 const LIMITS = { left: [260, 560], right: [280, 720] };
 const clamp = (side, width) => Math.round(Math.min(LIMITS[side][1], Math.max(LIMITS[side][0], width)));
@@ -168,14 +170,16 @@ export function EmptyState({ icon: Icon, title, children, onExample, preview = f
 }
 
 /** A titled block in a side pane. */
-export function PaneSection({ title, actions, children }) {
+/** A titled block of a side pane. With `collapsible` its title folds it away, and that is remembered. */
+export function PaneSection({ title, actions, collapsible = false, children }) {
+  const [closed, toggle] = useClosed(title, collapsible);
   return (
     <section aria-label={title} className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-[var(--foreground)]">{title}</h2>
-        {actions}
+      <div className="flex min-h-6 items-center justify-between gap-2">
+        <h2 className="min-w-0 text-sm font-semibold text-[var(--foreground)]">{collapsible ? <FoldButton closed={closed} onClick={toggle}>{title}</FoldButton> : title}</h2>
+        {!closed && actions}
       </div>
-      {children}
+      <div hidden={closed} className="space-y-2">{children}</div>
     </section>
   );
 }
