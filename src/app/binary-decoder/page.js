@@ -1,923 +1,292 @@
 'use client';
 
-import SampleButton from '@/components/SampleButton';
-import React, { useState, useRef, useMemo } from 'react';
-import {
-  Layers,
-  Upload,
-  UploadCloud,
-  Cpu,
-  RefreshCcw,
-  AlertTriangle,
-  Info,
-  CheckCircle,
-  Hash,
-  Database,
-  Maximize2,
-  Play,
-  RotateCcw,
-} from 'lucide-react';
-import SohVisualizer from '@/components/SohVisualizer';
-import { getTagName, getValueMeaning, validateFIXMessage } from '@/lib/fixParser';
-import { hexToBytes, bytesToHex, decodeSBE, decodeFAST, decodeAsciiFix, encodeSBE, encodeFAST, encodeAsciiFix } from '@/lib/binaryCodec';
-import { PRESETS } from '@/lib/binaryPresets';
-import { buildFixMessage, SOH } from '@/lib/fixWire';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Binary, Check, Copy, Cpu, Download, Info, ListTree, Minus, Pencil, Play, Plus, RotateCcw, Upload } from 'lucide-react';
 import Dialog from '@/components/Dialog';
-import Workspace, { EmptyState } from '@/components/Workspace';
 import DropArea from '@/components/DropArea';
+import Panel from '@/components/Panel';
+import RowPager from '@/components/RowPager';
+import SampleButton from '@/components/SampleButton';
+import SohVisualizer from '@/components/SohVisualizer';
 import SourceBox from '@/components/SourceBox';
+import Stats from '@/components/Stats';
+import Workspace, { EmptyState, PaneSection } from '@/components/Workspace';
+import { bytesToHex, hexToBytes } from '@/lib/binaryCodec';
+import { PRESETS } from '@/lib/binaryPresets';
+import { byteOwners, decodeMessage, encodeMessage, fieldKey, fileToHex, MAX_PAYLOAD_BYTES, shownValue, toFix } from '@/lib/binaryView';
+import { copyText } from '@/lib/copyText';
+import { loadRemembered, useRememberLog } from '@/lib/rememberedLog';
+import FieldDetails from './FieldDetails';
+import HexView, { FieldBar } from './HexView';
 
-// A decoder handles one framed message; anything bigger is truncated so the browser never has to
-// hold millions of bytes in React state / DOM. The hex dump is paged for the same reason.
-const MAX_PAYLOAD_BYTES = 2 * 1024 * 1024;
-const HEX_PAGE_BYTES = 4096;
+const ENCODINGS = [['sbe', 'SBE (Simple Binary Encoding)'], ['fast', 'FAST (FIX Adapted for Streaming)'], ['ascii_hex', 'Plain FIX, written as hex']];
+const SHORT = { sbe: 'SBE', fast: 'FAST', ascii_hex: 'FIX' };
+const SAMPLE_SCHEMA = { sbe: PRESETS.sbe_cme.schema, fast: PRESETS.fast_opra.schema, ascii_hex: '' };
+const isSampleSchema = (xml) => !xml.trim() || Object.values(PRESETS).some((p) => p.schema === xml);
+const EMPTY = { encoding: 'sbe', hex: '', xml: '', xmlName: '', preset: '', decode: false };
 
-// Form-editor key: ASCII FIX can repeat a tag (repeating groups), so it is keyed by position.
-const builderKey = (enc, f, idx) => (enc === 'ascii_hex' ? `${f.tag}#${idx}` : f.name);
-
-// ==========================================
-// PRESETS & SCHEMAS
-// ==========================================
-
-// ==========================================
-// COMPONENT MAIN
-// ==========================================
+function Help({ onClose }) {
+  const parts = [
+    ['What is SBE?', 'Simple Binary Encoding puts every field at a fixed place in the message, so a machine can read it without searching. CME MDP 3.0 and B3 use it. The schema says which bytes hold which field.'],
+    ['What is FAST?', 'FIX Adapted for Streaming leaves out what the receiver can work out. A presence map at the start has one bit per such field: 1 means the field is in the message, 0 means it is copied, counted up or set to its default.'],
+    ['Decode a message', 'Paste its bytes as hex or open a file, choose the encoding, paste or open the schema, and press Decode. From then on every change is decoded at once.'],
+    ['Look at a field', 'Click it in the bar, in the bytes or in the table. Its position, bits and value open beside the results.'],
+    ['Change a field', 'Set a new value or new bytes in the details, double-click a single byte, or press Edit values above the table to change several fields and encode them together.'],
+  ];
+  return <Dialog title="How the Binary Decoder works" icon={Info} onClose={onClose}>{parts.map(([title, text]) => <div key={title} className="space-y-1 text-sm"><h3 className="font-semibold">{title}</h3><p className="text-[var(--text-muted)]">{text}</p></div>)}</Dialog>;
+}
 
 export default function BinaryDecoderPage() {
-  const [encoding, setEncoding] = useState('sbe'); // 'sbe' | 'fast' | 'ascii_hex'
-  const [xmlTemplate, setXmlTemplate] = useState('');
-  const [hexInput, setHexInput] = useState('');
-  const [parsedFields, setParsedFields] = useState([]);
-  const [parseErrors, setParseErrors] = useState([]);
-  const [successMsg, setSuccessMsg] = useState('');
-  const [hoveredFieldOffset, setHoveredFieldOffset] = useState(null);
-  const [hoveredFieldSize, setHoveredFieldSize] = useState(null);
-  const [activePreset, setActivePreset] = useState('');
-  const [editingByteIdx, setEditingByteIdx] = useState(null);
-  const [byteEditValue, setByteEditValue] = useState('');
-  const [activeTab, setActiveTab] = useState('fields'); // 'fields' | 'form' | 'pmap'
-  const [pmapDetails, setPmapDetails] = useState([]);
-  const [headerFields, setHeaderFields] = useState([]);
-  const [builderValues, setBuilderValues] = useState({});
-  const [historyCount, setHistoryCount] = useState(1);
-  const [hexPage, setHexPage] = useState(0);
-  const [isDecoded, setIsDecoded] = useState(false);
-  const [inputMode, setInputMode] = useState('paste'); // 'paste' | 'file'
-  const [infoModalOpen, setInfoModalOpen] = useState(false);
-  const [statsModalOpen, setStatsModalOpen] = useState(false);
+  const [input, setInput] = useState(EMPTY);
+  const [mode, setMode] = useState('paste');
+  const [note, setNote] = useState('');
+  const [history, setHistory] = useState(1);
+  const [selected, setSelected] = useState(null); // index in `rows`
+  const [hovered, setHovered] = useState(null);
+  const [edits, setEdits] = useState(null); // values being edited in the table, or null
+  const [problem, setProblem] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const schemaFile = useRef(null);
+  const { encoding, hex, xml } = input;
 
-  const schemaFileInputRef2 = useRef(null);
-  const [schemaFileName, setSchemaFileName] = useState('');
+  const change = useCallback((patch) => {
+    setInput((now) => ({ ...now, ...patch }));
+    setEdits(null);
+    setProblem('');
+  }, []);
+  /** Another message altogether, so nothing that was selected in the old one applies. */
+  const open = useCallback((next, message = '') => {
+    change(next);
+    setSelected(null);
+    setHovered(null);
+    setNote(message);
+  }, [change]);
 
-  const handleSchemaFileUpload = (e) => {
-    const file = e.target.files[0];
+  // The message stays after a reload.
+  useRememberLog('binary-decoder', useMemo(() => (input.hex || !isSampleSchema(input.xml) ? { name: 'Binary message', text: JSON.stringify(input) } : null), [input]), restored);
+  useEffect(() => {
+    let active = true;
+    loadRemembered('binary-decoder').then((kept) => {
+      if (!active) return;
+      try {
+        if (kept) setInput((now) => (now.hex ? now : { ...EMPTY, ...JSON.parse(kept.text) }));
+      } catch {}
+      setRestored(true);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const source = useDeferredValue(input);
+  const read = useMemo(() => {
+    try {
+      return { bytes: hexToBytes(source.hex) };
+    } catch (e) {
+      return { bytes: [], error: e.message };
+    }
+  }, [source.hex]);
+  const { bytes } = read;
+  const decoded = useMemo(() => {
+    if (!source.decode || !bytes.length) return null;
+    try {
+      return { result: decodeMessage(bytes, { encoding: source.encoding, xml: source.xml, history }) };
+    } catch (e) {
+      return { error: e.message };
+    }
+  }, [source.decode, source.encoding, source.xml, bytes, history]);
+  const result = decoded?.result;
+  const rows = useMemo(() => (result ? [...result.header, ...result.fields] : []), [result]);
+  const owners = useMemo(() => byteOwners(bytes.length, rows), [bytes, rows]);
+  const fix = useMemo(() => {
+    try {
+      return result ? toFix(result, source.encoding) : '';
+    } catch {
+      return '';
+    }
+  }, [result, source.encoding]);
+
+  const headers = result?.header.length || 0;
+  const row = selected === null ? null : rows[selected];
+  const error = read.error || decoded?.error;
+  const warnings = result?.warnings || [];
+
+  const openPreset = (key) => open({ encoding: PRESETS[key].encoding, xml: PRESETS[key].schema, xmlName: '', hex: PRESETS[key].payload, preset: key, decode: true });
+  const openFile = async (file) => {
     if (!file) return;
-    setSchemaFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setXmlTemplate(event.target.result);
-      setSuccessMsg(`Loaded Schema: ${file.name}`);
-    };
-    reader.readAsText(file);
-  };
-
-  // Load preset data
-  const handlePresetSelect = (key) => {
-    const preset = PRESETS[key];
-    setActivePreset(key);
-    setEncoding(preset.encoding);
-    setXmlTemplate(preset.schema);
-    setHexInput(preset.payload);
-    resetResults();
     try {
-      decodeBytes(hexToBytes(preset.payload), { enc: preset.encoding, xml: preset.schema });
-    } catch (err) {
-      setParseErrors([`Decoding Error: ${err.message}`]);
-    }
-  };
-
-  const resetResults = () => {
-    setParseErrors([]);
-    setParsedFields([]);
-    setPmapDetails([]);
-    setHeaderFields([]);
-    setSuccessMsg('');
-    setIsDecoded(false);
-  };
-
-  // Convert Hex input string into byte array (empty when invalid)
-  const getBytes = () => {
-    try {
-      return hexToBytes(hexInput);
+      const next = fileToHex(new Uint8Array(await file.slice(0, MAX_PAYLOAD_BYTES).arrayBuffer()));
+      open({ hex: next, preset: '', decode: encoding === 'ascii_hex' || Boolean(xml.trim()) }, file.size > MAX_PAYLOAD_BYTES ? `${file.name} is ${(file.size / 1048576).toFixed(1)} MB. Only its first 2 MB was read; split the capture into single messages to decode all of it.` : '');
+      setMode('paste');
     } catch {
-      return [];
+      setProblem(`${file.name} could not be read.`);
     }
   };
-
-  // Single decode path shared by presets, the Decode button, byte edits and the form compiler
-  const decodeBytes = (bytes, { enc = encoding, xml = xmlTemplate, history = historyCount } = {}) => {
-    let result;
-    if (enc === 'sbe') {
-      result = decodeSBE(bytes, xml);
-    } else if (enc === 'fast') {
-      result = decodeFAST(bytes, xml, { seed: { MsgSeqNum: BigInt(history), Symbol: 'AAPL' } });
-    } else {
-      result = decodeAsciiFix(bytes, validateFIXMessage, { name: getTagName, meaning: getValueMeaning });
-    }
-    setHeaderFields(result.header);
-    setParsedFields(result.fields);
-    setPmapDetails(result.pmap);
-    setBuilderValues(Object.fromEntries(result.fields.map((f, i) => [builderKey(enc, f, i), f.raw])));
-    setParseErrors(result.warnings.map((w) => `Warning: ${w}`));
-    setSuccessMsg(`Decoded ${enc.toUpperCase()} message "${result.messageName}". Read ${result.fields.length} fields.`);
-    setIsDecoded(true);
-    return result;
-  };
-
-  // Decode handler
-  const handleDecode = (historyOverride) => {
-    resetResults();
-    if (!hexInput.trim()) {
-      setParseErrors(['Hex payload is empty.']);
-      return;
-    }
+  const openSchema = async (file) => {
+    if (!file) return;
     try {
-      const bytes = hexToBytes(hexInput);
-      if (bytes.length > MAX_PAYLOAD_BYTES) {
-        throw new Error(`Payload is ${bytes.length} bytes; the decoder handles one message up to ${MAX_PAYLOAD_BYTES} bytes.`);
-      }
-      decodeBytes(bytes, { history: historyOverride ?? historyCount });
-    } catch (err) {
-      setParseErrors([`Decoding Error: ${err.message}`]);
-    }
-  };
-
-  const handleReset = () => {
-    setActivePreset('');
-    setEncoding('sbe');
-    setXmlTemplate('');
-    setHexInput('');
-    setHoveredFieldOffset(null);
-    setHoveredFieldSize(null);
-    setEditingByteIdx(null);
-    setByteEditValue('');
-    setActiveTab('fields');
-    setBuilderValues({});
-    resetResults();
-  };
-
-  // Load Demo Data helper (just like loadSampleData in latency)
-  const handleLoadDemo = () => {
-    handlePresetSelect('sbe_cme');
-  };
-
-  // Re-encode builder values back to a hex payload (SBE / FAST / FIX form compiler)
-  const handleCompile = () => {
-    try {
-      let bytes;
-      if (encoding === 'sbe') {
-        bytes = encodeSBE(xmlTemplate, builderValues);
-      } else if (encoding === 'fast') {
-        bytes = encodeFAST(xmlTemplate, builderValues);
-      } else {
-        bytes = encodeAsciiFix(
-          parsedFields.map((f, i) => ({ tag: f.tag, val: builderValues[builderKey(encoding, f, i)] ?? f.raw }))
-        );
-      }
-      setHexInput(bytesToHex(bytes));
-      setParseErrors([]);
-      decodeBytes(bytes);
-      setSuccessMsg('Form values successfully compiled back to a hex payload.');
-    } catch (err) {
-      setParseErrors([`Compile Error: ${err.message}`]);
-    }
-  };
-
-
-  // Reconstructed FIX SOH string (BodyLength and CheckSum are computed, never hard-coded)
-  const buildFixString = () => {
-    if (encoding === 'ascii_hex') {
-      return parsedFields.map((f) => `${f.tag}=${f.raw}`).join(SOH);
-    }
-    const fields = parsedFields
-      .filter((f) => f.status !== 'error' && /^\d+$/.test(String(f.tag)) && f.tag !== '0')
-      .map((f) => ({ tag: f.tag, val: f.raw }));
-    return fields.length ? buildFixMessage(fields).message : '';
-  };
-
-  // Drag and drop binary files
-  const loadBinaryFile = (file) => {
-    const truncated = file.size > MAX_PAYLOAD_BYTES;
-    const reader = new FileReader();
-    reader.onerror = () => setParseErrors([`Could not read "${file.name}".`]);
-    reader.onload = (event) => {
-      const buffer = event.target.result;
-      setHexInput(bytesToHex(new Uint8Array(buffer)));
-      setHexPage(0);
-      
-      // Auto-switch to Paste Hex tab so the inputs are completely visible and editable
-      setInputMode('paste');
-      
-      setParseErrors(truncated ? [`Warning: "${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)} MB; only the first ${MAX_PAYLOAD_BYTES / (1024 * 1024)} MiB was loaded. Split the capture into single messages for full decoding.`] : []);
-      setSuccessMsg(`Loaded binary file "${file.name}" (${buffer.byteLength} bytes). Ready to decode.`);
-    };
-    reader.readAsArrayBuffer(file.slice(0, MAX_PAYLOAD_BYTES));
-  };
-
-  // Hex Cell Edit Handler
-  const startByteEdit = (idx, currentVal) => {
-    setEditingByteIdx(idx);
-    setByteEditValue(currentVal.toString(16).toUpperCase().padStart(2, '0'));
-  };
-
-  const saveByteEdit = () => {
-    if (editingByteIdx === null) return;
-    const bytes = getBytes();
-    const parsedByte = parseInt(byteEditValue, 16);
-    if (isNaN(parsedByte) || parsedByte < 0 || parsedByte > 255) {
-      setEditingByteIdx(null);
-      return;
-    }
-    bytes[editingByteIdx] = parsedByte;
-    setHexInput(bytesToHex(bytes));
-    setEditingByteIdx(null);
-    
-    // Auto re-decode
-    try {
-      decodeBytes(bytes);
-    } catch (err) {
-      setParseErrors([`Decoding Error: ${err.message}`]);
-    }
-  };
-
-  // Quick Hex input formatter
-  const formatHexInput = () => {
-    const clean = hexInput.replace(/[^0-9a-fA-F]/g, '');
-    const formatted = [];
-    for (let i = 0; i < clean.length; i += 2) {
-      formatted.push(clean.substring(i, i + 2).toUpperCase());
-    }
-    setHexInput(formatted.join(' '));
-  };
-
-  const payloadBytes = useMemo(() => {
-    try {
-      return hexToBytes(hexInput);
+      change({ xml: await file.text(), xmlName: file.name });
     } catch {
-      return [];
+      setProblem(`${file.name} could not be read.`);
     }
-  }, [hexInput]);
-  const hexPageStart = Math.min(hexPage * HEX_PAGE_BYTES, Math.max(0, payloadBytes.length - 1) - (Math.max(0, payloadBytes.length - 1) % HEX_PAGE_BYTES));
-  const hexPageEnd = Math.min(payloadBytes.length, hexPageStart + HEX_PAGE_BYTES);
-  const hexPageCount = Math.max(1, Math.ceil(payloadBytes.length / HEX_PAGE_BYTES));
+  };
+  const setBytes = (at, values) => {
+    const next = [...bytes];
+    values.forEach((byte, i) => { next[at + i] = byte; });
+    change({ hex: bytesToHex(next), preset: '' });
+  };
+  /** Throws when a value does not fit its field. */
+  const encode = (values) => change({ hex: bytesToHex(encodeMessage(result, values, { encoding: source.encoding, xml: source.xml })), preset: '' });
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/octet-stream' }));
+    Object.assign(document.createElement('a'), { href: url, download: `${result?.messageName || 'message'}.bin` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const step = (by) => setSelected((now) => (now + by + rows.length) % rows.length);
 
-  // Metrics Dashboard (similar to home/latency page stats)
-  const metricCards = [
-    {
-      label: 'Payload Size',
-      value: `${payloadBytes.length} Bytes`,
-      icon: Database,
-      color: 'var(--foreground)',
-      bg: 'var(--card-hover)'
-    },
-    {
-      label: 'Fields Decoded',
-      value: `${parsedFields.length} Fields`,
-      icon: Layers,
-      color: 'var(--primary)',
-      bg: 'var(--primary-faint)'
-    },
-    {
-      label: 'Encoding',
-      value: encoding.toUpperCase(),
-      icon: Cpu,
-      color: 'var(--warn)',
-      bg: 'var(--primary-faint)'
-    },
-    {
-      label: 'Decoder Status',
-      value: parseErrors.length > 0 ? 'Warnings' : 'Conformant',
-      icon: parseErrors.length > 0 ? AlertTriangle : CheckCircle,
-      color: parseErrors.length > 0 ? 'var(--bad)' : 'var(--primary)',
-      bg: parseErrors.length > 0 ? 'color-mix(in srgb, var(--bad) 8%, transparent)' : 'var(--primary-faint)'
-    }
-  ];
+  const left = (
+    <>
+      <SourceBox label="Message" mode={mode} onMode={setMode} actions={<SampleButton onClick={() => openPreset('sbe_cme')} />}>
+        {mode === 'file' ? (
+          <DropArea label="Binary file" title="Drop a binary message here, or click to choose one" hint=".bin, .dat or a .hex dump, up to 2 MB" className="min-h-44" onFiles={([file]) => openFile(file)} />
+        ) : (
+          <div className="space-y-1.5">
+            <div className="flex min-h-7 items-center justify-between gap-2">
+              <label htmlFor="hex" className="text-xs font-medium text-[var(--text-muted)]">Message bytes (hex)</label>
+              {hex && !read.error && <button type="button" className="fx-btn-secondary fx-btn-sm" onClick={() => change({ hex: bytesToHex(hexToBytes(hex), ' ') })}>Tidy spacing</button>}
+            </div>
+            <textarea id="hex" value={hex} rows={5} spellCheck={false} onChange={(e) => { change({ hex: e.target.value, preset: '' }); setNote(''); }} placeholder="Paste the bytes, for example 29 00 65 00 01 00" aria-invalid={Boolean(read.error)} className="fx-input w-full font-mono" />
+          </div>
+        )}
+        <div className="space-y-1.5">
+          <label htmlFor="encoding" className="block text-xs font-medium text-[var(--text-muted)]">Encoding</label>
+          {/* A schema of the user's own is kept; an example schema makes way for one that fits. */}
+          <select id="encoding" value={encoding} onChange={(e) => open({ encoding: e.target.value, preset: '', ...(isSampleSchema(xml) && { xml: SAMPLE_SCHEMA[e.target.value], xmlName: '' }) })} className="fx-input w-full">
+            {ENCODINGS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </div>
+        <button type="button" disabled={!hex.trim() || input.decode} onClick={() => change({ decode: true })} className="fx-btn-primary w-full"><Play className="h-4 w-4" aria-hidden="true" /> Decode</button>
+      </SourceBox>
 
-  const sourceBox = (
-          <SourceBox
-            label="Message"
-            mode={inputMode}
-            onMode={setInputMode}
-            actions={!isDecoded && <SampleButton onClick={handleLoadDemo} />}
-          >
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-[var(--text-muted)] font-sans">Encoding</label>
-                    <select
-                      value={encoding}
-                      onChange={(e) => {
-                        setEncoding(e.target.value);
-                        if (e.target.value === 'ascii_hex') {
-                          setXmlTemplate('');
-                        } else if (e.target.value === 'sbe') {
-                          setXmlTemplate(PRESETS.sbe_cme.schema);
-                        } else {
-                          setXmlTemplate(PRESETS.fast_opra.schema);
-                        }
-                      }}
-                      className="fx-input w-full font-mono"
-                    >
-                      <option value="sbe">SBE — Simple Binary Encoding</option>
-                      <option value="fast">FAST — FIX Adapted for Streaming</option>
-                      <option value="ascii_hex">Standard FIX Message (ASCII Hex)</option>
-                    </select>
-                  </div>
+      <PaneSection collapsible title="Examples">
+        <div className="flex flex-wrap gap-1.5">
+          {Object.entries(PRESETS).map(([key, preset]) => <button key={key} type="button" aria-pressed={input.preset === key} onClick={() => openPreset(key)} className={`fx-btn-secondary fx-btn-sm ${input.preset === key ? '!border-[var(--primary)]' : ''}`}>{preset.name}</button>)}
+        </div>
+      </PaneSection>
 
-                  {inputMode === 'file' ? (
-                    <DropArea
-                      label="Binary file"
-                      title="Drop a binary message here, or click to choose one"
-                      hint=".bin, .dat or .hex; the first 2 MB is read"
-                      className="min-h-44"
-                      onFiles={([file]) => loadBinaryFile(file)}
-                    />
-                  ) : (
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-[var(--text-muted)] font-sans">Message bytes (hex)</label>
-                    <div className="relative">
-                      <textarea
-                        value={hexInput}
-                        onChange={(e) => setHexInput(e.target.value)}
-                        placeholder="Paste hex data stream here (e.g. 2400650001000300... or ASCII Hex)"
-                        rows={5}
-                        className="fx-input w-full font-mono"
-                      />
-                      <button
-                        onClick={formatHexInput}
-                        className="absolute bottom-3.5 right-3.5 px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
-                      >
-                        Tidy spacing
-                      </button>
-                    </div>
-                  </div>
-                  )}
-
-                  {encoding !== 'ascii_hex' && (
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between items-center">
-                        <label className="text-xs font-semibold text-[var(--text-muted)] font-sans">Schema (XML)</label>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); schemaFileInputRef2.current?.click(); }}
-                            className="text-xs font-bold text-[var(--primary)] hover:underline flex items-center gap-1 bg-transparent border-0 cursor-pointer"
-                          >
-                            <UploadCloud className="h-3 w-3" />
-                            {schemaFileName ? `Replace (${schemaFileName.slice(0, 15)})` : 'Upload Schema File'}
-                          </button>
-                          <input
-                            type="file"
-                            ref={schemaFileInputRef2}
-                            onChange={handleSchemaFileUpload}
-                            accept=".xml,.txt"
-                            className="hidden"
-                          />
-                        </div>
-                      </div>
-                      <textarea
-                        value={xmlTemplate}
-                        onChange={(e) => setXmlTemplate(e.target.value)}
-                        rows={6}
-                        placeholder="Paste SBE/FAST XML layout schemas here..."
-                        className="fx-input w-full font-mono"
-                      />
-                    </div>
-                  )}
-
-            <button type="button" onClick={() => handleDecode()} className="fx-btn-primary">
-              <Play className="h-4 w-4" /> Decode
-            </button>
-          </SourceBox>
+      {encoding !== 'ascii_hex' && (
+        <PaneSection
+          collapsible title="Schema"
+          actions={<button type="button" title="Open a schema file" aria-label="Open a schema file" onClick={() => schemaFile.current.click()} className="fx-icon-btn"><Upload aria-hidden="true" /></button>}
+        >
+          {input.xmlName && <p className="truncate text-xs text-[var(--text-muted)]">{input.xmlName}</p>}
+          <textarea aria-label="Schema (XML)" value={xml} rows={9} spellCheck={false} onChange={(e) => change({ xml: e.target.value, preset: '' })} placeholder={`Paste the ${SHORT[encoding]} schema (XML)`} className="fx-input w-full whitespace-pre font-mono" />
+          <input ref={schemaFile} type="file" accept=".xml,.txt" hidden aria-label="Schema file" onChange={(e) => { openSchema(e.target.files[0]); e.target.value = ''; }} />
+        </PaneSection>
+      )}
+    </>
   );
 
   return (
     <Workspace
-      id="binary"
-      icon={Cpu} title="Binary Decoder" description="Decode SBE and FAST messages, edit the fields and encode them again." onInfo={() => setInfoModalOpen(true)}
-      actions={<>
-{/* Coupled stats and preset selectors in header - no separate stats dashboard or success sections */}
-        {isDecoded && (
-          <div className="flex flex-wrap items-center gap-2">
-            
-            {/* Coupled Stats & Diagnostic Status Badge (Kept clean without long success messages) */}
-            <div 
-              className="flex items-center gap-3 p-2 px-3 rounded-xl border text-xs"
-              style={{
-                borderColor: 'var(--primary-border)',
-                backgroundColor: 'var(--primary-faint)',
-                color: 'var(--primary)'
-              }}
-            >
-              <div className="flex items-center gap-1 font-medium text-[var(--foreground)]">
-                <CheckCircle className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--primary)' }} />
-                <span>Payload Decoded</span>
-              </div>
-              <div className="h-3.5 w-px bg-[var(--card-hover)]" style={{ backgroundColor: 'var(--primary-border)' }} />
-              
-              {/* Clicking this button triggers the detailed modal containing all success info and metrics */}
-              <button
-                onClick={() => setStatsModalOpen(true)}
-                className="fx-icon-btn"
-                title="View detailed payload metrics"
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            {/* Presets Select Dropdown */}
-            <div className="flex items-center gap-1.5">
-              <select
-                value={activePreset}
-                onChange={(e) => handlePresetSelect(e.target.value)}
-                className="fx-input font-mono min-w-36"
-              >
-                <option value="" disabled>-- Select Preset --</option>
-                {Object.keys(PRESETS).map(key => (
-                  <option key={key} value={key}>
-                    {PRESETS[key].name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Action Toggles */}
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleReset}
-                className="fx-btn-secondary"
-                title="Reset workspace"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Reset</span>
-              </button>
-            </div>
-
+      id="binary" icon={Cpu} title="Binary Decoder" description="See what every byte of an SBE, FAST or FIX message means, change it and encode it again."
+      onInfo={() => setHelp(true)}
+      actions={bytes.length > 0 && <>
+        <button type="button" title="Copy the bytes as hex" aria-label="Copy the bytes as hex" className="fx-icon-btn" onClick={async () => { if (await copyText(bytesToHex(bytes, ' '))) { setCopied(true); setTimeout(() => setCopied(false), 1500); } }}>{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</button>
+        <button type="button" title="Download the bytes" aria-label="Download the bytes" className="fx-icon-btn" onClick={download}><Download aria-hidden="true" /></button>
+        <button type="button" title="Reset" aria-label="Reset" className="fx-icon-btn" onClick={() => { open(EMPTY); setHistory(1); }}><RotateCcw aria-hidden="true" /></button>
+      </>}
+      left={left} leftTitle="Message" leftWidth={340}
+      right={row && <FieldDetails key={`${selected} ${row.rawHex} ${row.raw}`} row={row} bytes={bytes} isHeader={selected < headers} onStep={step} onClose={() => setSelected(null)} onBytes={setBytes} onValue={(value) => encode({ [fieldKey(source.encoding, row, selected - headers)]: value })} />}
+      rightTitle={null} rightWidth={320} onCloseRight={() => setSelected(null)}
+    >
+      <div className="space-y-2">
+        {(error || problem || note || warnings.length > 0) && (
+          <div role="alert" className="flex items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-sm">
+            <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${error || problem ? 'text-bad' : 'text-warn'}`} aria-hidden="true" />
+            <div className="min-w-0 space-y-1 break-words">{[error, problem, note, ...warnings].filter(Boolean).map((text) => <p key={text}>{text}</p>)}</div>
           </div>
         )}
-      </>}
-      left={<>
-        {sourceBox}
-      </>}
-      leftTitle="Message" leftWidth={400}
-    >
+        {bytes.length > 0 && <>
+          {result && <Stats items={[
+            { label: 'Message', value: <span title={result.messageName}>{result.messageName}</span> },
+            { label: 'Size', value: `${bytes.length.toLocaleString('en-US')} bytes` },
+            { label: 'Fields', value: result.fields.length.toLocaleString('en-US') },
+            { label: 'Check', value: warnings.length ? `${warnings.length} to look at` : 'No problems', tone: warnings.length ? 'warn' : undefined },
+          ]} />}
 
-      {/* Conditional Layout Toggling (Similar to home/latency page) */}
-      {!isDecoded ? (
-        <div className="space-y-4">
-          {parseErrors.length === 0 && !successMsg && (
-            <EmptyState preview icon={Cpu} title="Decode a binary message">Paste hex or open a file on the left. The bytes and the decoded fields appear here, linked to each other.</EmptyState>
-          )}
-
-          {parseErrors.length > 0 && (
-            <div className="p-4 rounded-xl border border-bad/10 bg-bad/5 text-bad text-xs flex items-start gap-2.5 shadow-md animate-in slide-in-from-top-1">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-bad" />
-              <div className="space-y-1">
-                <p className="font-bold font-sans">Diagnostic Warnings / Errors:</p>
-                {parseErrors.map((e, idx) => <p key={idx} className="font-mono text-xs">{e}</p>)}
-              </div>
+          <Panel icon={Binary} title="Bytes">
+            <div className="space-y-3">
+              <FieldBar rows={rows} selected={selected} hovered={hovered} onHover={setHovered} onSelect={setSelected} />
+              <HexView bytes={bytes} owners={owners} selected={selected} hovered={hovered} onHover={setHovered} onSelect={setSelected} onByte={(at, byte) => setBytes(at, [byte])} />
             </div>
-          )}
+          </Panel>
+        </>}
 
-          {successMsg && (
-            <div 
-              className="p-4 rounded-xl border text-xs flex items-center gap-2.5 shadow-md animate-in slide-in-from-top-1 font-sans"
-              style={{
-                borderColor: 'var(--primary-border)',
-                backgroundColor: 'var(--primary-faint)',
-                color: 'var(--primary)'
-              }}
-            >
-              <CheckCircle className="h-4 w-4 shrink-0" style={{ color: 'var(--primary)' }} />
-              <p className="font-medium">{successMsg}</p>
-            </div>
-          )}
-          
-        </div>
-      ) : (
-        <>
-          {/* Diagnostic warnings show at body level when decoded */}
-          {parseErrors.length > 0 && (
-            <div className="p-4 rounded-xl border border-bad/10 bg-bad/5 text-bad text-xs flex items-start gap-2.5 shadow-md animate-in slide-in-from-top-1">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-bad" />
-              <div className="space-y-1">
-                <p className="font-bold font-sans">Diagnostic Warnings / Errors:</p>
-                {parseErrors.map((e, idx) => <p key={idx} className="font-mono text-xs">{e}</p>)}
-              </div>
-            </div>
-          )}
-
-          {/* Diagnostics Workspace Grid */}
-          <div className="select-text">
-            <div className="space-y-4">
-
-              <div className="space-y-4">
-                
-                {/* Interactive Hex Dump Inspector */}
-                <div className="p-5 rounded-xl border border-[var(--border)] bg-[var(--background)] shadow-xl space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-[var(--text-muted)] flex items-center gap-1.5">
-                      <Hash className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-                      Hex Dump Inspector
-                    </span>
-                    <span className="text-xs text-[var(--text-muted)] bg-[var(--card)] px-2.5 py-0.5 rounded border border-[var(--border)] font-semibold">
-                      Size: {payloadBytes.length} Bytes
-                    </span>
-                  </div>
-                  {hexPageCount > 1 && (
-                    <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)]">
-                      <span>Bytes {hexPageStart}–{hexPageEnd - 1} of {payloadBytes.length}</span>
-                      <span className="flex items-center gap-1.5">
-                        <button disabled={hexPage === 0} onClick={() => setHexPage((p) => Math.max(0, p - 1))} className="fx-btn-secondary fx-btn-sm">Prev</button>
-                        <span>{Math.min(hexPage, hexPageCount - 1) + 1} / {hexPageCount}</span>
-                        <button disabled={hexPage >= hexPageCount - 1} onClick={() => setHexPage((p) => Math.min(hexPageCount - 1, p + 1))} className="fx-btn-secondary fx-btn-sm">Next</button>
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="border border-[var(--border)] rounded-xl overflow-hidden bg-[var(--background)] font-mono text-xs">
-                    <div className="grid grid-cols-18 gap-1 p-3 bg-[var(--card)] border-b border-[var(--border)] text-[var(--text-muted)] text-xs font-bold text-center">
-                      <div className="col-span-2 text-left">OFFSET</div>
-                      {Array.from({ length: 16 }).map((_, i) => (
-                        <div key={i}>{i.toString(16).toUpperCase()}</div>
-                      ))}
-                    </div>
-
-                    <div className="p-3 divide-y divide-[var(--border)] max-h-[280px] overflow-y-auto custom-scrollbar space-y-1">
-                      {payloadBytes.length === 0 ? (
-                        <div className="text-center py-6 text-[var(--text-muted)] font-sans text-xs">No payload bytes loaded.</div>
-                      ) : (
-                        Array.from({ length: Math.ceil((hexPageEnd - hexPageStart) / 16) }).map((_, rowIndex) => {
-                          const rowOffset = hexPageStart + rowIndex * 16;
-                          return (
-                            <div key={rowOffset} className="grid grid-cols-18 gap-1 py-1.5 hover:bg-[var(--card-hover)] transition-colors">
-                              <div className="col-span-2 text-[var(--text-muted)] font-bold">
-                                {rowOffset.toString(16).toUpperCase().padStart(4, '0')}
-                              </div>
-                              {Array.from({ length: 16 }).map((_, colIndex) => {
-                                const byteIndex = rowOffset + colIndex;
-                                const byte = payloadBytes[byteIndex];
-                                const isBytePresent = byte !== undefined;
-                                
-                                const isHovered = hoveredFieldOffset !== null && 
-                                                  byteIndex >= hoveredFieldOffset && 
-                                                  byteIndex < (hoveredFieldOffset + hoveredFieldSize);
-
-                                return (
-                                  <div
-                                    key={colIndex}
-                                    onMouseEnter={() => {
-                                      const match = parsedFields.find(f => byteIndex >= f.offset && byteIndex < (f.offset + f.size));
-                                      if (match) {
-                                        setHoveredFieldOffset(match.offset);
-                                        setHoveredFieldSize(match.size);
-                                      }
-                                    }}
-                                    onMouseLeave={() => {
-                                      setHoveredFieldOffset(null);
-                                      setHoveredFieldSize(null);
-                                    }}
-                                    onDoubleClick={() => isBytePresent && startByteEdit(byteIndex, byte)}
-                                    style={isHovered ? {
-                                      backgroundColor: 'var(--primary-faint)',
-                                      color: 'var(--primary)',
-                                      borderColor: 'var(--primary-border)',
-                                      borderWidth: '1px'
-                                    } : {}}
-                                    className={`text-center rounded cursor-pointer transition-all duration-100 font-semibold ${
- isHovered 
- ? 'font-extrabold scale-110 shadow-sm' 
- : isBytePresent 
- ? 'text-[var(--foreground)] hover:bg-[var(--card-hover)]' 
- : 'text-[var(--text-muted)] select-none'
- }`}
-                                  >
-                                    {editingByteIdx === byteIndex ? (
-                                      <input
-                                        value={byteEditValue}
-                                        onChange={e => setByteEditValue(e.target.value.substring(0,2))}
-                                        onBlur={saveByteEdit}
-                                        onKeyDown={e => e.key === 'Enter' && saveByteEdit()}
-                                        className="fx-input w-full font-mono text-center"
-                                        autoFocus
-                                      />
-                                    ) : isBytePresent ? (
-                                      byte.toString(16).toUpperCase().padStart(2, '0')
-                                    ) : (
-                                      '··'
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs text-[var(--text-muted)] font-sans">
-                    <span>* Double-click any byte cell to inline edit</span>
-                    <span>* Hover cells to inspect field offset boundary ranges</span>
-                  </div>
-                </div>
-
-                {/* Dynamic Tabs Block */}
-                <div className="border border-[var(--border)] rounded-xl bg-[var(--background)] overflow-hidden shadow-xl">
-                  
-                  {/* Tabs selection */}
-                  <div className="fx-tab-group m-3">
-                    <button
-                      onClick={() => setActiveTab('fields')}
-                      className={`fx-tab flex-1 justify-center ${activeTab === 'fields' ? 'active' : ''}`}
-                    >
-                      Decoded Fields
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('form')}
-                      className={`fx-tab flex-1 justify-center ${activeTab === 'form' ? 'active' : ''}`}
-                    >
-                      Edit and encode
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('pmap')}
-                      className={`fx-tab flex-1 justify-center ${activeTab === 'pmap' ? 'active' : ''}`}
-                    >
-                      Presence map
-                    </button>
-                  </div>
-
-                  <div className="p-5">
-                    {/* Tab 1: Decoded fields matrix */}
-                    {activeTab === 'fields' && (
-                      <div className="space-y-4">
-                        <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
-                          <table className="fx-table">
-                            <thead>
-                              <tr>
-                                <th>Tag</th>
-                                <th>Field</th>
-                                <th>Hex</th>
-                                <th className="text-right">Value</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {encoding === 'sbe' && headerFields.map((h, idx) => (
-                                <tr key={`header-${idx}`} className="bg-[var(--card)] text-[var(--text-muted)] border-b border-[var(--border)]">
-                                  <td className="font-bold">H</td>
-                                  <td className="font-medium">{h.name.replace('Header: ', '')}</td>
-                                  <td className="tracking-tight">{h.rawHex}</td>
-                                  <td className="text-right font-semibold text-[var(--text-muted)]">{h.value}</td>
-                                </tr>
-                              ))}
-
-                              {parsedFields.length === 0 ? (
-                                <tr>
-                                  <td colSpan={4} className="px-4 py-5 text-center text-[var(--text-muted)] font-sans">
-                                    No fields decoded.
-                                  </td>
-                                </tr>
-                              ) : (
-                                parsedFields.map((field, idx) => {
-                                  const isHovered = hoveredFieldOffset === field.offset && hoveredFieldSize === field.size;
-                                  return (
-                                    <tr
-                                      key={idx}
-                                      onMouseEnter={() => {
-                                        if (field.size > 0) {
-                                          setHoveredFieldOffset(field.offset);
-                                          setHoveredFieldSize(field.size);
-                                        }
-                                      }}
-                                      onMouseLeave={() => {
-                                        setHoveredFieldOffset(null);
-                                        setHoveredFieldSize(null);
-                                      }}
-                                      style={isHovered ? {
-                                        backgroundColor: 'var(--primary-faint)',
-                                        color: 'var(--primary)'
-                                      } : {}}
-                                      className={`transition-colors duration-100 ${isHovered ? '' : 'hover:bg-[var(--card-hover)] text-[var(--foreground)]'} ${field.status === 'error' ? 'bg-bad/5 text-bad' : ''}`}
-                                    >
-                                      <td className="font-bold" style={{ color: 'var(--primary)' }}>{field.tag}</td>
-                                      <td className="font-medium text-[var(--foreground)]">{field.name}</td>
-                                      <td className="text-[var(--text-muted)] tracking-tighter">{field.rawHex}</td>
-                                      <td className="text-right font-bold text-[var(--foreground)]">{field.value}</td>
-                                    </tr>
-                                  );
-                                })
-                              )}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Tab 2: Payload Form Compiler */}
-                    {activeTab === 'form' && (
-                      <div className="space-y-4 animate-in fade-in duration-100">
-                        <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border)]">
-                          <span className="text-xs font-bold text-[var(--text-muted)] ">Form Editor Sandbox</span>
-                          <button
-                            onClick={handleCompile}
-                            className="fx-btn-secondary font-bold flex items-center gap-1.5 rounded-lg cursor-pointer"
-                          >
-                            <RefreshCcw className="h-3.5 w-3.5" />
-                            Encode to hex
-                          </button>
-                        </div>
-
-                        <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
-                          {parsedFields.length === 0 ? (
-                            <div className="text-center py-6 text-[var(--text-muted)] text-xs font-sans">No active fields mapped.</div>
-                          ) : (
-                            parsedFields.map((f, idx) => {
-                              if (f.tag === 'Header') return null;
-                              const bKey = builderKey(encoding, f, idx);
-
-                              return (
-                                <div key={idx} className="space-y-1 bg-[var(--card)] p-2.5 rounded-xl border border-[var(--border)] hover:border-[var(--text-muted)] transition-colors flex items-center justify-between gap-4">
-                                  <div className="space-y-0.5">
-                                    <label className="text-xs font-bold text-[var(--foreground)] block font-sans">{f.name}</label>
-                                    <span className="text-xs font-mono text-[var(--text-muted)] block">Tag {f.tag} • {f.type}</span>
-                                  </div>
-                                  <input
-                                    value={builderValues[bKey] ?? ''}
-                                    onChange={e => setBuilderValues({ ...builderValues, [bKey]: e.target.value })}
-                                    className="fx-input font-mono w-44 text-right"
-                                  />
-                                </div>
-                              );
-                            })
-                          )}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Tab 3: FAST PMap / state */}
-                    {activeTab === 'pmap' && (
-                      <div className="space-y-4">
-                        {encoding !== 'fast' ? (
-                          <div className="text-center py-6 text-[var(--text-muted)] text-xs font-sans">
-                            Presence Map (PMap) breakdown is only available for FAST-encoded streams.
-                          </div>
-                        ) : (
-                          <div className="space-y-4">
-                            {pmapDetails.length === 0 ? (
-                              <div className="text-center py-6 text-[var(--text-muted)] text-xs font-sans">No PMap bits extracted.</div>
-                            ) : (
-                              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                                {pmapDetails.map((detail) => (
-                                  <div 
-                                    key={detail.bitIndex} 
-                                    style={detail.isPresent ? {
-                                      backgroundColor: 'var(--primary-faint)',
-                                      borderColor: 'var(--primary-border)',
-                                      color: 'var(--primary)'
-                                    } : {}}
-                                    className={`p-2.5 rounded-xl border text-center font-mono space-y-0.5 ${detail.isPresent ? 'text-ok font-bold' : 'bg-[var(--card)] border-[var(--border)] text-[var(--text-muted)]'}`}
-                                  >
-                                    <div className="text-xs text-[var(--text-muted)]">Bit {detail.bitIndex}</div>
-                                    <div className="text-[12px] font-extrabold">{detail.isPresent ? '1' : '0'}</div>
-                                    <div className="text-xs truncate ">{detail.field}</div>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-
-                            <div className="space-y-3.5 border-t border-[var(--border)] pt-3">
-                              <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold text-[var(--text-muted)] ">FAST Operators History Context</span>
-                                <div className="flex items-center gap-1.5">
-                                  <button
-                                    onClick={() => {
-                                      const count = Math.max(1, historyCount - 1);
-                                      setHistoryCount(count);
-                                      handleDecode(count);
-                                    }}
-                                    className="fx-btn-secondary fx-btn-sm"
-                                  >
-                                    Prev
-                                  </button>
-                                  <span className="text-xs font-mono text-[var(--foreground)] font-bold px-1.5">{historyCount}</span>
-                                  <button
-                                    onClick={() => {
-                                      const count = historyCount + 1;
-                                      setHistoryCount(count);
-                                      handleDecode(count);
-                                    }}
-                                    className="fx-btn-secondary fx-btn-sm"
-                                  >
-                                    Next
-                                  </button>
-                                </div>
-                              </div>
-                              <p className="text-xs text-[var(--text-muted)] leading-relaxed font-sans">
-                                FAST uses contextual states to resolve incremental (<code className="font-mono" style={{ color: 'var(--primary)' }}>&lt;increment/&gt;</code>) or copy (<code className="font-mono" style={{ color: 'var(--primary)' }}>&lt;copy/&gt;</code>) operator bounds. Adjust sequence indexes to see values adapt.
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                  </div>
-                </div>
-
-                {/* Reconstructed SOH Tag-Value Message */}
-                <div className="p-5 rounded-xl border border-[var(--border)] bg-[var(--background)] shadow-xl space-y-3.5">
-                  <span className="text-xs font-extrabold text-[var(--text-muted)] block">Reconstructed Tag=Value Message (SOH):</span>
-                  <div className="p-3 bg-[var(--background)] border border-[var(--border)] rounded-xl overflow-x-auto">
-                    <SohVisualizer content={buildFixString()} delimiter="\x01" />
-                  </div>
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
-        </>
-      )}
-
-      {/* Usage & Help Modal overlay */}
-      {infoModalOpen && (
-        <Dialog title="Usage & Help Guide" icon={Info} onClose={() => setInfoModalOpen(false)}>
-          <div className="space-y-2">
-            <p className="font-bold text-[var(--foreground)]">What is Simple Binary Encoding (SBE)?</p>
-            <p className="text-[var(--text-muted)] text-xs leading-relaxed">
-              Simple Binary Encoding (SBE) is a low-latency, binary message format optimized for high-frequency trading (HFT) feeds, such as CME MDP 3.0 or B3. It encodes fields at fixed byte offsets using little-endian or big-endian orders, allowing hardware and software to parse packets with zero copy operations.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <p className="font-bold text-[var(--foreground)]">What is FIX Adapted for Streaming (FAST)?</p>
-            <p className="text-[var(--text-muted)] text-xs leading-relaxed">
-              FAST is a data compression protocol designed to minimize bandwidth utilization. It utilizes a <strong>Presence Map (PMap)</strong> bit vector where each bit determines if a field is present in the stream or if it should be resolved using state operators (e.g. <code>copy</code>, <code>default</code>, or <code>increment</code>).
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <p className="font-bold text-[var(--foreground)]">Usage Guidelines:</p>
-            <ul className="list-disc pl-4 space-y-1 text-[var(--text-muted)] text-xs leading-relaxed">
-              <li><strong>Select Preset:</strong> Choose a preset (e.g., CME SBE or OPRA FAST) to automatically load demo schemas and payloads.</li>
-              <li><strong>Custom Payloads:</strong> Paste any raw Hex bytes in the &quot;Paste Hex&quot; input field, choose the protocol type, edit your XML schema, and click <strong>Decode</strong>.</li>
-              <li><strong>Hex Dump Inspector:</strong> Hover over fields in the decoded table to view their byte boundaries highlighted in the grid. Double-click any byte cell to edit it directly.</li>
-              <li><strong>Edit and encode:</strong> Edit values in the &quot;Edit and encode&quot; tab and click &quot;Encode to hex&quot; to re-encode standard tag-value segments or binary frames.</li>
-            </ul>
-          </div>
-        </Dialog>
-      )}
-
-      {/* Detailed Payload Statistics Modal overlay */}
-      {statsModalOpen && (
-        <Dialog title="Payload Statistics Dashboard" icon={Database} onClose={() => setStatsModalOpen(false)}>
-          <div 
-            className="p-3.5 rounded-xl border text-xs flex items-center gap-2.5 font-sans"
-            style={{
-              borderColor: 'var(--primary-faint)',
-              backgroundColor: 'var(--primary-faint)',
-              color: 'var(--primary)'
-            }}
+        {result && <>
+          <Panel
+            flush icon={ListTree} title="Fields"
+            actions={edits ? <>
+              <button type="button" className="fx-btn-secondary fx-btn-sm" onClick={() => { setEdits(null); setProblem(''); }}>Cancel</button>
+              <button type="button" className="fx-btn-primary fx-btn-sm" onClick={() => { try { encode(edits); } catch (e) { setProblem(e.message); } }}>Encode</button>
+            </> : <button type="button" className="fx-btn-secondary fx-btn-sm" onClick={() => setEdits({})}><Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit values</button>}
           >
-            <CheckCircle className="h-4 w-4 shrink-0" style={{ color: 'var(--primary)' }} />
-            <p className="font-semibold">{successMsg}</p>
-          </div>
+            <div className="overflow-x-auto">
+              <table className="fx-table">
+                <thead><tr><th>Tag</th><th>Field</th><th>Value</th><th>Position</th><th>Bytes</th></tr></thead>
+                <tbody>
+                  <RowPager items={rows} pageSize={200} colSpan={5} focusIndex={selected ?? -1}>
+                    {(field, index) => {
+                      const isHeader = index < headers;
+                      const key = fieldKey(source.encoding, field, index - headers);
+                      return (
+                        <tr key={index} onMouseEnter={() => setHovered(index)} onMouseLeave={() => setHovered(null)} onClick={() => !edits && setSelected(index)} className={`cursor-pointer ${selected === index ? 'bg-[var(--shade-5)]' : hovered === index ? 'bg-[var(--card-hover)]' : ''}`}>
+                          <td className="tabular-nums text-[var(--text-muted)]">{isHeader ? 'Header' : field.tag}</td>
+                          <td><button type="button" aria-pressed={selected === index} className="cursor-pointer text-left font-medium" onClick={(e) => { e.stopPropagation(); setSelected(index); }}>{field.name.replace('Header: ', '')}</button></td>
+                          <td className={`font-mono ${field.status === 'error' ? 'text-bad' : ''}`}>
+                            {edits && !isHeader ? <input aria-label={`${field.name} value`} value={edits[key] ?? field.raw} onClick={(e) => e.stopPropagation()} onChange={(e) => setEdits({ ...edits, [key]: e.target.value })} className="fx-input w-52 font-mono" /> : field.status === 'error' ? 'Past the end' : shownValue(field)}
+                          </td>
+                          <td className="whitespace-nowrap tabular-nums text-[var(--text-muted)]">{field.size ? `${field.offset}${field.size > 1 ? `–${field.offset + field.size - 1}` : ''}` : 'Not sent'}</td>
+                          <td className="max-w-64 truncate font-mono text-[var(--text-muted)]" title={field.rawHex}>{field.size ? field.rawHex : ''}</td>
+                        </tr>
+                      );
+                    }}
+                  </RowPager>
+                </tbody>
+              </table>
+            </div>
+          </Panel>
 
-          <div className="grid grid-cols-2 gap-4 select-text">
-            {metricCards.map((card, idx) => (
-              <div
-                key={idx}
-                className="flex items-center gap-3.5 p-4 rounded-xl border border-[var(--border)] bg-[var(--background)]"
-              >
-                <div
-                  className="h-10 w-10 rounded-lg flex items-center justify-center shrink-0"
-                  style={{ background: card.bg }}
-                >
-                  <card.icon className="h-5 w-5" style={{ color: card.color }} />
-                </div>
-                <div className="min-w-0 flex-1 font-sans">
-                  <div className="text-base font-extrabold font-mono" style={{ color: card.color }}>
-                    {card.value}
-                  </div>
-                  <div className="text-xs font-bold text-[var(--text-muted)] ">
-                    {card.label}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Dialog>
+          {source.encoding === 'fast' && (
+            <Panel
+              collapsible title="Presence map"
+              actions={<div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                Message number before this one
+                <button type="button" title="One lower" aria-label="One lower" disabled={history <= 1} onClick={() => setHistory(history - 1)} className="fx-icon-btn"><Minus aria-hidden="true" /></button>
+                <output className="min-w-5 text-center font-mono text-sm text-[var(--foreground)]">{history}</output>
+                <button type="button" title="One higher" aria-label="One higher" onClick={() => setHistory(history + 1)} className="fx-icon-btn"><Plus aria-hidden="true" /></button>
+              </div>}
+            >
+              <ul className="flex flex-wrap gap-1.5">
+                {result.pmap.map((bit) => (
+                  <li key={bit.bitIndex} className="flex min-w-36 items-center gap-2.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-sm">
+                    <span className={`flex h-7 w-7 items-center justify-center rounded-md font-mono ${bit.isPresent ? 'bg-[var(--primary)] text-[var(--background)]' : 'bg-[var(--card-hover)] text-[var(--text-muted)]'}`}>{bit.isPresent ? 1 : 0}</span>
+                    <span><span className="block font-medium">{bit.field}</span><span className="block text-xs text-[var(--text-muted)]">Bit {bit.bitIndex}, {bit.isPresent ? 'sent' : { copy: 'copied', increment: 'counted up', default: 'default value' }[bit.operator] || 'left out'}</span></span>
+                  </li>
+                ))}
+              </ul>
+              {!result.pmap.length && <p className="text-sm text-[var(--text-muted)]">No field of this message uses the presence map.</p>}
+            </Panel>
+          )}
+
+          {fix && <Panel collapsible title="The same message as FIX"><SohVisualizer content={fix} /></Panel>}
+        </>}
+      </div>
+
+      {!bytes.length && !read.error && (
+        <EmptyState icon={Cpu} title="Decode a binary message" onExample={() => openPreset('sbe_cme')}>Paste hex or open a file. The bytes and the fields appear here, linked to each other.</EmptyState>
       )}
-
+      {help && <Help onClose={() => setHelp(false)} />}
     </Workspace>
   );
 }

@@ -41,7 +41,7 @@ function Transfer({ t, session, connected }) {
       </div>
       {t.state === 'moving' && (
         <div role="progressbar" aria-label={`Progress of ${t.name}`} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-1.5 overflow-hidden rounded-full bg-[var(--shade-4)]">
-          <div className="h-full rounded-full bg-[var(--action)]" style={{ width: `${percent}%` }} />
+          <div className="h-full rounded-full bg-[var(--primary)]" style={{ width: `${percent}%` }} />
         </div>
       )}
     </li>

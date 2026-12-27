@@ -71,10 +71,10 @@ test('sanitizer removes party names from its output', async ({ page }) => {
 
 test('binary decoder decodes an SBE message', async ({ page }) => {
   await page.goto('/binary-decoder');
-  await page.getByPlaceholder(/Paste hex data stream/).fill(PRESETS.sbe_cme.payload);
-  await page.getByPlaceholder(/XML layout schemas/).fill(PRESETS.sbe_cme.schema);
+  await page.getByLabel('Message bytes (hex)').fill(PRESETS.sbe_cme.payload);
+  await page.getByLabel('Schema (XML)').fill(PRESETS.sbe_cme.schema);
   await page.getByRole('button', { name: 'Decode', exact: true }).first().click();
-  await expect(page.getByText('Payload Decoded')).toBeVisible();
+  await expect(page.getByText('No problems')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'ClOrdID' })).toBeVisible();
 });
 

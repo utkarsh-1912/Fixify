@@ -1,5 +1,5 @@
-// Full copies of logs that are too big for localStorage, held in IndexedDB. Only two records exist:
-// 'files' ([{ name, content }]) and 'pasted' (a string). localStorage (see logCache.js) remains the
+// Full copies of logs that are too big for localStorage, held in IndexedDB. The records are
+// 'files' ([{ name, content }]), 'pasted' (a string) and 'tool:<name>' (see rememberedLog.js). localStorage (see logCache.js) remains the
 // index: a record here is only used when it extends the shortened copy found there.
 
 const DB_NAME = 'fixify-logs';
@@ -40,4 +40,5 @@ export const fullLogStore = {
   get: (key) => run('readonly', (s) => s.get(key)),
   put: (key, value) => run('readwrite', (s) => s.put(value, key)),
   delete: (key) => run('readwrite', (s) => s.delete(key)),
+  clear: () => run('readwrite', (s) => s.clear()),
 };
