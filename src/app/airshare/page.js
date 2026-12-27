@@ -29,7 +29,6 @@ import {
   Send,
   Sliders,
   CheckCircle2,
-  Loader2,
   Info,
   Play,
   Pause,
@@ -40,10 +39,11 @@ import {
 } from 'lucide-react';
 import { validateFIXMessage } from "@/lib/fixParser";
 import { shareToFixDrop, fetchFixDropRoom, fetchWebRTCSignals, sendWebRTCSignal } from "@/lib/fixDropService";
-import Overlay from '@/components/Overlay';
+import Dialog from '@/components/Dialog';
 import Workspace, { EmptyState } from '@/components/Workspace';
 import DropArea from '@/components/DropArea';
 import SourceBox from '@/components/SourceBox';
+import Loader from '@/components/Loader';
 
 
 
@@ -1152,7 +1152,7 @@ export default function AirSharePage() {
             >
               {isBroadcasting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader />
                   <span>Broadcasting...</span>
                 </>
               ) : (
@@ -1180,7 +1180,7 @@ export default function AirSharePage() {
                 className="fx-icon-btn"
                 title={`Sync Active Room Stream #${pinCode} & Fetch New Files`}
               >
-                <RotateCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+                {isRefreshing ? <Loader className="h-3.5 w-3.5" /> : <RotateCw className="h-3.5 w-3.5" />}
               </button>
             </div>
             <div className="flex items-center gap-2">
@@ -1428,66 +1428,36 @@ export default function AirSharePage() {
 
       {/* Info Panel Modal (Matching /log-sanitizer & /binary-decoder) */}
       {infoModalOpen && (
-        <Overlay onClose={() => setInfoModalOpen(false)} className="bg-black/50 backdrop-blur-sm animate-fade-in">
-          <div
-            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg p-6 rounded-xl border shadow-2xl z-50 flex flex-col max-h-[85vh] animate-scale-up"
-            style={{ background: "var(--card)", borderColor: "var(--border)" }}
-          >
-            <div className="flex items-center justify-between border-b pb-3 mb-4" style={{ borderColor: "var(--border)" }}>
-              <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: "var(--foreground)" }}>
-                <Info className="h-4 w-4" style={{ color: "var(--primary)" }} />
-                <span>FixDrop Instant Transfer Guide</span>
-              </h3>
-              <button
-                onClick={() => setInfoModalOpen(false)}
-                className="text-xs font-semibold cursor-pointer"
-                style={{ color: "var(--text-muted)" }}
-              >
-                Close
-              </button>
-            </div>
-
-            <div className="overflow-y-auto space-y-4 text-xs leading-relaxed fx-custom-scroll">
-              <div className="space-y-2">
-                <p className="font-bold" style={{ color: "var(--foreground)" }}>What is FixDrop Instant Transfer?</p>
-                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                  FixDrop is a local-first, zero-server cross-device payload and file sharing engine. It enables trading desks, QA engineers, and market integration teams to share raw FIX log lines, Word (.docx), PDF (.pdf), Excel (.xlsx), Media (.mp4, .png), ZIP archives (.zip, .rar), and PCAP captures instantly between laptops, workstations, tablets, and phones over Wi-Fi and WebRTC P2P.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <p className="font-bold" style={{ color: "var(--foreground)" }}>How to use FixDrop in 3 Steps:</p>
-                <ul className="list-disc pl-4 space-y-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
-                  <li><strong>Stage 1 (Input Payload):</strong> Drop files or paste raw FIX logs into the dropzone. Supports FIX logs, documents, spreadsheets, videos, images, and ZIP archives.</li>
-                  <li><strong>Stage 2 (Process &amp; Sanitize):</strong> Review your queued payload. Optionally enable <em>Auto-Sanitize PII</em> to mask sensitive accounts (Tag 1), SenderSubIDs (Tag 50), and TargetSubIDs (Tag 57).</li>
-                  <li><strong>Stage 3 (Active Room Stream):</strong> Broadcast to your room stream. Connected peers in room <code>#{pinCode}</code> automatically receive the broadcast. Click <em>"Download ZIP"</em> to package selected files into a single batch archive.</li>
-                </ul>
-              </div>
-
-              <div className="space-y-2">
-                <p className="font-bold" style={{ color: "var(--foreground)" }}>Room Controls &amp; Stream Sync:</p>
-                <ul className="list-disc pl-4 space-y-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
-                  <li><strong>Room PIN Refresh:</strong> Click the refresh icon beside <code>Room: #{pinCode}</code> or in the top control bar to generate a brand new room PIN.</li>
-                  <li><strong>Stream Sync:</strong> Click the refresh icon beside <em>Active Payload Stream</em> to fetch newly added files without changing your room PIN.</li>
-                  <li><strong>Mobile Camera QR Scan:</strong> Scan the QR code with any mobile device camera to join room <code>#{pinCode}</code> instantly.</li>
-                </ul>
-              </div>
-            </div>
+        <Dialog title="FixDrop Instant Transfer Guide" icon={Info} onClose={() => setInfoModalOpen(false)}>
+          <div className="space-y-2">
+            <p className="font-bold" style={{ color: "var(--foreground)" }}>What is FixDrop Instant Transfer?</p>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+              FixDrop is a local-first, zero-server cross-device payload and file sharing engine. It enables trading desks, QA engineers, and market integration teams to share raw FIX log lines, Word (.docx), PDF (.pdf), Excel (.xlsx), Media (.mp4, .png), ZIP archives (.zip, .rar), and PCAP captures instantly between laptops, workstations, tablets, and phones over Wi-Fi and WebRTC P2P.
+            </p>
           </div>
-        </Overlay>
+
+          <div className="space-y-2">
+            <p className="font-bold" style={{ color: "var(--foreground)" }}>How to use FixDrop in 3 Steps:</p>
+            <ul className="list-disc pl-4 space-y-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
+              <li><strong>Stage 1 (Input Payload):</strong> Drop files or paste raw FIX logs into the dropzone. Supports FIX logs, documents, spreadsheets, videos, images, and ZIP archives.</li>
+              <li><strong>Stage 2 (Process &amp; Sanitize):</strong> Review your queued payload. Optionally enable <em>Auto-Sanitize PII</em> to mask sensitive accounts (Tag 1), SenderSubIDs (Tag 50), and TargetSubIDs (Tag 57).</li>
+              <li><strong>Stage 3 (Active Room Stream):</strong> Broadcast to your room stream. Connected peers in room <code>#{pinCode}</code> automatically receive the broadcast. Click <em>"Download ZIP"</em> to package selected files into a single batch archive.</li>
+            </ul>
+          </div>
+
+          <div className="space-y-2">
+            <p className="font-bold" style={{ color: "var(--foreground)" }}>Room Controls &amp; Stream Sync:</p>
+            <ul className="list-disc pl-4 space-y-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
+              <li><strong>Room PIN Refresh:</strong> Click the refresh icon beside <code>Room: #{pinCode}</code> or in the top control bar to generate a brand new room PIN.</li>
+              <li><strong>Stream Sync:</strong> Click the refresh icon beside <em>Active Payload Stream</em> to fetch newly added files without changing your room PIN.</li>
+              <li><strong>Mobile Camera QR Scan:</strong> Scan the QR code with any mobile device camera to join room <code>#{pinCode}</code> instantly.</li>
+            </ul>
+          </div>
+        </Dialog>
       )}
       {showQrModal && (
-        <Overlay onClose={() => setShowQrModal(false)} className="flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm p-6 rounded-xl border shadow-2xl space-y-4 text-center" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
-            <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--border)" }}>
-              <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: "var(--foreground)" }}>
-                <QrCode className="h-4 w-4" style={{ color: "var(--primary)" }} /> Mobile Camera QR Scan
-              </h3>
-              <button onClick={() => setShowQrModal(false)} className="fx-icon-btn">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
+        <Dialog title="Mobile Camera QR Scan" icon={QrCode} size="sm" onClose={() => setShowQrModal(false)}>
+          <div className="space-y-4 text-center">
             {/* Instant Pure SVG QR Matrix */}
             <div className="p-4 rounded-xl flex items-center justify-center mx-auto w-48 h-48 bg-white border" style={{ borderColor: "var(--border)" }}>
               {qrSvgString ? (
@@ -1498,7 +1468,7 @@ export default function AirSharePage() {
                 </div>
               )}
             </div>
-
+  
             <div className="space-y-2">
               <div className="text-xs font-mono font-bold" style={{ color: "var(--primary)" }}>PIN: #{pinCode}</div>
               <p className="text-xs" style={{ color: "var(--text-muted)" }}>Scan with any phone camera to open AirShare room #{pinCode}.</p>
@@ -1511,7 +1481,7 @@ export default function AirSharePage() {
               </button>
             </div>
           </div>
-        </Overlay>
+        </Dialog>
       )}
       {p2pTransfer && (
         <div
@@ -1626,132 +1596,111 @@ export default function AirSharePage() {
       )}
       {/* ADD ITEM MODAL DIALOG (STAGE 3 STREAM PRESENCE) */}
       {showAddModal && (
-        <Overlay onClose={() => setShowAddModal(false)} dismissable={false} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-          <div
-            className="w-full max-w-2xl bg-card border rounded-xl p-6 shadow-2xl space-y-4 animate-scaleUp max-h-[90vh] overflow-y-auto fx-custom-scroll"
-            style={{ background: "var(--card)", borderColor: "var(--border)" }}
-          >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--border)" }}>
-              <div className="flex items-center gap-2">
-                <Shredder className="h-4 w-4" style={{ color: "var(--primary)" }} />
-                <h3 className="text-sm font-bold" style={{ color: "var(--foreground)" }}>
-                  Share New Payload to Room #{pinCode}
-                </h3>
-              </div>
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="fx-icon-btn"
-                title="Close Modal"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Input Mode Selector */}
-            <div className="fx-tab-group">
-              <button
-                onClick={() => setInputMode("paste")}
-                className={`fx-tab flex-1 justify-center ${inputMode === "paste" ? 'active' : ''}`}
-              >
-                <FileText className="h-3.5 w-3.5" /> <span>Paste FIX Text</span>
-              </button>
-              <button
-                onClick={() => setInputMode("file")}
-                className={`fx-tab flex-1 justify-center ${inputMode === "file" ? 'active' : ''}`}
-              >
-                <UploadCloud className="h-3.5 w-3.5" /> <span>Drop Files</span>
-              </button>
-            </div>
-
-            {/* Paste Text Mode */}
-            {inputMode === "paste" && (
-              <div className="space-y-3">
-                <textarea
-                  value={payloadText}
-                  onChange={(e) => setPayloadText(e.target.value)}
-                  placeholder="Paste FIX log, execution report, order tag string, or raw text message..."
-                  className="w-full h-40 p-4 rounded-xl border font-mono text-xs focus:outline-none focus:ring-1 resize-none fx-custom-scroll"
-                  style={{ background: "var(--background)", borderColor: "var(--border)", color: "var(--foreground)" }}
-                />
-                <div className="flex items-center justify-between text-xs">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs" style={{ color: "var(--text-muted)" }}>
-                    <input
-                      type="checkbox"
-                      checked={autoSanitize}
-                      onChange={(e) => setAutoSanitize(e.target.checked)}
-                      className="cursor-pointer"
-                      style={{ accentColor: "var(--primary)" }}
-                    />
-                    <span>Sanitize Sensitive Tags (Tag 55, Tag 554, API keys)</span>
-                  </label>
-                  <span className="font-mono text-xs" style={{ color: "var(--text-muted)" }}>
-                    {payloadText.length} chars
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Drop Files Mode */}
-            {inputMode === "file" && (
-              <div className="space-y-3">
-                <DropArea label="More files to share" title="Drop more files here, or click to choose them" extensions={SHARE_TYPES} multiple className="min-h-32" onFiles={onDrop} />
-
-                {/* Staged Files List */}
-                {stagedFiles.length > 0 && (
-                  <div className="space-y-2 max-h-36 overflow-y-auto fx-custom-scroll">
-                    {stagedFiles.map((file) => (
-                      <div
-                        key={file.id}
-                        className="p-2.5 rounded-xl border flex items-center justify-between text-xs"
-                        style={{ background: "var(--background)", borderColor: "var(--border)" }}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <FileCheck className="h-4 w-4 flex-shrink-0" style={{ color: "var(--primary)" }} />
-                          <span className="truncate font-semibold" style={{ color: "var(--foreground)" }}>{file.name}</span>
-                          <span className="text-xs font-mono flex-shrink-0" style={{ color: "var(--text-muted)" }}>({file.size})</span>
-                        </div>
-                        <button
-                          onClick={() => setStagedFiles((prev) => prev.filter((f) => f.id !== file.id))}
-                          className="fx-icon-btn hover:text-bad"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-3 border-t pt-3" style={{ borderColor: "var(--border)" }}>
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="fx-btn-secondary"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={processAndBroadcast}
-                disabled={isBroadcasting || (inputMode === "paste" && !payloadText.trim()) || (inputMode === "file" && stagedFiles.length === 0)}
-                className="fx-btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isBroadcasting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Broadcasting...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" />
-                    <span>Broadcast to Room</span>
-                  </>
-                )}
-              </button>
-            </div>
+        <Dialog title={`Share New Payload to Room #${pinCode}`} icon={Shredder} size="wide" onClose={() => setShowAddModal(false)} dismissable={false}
+          footer={<>
+            <button
+              onClick={() => setShowAddModal(false)}
+              className="fx-btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={processAndBroadcast}
+              disabled={isBroadcasting || (inputMode === "paste" && !payloadText.trim()) || (inputMode === "file" && stagedFiles.length === 0)}
+              className="fx-btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isBroadcasting ? (
+                <>
+                  <Loader />
+                  <span>Broadcasting...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4" />
+                  <span>Broadcast to Room</span>
+                </>
+              )}
+            </button>
+          </>}
+        >
+          {/* Input Mode Selector */}
+          <div className="fx-tab-group">
+            <button
+              onClick={() => setInputMode("paste")}
+              className={`fx-tab flex-1 justify-center ${inputMode === "paste" ? 'active' : ''}`}
+            >
+              <FileText className="h-3.5 w-3.5" /> <span>Paste FIX Text</span>
+            </button>
+            <button
+              onClick={() => setInputMode("file")}
+              className={`fx-tab flex-1 justify-center ${inputMode === "file" ? 'active' : ''}`}
+            >
+              <UploadCloud className="h-3.5 w-3.5" /> <span>Drop Files</span>
+            </button>
           </div>
-        </Overlay>
+
+          {/* Paste Text Mode */}
+          {inputMode === "paste" && (
+            <div className="space-y-3">
+              <textarea
+                value={payloadText}
+                onChange={(e) => setPayloadText(e.target.value)}
+                placeholder="Paste FIX log, execution report, order tag string, or raw text message..."
+                className="w-full h-40 p-4 rounded-xl border font-mono text-xs focus:outline-none focus:ring-1 resize-none fx-custom-scroll"
+                style={{ background: "var(--background)", borderColor: "var(--border)", color: "var(--foreground)" }}
+              />
+              <div className="flex items-center justify-between text-xs">
+                <label className="flex items-center gap-2 cursor-pointer text-xs" style={{ color: "var(--text-muted)" }}>
+                  <input
+                    type="checkbox"
+                    checked={autoSanitize}
+                    onChange={(e) => setAutoSanitize(e.target.checked)}
+                    className="cursor-pointer"
+                    style={{ accentColor: "var(--primary)" }}
+                  />
+                  <span>Sanitize Sensitive Tags (Tag 55, Tag 554, API keys)</span>
+                </label>
+                <span className="font-mono text-xs" style={{ color: "var(--text-muted)" }}>
+                  {payloadText.length} chars
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Drop Files Mode */}
+          {inputMode === "file" && (
+            <div className="space-y-3">
+              <DropArea label="More files to share" title="Drop more files here, or click to choose them" extensions={SHARE_TYPES} multiple className="min-h-32" onFiles={onDrop} />
+
+              {/* Staged Files List */}
+              {stagedFiles.length > 0 && (
+                <div className="space-y-2 max-h-36 overflow-y-auto fx-custom-scroll">
+                  {stagedFiles.map((file) => (
+                    <div
+                      key={file.id}
+                      className="p-2.5 rounded-xl border flex items-center justify-between text-xs"
+                      style={{ background: "var(--background)", borderColor: "var(--border)" }}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <FileCheck className="h-4 w-4 flex-shrink-0" style={{ color: "var(--primary)" }} />
+                        <span className="truncate font-semibold" style={{ color: "var(--foreground)" }}>{file.name}</span>
+                        <span className="text-xs font-mono flex-shrink-0" style={{ color: "var(--text-muted)" }}>({file.size})</span>
+                      </div>
+                      <button
+                        onClick={() => setStagedFiles((prev) => prev.filter((f) => f.id !== file.id))}
+                        className="fx-icon-btn hover:text-bad"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Modal Actions */}
+        </Dialog>
       )}
 
     </Workspace>

@@ -10,7 +10,6 @@ import {
   Activity,
   ChevronRight,
   RotateCcw,
-  Settings,
   X,
   Maximize2,
   AlertCircle,
@@ -22,6 +21,7 @@ import {
 } from '@/lib/feedEngine';
 
 const EMPTY_STATS = { receivedCount: 0, gapDetections: 0, avgLatency: 0, p95: 0, p99: 0 };
+import Dialog from '@/components/Dialog';
 import Overlay from '@/components/Overlay';
 import MessageDetails from '@/components/MessageDetails';
 import Workspace from '@/components/Workspace';
@@ -642,7 +642,7 @@ export default function LiveStreamingPage() {
               {timelinePoints.length > 0 ? (
                 renderSVGChart(500, 110)
               ) : (
-                <span className="text-xs text-[var(--text-muted)] font-mono italic">Start feed to stream latency timeline...</span>
+                <span className="text-sm text-[var(--text-muted)]">The latency of each message is drawn here.</span>
               )}
 
               {/* Floating Tooltip inside SVG container */}
@@ -724,8 +724,9 @@ export default function LiveStreamingPage() {
                 }
                 return true;
               }).length === 0 ? (
-                <div className="h-full flex items-center justify-center text-[var(--text-muted)] italic">
-                  {feedLogs.length === 0 ? "Console idle. Press Start Feed to capture live network log signals." : "No messages match current filter criteria."}
+                <div className="flex h-full flex-col items-center justify-center gap-1 text-center font-sans">
+                  <p className="text-lg font-semibold tracking-tight text-[var(--foreground)]">{feedLogs.length === 0 ? 'No messages yet' : 'No message matches'}</p>
+                  <p className="text-sm text-[var(--text-muted)]">{feedLogs.length === 0 ? 'Press Start Feed to watch a session live.' : 'Change the filters to see more.'}</p>
                 </div>
               ) : (
                 feedLogs.filter(log => {
@@ -779,59 +780,45 @@ export default function LiveStreamingPage() {
 
       {/* ─── MODAL 2: Expanded Chart Overlay ────────────────────────── */}
       {chartExpanded && (
-        <Overlay onClose={() => setChartExpanded(false)} className="bg-black/85 backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-200">
-          <div className="w-full max-w-4xl rounded-xl border flex flex-col p-6 animate-in zoom-in-95 duration-200 space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }} onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-center pb-2 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2">
-                <Activity className="h-4.5 w-4.5 text-[var(--primary)]" />
-                <span className="text-xs font-bold text-[var(--foreground)]">
-                  Latency Timeline Analysis View (Log Scale Details)
-                </span>
-              </div>
-              <button onClick={() => setChartExpanded(false)} className="fx-icon-btn">
-                <X className="h-4.5 w-4.5" />
-              </button>
-            </div>
-
-            <div className="h-72 bg-[var(--background)] rounded-xl border border-[var(--border)] flex items-center justify-center p-4 relative overflow-visible">
-              {renderSVGChart(800, 240)}
-              
-              {/* Detailed floating hover tooltip in expanded modal */}
-              {hoveredPoint && (
-                <div 
-                  className="absolute z-30 p-2.5 rounded-xl border text-xs font-mono shadow-2xl bg-[var(--background)]"
-                  style={{
-                    left: `${(hoveredPoint.x / 800) * 100}%`,
-                    top: `${(hoveredPoint.y / 240) * 100 - 24}%`,
-                    transform: 'translateX(-50%)',
-                    borderColor: 'var(--primary-border)',
-                    color: 'var(--text-muted)'
-                  }}
-                >
-                  <div className="font-bold text-[var(--foreground)]">Latency Value: <span className="text-[var(--primary)]">{hoveredPoint.latency}ms</span></div>
-                  <div>Message Type: <span className="text-[var(--text-muted)]">{
-                    hoveredPoint.msgType === 'A' ? 'Logon (35=A)' :
-                    hoveredPoint.msgType === '0' ? 'Heartbeat (35=0)' :
-                    hoveredPoint.msgType === 'D' ? 'NewOrder (35=D)' :
-                    hoveredPoint.msgType === '8' ? 'ExecReport (35=8)' :
-                    hoveredPoint.msgType === 'X' ? 'MarketData (35=X)' : `Type=${hoveredPoint.msgType}`
-                  }</span></div>
-                </div>
-              )}
-            </div>
+        <Dialog title="Latency timeline" icon={Activity} size="lg" onClose={() => setChartExpanded(false)}>
+          <div className="h-72 bg-[var(--background)] rounded-xl border border-[var(--border)] flex items-center justify-center p-4 relative overflow-visible">
+            {renderSVGChart(800, 240)}
             
-            <div className="p-3 text-xs font-mono text-[var(--text-muted)] bg-[var(--background)] rounded-lg flex justify-between">
-              <span>Timeline displays the latency points of the last 30 socket messages.</span>
-              <span>Average Session Latency: {stats.avgLatency} ms</span>
-            </div>
+            {/* Detailed floating hover tooltip in expanded modal */}
+            {hoveredPoint && (
+              <div 
+                className="absolute z-30 p-2.5 rounded-xl border text-xs font-mono shadow-2xl bg-[var(--background)]"
+                style={{
+                  left: `${(hoveredPoint.x / 800) * 100}%`,
+                  top: `${(hoveredPoint.y / 240) * 100 - 24}%`,
+                  transform: 'translateX(-50%)',
+                  borderColor: 'var(--primary-border)',
+                  color: 'var(--text-muted)'
+                }}
+              >
+                <div className="font-bold text-[var(--foreground)]">Latency Value: <span className="text-[var(--primary)]">{hoveredPoint.latency}ms</span></div>
+                <div>Message Type: <span className="text-[var(--text-muted)]">{
+                  hoveredPoint.msgType === 'A' ? 'Logon (35=A)' :
+                  hoveredPoint.msgType === '0' ? 'Heartbeat (35=0)' :
+                  hoveredPoint.msgType === 'D' ? 'NewOrder (35=D)' :
+                  hoveredPoint.msgType === '8' ? 'ExecReport (35=8)' :
+                  hoveredPoint.msgType === 'X' ? 'MarketData (35=X)' : `Type=${hoveredPoint.msgType}`
+                }</span></div>
+              </div>
+            )}
           </div>
-        </Overlay>
+          
+          <div className="p-3 text-xs font-mono text-[var(--text-muted)] bg-[var(--background)] rounded-lg flex justify-between">
+            <span>Timeline displays the latency points of the last 30 socket messages.</span>
+            <span>Average Session Latency: {stats.avgLatency} ms</span>
+          </div>
+        </Dialog>
       )}
 
       {/* ─── MODAL 3: Overuse / Activity Stopper Safeguard Prompt ───────── */}
       {showConfirmModal && (
         <Overlay onClose={handleConfirmContinue} dismissable={false} className="bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-xl border p-6 text-center space-y-4 animate-in zoom-in-95 duration-200" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+          <div className="fx-dialog max-w-sm gap-4 p-6 text-center" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="h-12 w-12 rounded-full bg-warn/10 text-warn border border-warn/30 flex items-center justify-center mx-auto mb-2 animate-bounce">
               <AlertCircle className="h-6 w-6" />
             </div>

@@ -10,6 +10,7 @@ import { useStoredState } from '@/lib/useStoredState';
 import FileReport from './FileReport';
 import LogInput from './LogInput';
 import MessageReport from './MessageReport';
+import Loader from '@/components/Loader';
 
 const MODES = [
   { id: 'message', label: 'Messages', icon: Layers },
@@ -87,7 +88,7 @@ export default function ComparePage() {
           )}
         </div>
         <button type="button" onClick={run} disabled={!ready || busy} className="fx-btn-primary" title={byMessage ? 'Run Comparison' : 'Compare Files'}>
-          <GitCompare className="h-3.5 w-3.5" /> {busy ? 'Comparing…' : 'Compare'}
+          {busy ? <Loader className="h-3.5 w-3.5" /> : <GitCompare className="h-3.5 w-3.5" />} {busy ? 'Comparing…' : 'Compare'}
         </button>
       </section>
 

@@ -25,7 +25,7 @@ import {
   FileCode2,
 } from 'lucide-react';
 import { getTagName, getValueMeaning } from '@/lib/fixParser';
-import Overlay from '@/components/Overlay';
+import Dialog from '@/components/Dialog';
 import Workspace, { EmptyState } from '@/components/Workspace';
 import DropArea from '@/components/DropArea';
 import SourceBox from '@/components/SourceBox';
@@ -1225,15 +1225,8 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
   const lineCount = content ? content.split('\n').length : 0;
 
   return (
-    <Overlay onClose={onClose} dismissable={false} className="flex items-center justify-center p-4">
-      <div className='absolute inset-0 bg-black/80' style={{ zIndex: 10 }} onClick={onClose} />
-      <div className='relative z-20 w-full max-w-4xl rounded-xl border bg-[var(--card)] p-3 md:p-4 shadow-2xl space-y-4' style={{ borderColor: 'var(--border)' }}>
-        <div className='flex items-center justify-between gap-3'>
-          <div>
-            <h2 className='text-sm font-semibold' style={{ color: 'var(--foreground)' }}>XML Document Explorer</h2>
-            <p className='text-xs text-[var(--text-muted)]'>{lineCount} lines · Review source code or structural outline</p>
-          </div>
-          <div className='flex items-center gap-2'>
+    <Dialog title="XML Document Explorer" subtitle={`${lineCount} lines · Review source code or structural outline`} onClose={onClose} dismissable={false} size="lg"
+      actions={
             <div className='fx-tab-group shrink-0'>
               <button
                 type='button'
@@ -1250,12 +1243,8 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
                 <Layers className='h-3 w-3' /> File Outline
               </button>
             </div>
-            <button type='button' onClick={onClose} className="fx-icon-btn">
-              <X className='h-4 w-4' />
-            </button>
-          </div>
-        </div>
-
+      }
+    >
         {activeTab === 'editor' && (
           <>
             <textarea
@@ -1359,8 +1348,7 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
             {errors.map((e, idx) => <p key={idx}>{e}</p>)}
           </div>
         )}
-      </div>
-    </Overlay>
+    </Dialog>
   );
 }
 

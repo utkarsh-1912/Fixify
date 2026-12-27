@@ -106,7 +106,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
   return (
     <Overlay docked={docked} onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div
-        className="relative w-full max-w-xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
+        className="fx-dialog max-w-xl"
         onClick={(e) => e.stopPropagation()}
         style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
       >

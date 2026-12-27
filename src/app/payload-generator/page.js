@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Clipboard, Download, Layers, Plus, RotateCcw, Route, ShieldAlert, ShieldCheck, Trash2, X } from 'lucide-react';
 import MessageDetails from '@/components/MessageDetails';
-import Overlay from '@/components/Overlay';
+import Dialog from '@/components/Dialog';
 import Panel from '@/components/Panel';
 import Tabs from '@/components/Tabs';
 import Workspace, { PaneSection } from '@/components/Workspace';
@@ -364,17 +364,11 @@ export default function PayloadGeneratorPage() {
       )}
 
       {helpOpen && (
-        <Overlay onClose={() => setHelpOpen(false)} className="bg-black/60 backdrop-blur-sm">
-          <div className="fixed left-1/2 top-1/2 z-50 max-h-[80vh] w-full max-w-lg -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--card)] p-6 text-sm text-[var(--text-muted)]">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-[var(--foreground)]">How to use the generator</h3>
-              <button type="button" onClick={() => setHelpOpen(false)} className="fx-btn-secondary">Close</button>
-            </div>
-            <p><strong>One message:</strong> pick a version and a message type. Required fields are filled in with sample values; add optional and extra fields as you need them. Body length and checksum update as you type.</p>
-            <p><strong>Scenario:</strong> a whole conversation between the two sides, such as an order that is accepted, partly filled and filled. Download it as a log to try in the other tools.</p>
-            <p><strong>Deliberate error:</strong> breaks one thing in the message, to test how the receiving system reacts.</p>
-          </div>
-        </Overlay>
+        <Dialog title="How to use the generator" onClose={() => setHelpOpen(false)}>
+          <p><strong>One message:</strong> pick a version and a message type. Required fields are filled in with sample values; add optional and extra fields as you need them. Body length and checksum update as you type.</p>
+          <p><strong>Scenario:</strong> a whole conversation between the two sides, such as an order that is accepted, partly filled and filled. Download it as a log to try in the other tools.</p>
+          <p><strong>Deliberate error:</strong> breaks one thing in the message, to test how the receiving system reacts.</p>
+        </Dialog>
       )}
     </Workspace>
   );

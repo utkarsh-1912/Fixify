@@ -21,6 +21,7 @@ import { loadSharedLog, savePastedLog } from "@/lib/sharedLog";
 import LogTextarea from "@/components/LogTextarea";
 import SohVisualizer from "@/components/SohVisualizer";
 import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
+import Dialog from '@/components/Dialog';
 import Overlay from '@/components/Overlay';
 import Workspace, { EmptyState } from '@/components/Workspace';
 import Pager from '@/components/Pager';
@@ -29,6 +30,7 @@ import LogSource from '@/components/LogSource';
 import SourceBox, { SourceSummary } from '@/components/SourceBox';
 import Stats from '@/components/Stats';
 import { readTextFile } from '@/lib/readTextFile';
+import Loader from '@/components/Loader';
 
 // Standard CSV/TSV Parser with double-quote handling
 function parseCSV(text) {
@@ -1150,7 +1152,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                   >
                     {isAnalyzing ? (
                       <>
-                        <RefreshCw className="h-4 w-4 animate-spin" /> Analyzing Logs...
+                        <Loader /> Analyzing Logs...
                       </>
                     ) : (
                       <>
@@ -1535,168 +1537,138 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
 
       {/* Criteria & Session Filters Modal */}
       {isCriteriaModalOpen && (
-        <Overlay onClose={() => setIsCriteriaModalOpen(false)} dismissable={false} className="flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-100">
-          <div 
-            className="w-full max-w-lg rounded-xl border p-5 space-y-4 shadow-xl flex flex-col max-h-[90vh]" 
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--border)' }}>
-              <div>
-                <h3 className="text-sm font-bold text-[var(--foreground)] flex items-center gap-1.5">
-                  <Sliders className="h-4 w-4 text-[var(--primary)]" />
-                  Advanced Execution Filters
-                </h3>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Configure sessions and message criteria for the log analysis.
-                </p>
+        <Dialog title="Advanced Execution Filters" subtitle="Configure sessions and message criteria for the log analysis." icon={Sliders} onClose={() => setIsCriteriaModalOpen(false)} dismissable={false}
+          footer={<>
+            <button
+              onClick={() => {
+                setIsCriteriaModalOpen(false);
+                handleAnalyze(); // Re-run analysis with the new criteria
+              }}
+              className="fx-btn-primary"
+            >
+              Apply & Analyze
+            </button>
+          </>}
+        >
+          {/* Session Filter */}
+          <div className="space-y-2">
+            <span className="text-xs font-bold text-[var(--primary)] block">Session Filter (Tag 49 → 56)</span>
+            {availableSessions.length === 0 ? (
+              <div className="p-3 rounded bg-[var(--background)] text-center text-xs text-[var(--text-muted)] italic">
+                No sessions detected. Please load a FIX log first.
               </div>
-              <button 
-                onClick={() => setIsCriteriaModalOpen(false)} 
-                className="fx-icon-btn"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Modal Content - Scrollable */}
-            <div className="space-y-4 overflow-y-auto pr-1 text-xs text-[var(--foreground)] flex-1">
-              
-              {/* Session Filter */}
-              <div className="space-y-2">
-                <span className="text-xs font-bold text-[var(--primary)] block">Session Filter (Tag 49 → 56)</span>
-                {availableSessions.length === 0 ? (
-                  <div className="p-3 rounded bg-[var(--background)] text-center text-xs text-[var(--text-muted)] italic">
-                    No sessions detected. Please load a FIX log first.
-                  </div>
-                ) : (
-                  <div className="p-3 rounded bg-[var(--background)] space-y-2 max-h-36 overflow-y-auto border" style={{ borderColor: 'var(--border)' }}>
-                    <div className="flex items-center justify-between border-b pb-1.5 mb-1.5 border-[var(--border-subtle)] text-xs">
-                      <button 
-                        onClick={() => setSelectedSessions(availableSessions)} 
-                        className="text-[var(--primary)] hover:underline cursor-pointer"
-                      >
-                        Select All
-                      </button>
-                      <button 
-                        onClick={() => setSelectedSessions([])} 
-                        className="text-[var(--primary)] hover:underline cursor-pointer"
-                      >
-                        Clear All
-                      </button>
-                    </div>
-                    {availableSessions.map(session => {
-                      const isChecked = selectedSessions.includes(session);
-                      return (
-                        <label key={session} className="flex items-center gap-2 text-xs cursor-pointer hover:opacity-80">
-                          <input 
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedSessions(prev => [...prev, session]);
-                              } else {
-                                setSelectedSessions(prev => prev.filter(s => s !== session));
-                              }
-                            }}
-                            className="h-3.5 w-3.5 rounded bg-[var(--card)] text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
-                            style={{ borderColor: 'var(--border)' }}
-                          />
-                          <span>{session}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Order ID / ClOrdID Filter */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[var(--primary)] block">Filter by Order ID / ClOrdID</label>
-                <input 
-                  type="text"
-                  placeholder="Enter specific Order IDs (comma-separated)..."
-                  value={filterOrderId}
-                  onChange={(e) => setFilterOrderId(e.target.value)}
-                  className="fx-input w-full font-mono"
-                 
-                />
-                <span className="text-xs text-[var(--text-muted)] block">Leave blank to process all execution reports. Matches tags 37 or 11.</span>
-              </div>
-
-              {/* Execution Types to Match */}
-              <div className="grid grid-cols-2 gap-4">
-                
-                {/* ExecType Checkboxes */}
-                <div className="space-y-1.5">
-                  <span className="text-xs font-bold text-[var(--primary)] block">ExecType (Tag 150)</span>
-                  <div className="p-3 rounded bg-[var(--background)] space-y-2 border font-mono text-xs" style={{ borderColor: 'var(--border)' }}>
-                    {[
-                      { key: '1', label: '1 - Partial Fill' },
-                      { key: '2', label: '2 - Fill' },
-                      { key: 'F', label: 'F - Trade' },
-                      { key: '0', label: '0 - New' },
-                      { key: '4', label: '4 - Canceled' },
-                      { key: '5', label: '5 - Replaced' },
-                      { key: '8', label: '8 - Rejected' },
-                    ].map(item => (
-                      <label key={item.key} className="flex items-center gap-2 cursor-pointer hover:opacity-80">
-                        <input 
-                          type="checkbox"
-                          checked={execTypesToConsider[item.key]}
-                          onChange={(e) => setExecTypesToConsider(prev => ({ ...prev, [item.key]: e.target.checked }))}
-                          className="h-3.5 w-3.5 rounded bg-[var(--card)] text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
-                          style={{ borderColor: 'var(--border)' }}
-                        />
-                        <span>{item.label}</span>
-                      </label>
-                    ))}
-                  </div>
+            ) : (
+              <div className="p-3 rounded bg-[var(--background)] space-y-2 max-h-36 overflow-y-auto border" style={{ borderColor: 'var(--border)' }}>
+                <div className="flex items-center justify-between border-b pb-1.5 mb-1.5 border-[var(--border-subtle)] text-xs">
+                  <button 
+                    onClick={() => setSelectedSessions(availableSessions)} 
+                    className="text-[var(--primary)] hover:underline cursor-pointer"
+                  >
+                    Select All
+                  </button>
+                  <button 
+                    onClick={() => setSelectedSessions([])} 
+                    className="text-[var(--primary)] hover:underline cursor-pointer"
+                  >
+                    Clear All
+                  </button>
                 </div>
-
-                {/* OrdStatus Checkboxes */}
-                <div className="space-y-1.5">
-                  <span className="text-xs font-bold text-[var(--primary)] block">OrdStatus (Tag 39)</span>
-                  <div className="p-3 rounded bg-[var(--background)] space-y-2 border font-mono text-xs" style={{ borderColor: 'var(--border)' }}>
-                    {[
-                      { key: '1', label: '1 - Partial Fill' },
-                      { key: '2', label: '2 - Fill' },
-                      { key: '0', label: '0 - New' },
-                      { key: '4', label: '4 - Canceled' },
-                      { key: '8', label: '8 - Rejected' },
-                    ].map(item => (
-                      <label key={item.key} className="flex items-center gap-2 cursor-pointer hover:opacity-80">
-                        <input 
-                          type="checkbox"
-                          checked={ordStatusesToConsider[item.key]}
-                          onChange={(e) => setOrdStatusesToConsider(prev => ({ ...prev, [item.key]: e.target.checked }))}
-                          className="h-3.5 w-3.5 rounded bg-[var(--card)] text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
-                          style={{ borderColor: 'var(--border)' }}
-                        />
-                        <span>{item.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
+                {availableSessions.map(session => {
+                  const isChecked = selectedSessions.includes(session);
+                  return (
+                    <label key={session} className="flex items-center gap-2 text-xs cursor-pointer hover:opacity-80">
+                      <input 
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedSessions(prev => [...prev, session]);
+                          } else {
+                            setSelectedSessions(prev => prev.filter(s => s !== session));
+                          }
+                        }}
+                        className="h-3.5 w-3.5 rounded bg-[var(--card)] text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
+                        style={{ borderColor: 'var(--border)' }}
+                      />
+                      <span>{session}</span>
+                    </label>
+                  );
+                })}
               </div>
-
-            </div>
-
-            {/* Modal Footer */}
-            <div className="flex items-center justify-end gap-2 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
-              <button
-                onClick={() => {
-                  setIsCriteriaModalOpen(false);
-                  handleAnalyze(); // Re-run analysis with the new criteria
-                }}
-                className="fx-btn-primary"
-              >
-                Apply & Analyze
-              </button>
-            </div>
+            )}
           </div>
-        </Overlay>
+
+          {/* Order ID / ClOrdID Filter */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-[var(--primary)] block">Filter by Order ID / ClOrdID</label>
+            <input 
+              type="text"
+              placeholder="Enter specific Order IDs (comma-separated)..."
+              value={filterOrderId}
+              onChange={(e) => setFilterOrderId(e.target.value)}
+              className="fx-input w-full font-mono"
+             
+            />
+            <span className="text-xs text-[var(--text-muted)] block">Leave blank to process all execution reports. Matches tags 37 or 11.</span>
+          </div>
+
+          {/* Execution Types to Match */}
+          <div className="grid grid-cols-2 gap-4">
+            
+            {/* ExecType Checkboxes */}
+            <div className="space-y-1.5">
+              <span className="text-xs font-bold text-[var(--primary)] block">ExecType (Tag 150)</span>
+              <div className="p-3 rounded bg-[var(--background)] space-y-2 border font-mono text-xs" style={{ borderColor: 'var(--border)' }}>
+                {[
+                  { key: '1', label: '1 - Partial Fill' },
+                  { key: '2', label: '2 - Fill' },
+                  { key: 'F', label: 'F - Trade' },
+                  { key: '0', label: '0 - New' },
+                  { key: '4', label: '4 - Canceled' },
+                  { key: '5', label: '5 - Replaced' },
+                  { key: '8', label: '8 - Rejected' },
+                ].map(item => (
+                  <label key={item.key} className="flex items-center gap-2 cursor-pointer hover:opacity-80">
+                    <input 
+                      type="checkbox"
+                      checked={execTypesToConsider[item.key]}
+                      onChange={(e) => setExecTypesToConsider(prev => ({ ...prev, [item.key]: e.target.checked }))}
+                      className="h-3.5 w-3.5 rounded bg-[var(--card)] text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
+                      style={{ borderColor: 'var(--border)' }}
+                    />
+                    <span>{item.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* OrdStatus Checkboxes */}
+            <div className="space-y-1.5">
+              <span className="text-xs font-bold text-[var(--primary)] block">OrdStatus (Tag 39)</span>
+              <div className="p-3 rounded bg-[var(--background)] space-y-2 border font-mono text-xs" style={{ borderColor: 'var(--border)' }}>
+                {[
+                  { key: '1', label: '1 - Partial Fill' },
+                  { key: '2', label: '2 - Fill' },
+                  { key: '0', label: '0 - New' },
+                  { key: '4', label: '4 - Canceled' },
+                  { key: '8', label: '8 - Rejected' },
+                ].map(item => (
+                  <label key={item.key} className="flex items-center gap-2 cursor-pointer hover:opacity-80">
+                    <input 
+                      type="checkbox"
+                      checked={ordStatusesToConsider[item.key]}
+                      onChange={(e) => setOrdStatusesToConsider(prev => ({ ...prev, [item.key]: e.target.checked }))}
+                      className="h-3.5 w-3.5 rounded bg-[var(--card)] text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
+                      style={{ borderColor: 'var(--border)' }}
+                    />
+                    <span>{item.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+          </div>
+        </Dialog>
       )}
 
     </Workspace>

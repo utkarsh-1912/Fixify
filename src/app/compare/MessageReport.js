@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle, ChevronDown, ChevronRight, Eye, Layers, Search, X } from 'lucide-react';
-import Overlay from '@/components/Overlay';
+import { AlertCircle, CheckCircle, ChevronDown, ChevronRight, Eye, Layers, Search } from 'lucide-react';
+import Dialog from '@/components/Dialog';
 import Pager from '@/components/Pager';
 import RowPager from '@/components/RowPager';
 import SohVisualizer from '@/components/SohVisualizer';
@@ -133,15 +133,9 @@ export default function MessageReport({ pairs, index, onIndex, delimiter, onSele
       </section>
 
       {showAll && (
-        <Overlay label="Full tag comparison" onClose={() => setShowAll(false)} className="flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="flex max-h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
-            <div className="flex items-center gap-2 border-b border-[var(--border)] px-6 py-4 text-sm font-bold">
-              <Layers className="h-4 w-4 text-[var(--primary)]" /> Full tag comparison ({shown.length} tags)
-              <button type="button" onClick={() => setShowAll(false)} aria-label="Close" className="fx-icon-btn ml-auto"><X className="h-4 w-4" /></button>
-            </div>
-            <div className="overflow-y-auto p-6"><DiffTable rows={shown} pair={pair} onSelectTag={onSelectTag} wrap /></div>
-          </div>
-        </Overlay>
+        <Dialog title={`Full tag comparison (${shown.length} tags)`} icon={Layers} size="lg" onClose={() => setShowAll(false)}>
+<DiffTable rows={shown} pair={pair} onSelectTag={onSelectTag} wrap />
+        </Dialog>
       )}
     </div>
   );

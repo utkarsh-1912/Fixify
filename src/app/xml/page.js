@@ -17,9 +17,9 @@ import {
   ChevronUp,
   ChevronDown,
   XCircle,
-  ShieldCheck
+  ShieldCheck,
 } from "lucide-react";
-import Overlay from '@/components/Overlay';
+import Dialog from '@/components/Dialog';
 import Workspace from '@/components/Workspace';
 import Tabs from '@/components/Tabs';
 
@@ -890,9 +890,10 @@ export default function XMLFormatterPage() {
               {formatted ? (
                 <div dangerouslySetInnerHTML={{ __html: highlightXml(formatted) }} />
               ) : (
-                <span className="italic font-sans text-xs select-none" style={{ color: 'var(--text-muted)' }}>
-                  Formatted XML output will appear here…
-                </span>
+                <div className="flex h-full min-h-40 select-none flex-col items-center justify-center gap-1 whitespace-normal text-center font-sans">
+                  <p className="text-lg font-semibold tracking-tight text-[var(--foreground)]">Formatted XML appears here</p>
+                  <p className="text-sm">Paste or upload XML, then press Format.</p>
+                </div>
               )}
             </div>
           </div>
@@ -902,120 +903,90 @@ export default function XMLFormatterPage() {
 
       {/* Schema Audit Modal */}
       {isAuditModalOpen && (
-        <Overlay onClose={() => setIsAuditModalOpen(false)} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div 
-            className="relative w-full max-w-lg rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200 font-sans"
-            onClick={(e) => e.stopPropagation()}
-            style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-          >
-            {/* Header */}
-            <div 
-              className="p-4 flex justify-between items-center shrink-0"
-              style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
+        <Dialog title="Schema Auditor Results" icon={ShieldCheck} onClose={() => setIsAuditModalOpen(false)}
+          footer={<>
+            <button
+              onClick={() => setIsAuditModalOpen(false)}
+              className="fx-btn-primary"
             >
-              <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--foreground)' }}>
-                <ShieldCheck className="h-4 w-4 text-primary" />
-                <span>Schema Auditor Results</span>
-              </div>
-              <button
-                onClick={() => setIsAuditModalOpen(false)}
-                className="fx-icon-btn"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              Close
+            </button>
+          </>}
+        >
+          {!input.trim() ? (
+            <div className="h-full flex items-center justify-center text-[var(--text-muted)] italic font-sans text-xs">
+              Please import or input XML schema to view results.
             </div>
-
-            {/* Content */}
-            <div className="p-6 overflow-y-auto flex-1 space-y-5 select-text">
-              {!input.trim() ? (
-                <div className="h-full flex items-center justify-center text-[var(--text-muted)] italic font-sans text-xs">
-                  Please import or input XML schema to view results.
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    {auditErrors.length > 0 ? (
-                      <div className="h-10 w-10 rounded-xl bg-bad/10 border border-bad/30 flex items-center justify-center shrink-0">
-                        <XCircle className="h-5 w-5 text-bad" />
-                      </div>
-                    ) : auditWarnings.length > 0 ? (
-                      <div className="h-10 w-10 rounded-xl bg-warn/10 border border-warn/30 flex items-center justify-center shrink-0">
-                        <AlertTriangle className="h-5 w-5 text-warn" />
-                      </div>
-                    ) : (
-                      <div className="h-10 w-10 rounded-xl bg-[var(--primary-faint)] border border-[var(--primary-border)] flex items-center justify-center shrink-0">
-                        <ShieldCheck className="h-5 w-5 text-[var(--primary)]" />
-                      </div>
-                    )}
-                    <div>
-                      <h4 className="text-xs font-bold" style={{ color: 'var(--foreground)' }}>
-                        {auditErrors.length > 0 ? "Schema Audit Failed" : auditWarnings.length > 0 ? "Audit Passed with Warnings" : "Schema Audit Passed"}
-                      </h4>
-                      <p className="text-xs text-[var(--text-muted)] font-sans">
-                        {auditErrors.length > 0 ? `${auditErrors.length} critical issues detected.` : auditWarnings.length > 0 ? `${auditWarnings.length} warnings to review.` : "No structural or semantic issues found."}
-                      </p>
-                    </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                {auditErrors.length > 0 ? (
+                  <div className="h-10 w-10 rounded-xl bg-bad/10 border border-bad/30 flex items-center justify-center shrink-0">
+                    <XCircle className="h-5 w-5 text-bad" />
                   </div>
+                ) : auditWarnings.length > 0 ? (
+                  <div className="h-10 w-10 rounded-xl bg-warn/10 border border-warn/30 flex items-center justify-center shrink-0">
+                    <AlertTriangle className="h-5 w-5 text-warn" />
+                  </div>
+                ) : (
+                  <div className="h-10 w-10 rounded-xl bg-[var(--primary-faint)] border border-[var(--primary-border)] flex items-center justify-center shrink-0">
+                    <ShieldCheck className="h-5 w-5 text-[var(--primary)]" />
+                  </div>
+                )}
+                <div>
+                  <h4 className="text-xs font-bold" style={{ color: 'var(--foreground)' }}>
+                    {auditErrors.length > 0 ? "Schema Audit Failed" : auditWarnings.length > 0 ? "Audit Passed with Warnings" : "Schema Audit Passed"}
+                  </h4>
+                  <p className="text-xs text-[var(--text-muted)] font-sans">
+                    {auditErrors.length > 0 ? `${auditErrors.length} critical issues detected.` : auditWarnings.length > 0 ? `${auditWarnings.length} warnings to review.` : "No structural or semantic issues found."}
+                  </p>
+                </div>
+              </div>
 
-                  {/* Critical Errors Block */}
-                  {auditErrors.length > 0 && (
-                    <div className="space-y-2">
-                      <span className="text-xs font-bold text-bad block ">Critical Errors ({auditErrors.length})</span>
-                      <div className="space-y-1.5">
-                        {auditErrors.map((err, i) => (
-                          <div key={i} className="p-2.5 bg-bad/10 border border-bad/30 rounded-lg text-xs text-bad flex items-start gap-2">
-                            <XCircle className="h-4 w-4 shrink-0 text-bad mt-0.5" />
-                            <span className="font-mono text-xs">{err}</span>
-                          </div>
-                        ))}
+              {/* Critical Errors Block */}
+              {auditErrors.length > 0 && (
+                <div className="space-y-2">
+                  <span className="text-xs font-bold text-bad block ">Critical Errors ({auditErrors.length})</span>
+                  <div className="space-y-1.5">
+                    {auditErrors.map((err, i) => (
+                      <div key={i} className="p-2.5 bg-bad/10 border border-bad/30 rounded-lg text-xs text-bad flex items-start gap-2">
+                        <XCircle className="h-4 w-4 shrink-0 text-bad mt-0.5" />
+                        <span className="font-mono text-xs">{err}</span>
                       </div>
-                    </div>
-                  )}
+                    ))}
+                  </div>
+                </div>
+              )}
 
-                  {/* Warnings Block */}
-                  {auditWarnings.length > 0 && (
-                    <div className="space-y-2">
-                      <span className="text-xs font-bold text-warn block ">Warnings ({auditWarnings.length})</span>
-                      <div className="space-y-1.5">
-                        {auditWarnings.map((warn, i) => (
-                          <div key={i} className="p-2.5 bg-warn/10 border border-warn/30 rounded-lg text-xs text-warn flex items-start gap-2">
-                            <AlertTriangle className="h-4 w-4 shrink-0 text-warn mt-0.5" />
-                            <span className="font-mono text-xs">{warn}</span>
-                          </div>
-                        ))}
+              {/* Warnings Block */}
+              {auditWarnings.length > 0 && (
+                <div className="space-y-2">
+                  <span className="text-xs font-bold text-warn block ">Warnings ({auditWarnings.length})</span>
+                  <div className="space-y-1.5">
+                    {auditWarnings.map((warn, i) => (
+                      <div key={i} className="p-2.5 bg-warn/10 border border-warn/30 rounded-lg text-xs text-warn flex items-start gap-2">
+                        <AlertTriangle className="h-4 w-4 shrink-0 text-warn mt-0.5" />
+                        <span className="font-mono text-xs">{warn}</span>
                       </div>
-                    </div>
-                  )}
+                    ))}
+                  </div>
+                </div>
+              )}
 
-                  {auditPassed && auditErrors.length === 0 && auditWarnings.length === 0 && (
-                    <div className="p-8 border border-dashed border-[var(--primary-border)] rounded-xl flex flex-col items-center justify-center text-center">
-                      <div className="h-12 w-12 rounded-full bg-[var(--primary-faint)] border border-[var(--primary-border)] flex items-center justify-center mb-3">
-                        <Check className="h-6 w-6 text-[var(--primary)]" />
-                      </div>
-                      <h4 className="text-xs font-bold text-[var(--foreground)]">All Semantic Rules Conformant</h4>
-                      <p className="text-xs text-[var(--text-muted)] mt-1 max-w-xs leading-normal">
-                        Your QuickFIX or FIXatdl Strategy XML document matches all checked schema limits and semantic references.
-                      </p>
-                    </div>
-                  )}
+              {auditPassed && auditErrors.length === 0 && auditWarnings.length === 0 && (
+                <div className="p-8 border border-dashed border-[var(--primary-border)] rounded-xl flex flex-col items-center justify-center text-center">
+                  <div className="h-12 w-12 rounded-full bg-[var(--primary-faint)] border border-[var(--primary-border)] flex items-center justify-center mb-3">
+                    <Check className="h-6 w-6 text-[var(--primary)]" />
+                  </div>
+                  <h4 className="text-xs font-bold text-[var(--foreground)]">All Semantic Rules Conformant</h4>
+                  <p className="text-xs text-[var(--text-muted)] mt-1 max-w-xs leading-normal">
+                    Your QuickFIX or FIXatdl Strategy XML document matches all checked schema limits and semantic references.
+                  </p>
                 </div>
               )}
             </div>
-
-            {/* Footer */}
-            <div 
-              className="px-6 py-4 flex justify-end items-center shrink-0 animate-in fade-in"
-              style={{ borderTop: '1px solid var(--border)', background: 'var(--background)' }}
-            >
-              <button
-                onClick={() => setIsAuditModalOpen(false)}
-                className="fx-btn-primary"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </Overlay>
+          )}
+        </Dialog>
       )}
     </Workspace>
   );

@@ -21,7 +21,7 @@ import { getTagName, getValueMeaning, validateFIXMessage } from '@/lib/fixParser
 import { hexToBytes, bytesToHex, decodeSBE, decodeFAST, decodeAsciiFix, encodeSBE, encodeFAST, encodeAsciiFix } from '@/lib/binaryCodec';
 import { PRESETS } from '@/lib/binaryPresets';
 import { buildFixMessage, SOH } from '@/lib/fixWire';
-import Overlay from '@/components/Overlay';
+import Dialog from '@/components/Dialog';
 import Workspace, { EmptyState } from '@/components/Workspace';
 import DropArea from '@/components/DropArea';
 import SourceBox from '@/components/SourceBox';
@@ -849,116 +849,72 @@ export default function BinaryDecoderPage() {
 
       {/* Usage & Help Modal overlay */}
       {infoModalOpen && (
-        <Overlay onClose={() => setInfoModalOpen(false)} className="backdrop-blur-sm animate-in fade-in duration-200">
-          <div
-            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg z-50 p-6 rounded-xl border shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh] overflow-hidden"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between border-b pb-4 mb-4" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2">
-                <Info className="h-5 w-5 text-[var(--primary)]" />
-                <h3 className="text-sm font-bold ">Usage & Help Guide</h3>
-              </div>
-              <button
-                onClick={() => setInfoModalOpen(false)}
-                className="text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors text-xs font-semibold font-mono cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-
-            {/* Content */}
-            <div className="overflow-y-auto space-y-4 pr-1 text-xs leading-relaxed scrollbar-thin">
-              <div className="space-y-2">
-                <p className="font-bold text-[var(--foreground)]">What is Simple Binary Encoding (SBE)?</p>
-                <p className="text-[var(--text-muted)] text-xs leading-relaxed">
-                  Simple Binary Encoding (SBE) is a low-latency, binary message format optimized for high-frequency trading (HFT) feeds, such as CME MDP 3.0 or B3. It encodes fields at fixed byte offsets using little-endian or big-endian orders, allowing hardware and software to parse packets with zero copy operations.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <p className="font-bold text-[var(--foreground)]">What is FIX Adapted for Streaming (FAST)?</p>
-                <p className="text-[var(--text-muted)] text-xs leading-relaxed">
-                  FAST is a data compression protocol designed to minimize bandwidth utilization. It utilizes a **Presence Map (PMap)** bit vector where each bit determines if a field is present in the stream or if it should be resolved using state operators (e.g. <code>copy</code>, <code>default</code>, or <code>increment</code>).
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <p className="font-bold text-[var(--foreground)]">Usage Guidelines:</p>
-                <ul className="list-disc pl-4 space-y-1 text-[var(--text-muted)] text-xs leading-relaxed">
-                  <li><strong>Select Preset:</strong> Choose a preset (e.g., CME SBE or OPRA FAST) to automatically load demo schemas and payloads.</li>
-                  <li><strong>Custom Payloads:</strong> Paste any raw Hex bytes in the &quot;Paste Hex&quot; input field, choose the protocol type, edit your XML schema, and click <strong>Decode Binary Payload</strong>.</li>
-                  <li><strong>Hex Dump Inspector:</strong> Hover over fields in the decoded table to view their byte boundaries highlighted in the grid. Double-click any byte cell to edit it directly.</li>
-                  <li><strong>Payload Compiler:</strong> Edit values in the &quot;Payload Compiler&quot; tab and click &quot;Compile to HEX&quot; to re-encode standard tag-value segments or binary frames.</li>
-                </ul>
-              </div>
-            </div>
+        <Dialog title="Usage & Help Guide" icon={Info} onClose={() => setInfoModalOpen(false)}>
+          <div className="space-y-2">
+            <p className="font-bold text-[var(--foreground)]">What is Simple Binary Encoding (SBE)?</p>
+            <p className="text-[var(--text-muted)] text-xs leading-relaxed">
+              Simple Binary Encoding (SBE) is a low-latency, binary message format optimized for high-frequency trading (HFT) feeds, such as CME MDP 3.0 or B3. It encodes fields at fixed byte offsets using little-endian or big-endian orders, allowing hardware and software to parse packets with zero copy operations.
+            </p>
           </div>
-        </Overlay>
+
+          <div className="space-y-2">
+            <p className="font-bold text-[var(--foreground)]">What is FIX Adapted for Streaming (FAST)?</p>
+            <p className="text-[var(--text-muted)] text-xs leading-relaxed">
+              FAST is a data compression protocol designed to minimize bandwidth utilization. It utilizes a <strong>Presence Map (PMap)</strong> bit vector where each bit determines if a field is present in the stream or if it should be resolved using state operators (e.g. <code>copy</code>, <code>default</code>, or <code>increment</code>).
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <p className="font-bold text-[var(--foreground)]">Usage Guidelines:</p>
+            <ul className="list-disc pl-4 space-y-1 text-[var(--text-muted)] text-xs leading-relaxed">
+              <li><strong>Select Preset:</strong> Choose a preset (e.g., CME SBE or OPRA FAST) to automatically load demo schemas and payloads.</li>
+              <li><strong>Custom Payloads:</strong> Paste any raw Hex bytes in the &quot;Paste Hex&quot; input field, choose the protocol type, edit your XML schema, and click <strong>Decode Binary Payload</strong>.</li>
+              <li><strong>Hex Dump Inspector:</strong> Hover over fields in the decoded table to view their byte boundaries highlighted in the grid. Double-click any byte cell to edit it directly.</li>
+              <li><strong>Payload Compiler:</strong> Edit values in the &quot;Payload Compiler&quot; tab and click &quot;Compile to HEX&quot; to re-encode standard tag-value segments or binary frames.</li>
+            </ul>
+          </div>
+        </Dialog>
       )}
 
       {/* Detailed Payload Statistics Modal overlay */}
       {statsModalOpen && (
-        <Overlay onClose={() => setStatsModalOpen(false)} className="backdrop-blur-sm animate-in fade-in duration-200">
-          <div
-            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg z-50 p-6 rounded-xl border shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh] overflow-hidden"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+        <Dialog title="Payload Statistics Dashboard" icon={Database} onClose={() => setStatsModalOpen(false)}>
+          <div 
+            className="p-3.5 rounded-xl border text-xs flex items-center gap-2.5 font-sans"
+            style={{
+              borderColor: 'var(--primary-faint)',
+              backgroundColor: 'var(--primary-faint)',
+              color: 'var(--primary)'
+            }}
           >
-            {/* Header */}
-            <div className="flex items-center justify-between border-b pb-4 mb-4" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2">
-                <Database className="h-5 w-5" style={{ color: 'var(--primary)' }} />
-                <h3 className="text-sm font-bold ">Payload Statistics Dashboard</h3>
-              </div>
-              <button
-                onClick={() => setStatsModalOpen(false)}
-                className="text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors text-xs font-semibold font-mono cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-
-            {/* Content - Detailed Success Banner & Metric Cards Grid */}
-            <div className="overflow-y-auto space-y-4 pr-1 text-xs leading-relaxed scrollbar-thin">
-              <div 
-                className="p-3.5 rounded-xl border text-xs flex items-center gap-2.5 font-sans"
-                style={{
-                  borderColor: 'var(--primary-faint)',
-                  backgroundColor: 'var(--primary-faint)',
-                  color: 'var(--primary)'
-                }}
-              >
-                <CheckCircle className="h-4 w-4 shrink-0" style={{ color: 'var(--primary)' }} />
-                <p className="font-semibold">{successMsg}</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 select-text">
-                {metricCards.map((card, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center gap-3.5 p-4 rounded-xl border border-[var(--border)] bg-[var(--background)]"
-                  >
-                    <div
-                      className="h-10 w-10 rounded-lg flex items-center justify-center shrink-0"
-                      style={{ background: card.bg }}
-                    >
-                      <card.icon className="h-5 w-5" style={{ color: card.color }} />
-                    </div>
-                    <div className="min-w-0 flex-1 font-sans">
-                      <div className="text-base font-extrabold font-mono" style={{ color: card.color }}>
-                        {card.value}
-                      </div>
-                      <div className="text-xs font-bold text-[var(--text-muted)] ">
-                        {card.label}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <CheckCircle className="h-4 w-4 shrink-0" style={{ color: 'var(--primary)' }} />
+            <p className="font-semibold">{successMsg}</p>
           </div>
-        </Overlay>
+
+          <div className="grid grid-cols-2 gap-4 select-text">
+            {metricCards.map((card, idx) => (
+              <div
+                key={idx}
+                className="flex items-center gap-3.5 p-4 rounded-xl border border-[var(--border)] bg-[var(--background)]"
+              >
+                <div
+                  className="h-10 w-10 rounded-lg flex items-center justify-center shrink-0"
+                  style={{ background: card.bg }}
+                >
+                  <card.icon className="h-5 w-5" style={{ color: card.color }} />
+                </div>
+                <div className="min-w-0 flex-1 font-sans">
+                  <div className="text-base font-extrabold font-mono" style={{ color: card.color }}>
+                    {card.value}
+                  </div>
+                  <div className="text-xs font-bold text-[var(--text-muted)] ">
+                    {card.label}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Dialog>
       )}
 
     </Workspace>

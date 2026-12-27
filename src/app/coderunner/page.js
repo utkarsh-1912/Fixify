@@ -19,10 +19,11 @@ import {
   ChevronRight,
   ChevronLeft,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
 } from "lucide-react";
-import Overlay from '@/components/Overlay';
+import Dialog from '@/components/Dialog';
 import Workspace from '@/components/Workspace';
+import Loader from '@/components/Loader';
 
 const templates = {
   python: `# Standard template to parse a FIX message in Python
@@ -490,7 +491,7 @@ export default function CodeRunnerPage() {
           <Eraser className="h-3.5 w-3.5" />
         </button>
         <button onClick={run} disabled={running} className="fx-btn-primary" title="Run Code">
-          <Play className="h-3.5 w-3.5" />
+          {running ? <Loader className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
           <span>{running ? 'Compiling…' : 'Run'}</span>
         </button>
       </div>
@@ -630,6 +631,7 @@ export default function CodeRunnerPage() {
                 </div>
                 <div className="flex-1 min-h-0 overflow-hidden">
                   <Editor
+                    loading={<Loader className="h-10 w-10 text-[var(--primary)]" />}
                     height="100%"
                     language={lang === "cpp" ? "cpp" : lang}
                     value={code}
@@ -847,6 +849,7 @@ export default function CodeRunnerPage() {
               </div>
               <div className="flex-1 min-h-0 overflow-hidden">
                 <Editor
+                  loading={<Loader className="h-10 w-10 text-[var(--primary)]" />}
                   height="100%"
                   language={lang === "cpp" ? "cpp" : lang}
                   value={code}
@@ -1066,91 +1069,66 @@ export default function CodeRunnerPage() {
 
       {/* Fullscreen Overlay Modals */}
       {activeModal && (
-        <Overlay onClose={() => setActiveModal(null)} className="flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md">
-          <div
-            className="w-full h-full max-w-6xl max-h-[90vh] rounded-xl flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
-            style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-          >
-            {/* Modal Header */}
-            <div
-              className="px-6 py-4 flex justify-between items-center"
-              style={{ borderBottom: '1px solid var(--border)', background: 'var(--card)' }}
-            >
-              <span className="fx-section-label flex items-center gap-2">
-                {activeModal === 'description' && <BookOpen className="h-4 w-4 text-ok" />}
-                {activeModal === 'editor' && <Terminal className="h-4 w-4 text-ok" />}
-                {activeModal === 'stdin' && <CornerDownLeft className="h-4 w-4 text-ok" />}
-                {activeModal === 'output' && <Cpu className="h-4 w-4 text-ok" />}
-                <span className="font-bold">{activeModal.toUpperCase()} VIEW (FULLSCREEN)</span>
-              </span>
-              <button
-                onClick={() => setActiveModal(null)}
-                className="fx-icon-btn"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <div className="flex-1 overflow-hidden p-6" style={{ background: 'var(--background)' }}>
-              {activeModal === 'description' && (
-                <textarea
-                  value={descriptionText}
-                  onChange={(e) => setDescriptionText(e.target.value)}
-                  className="w-full h-full bg-transparent text-xs font-mono resize-none border-none outline-none leading-relaxed"
-                  style={{ color: 'var(--foreground)' }}
-                  placeholder="Type interview question details, notes, or comments here..."
+        <Dialog title={{ description: 'Question Details', editor: 'Source Editor', stdin: 'Stdin Stream', output: 'Console Output' }[activeModal]} icon={{ description: BookOpen, editor: Terminal, stdin: CornerDownLeft, output: Cpu }[activeModal]} size="full" onClose={() => setActiveModal(null)}>
+          {/* Modal Body */}
+          <div className="h-full overflow-hidden rounded-xl p-4" style={{ background: 'var(--background)' }}>
+            {activeModal === 'description' && (
+              <textarea
+                value={descriptionText}
+                onChange={(e) => setDescriptionText(e.target.value)}
+                className="w-full h-full bg-transparent text-xs font-mono resize-none border-none outline-none leading-relaxed"
+                style={{ color: 'var(--foreground)' }}
+                placeholder="Type interview question details, notes, or comments here..."
+              />
+            )}
+            {activeModal === 'editor' && (
+              <div className="w-full h-full overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)' }}>
+                <Editor
+                  loading={<Loader className="h-10 w-10 text-[var(--primary)]" />}
+                  height="100%"
+                  language={lang === "cpp" ? "cpp" : lang}
+                  value={code}
+                  onChange={(val) => setCode(val || "")}
+                  theme={editorTheme}
+                  options={{
+                    fontSize: 14,
+                    minimap: { enabled: true },
+                    fontFamily: "var(--font-geist-mono), monospace",
+                    lineNumbersMinChars: 3,
+                    scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 },
+                    roundedSelection: true,
+                    cursorBlinking: "smooth"
+                  }}
                 />
-              )}
-              {activeModal === 'editor' && (
-                <div className="w-full h-full overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)' }}>
-                  <Editor
-                    height="100%"
-                    language={lang === "cpp" ? "cpp" : lang}
-                    value={code}
-                    onChange={(val) => setCode(val || "")}
-                    theme={editorTheme}
-                    options={{
-                      fontSize: 14,
-                      minimap: { enabled: true },
-                      fontFamily: "var(--font-geist-mono), monospace",
-                      lineNumbersMinChars: 3,
-                      scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 },
-                      roundedSelection: true,
-                      cursorBlinking: "smooth"
-                    }}
-                  />
+              </div>
+            )}
+            {activeModal === 'stdin' && (
+              <textarea
+                value={stdin}
+                onChange={(e) => setStdin(e.target.value)}
+                className="w-full h-full bg-transparent text-xs font-mono resize-none border-none outline-none animate-none"
+                style={{ color: 'var(--foreground)' }}
+                placeholder="Input streams for execution..."
+              />
+            )}
+            {activeModal === 'output' && (
+              <div className="w-full h-full flex flex-col gap-4">
+                <div
+                  className="flex-1 overflow-auto text-xs font-mono p-4 rounded-xl border whitespace-pre-wrap"
+                  style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                >
+                  {output || "No output yet."}
                 </div>
-              )}
-              {activeModal === 'stdin' && (
-                <textarea
-                  value={stdin}
-                  onChange={(e) => setStdin(e.target.value)}
-                  className="w-full h-full bg-transparent text-xs font-mono resize-none border-none outline-none animate-none"
-                  style={{ color: 'var(--foreground)' }}
-                  placeholder="Input streams for execution..."
-                />
-              )}
-              {activeModal === 'output' && (
-                <div className="w-full h-full flex flex-col gap-4">
-                  <div
-                    className="flex-1 overflow-auto text-xs font-mono p-4 rounded-xl border whitespace-pre-wrap"
-                    style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                  >
-                    {output || "No output yet."}
+                {statusInfo && (
+                  <div className="flex justify-between text-xs font-mono p-2" style={{ color: 'var(--text-muted)' }}>
+                    <span className="font-semibold text-ok">{statusInfo.status}</span>
+                    <span>CPU: {statusInfo.time}s | Memory: {statusInfo.memory} KB</span>
                   </div>
-                  {statusInfo && (
-                    <div className="flex justify-between text-xs font-mono p-2" style={{ color: 'var(--text-muted)' }}>
-                      <span className="font-semibold text-ok">{statusInfo.status}</span>
-                      <span>CPU: {statusInfo.time}s | Memory: {statusInfo.memory} KB</span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
-        </Overlay>
+        </Dialog>
       )}
     </Workspace>
   );

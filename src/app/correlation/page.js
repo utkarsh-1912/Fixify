@@ -29,6 +29,7 @@ import LogTextarea from '@/components/LogTextarea';
 import RowPager from '@/components/RowPager';
 import { validateFIXMessage } from '@/lib/fixParser';
 import SohVisualizer from '@/components/SohVisualizer';
+import Dialog from '@/components/Dialog';
 import Overlay from '@/components/Overlay';
 import Workspace, { EmptyState } from '@/components/Workspace';
 
@@ -118,150 +119,113 @@ function MessageInspectModal({ msg, onClose }) {
   const tagList = validateFIXMessage(msg.raw)?.tagList || [];
 
   return (
-    <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text animate-fade-in">
-      <div
-        className="relative w-full max-w-lg rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
-        onClick={(e) => e.stopPropagation()}
-        style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-      >
-        {/* Header */}
-        <div className="flex justify-between items-center px-6 py-4 border-b shrink-0" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
-          <div className="flex items-center gap-2.5">
-            <div
-              className="h-7 w-7 rounded-lg flex items-center justify-center shrink-0"
-              style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}
-            >
-              <Tag className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-            </div>
-            <div>
-              <span className="text-xs font-bold font-mono block" style={{ color: 'var(--foreground)' }}>
-                {msg.msgTypeName} <span style={{ color: 'var(--text-muted)' }}>({msg.msgType})</span>
+    <Dialog title={`${msg.msgTypeName} (${msg.msgType})`} subtitle={`${msg.sender} → ${msg.target}`} icon={Tag} onClose={onClose}>
+      {/* Key Identifiers */}
+      <div>
+        <span className="fx-section-label block mb-2">Key Identifiers</span>
+        <div
+          className="grid grid-cols-2 gap-2.5 p-3 rounded-xl border text-xs font-mono"
+          style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
+        >
+          {[
+            { label: 'Tag 11 — ClOrdID', value: msg.clOrdID },
+            { label: 'Tag 37 — OrderID', value: msg.orderID },
+            { label: 'Tag 41 — OrigClOrdID', value: msg.origClOrdID },
+            { label: 'Tag 17 — ExecID', value: msg.execID },
+            { label: 'Tag 49 — Sender', value: msg.sender },
+            { label: 'Tag 56 — Target', value: msg.target },
+            { label: 'Tag 55 — Symbol', value: msg.symbol },
+            { label: 'Tag 52 — SendingTime', value: tags['52'] },
+          ].map(({ label, value }) => (
+            <div key={label}>
+              <span className="block mb-0.5" style={{ color: 'var(--text-muted)' }}>{label}</span>
+              <span className="font-bold break-all" style={{ color: value ? 'var(--foreground)' : 'var(--text-faint)' }}>
+                {value || '—'}
               </span>
-              <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
-                {msg.sender} → {msg.target}
-              </span>
             </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="fx-icon-btn"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-thin">
-
-          {/* Key Identifiers */}
-          <div>
-            <span className="fx-section-label block mb-2">Key Identifiers</span>
-            <div
-              className="grid grid-cols-2 gap-2.5 p-3 rounded-xl border text-xs font-mono"
-              style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-            >
-              {[
-                { label: 'Tag 11 — ClOrdID', value: msg.clOrdID },
-                { label: 'Tag 37 — OrderID', value: msg.orderID },
-                { label: 'Tag 41 — OrigClOrdID', value: msg.origClOrdID },
-                { label: 'Tag 17 — ExecID', value: msg.execID },
-                { label: 'Tag 49 — Sender', value: msg.sender },
-                { label: 'Tag 56 — Target', value: msg.target },
-                { label: 'Tag 55 — Symbol', value: msg.symbol },
-                { label: 'Tag 52 — SendingTime', value: tags['52'] },
-              ].map(({ label, value }) => (
-                <div key={label}>
-                  <span className="block mb-0.5" style={{ color: 'var(--text-muted)' }}>{label}</span>
-                  <span className="font-bold break-all" style={{ color: value ? 'var(--foreground)' : 'var(--text-faint)' }}>
-                    {value || '—'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* All Tags — curated table */}
-          <div>
-            <span className="fx-section-label block mb-2">Tag Breakdown ({tagList.length} fields)</span>
-            <div
-              className="overflow-x-auto rounded-xl"
-              style={{ border: '1px solid var(--border)' }}
-            >
-              <table className="fx-table fx-table-compact min-w-[320px]">
-                <thead>
-                  <tr>
-                    <th>Tag</th>
-                    <th>Field Name</th>
-                    <th>Value</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tagList.map((t, idx) => {
-                    const isCrucial = ['8', '9', '35', '11', '10', '52'].includes(t.tag);
-                    return (
-                      <tr
-                        key={idx}
-                        style={{
-                          borderBottom: '1px solid var(--border-subtle)',
-                          background: isCrucial ? 'var(--primary-faint)' : 'transparent',
-                        }}
-                        className="hover:bg-[var(--card-hover)] "
-                      >
-                        <td
-                          className="font-bold"
-                          style={{ color: isCrucial ? 'var(--primary)' : 'var(--foreground)' }}
-                        >
-                          {t.tag}
-                        </td>
-                        <td style={{ color: 'var(--text-muted)' }}>
-                          {t.name}
-                        </td>
-                        <td className="truncate max-w-[160px]" style={{ color: 'var(--foreground)' }} title={t.val}>
-                          {t.meaning && t.meaning !== t.val ? (
-                            <span
-                              className="underline decoration-dotted"
-                              style={{ color: 'var(--primary)' }}
-                              title={`Mapped: ${t.meaning}`}
-                            >
-                              {t.val}
-                            </span>
-                          ) : t.val}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Raw Payload */}
-          <div>
-            <button
-              className="flex items-center gap-1.5 w-full text-left mb-2"
-              onClick={() => setShowPayload(p => !p)}
-            >
-              {showPayload
-                ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
-                : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-              }
-              <span className="fx-section-label" style={{ color: showPayload ? 'var(--primary)' : undefined }}>
-                Raw Message Payload
-              </span>
-            </button>
-            {showPayload && (
-              <div
-                className="p-3 rounded-xl border text-xs font-mono break-all max-h-48 overflow-y-auto scrollbar-thin"
-                style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-              >
-                <SohVisualizer content={msg.raw} />
-              </div>
-            )}
-          </div>
-
+          ))}
         </div>
       </div>
-    </Overlay>
+
+      {/* All Tags — curated table */}
+      <div>
+        <span className="fx-section-label block mb-2">Tag Breakdown ({tagList.length} fields)</span>
+        <div
+          className="overflow-x-auto rounded-xl"
+          style={{ border: '1px solid var(--border)' }}
+        >
+          <table className="fx-table fx-table-compact min-w-[320px]">
+            <thead>
+              <tr>
+                <th>Tag</th>
+                <th>Field Name</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tagList.map((t, idx) => {
+                const isCrucial = ['8', '9', '35', '11', '10', '52'].includes(t.tag);
+                return (
+                  <tr
+                    key={idx}
+                    style={{
+                      borderBottom: '1px solid var(--border-subtle)',
+                      background: isCrucial ? 'var(--primary-faint)' : 'transparent',
+                    }}
+                    className="hover:bg-[var(--card-hover)] "
+                  >
+                    <td
+                      className="font-bold"
+                      style={{ color: isCrucial ? 'var(--primary)' : 'var(--foreground)' }}
+                    >
+                      {t.tag}
+                    </td>
+                    <td style={{ color: 'var(--text-muted)' }}>
+                      {t.name}
+                    </td>
+                    <td className="truncate max-w-[160px]" style={{ color: 'var(--foreground)' }} title={t.val}>
+                      {t.meaning && t.meaning !== t.val ? (
+                        <span
+                          className="underline decoration-dotted"
+                          style={{ color: 'var(--primary)' }}
+                          title={`Mapped: ${t.meaning}`}
+                        >
+                          {t.val}
+                        </span>
+                      ) : t.val}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Raw Payload */}
+      <div>
+        <button
+          className="flex items-center gap-1.5 w-full text-left mb-2"
+          onClick={() => setShowPayload(p => !p)}
+        >
+          {showPayload
+            ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
+            : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
+          }
+          <span className="fx-section-label" style={{ color: showPayload ? 'var(--primary)' : undefined }}>
+            Raw Message Payload
+          </span>
+        </button>
+        {showPayload && (
+          <div
+            className="p-3 rounded-xl border text-xs font-mono break-all max-h-48 overflow-y-auto scrollbar-thin"
+            style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
+          >
+            <SohVisualizer content={msg.raw} />
+          </div>
+        )}
+      </div>
+    </Dialog>
   );
 }
 
@@ -328,160 +292,128 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
   );
 
   return (
-    <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text animate-fade-in">
-      <div
-        className="relative w-full max-w-2xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
-        onClick={(e) => e.stopPropagation()}
-        style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-      >
-        {/* Header */}
-        <div className="flex justify-between items-center px-6 py-4 border-b shrink-0" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
-          <div className="flex items-center gap-2.5">
-            <div
-              className="h-7 w-7 rounded-lg flex items-center justify-center shrink-0"
-              style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}
-            >
-              <Link2 className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-            </div>
-            <div>
-              <span className="text-xs font-bold block" style={{ color: 'var(--foreground)' }}>Manual Order Linking</span>
-              <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
-                Select two messages from any session to force-link them into a chain
-              </span>
-            </div>
-          </div>
+    <Dialog title="Manual Order Linking" subtitle="Select two messages from any session to force-link them into a chain" icon={Link2} size="wide" onClose={onClose}>
+      {/* Link field selector */}
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-bold font-mono" style={{ color: 'var(--text-muted)' }}>Link via:</span>
+        {['clOrdID', 'orderID', 'execID'].map(f => (
           <button
-            onClick={onClose}
-            className="fx-icon-btn"
+            key={f}
+            onClick={() => setLinkField(f)}
+            className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all"
+            style={{
+              background: linkField === f ? 'var(--primary-faint)' : 'var(--background)',
+              border: `1px solid ${linkField === f ? 'var(--primary-border)' : 'var(--border)'}`,
+              color: linkField === f ? 'var(--primary)' : 'var(--text-muted)',
+            }}
           >
-            <X className="h-4 w-4" />
+            {f}
           </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-thin">
-          {/* Link field selector */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold font-mono" style={{ color: 'var(--text-muted)' }}>Link via:</span>
-            {['clOrdID', 'orderID', 'execID'].map(f => (
-              <button
-                key={f}
-                onClick={() => setLinkField(f)}
-                className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all"
-                style={{
-                  background: linkField === f ? 'var(--primary-faint)' : 'var(--background)',
-                  border: `1px solid ${linkField === f ? 'var(--primary-border)' : 'var(--border)'}`,
-                  color: linkField === f ? 'var(--primary)' : 'var(--text-muted)',
-                }}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-
-          {/* Two-panel picker */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              { label: 'Message A', search: searchA, setSearch: setSearchA, selected: selectedA, setSelected: setSelectedA },
-              { label: 'Message B', search: searchB, setSearch: setSearchB, selected: selectedB, setSelected: setSelectedB },
-            ].map(({ label, search, setSearch, selected, setSelected }) => (
-              <div key={label} className="flex flex-col gap-2">
-                <span className="fx-section-label">{label}</span>
-                <div
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border"
-                  style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-                >
-                  <Search className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                  <input
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    placeholder="Filter messages…"
-                    className="flex-1 bg-transparent text-xs font-mono outline-none"
-                    style={{ color: 'var(--foreground)' }}
-                  />
-                </div>
-                <div
-                  className="rounded-xl border overflow-y-auto max-h-52 space-y-0.5 p-1 scrollbar-thin"
-                  style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-                >
-                  {filtered(search, selected?.id).length === 0 ? (
-                    <div className="text-xs italic font-mono text-center py-4" style={{ color: 'var(--text-muted)' }}>
-                      No messages
-                    </div>
-                  ) : (
-                    <RowPager items={filtered(search, selected?.id)} pageSize={200}>{m => (
-                      <MsgRow
-                        key={m.id}
-                        msg={m}
-                        selected={selected?.id === m.id}
-                        linked={linkedIds.has(m.id)}
-                        onSelect={setSelected}
-                      />
-                    )}</RowPager>
-                  )}
-                </div>
-                {selected && (
-                  <div
-                    className="px-2.5 py-1.5 rounded-lg border text-xs font-mono"
-                    style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)', color: 'var(--primary)' }}
-                  >
-                    ✓ {selected.msgTypeName} — {selected.clOrdID || selected.orderID || selected.sender}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* Add Button */}
-          <button
-            onClick={handleAdd}
-            disabled={!selectedA || !selectedB || selectedA.id === selectedB.id}
-            className="fx-btn-secondary w-full disabled:cursor-not-allowed"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Link These Messages into Same Chain
-          </button>
-
-          {/* Active Manual Links */}
-          {manualLinks.length > 0 && (
-            <div>
-              <span className="fx-section-label block mb-2">Active Manual Links ({manualLinks.length})</span>
-              <div className="space-y-1.5">
-                {manualLinks.map((link, i) => {
-                  const mA = allMessages.find(m => m.id === link.idA);
-                  const mB = allMessages.find(m => m.id === link.idB);
-                  return (
-                    <div
-                      key={i}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg border"
-                      style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-                    >
-                      <Link2 className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
-                      <span className="flex-1 text-xs font-mono truncate" style={{ color: 'var(--foreground)' }}>
-                        {mA ? `${mA.msgTypeName} (${mA.clOrdID || mA.orderID || mA.sender})` : link.idA}
-                        <span style={{ color: 'var(--text-muted)' }}> ↔ </span>
-                        {mB ? `${mB.msgTypeName} (${mB.clOrdID || mB.orderID || mB.sender})` : link.idB}
-                      </span>
-                      <span
-                        className="text-xs font-mono px-1 rounded"
-                        style={{ background: 'var(--primary-faint)', color: 'var(--primary)' }}
-                      >
-                        via {link.field}
-                      </span>
-                      <button
-                        onClick={() => onRemoveLink(i)}
-                        className="fx-icon-btn shrink-0"
-                      >
-                        <Unlink className="h-3 w-3" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
+        ))}
       </div>
-    </Overlay>
+
+      {/* Two-panel picker */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {[
+          { label: 'Message A', search: searchA, setSearch: setSearchA, selected: selectedA, setSelected: setSelectedA },
+          { label: 'Message B', search: searchB, setSearch: setSearchB, selected: selectedB, setSelected: setSelectedB },
+        ].map(({ label, search, setSearch, selected, setSelected }) => (
+          <div key={label} className="flex flex-col gap-2">
+            <span className="fx-section-label">{label}</span>
+            <div
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border"
+              style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
+            >
+              <Search className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
+              <input
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Filter messages…"
+                className="flex-1 bg-transparent text-xs font-mono outline-none"
+                style={{ color: 'var(--foreground)' }}
+              />
+            </div>
+            <div
+              className="rounded-xl border overflow-y-auto max-h-52 space-y-0.5 p-1 scrollbar-thin"
+              style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
+            >
+              {filtered(search, selected?.id).length === 0 ? (
+                <div className="text-xs italic font-mono text-center py-4" style={{ color: 'var(--text-muted)' }}>
+                  No messages
+                </div>
+              ) : (
+                <RowPager items={filtered(search, selected?.id)} pageSize={200}>{m => (
+                  <MsgRow
+                    key={m.id}
+                    msg={m}
+                    selected={selected?.id === m.id}
+                    linked={linkedIds.has(m.id)}
+                    onSelect={setSelected}
+                  />
+                )}</RowPager>
+              )}
+            </div>
+            {selected && (
+              <div
+                className="px-2.5 py-1.5 rounded-lg border text-xs font-mono"
+                style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)', color: 'var(--primary)' }}
+              >
+                ✓ {selected.msgTypeName} — {selected.clOrdID || selected.orderID || selected.sender}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Add Button */}
+      <button
+        onClick={handleAdd}
+        disabled={!selectedA || !selectedB || selectedA.id === selectedB.id}
+        className="fx-btn-secondary w-full disabled:cursor-not-allowed"
+      >
+        <Plus className="h-3.5 w-3.5" />
+        Link These Messages into Same Chain
+      </button>
+
+      {/* Active Manual Links */}
+      {manualLinks.length > 0 && (
+        <div>
+          <span className="fx-section-label block mb-2">Active Manual Links ({manualLinks.length})</span>
+          <div className="space-y-1.5">
+            {manualLinks.map((link, i) => {
+              const mA = allMessages.find(m => m.id === link.idA);
+              const mB = allMessages.find(m => m.id === link.idB);
+              return (
+                <div
+                  key={i}
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg border"
+                  style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
+                >
+                  <Link2 className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
+                  <span className="flex-1 text-xs font-mono truncate" style={{ color: 'var(--foreground)' }}>
+                    {mA ? `${mA.msgTypeName} (${mA.clOrdID || mA.orderID || mA.sender})` : link.idA}
+                    <span style={{ color: 'var(--text-muted)' }}> ↔ </span>
+                    {mB ? `${mB.msgTypeName} (${mB.clOrdID || mB.orderID || mB.sender})` : link.idB}
+                  </span>
+                  <span
+                    className="text-xs font-mono px-1 rounded"
+                    style={{ background: 'var(--primary-faint)', color: 'var(--primary)' }}
+                  >
+                    via {link.field}
+                  </span>
+                  <button
+                    onClick={() => onRemoveLink(i)}
+                    className="fx-icon-btn shrink-0"
+                  >
+                    <Unlink className="h-3 w-3" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </Dialog>
   );
 }
 

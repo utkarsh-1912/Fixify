@@ -915,7 +915,7 @@ export default function LatencyDashboard() {
     >
       {!log && <EmptyState icon={Activity} title="Load a log to measure it" onExample={() => processLatencyLogs(SAMPLE_LATENCY_LOGS, "Sample log")}>You get the delay of every message, the round trip of every order, and charts that show the slow ones.</EmptyState>}
 
-      {log && loading && parsedData.length === 0 && <EmptyState icon={Activity} title="Measuring the log…" />}
+      {log && loading && parsedData.length === 0 && <EmptyState busy title="Measuring the log…" />}
 
       {log && !loading && parsedData.length === 0 && (
         <p role="status" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-5 py-10 text-center text-sm text-[var(--text-muted)]">

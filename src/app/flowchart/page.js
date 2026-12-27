@@ -1645,6 +1645,15 @@ function FlowchartPage() {
             <Background gap={18} color="var(--border)" />
             <Controls />
           </ReactFlow>
+          {nodes.length === 0 && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+              <div className="flex max-w-sm flex-col items-center gap-2 text-center">
+                <p className="text-lg font-semibold tracking-tight">Start your diagram</p>
+                <p className="text-sm text-[var(--text-muted)]">Drag a shape from the left, or turn a log into a sequence.</p>
+                <button type="button" onClick={() => loadScenarioTemplate('logon')} className="fx-btn-primary pointer-events-auto mt-2">See an example</button>
+              </div>
+            </div>
+          )}
 
           {/* Floating Flowchart Playback Controls */}
           {getSortedSequenceNodeIds().length > 0 && (

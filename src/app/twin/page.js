@@ -333,7 +333,7 @@ export default function TwinPage() {
       {twin && view === 'rules' && <Result twin={twin} selected={rule} onSelect={setRule} />}
       {twin && view === 'practice' && <Practice key={twin.key} twin={twin} />}
       {twins?.length === 0 && <EmptyState icon={Fingerprint} title="No orders in this log">It needs orders, changes or cancels (35=D, G or F) together with the answers to them.</EmptyState>}
-      {log && !twins && <EmptyState icon={Fingerprint} title="Learning…" />}
+      {log && !twins && <EmptyState busy title="Learning…" />}
       {!log && <EmptyState icon={Fingerprint} title="Every counterparty has unwritten rules" onExample={() => load(sample, 'Sample log')}>Load a log with orders and the answers to them. You get the rules behind the rejections, each with the messages that prove it. The log stays in your browser.</EmptyState>}
     </Workspace>
   );

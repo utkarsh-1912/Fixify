@@ -37,6 +37,7 @@ import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } 
 import { clearSharedLog, loadLogFiles, loadPastedLog, saveFilesLog, savePastedLog } from "@/lib/sharedLog";
 import LogTextarea from "@/components/LogTextarea";
 import RowPager from "@/components/RowPager";
+import Dialog from '@/components/Dialog';
 import Overlay from '@/components/Overlay';
 import { FileCog } from 'lucide-react';
 import Link from 'next/link';
@@ -47,6 +48,7 @@ import MessagePreview from '@/components/MessagePreview';
 import SourceBox, { SourceSummary } from '@/components/SourceBox';
 import Stats from '@/components/Stats';
 import { SAMPLE_LOG } from '@/lib/sampleLog';
+import Loader from '@/components/Loader';
 
 function evaluateFQL(lineContent, query, delimiter = "|") {
   if (!query || !query.trim()) return true;
@@ -1811,7 +1813,7 @@ export default function LogsProcessorPage() {
             className="fx-btn-primary"
             title="Process Logs"
           >
-            <ArrowUpDown className="h-3.5 w-3.5" />
+            {isRestoring || isProcessing ? <Loader className="h-3.5 w-3.5" /> : <ArrowUpDown className="h-3.5 w-3.5" />}
             <span>{isRestoring ? 'Loading…' : isProcessing ? 'Sorting…' : 'Process'}</span>
           </button>
     </>
@@ -2480,155 +2482,135 @@ export default function LogsProcessorPage() {
 function ClOrdIdChainModal({ isOpen, onClose, chain: sessionsData }) {
   if (!isOpen) return null;
   return (
-    <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text animate-fade-in">
-      <div 
-        className="w-full max-w-lg rounded-xl overflow-hidden shadow-2xl border flex flex-col max-h-[80vh]"
-        style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="px-6 py-4 flex items-center justify-between border-b" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
-          <div>
-            <h3 className="text-sm font-bold text-[var(--foreground)]">Order ID Transitions</h3>
-            <p className="text-xs text-[var(--text-muted)] font-mono mt-0.5">Segregated by trading session</p>
-          </div>
-          <button
-            onClick={onClose}
-            className="fx-icon-btn"
+    <Dialog title="Order ID Transitions" subtitle="Segregated by trading session" onClose={onClose}>
+      {sessionsData.length === 0 ? (
+        <p className="text-xs text-center italic text-[var(--text-muted)]">No trading sessions found.</p>
+      ) : (
+        sessionsData.map((session) => (
+          <div 
+            key={session.sessionKey}
+            className="space-y-4 p-4 rounded-xl border"
+            style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
           >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto p-5 space-y-6">
-          {sessionsData.length === 0 ? (
-            <p className="text-xs text-center italic text-[var(--text-muted)]">No trading sessions found.</p>
-          ) : (
-            sessionsData.map((session) => (
-              <div 
-                key={session.sessionKey}
-                className="space-y-4 p-4 rounded-xl border"
-                style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-              >
-                {/* Session Header */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-dashed" style={{ borderColor: 'var(--border)' }}>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[var(--primary)]" />
-                    <span className="text-xs font-bold font-mono text-[var(--foreground)] break-all max-w-[200px] sm:max-w-xs">
-                      {session.sessionKey}
-                    </span>
-                  </div>
-                  <div className="text-xs font-mono text-[var(--text-muted)] bg-[var(--card)] px-2 py-0.5 rounded border border-[var(--border)]">
-                    Cycle: <strong className="text-[var(--primary)] font-bold">{session.transitionsCount}</strong> transitions · <strong className="text-[var(--foreground)]">{session.totalMessages}</strong> total msgs
-                  </div>
-                </div>
-
-                {/* Session Timeline */}
-                <div className="relative pl-5 border-l space-y-4 ml-1.5" style={{ borderColor: 'var(--border)' }}>
-                  {session.chain.map((step, idx) => {
-                    if (step.type === 'transition') {
-                      return (
-                        <div key={step.id} className="relative">
-                          {/* Bullet */}
-                          <div 
-                            className="absolute -left-[25px] top-1.5 w-2 h-2 rounded-full border" 
-                            style={{ background: 'var(--primary)', borderColor: 'var(--primary-border)' }}
-                          />
-                          <div className="space-y-1">
-                            <div className="flex items-center justify-between text-xs font-mono">
-                              <span className="font-extrabold text-[var(--primary)]">{step.msgTypeName} ({step.msgType})</span>
-                              <span style={{ color: 'var(--text-muted)' }}>Seq: {step.seq}</span>
-                            </div>
-                            <div className="text-xs font-mono p-2.5 rounded-lg border space-y-1" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-                              {step.msgType === '6' ? (
-                                <>
-                                  {step.ioiRefID && (
-                                    <div className="flex justify-between gap-2">
-                                      <span style={{ color: 'var(--text-muted)' }}>IOIRefID (26):</span>
-                                      <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)', opacity: 0.8 }}>{step.ioiRefID}</span>
-                                    </div>
-                                  )}
-                                  {step.ioiID && (
-                                    <div className="flex justify-between gap-2">
-                                      <span style={{ color: 'var(--text-muted)' }}>IOIid (23):</span>
-                                      <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)' }}>{step.ioiID}</span>
-                                    </div>
-                                  )}
-                                  {step.ioiTransType && (
-                                    <div className="flex justify-between gap-2">
-                                      <span style={{ color: 'var(--text-muted)' }}>IOITransType (28):</span>
-                                      <span className="font-bold select-all break-all text-right" style={{ color: 'var(--primary)' }}>
-                                        {step.ioiTransType === 'N' ? 'New (N)' : step.ioiTransType === 'R' ? 'Replace (R)' : step.ioiTransType === 'C' ? 'Cancel (C)' : step.ioiTransType}
-                                      </span>
-                                    </div>
-                                  )}
-                                </>
-                              ) : step.msgType === 'J' || step.msgType === 'AS' || step.allocID || step.refAllocID ? (
-                                <>
-                                  {step.refAllocID && (
-                                    <div className="flex justify-between gap-2">
-                                      <span style={{ color: 'var(--text-muted)' }}>RefAllocID (72):</span>
-                                      <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)', opacity: 0.8 }}>{step.refAllocID}</span>
-                                    </div>
-                                  )}
-                                  {step.allocID && (
-                                    <div className="flex justify-between gap-2">
-                                      <span style={{ color: 'var(--text-muted)' }}>AllocID (70):</span>
-                                      <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)' }}>{step.allocID}</span>
-                                    </div>
-                                  )}
-                                </>
-                              ) : (
-                                <>
-                                  {step.origClOrd && (
-                                    <div className="flex justify-between gap-2">
-                                      <span style={{ color: 'var(--text-muted)' }}>OrigClOrdID (41):</span>
-                                      <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)', opacity: 0.8 }}>{step.origClOrd}</span>
-                                    </div>
-                                  )}
-                                  {step.clOrd && (
-                                    <div className="flex justify-between gap-2">
-                                      <span style={{ color: 'var(--text-muted)' }}>ClOrdID (11):</span>
-                                      <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)' }}>{step.clOrd}</span>
-                                    </div>
-                                  )}
-                                </>
-                              )}
-                            </div>
-                            <div className="text-xs text-right font-mono text-[var(--text-muted)]">
-                              {(() => {
-                                const ts = step.timestamp instanceof Date ? step.timestamp : new Date(step.timestamp);
-                                return isNaN(ts.getTime()) ? 'N/A' : ts.toISOString().split('T')[1].replace('Z', '');
-                              })()}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    } else if (step.type === 'summary') {
-                      return (
-                        <div key={idx} className="relative py-1">
-                          {/* Connector Line overlaying the left border */}
-                          <div className="absolute -left-[21px] top-0 bottom-0 border-l border-dashed border-[var(--border)] w-0" />
-                          <div 
-                            className="text-xs font-mono px-3 py-1.5 rounded-lg border flex items-center justify-between text-[var(--text-muted)] bg-[var(--background)] border-dashed"
-                            style={{ borderColor: 'var(--border)' }}
-                          >
-                            <span>
-                              {step.totalCount} message{step.totalCount === 1 ? '' : 's'} in between
-                            </span>
-                            <span className="text-xs bg-[var(--card)] px-1.5 py-0.5 rounded border border-[var(--border)] font-bold">
-                              {step.execCount} execution{step.execCount === 1 ? '' : 's'}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  })}
-                </div>
+            {/* Session Header */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-dashed" style={{ borderColor: 'var(--border)' }}>
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[var(--primary)]" />
+                <span className="text-xs font-bold font-mono text-[var(--foreground)] break-all max-w-[200px] sm:max-w-xs">
+                  {session.sessionKey}
+                </span>
               </div>
-            ))
-          )}
-        </div>
-      </div>
-    </Overlay>
+              <div className="text-xs font-mono text-[var(--text-muted)] bg-[var(--card)] px-2 py-0.5 rounded border border-[var(--border)]">
+                Cycle: <strong className="text-[var(--primary)] font-bold">{session.transitionsCount}</strong> transitions · <strong className="text-[var(--foreground)]">{session.totalMessages}</strong> total msgs
+              </div>
+            </div>
+
+            {/* Session Timeline */}
+            <div className="relative pl-5 border-l space-y-4 ml-1.5" style={{ borderColor: 'var(--border)' }}>
+              {session.chain.map((step, idx) => {
+                if (step.type === 'transition') {
+                  return (
+                    <div key={step.id} className="relative">
+                      {/* Bullet */}
+                      <div 
+                        className="absolute -left-[25px] top-1.5 w-2 h-2 rounded-full border" 
+                        style={{ background: 'var(--primary)', borderColor: 'var(--primary-border)' }}
+                      />
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-xs font-mono">
+                          <span className="font-extrabold text-[var(--primary)]">{step.msgTypeName} ({step.msgType})</span>
+                          <span style={{ color: 'var(--text-muted)' }}>Seq: {step.seq}</span>
+                        </div>
+                        <div className="text-xs font-mono p-2.5 rounded-lg border space-y-1" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+                          {step.msgType === '6' ? (
+                            <>
+                              {step.ioiRefID && (
+                                <div className="flex justify-between gap-2">
+                                  <span style={{ color: 'var(--text-muted)' }}>IOIRefID (26):</span>
+                                  <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)', opacity: 0.8 }}>{step.ioiRefID}</span>
+                                </div>
+                              )}
+                              {step.ioiID && (
+                                <div className="flex justify-between gap-2">
+                                  <span style={{ color: 'var(--text-muted)' }}>IOIid (23):</span>
+                                  <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)' }}>{step.ioiID}</span>
+                                </div>
+                              )}
+                              {step.ioiTransType && (
+                                <div className="flex justify-between gap-2">
+                                  <span style={{ color: 'var(--text-muted)' }}>IOITransType (28):</span>
+                                  <span className="font-bold select-all break-all text-right" style={{ color: 'var(--primary)' }}>
+                                    {step.ioiTransType === 'N' ? 'New (N)' : step.ioiTransType === 'R' ? 'Replace (R)' : step.ioiTransType === 'C' ? 'Cancel (C)' : step.ioiTransType}
+                                  </span>
+                                </div>
+                              )}
+                            </>
+                          ) : step.msgType === 'J' || step.msgType === 'AS' || step.allocID || step.refAllocID ? (
+                            <>
+                              {step.refAllocID && (
+                                <div className="flex justify-between gap-2">
+                                  <span style={{ color: 'var(--text-muted)' }}>RefAllocID (72):</span>
+                                  <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)', opacity: 0.8 }}>{step.refAllocID}</span>
+                                </div>
+                              )}
+                              {step.allocID && (
+                                <div className="flex justify-between gap-2">
+                                  <span style={{ color: 'var(--text-muted)' }}>AllocID (70):</span>
+                                  <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)' }}>{step.allocID}</span>
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              {step.origClOrd && (
+                                <div className="flex justify-between gap-2">
+                                  <span style={{ color: 'var(--text-muted)' }}>OrigClOrdID (41):</span>
+                                  <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)', opacity: 0.8 }}>{step.origClOrd}</span>
+                                </div>
+                              )}
+                              {step.clOrd && (
+                                <div className="flex justify-between gap-2">
+                                  <span style={{ color: 'var(--text-muted)' }}>ClOrdID (11):</span>
+                                  <span className="font-semibold select-all break-all text-right" style={{ color: 'var(--foreground)' }}>{step.clOrd}</span>
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </div>
+                        <div className="text-xs text-right font-mono text-[var(--text-muted)]">
+                          {(() => {
+                            const ts = step.timestamp instanceof Date ? step.timestamp : new Date(step.timestamp);
+                            return isNaN(ts.getTime()) ? 'N/A' : ts.toISOString().split('T')[1].replace('Z', '');
+                          })()}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                } else if (step.type === 'summary') {
+                  return (
+                    <div key={idx} className="relative py-1">
+                      {/* Connector Line overlaying the left border */}
+                      <div className="absolute -left-[21px] top-0 bottom-0 border-l border-dashed border-[var(--border)] w-0" />
+                      <div 
+                        className="text-xs font-mono px-3 py-1.5 rounded-lg border flex items-center justify-between text-[var(--text-muted)] bg-[var(--background)] border-dashed"
+                        style={{ borderColor: 'var(--border)' }}
+                      >
+                        <span>
+                          {step.totalCount} message{step.totalCount === 1 ? '' : 's'} in between
+                        </span>
+                        <span className="text-xs bg-[var(--card)] px-1.5 py-0.5 rounded border border-[var(--border)] font-bold">
+                          {step.execCount} execution{step.execCount === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                }
+                return null;
+              })}
+            </div>
+          </div>
+        ))
+      )}
+    </Dialog>
   );
 }

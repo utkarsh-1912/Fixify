@@ -2,13 +2,10 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
-  TrendingUp,
-  TrendingDown,
   RefreshCw,
   Info,
   Trash,
   Check,
-  AlertTriangle,
   LineChart,
   Briefcase,
   X,
@@ -29,9 +26,10 @@ import {
   mergeExecutions
 } from '@/lib/portfolioEngine';
 import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
-import Overlay from '@/components/Overlay';
+import Dialog from '@/components/Dialog';
 import Workspace from '@/components/Workspace';
 import Stats from '@/components/Stats';
+import Loader from '@/components/Loader';
 
 // Default list of symbols to scanner
 const DEFAULT_SYMBOLS = ['AAPL', 'MSFT', 'TSLA', 'NVDA', 'BTC-USD'];
@@ -730,7 +728,7 @@ export default function MultiAlgoStudio() {
             className="fx-btn-secondary shrink-0"
             disabled={loading}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? <Loader className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />}
             <span>Scan Updates</span>
           </button>
         </div>
@@ -768,7 +766,7 @@ export default function MultiAlgoStudio() {
                 >
                   {searchLoading ? (
                     <div className="p-3 text-xs font-mono text-[var(--text-muted)] text-center flex items-center justify-center gap-2">
-                      <RefreshCw className="h-3 w-3 animate-spin text-[var(--primary)]" />
+                      <Loader className="h-4 w-4 text-[var(--primary)]" />
                       <span>Fetching ticker matches...</span>
                     </div>
                   ) : recommendations.length === 0 ? (
@@ -1051,7 +1049,7 @@ export default function MultiAlgoStudio() {
                       return (
                         <tr key={sym}>
                           <td className="font-bold">{sym}</td>
-                          <td colSpan="7" className="p-3 text-[var(--text-muted)] text-center">Loading market data...</td>
+                          <td colSpan="7" className="p-3 text-[var(--text-muted)] text-center">{loading ? <span className="inline-flex items-center gap-2"><Loader /> Loading market data…</span> : 'No market data'}</td>
                         </tr>
                       );
                     }
@@ -1797,233 +1795,185 @@ export default function MultiAlgoStudio() {
 
       {/* ── FIX Trade Assistant Modal ── */}
       {tradeAssistantOpen && (
-        <Overlay onClose={() => setTradeAssistantOpen(false)} dismissable={false} className="flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-          <div
-            className="w-full max-w-2xl rounded-3xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-            style={{ background: 'var(--card)', borderColor: 'var(--primary-border)' }}
-          >
-            {/* Modal Header */}
-            <div className="p-5 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-xl flex items-center justify-center border" style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)' }}>
-                  <Send className="h-4.5 w-4.5 text-[var(--primary)]" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-[var(--foreground)] ">
-                    FIX Trade Execution Assistant — {assistantOrderParams.symbol}
-                  </h3>
-                  <p className="text-xs text-[var(--text-muted)]">Configure order parameters to generate valid FIX 35=D wire payload.</p>
-                </div>
-              </div>
-              <button onClick={() => setTradeAssistantOpen(false)} className="fx-icon-btn">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Modal Form Content */}
-            <div className="p-6 overflow-y-auto space-y-5">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="text-xs font-bold text-[var(--text-muted)] ">Symbol (55)</label>
-                  <input
-                    type="text"
-                    value={assistantOrderParams.symbol}
-                    onChange={e => setAssistantOrderParams(prev => ({ ...prev, symbol: e.target.value }))}
-                    className="fx-input w-full mt-1 font-mono"
-                   
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-[var(--text-muted)] ">Side (54)</label>
-                  <select
-                    value={assistantOrderParams.side}
-                    onChange={e => setAssistantOrderParams(prev => ({ ...prev, side: e.target.value }))}
-                    className="fx-input w-full mt-1 font-mono"
-                  >
-                    <option value="BUY">1 — BUY</option>
-                    <option value="SELL">2 — SELL</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-[var(--text-muted)] ">Order Qty (38)</label>
-                  <input
-                    type="number"
-                    value={assistantOrderParams.qty}
-                    onChange={e => setAssistantOrderParams(prev => ({ ...prev, qty: parseFloat(e.target.value) || 0 }))}
-                    className="fx-input w-full mt-1 font-mono"
-                   
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-[var(--text-muted)] ">Price (44)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={assistantOrderParams.price}
-                    onChange={e => setAssistantOrderParams(prev => ({ ...prev, price: parseFloat(e.target.value) || 0 }))}
-                    className="fx-input w-full mt-1 font-mono"
-                   
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-[var(--text-muted)] ">OrdType (40)</label>
-                  <select
-                    value={assistantOrderParams.ordType}
-                    onChange={e => setAssistantOrderParams(prev => ({ ...prev, ordType: e.target.value }))}
-                    className="fx-input w-full mt-1 font-mono"
-                  >
-                    <option value="1">1 — Market</option>
-                    <option value="2">2 — Limit</option>
-                    <option value="3">3 — Stop</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-[var(--text-muted)] ">ClOrdID (11)</label>
-                  <input
-                    type="text"
-                    value={assistantOrderParams.clOrdId}
-                    onChange={e => setAssistantOrderParams(prev => ({ ...prev, clOrdId: e.target.value }))}
-                    className="fx-input w-full mt-1 font-mono"
-                   
-                  />
-                </div>
-              </div>
-
-              {/* Generated FIX Payload Preview Box */}
-              {(() => {
-                const generated = previewFixNewOrderSingle(assistantOrderParams);
-                if (!generated.ok) {
-                  return (
-                    <div className="pt-2 border-t text-xs font-mono text-warn" style={{ borderColor: 'var(--border)' }}>
-                      {generated.error}
-                    </div>
-                  );
-                }
-                return (
-                  <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[var(--primary)] ">Generated FIX Payload (35=D NewOrderSingle)</span>
-                      <span className="text-xs font-mono text-[var(--text-muted)]">BodyLength: {generated.bodyLength} | CheckSum: {generated.checksum}</span>
-                    </div>
-                    <div className="p-3 rounded-xl border bg-[var(--background)] font-mono text-xs text-ok break-all select-all shadow-inner">
-                      {generated.pipeMessage}
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* Modal Actions Footer */}
-            <div className="p-5 border-t flex items-center justify-between gap-3" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
+        <Dialog title={`FIX Trade Execution Assistant — ${assistantOrderParams.symbol}`} subtitle="Configure order parameters to generate valid FIX 35=D wire payload." icon={Send} size="wide" onClose={() => setTradeAssistantOpen(false)} dismissable={false}
+          footer={<>
+            <button
+              onClick={() => setTradeAssistantOpen(false)}
+              className="fx-btn-secondary"
+            >
+              Cancel
+            </button>
+            <div className="flex items-center gap-3">
               <button
-                onClick={() => setTradeAssistantOpen(false)}
+                onClick={() => handleDispatchFixOrder(false)}
                 className="fx-btn-secondary"
               >
-                Cancel
+                <Copy className="h-3.5 w-3.5" />
+                <span>{copiedPayload ? 'Copied!' : 'Copy Wire Payload Only'}</span>
               </button>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => handleDispatchFixOrder(false)}
-                  className="fx-btn-secondary"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>{copiedPayload ? 'Copied!' : 'Copy Wire Payload Only'}</span>
-                </button>
-                <button
-                  onClick={() => handleDispatchFixOrder(true)}
-                  className="fx-btn-primary"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>Confirm &amp; Record Execution</span>
-                </button>
-              </div>
+              <button
+                onClick={() => handleDispatchFixOrder(true)}
+                className="fx-btn-primary"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>Confirm &amp; Record Execution</span>
+              </button>
+            </div>
+          </>}
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="text-xs font-bold text-[var(--text-muted)] ">Symbol (55)</label>
+              <input
+                type="text"
+                value={assistantOrderParams.symbol}
+                onChange={e => setAssistantOrderParams(prev => ({ ...prev, symbol: e.target.value }))}
+                className="fx-input w-full mt-1 font-mono"
+               
+              />
             </div>
 
+            <div>
+              <label className="text-xs font-bold text-[var(--text-muted)] ">Side (54)</label>
+              <select
+                value={assistantOrderParams.side}
+                onChange={e => setAssistantOrderParams(prev => ({ ...prev, side: e.target.value }))}
+                className="fx-input w-full mt-1 font-mono"
+              >
+                <option value="BUY">1 — BUY</option>
+                <option value="SELL">2 — SELL</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-[var(--text-muted)] ">Order Qty (38)</label>
+              <input
+                type="number"
+                value={assistantOrderParams.qty}
+                onChange={e => setAssistantOrderParams(prev => ({ ...prev, qty: parseFloat(e.target.value) || 0 }))}
+                className="fx-input w-full mt-1 font-mono"
+               
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-[var(--text-muted)] ">Price (44)</label>
+              <input
+                type="number"
+                step="0.01"
+                value={assistantOrderParams.price}
+                onChange={e => setAssistantOrderParams(prev => ({ ...prev, price: parseFloat(e.target.value) || 0 }))}
+                className="fx-input w-full mt-1 font-mono"
+               
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-[var(--text-muted)] ">OrdType (40)</label>
+              <select
+                value={assistantOrderParams.ordType}
+                onChange={e => setAssistantOrderParams(prev => ({ ...prev, ordType: e.target.value }))}
+                className="fx-input w-full mt-1 font-mono"
+              >
+                <option value="1">1 — Market</option>
+                <option value="2">2 — Limit</option>
+                <option value="3">3 — Stop</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-[var(--text-muted)] ">ClOrdID (11)</label>
+              <input
+                type="text"
+                value={assistantOrderParams.clOrdId}
+                onChange={e => setAssistantOrderParams(prev => ({ ...prev, clOrdId: e.target.value }))}
+                className="fx-input w-full mt-1 font-mono"
+               
+              />
+            </div>
           </div>
-        </Overlay>
+
+          {/* Generated FIX Payload Preview Box */}
+          {(() => {
+            const generated = previewFixNewOrderSingle(assistantOrderParams);
+            if (!generated.ok) {
+              return (
+                <div className="pt-2 border-t text-xs font-mono text-warn" style={{ borderColor: 'var(--border)' }}>
+                  {generated.error}
+                </div>
+              );
+            }
+            return (
+              <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[var(--primary)] ">Generated FIX Payload (35=D NewOrderSingle)</span>
+                  <span className="text-xs font-mono text-[var(--text-muted)]">BodyLength: {generated.bodyLength} | CheckSum: {generated.checksum}</span>
+                </div>
+                <div className="p-3 rounded-xl border bg-[var(--background)] font-mono text-xs text-ok break-all select-all shadow-inner">
+                  {generated.pipeMessage}
+                </div>
+              </div>
+            );
+          })()}
+        </Dialog>
       )}
 
       {/* Info Help Modal Guide */}
       {infoModalOpen && (
-        <Overlay onClose={() => setInfoModalOpen(false)} dismissable={false} className="flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div
-            className="w-full max-w-2xl rounded-xl border p-6 space-y-4 shadow-xl flex flex-col max-h-[90vh] overflow-y-auto"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2 text-[var(--primary)]">
-                <Info className="h-5 w-5" />
-                <h3 className="text-sm font-bold ">Multi-Algo Studio Guide</h3>
-              </div>
-              <button
-                onClick={() => setInfoModalOpen(false)}
-                className="fx-icon-btn"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+        <Dialog title="Multi-Algo Studio Guide" icon={Info} size="wide" onClose={() => setInfoModalOpen(false)} dismissable={false}
+          footer={<>
+            <button
+              onClick={() => setInfoModalOpen(false)}
+              className="fx-btn-primary"
+            >
+              Got It
+            </button>
+          </>}
+        >
+          <p>
+            The <strong>Multi-Algo Trade Studio</strong> scans multiple assets in real-time, fetching quotes and historical close prices via Yahoo Finance (leveraging client proxies).
+          </p>
 
-            <div className="text-xs space-y-4 font-normal leading-relaxed text-[var(--foreground)]">
-              <p>
-                The **Multi-Algo Trade Studio** scans multiple assets in real-time, fetching quotes and historical close prices via Yahoo Finance (leveraging client proxies).
-              </p>
-
-              <div className="space-y-2">
-                <p className="font-bold border-b border-[var(--border)] pb-1 text-[var(--text-muted)]">Supported Indicators</p>
-                <ul className="list-disc pl-5 space-y-2">
-                  <li>
-                    <span className="font-bold text-[var(--primary)]">SMA Cross Crossover</span>: Golden Cross (when short SMA crosses above long SMA) triggers buy; Death Cross (short crosses below long) triggers sell.
-                  </li>
-                  <li>
-                    <span className="font-bold text-[var(--primary)]">RSI (Relative Strength Index)</span>: Measures price velocity. RSI &lt;= 30 indicates oversold conditions (Buy), while RSI &gt;= 70 indicates overbought conditions (Sell).
-                  </li>
-                  <li>
-                    <span className="font-bold text-[var(--primary)]">MACD (Moving Average Convergence Divergence)</span>: Tracks trend momentum. Bullish crossovers (MACD Line crossing above Signal Line) flag buys; bearish crossovers flag sells.
-                  </li>
-                  <li>
-                    <span className="font-bold text-[var(--primary)]">Bollinger Bands</span>: Standard deviation volatility channels. Touching or breaking below the Lower Band indicates oversold conditions (Buy); touching the Upper Band indicates overbought conditions (Sell).
-                  </li>
-                </ul>
-              </div>
-
-              <div className="space-y-2">
-                <p className="font-bold border-b border-[var(--border)] pb-1 text-[var(--text-muted)]">Trade Target Calculations</p>
-                <ul className="list-disc pl-5 space-y-1.5">
-                  <li>
-                    **Suggested Entry**: Clamped within a 0.2% variance of the current market price.
-                  </li>
-                  <li>
-                    **Stop Loss**: Positioned just outside the Bollinger Band boundaries or standard 2% thresholds.
-                  </li>
-                  <li>
-                    **Take Profit**: Calibrated to ensure a minimum 1:2.2 Risk-to-Reward ratio relative to the entry price and SL.
-                  </li>
-                </ul>
-              </div>
-
-              <div className="space-y-2">
-                <p className="font-bold border-b border-[var(--border)] pb-1 text-[var(--text-muted)]">Consensus &amp; Paper Portfolios</p>
-                <p>
-                  The aggregate **Sentiment** requires agreement among active indicators. If a symbol yields a signal, you can enter a simulated trade into the portfolio ledger to track unrealized gains and closed trade metrics.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-              <button
-                onClick={() => setInfoModalOpen(false)}
-                className="fx-btn-primary"
-              >
-                Got It
-              </button>
-            </div>
+          <div className="space-y-2">
+            <p className="font-bold border-b border-[var(--border)] pb-1 text-[var(--text-muted)]">Supported Indicators</p>
+            <ul className="list-disc pl-5 space-y-2">
+              <li>
+                <span className="font-bold text-[var(--primary)]">SMA Cross Crossover</span>: Golden Cross (when short SMA crosses above long SMA) triggers buy; Death Cross (short crosses below long) triggers sell.
+              </li>
+              <li>
+                <span className="font-bold text-[var(--primary)]">RSI (Relative Strength Index)</span>: Measures price velocity. RSI &lt;= 30 indicates oversold conditions (Buy), while RSI &gt;= 70 indicates overbought conditions (Sell).
+              </li>
+              <li>
+                <span className="font-bold text-[var(--primary)]">MACD (Moving Average Convergence Divergence)</span>: Tracks trend momentum. Bullish crossovers (MACD Line crossing above Signal Line) flag buys; bearish crossovers flag sells.
+              </li>
+              <li>
+                <span className="font-bold text-[var(--primary)]">Bollinger Bands</span>: Standard deviation volatility channels. Touching or breaking below the Lower Band indicates oversold conditions (Buy); touching the Upper Band indicates overbought conditions (Sell).
+              </li>
+            </ul>
           </div>
-        </Overlay>
+
+          <div className="space-y-2">
+            <p className="font-bold border-b border-[var(--border)] pb-1 text-[var(--text-muted)]">Trade Target Calculations</p>
+            <ul className="list-disc pl-5 space-y-1.5">
+              <li>
+                <strong>Suggested Entry</strong>: Clamped within a 0.2% variance of the current market price.
+              </li>
+              <li>
+                <strong>Stop Loss</strong>: Positioned just outside the Bollinger Band boundaries or standard 2% thresholds.
+              </li>
+              <li>
+                <strong>Take Profit</strong>: Calibrated to ensure a minimum 1:2.2 Risk-to-Reward ratio relative to the entry price and SL.
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-2">
+            <p className="font-bold border-b border-[var(--border)] pb-1 text-[var(--text-muted)]">Consensus &amp; Paper Portfolios</p>
+            <p>
+              The aggregate <strong>Sentiment</strong> requires agreement among active indicators. If a symbol yields a signal, you can enter a simulated trade into the portfolio ledger to track unrealized gains and closed trade metrics.
+            </p>
+          </div>
+        </Dialog>
       )}
 
     </Workspace>

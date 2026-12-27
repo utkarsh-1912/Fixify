@@ -29,13 +29,13 @@ import {
   MoreVertical,
   Share2,
   FileJson,
-  RotateCcw
+  RotateCcw,
 } from "lucide-react";
 import { encryptMessage, decryptMessage, validatePassphrase } from "@/lib/chatCrypto";
 import { inspectWorkstate, applyWorkstate, undoWorkstate, hasBackup } from "@/lib/workstate";
 import { clearCustomDialectCache } from "@/lib/dialect";
 import SohVisualizer from "@/components/SohVisualizer";
-import Overlay from '@/components/Overlay';
+import Dialog from '@/components/Dialog';
 
 const reactionEmojis = ["👍", "😂", "❤️", "🔥", "😢"];
 
@@ -1719,206 +1719,169 @@ export default function RoomChatPage({ params }) {
 
         {/* ─── PINNED MESSAGES DRAWER ─── */}
         {showPinnedDrawer && (
-          <Overlay onClose={() => setShowPinnedDrawer(false)} className="bg-black/60 backdrop-blur-sm">
-            <aside
-              className="fixed inset-y-0 right-0 z-50 w-full sm:w-[350px] sm:max-w-[85vw] p-4 sm:p-5 flex flex-col space-y-4 shadow-2xl"
-              style={{ background: "var(--card)", borderLeft: "1px solid var(--border)" }}
-            >
-              <div className="flex justify-between items-center pb-2 border-b" style={{ borderColor: "var(--border)" }}>
-                <span className="font-bold text-xs flex items-center gap-1.5" style={{ color: "var(--foreground)" }}>
-                  <Pin className="h-4 w-4 fill-[var(--primary)] text-[var(--primary)]" /> Pinned Messages ({pinnedMessages.length})
-                </span>
-                <button
-                  onClick={() => setShowPinnedDrawer(false)}
-                  className="fx-icon-btn"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+          <Dialog title={`Pinned Messages (${pinnedMessages.length})`} icon={Pin} size="sm" side onClose={() => setShowPinnedDrawer(false)}>
+            {pinnedMessages.length === 0 ? (
+              <div className="text-center py-10 italic text-[var(--text-muted)] text-xs">
+                No pinned messages in this room. Hover over any chat bubble to pin it.
+              </div>
+            ) : (
+              pinnedMessages.map((m) => {
+                const decryptedText = decryptedFor(m);
+                const time = new Date(m.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                return (
+                  <div 
+                    key={m.id} 
+                    onClick={() => jumpToMessage(m.id)}
+                    className="p-3 rounded-xl space-y-2 border text-xs font-mono relative group cursor-pointer hover:border-[var(--primary)] transition-all active:scale-[0.98]"
+                    style={{ background: "var(--background)", borderColor: "var(--border)" }}
+                    title="Click to scroll to message"
+                  >
+                    <div className="flex justify-between items-start">
+                      <span className="font-bold text-ok text-xs">{m.sender}</span>
+                      <span className="text-xs" style={{ color: "var(--text-muted)" }}>{time}</span>
+                    </div>
+                    {(/^8=FIX\./i.test(decryptedText.trim()) || decryptedText.includes('\x01') || decryptedText.includes('\u0001') || (decryptedText.includes('|') && decryptedText.includes('8=FIX'))) ? (
+                      <div className="space-y-1 select-all mt-1">
+                        <div className="text-xs font-bold text-[var(--primary)] mb-1 ">FIX Message (SOH Visualizer):</div>
+                        <SohVisualizer content={decryptedText} />
+                      </div>
+                    ) : (
+                      <p style={{ color: "var(--foreground)" }}>{decryptedText}</p>
+                    )}
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleTogglePin(m.id); }}
+                      className="text-xs text-bad hover:underline flex items-center gap-0.5 mt-1"
+                    >
+                      Unpin message
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </Dialog>
+        )}
+
+        {/* ─── ROOM INFO DRAWER ─── */}
+        {showInfoDrawer && (
+          <Dialog title="Room Configurations" icon={Info} size="sm" side onClose={() => setShowInfoDrawer(false)}>
+            {/* Pinned Messages shortcut button */}
+            {pinnedMessages.length > 0 && (
+              <button 
+                onClick={() => {
+                  setShowInfoDrawer(false);
+                  setShowPinnedDrawer(true);
+                }}
+                className="w-full flex items-center justify-between text-xs font-mono font-bold px-3 py-2.5 rounded-xl transition-all active:scale-[0.98]"
+                style={{ background: "var(--primary-faint)", border: "1px solid var(--primary-border)", color: "var(--primary)" }}
+              >
+                <span className="flex items-center gap-1.5"><Pin className="h-3.5 w-3.5 fill-[var(--primary)]" /> Pinned Messages ({pinnedMessages.length})</span>
+                <span className="text-xs">View all →</span>
+              </button>
+            )}
+
+            {/* Credentials / Setup config */}
+            <div className="space-y-4">
+              <p className="text-xs font-bold text-[var(--text-muted)]">
+                Secure Credentials
+              </p>
+              
+              <div className="space-y-1">
+                <label className="fx-section-label">Username</label>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => handleUsernameChange(e.target.value)}
+                  className="w-full fx-input py-1.5 text-xs font-mono"
+                />
               </div>
 
-              <div className="flex-1 overflow-y-auto space-y-4 pr-1">
-                {pinnedMessages.length === 0 ? (
-                  <div className="text-center py-10 italic text-[var(--text-muted)] text-xs">
-                    No pinned messages in this room. Hover over any chat bubble to pin it.
-                  </div>
+              <div className="space-y-1">
+                <label className="fx-section-label">Secret Decryption Key</label>
+                <div className="relative">
+                  <input
+                    type={showSecretKey ? "text" : "password"}
+                    value={secretKey}
+                    onChange={(e) => handleSecretKeyChange(e.target.value)}
+                    className="w-full fx-input py-1.5 pr-9 text-xs font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSecretKey(!showSecretKey)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
+                  >
+                    {showSecretKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="fx-section-label">Active Room Identifier</label>
+                <input
+                  type="text"
+                  value={roomId}
+                  disabled
+                  className="w-full fx-input py-1.5 text-xs font-mono opacity-50 cursor-not-allowed bg-[var(--background)]"
+                />
+              </div>
+
+            </div>
+
+            <div style={{ borderTop: "1px solid var(--border)" }} />
+
+            {/* Sound effect profiles */}
+            <div className="space-y-3">
+              <p className="text-xs font-bold text-[var(--text-muted)]">
+                Audio Notification Preferences
+              </p>
+              <div className="flex gap-2">
+                <select
+                  value={soundType}
+                  onChange={(e) => handleSoundTypeChange(e.target.value)}
+                  className="fx-input flex-1 font-mono"
+                  title="Select sound effect profile"
+                >
+                  <option value="chime">Chime Effect</option>
+                  <option value="bubble">Bubble Effect</option>
+                  <option value="retro">8-Bit Effect</option>
+                </select>
+
+                <button
+                  onClick={toggleMute}
+                  className="fx-btn-secondary shrink-0"
+                  title={isMuted ? "Unmute sounds" : "Mute sounds"}
+                >
+                  {isMuted ? <VolumeX className="h-4 w-4 text-bad" /> : <Volume2 className="h-4 w-4 text-[var(--primary)]" />}
+                </button>
+              </div>
+            </div>
+
+            <div style={{ borderTop: "1px solid var(--border)" }} />
+
+            {/* Access timeline logs */}
+            <div className="space-y-2 flex-1 flex flex-col min-h-0">
+              <p className="text-xs font-bold text-[var(--text-muted)] flex items-center gap-1 shrink-0">
+                <Terminal className="h-3.5 w-3.5" /> Access Timeline
+              </p>
+              <div 
+                className="flex-1 overflow-y-auto p-3 rounded-xl font-mono text-xs leading-relaxed space-y-1.5 min-h-[140px]"
+                style={{ background: "var(--background)", border: "1px solid var(--border)" }}
+              >
+                {analytics.history.length === 0 ? (
+                  <span className="text-[var(--text-muted)] block text-center mt-6 italic">No timeline logs</span>
                 ) : (
-                  pinnedMessages.map((m) => {
-                    const decryptedText = decryptedFor(m);
-                    const time = new Date(m.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                  analytics.history.map((h, idx) => {
+                    const t = new Date(h.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+                    const isJoin = h.type === "join";
                     return (
-                      <div 
-                        key={m.id} 
-                        onClick={() => jumpToMessage(m.id)}
-                        className="p-3 rounded-xl space-y-2 border text-xs font-mono relative group cursor-pointer hover:border-[var(--primary)] transition-all active:scale-[0.98]"
-                        style={{ background: "var(--background)", borderColor: "var(--border)" }}
-                        title="Click to scroll to message"
-                      >
-                        <div className="flex justify-between items-start">
-                          <span className="font-bold text-ok text-xs">{m.sender}</span>
-                          <span className="text-xs" style={{ color: "var(--text-muted)" }}>{time}</span>
-                        </div>
-                        {(/^8=FIX\./i.test(decryptedText.trim()) || decryptedText.includes('\x01') || decryptedText.includes('\u0001') || (decryptedText.includes('|') && decryptedText.includes('8=FIX'))) ? (
-                          <div className="space-y-1 select-all mt-1">
-                            <div className="text-xs font-bold text-[var(--primary)] mb-1 ">FIX Message (SOH Visualizer):</div>
-                            <SohVisualizer content={decryptedText} />
-                          </div>
-                        ) : (
-                          <p style={{ color: "var(--foreground)" }}>{decryptedText}</p>
-                        )}
-                        <button
-                          onClick={(e) => { e.stopPropagation(); handleTogglePin(m.id); }}
-                          className="text-xs text-bad hover:underline flex items-center gap-0.5 mt-1"
-                        >
-                          Unpin message
-                        </button>
+                      <div key={idx} className={isJoin ? "text-ok/90" : "text-[var(--text-muted)]"}>
+                        [{t}] <span className="font-semibold">{h.username}</span> {isJoin ? "joined" : "departed"} 
                       </div>
                     );
                   })
                 )}
               </div>
-            </aside>
-          </Overlay>
-        )}
-
-        {/* ─── ROOM INFO DRAWER ─── */}
-        {showInfoDrawer && (
-          <Overlay onClose={() => setShowInfoDrawer(false)} className="bg-black/60 backdrop-blur-sm">
-            <aside
-              className="fixed inset-y-0 right-0 z-50 w-full sm:w-[360px] sm:max-w-[85vw] p-4 sm:p-5 flex flex-col space-y-5 shadow-2xl overflow-y-auto"
-              style={{ background: "var(--card)", borderLeft: "1px solid var(--border)" }}
-            >
-              {/* Drawer Header */}
-              <div className="flex justify-between items-center pb-2 border-b" style={{ borderColor: "var(--border)" }}>
-                <span className="font-bold text-xs flex items-center gap-1.5" style={{ color: "var(--foreground)" }}>
-                  <Info className="h-4 w-4 text-[var(--primary)]" /> Room Configurations
-                </span>
-                <button
-                  onClick={() => setShowInfoDrawer(false)}
-                  className="fx-icon-btn"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {/* Pinned Messages shortcut button */}
-              {pinnedMessages.length > 0 && (
-                <button 
-                  onClick={() => {
-                    setShowInfoDrawer(false);
-                    setShowPinnedDrawer(true);
-                  }}
-                  className="w-full flex items-center justify-between text-xs font-mono font-bold px-3 py-2.5 rounded-xl transition-all active:scale-[0.98]"
-                  style={{ background: "var(--primary-faint)", border: "1px solid var(--primary-border)", color: "var(--primary)" }}
-                >
-                  <span className="flex items-center gap-1.5"><Pin className="h-3.5 w-3.5 fill-[var(--primary)]" /> Pinned Messages ({pinnedMessages.length})</span>
-                  <span className="text-xs">View all →</span>
-                </button>
-              )}
-
-              {/* Credentials / Setup config */}
-              <div className="space-y-4">
-                <p className="text-xs font-bold text-[var(--text-muted)]">
-                  Secure Credentials
-                </p>
-                
-                <div className="space-y-1">
-                  <label className="fx-section-label">Username</label>
-                  <input
-                    type="text"
-                    value={username}
-                    onChange={(e) => handleUsernameChange(e.target.value)}
-                    className="w-full fx-input py-1.5 text-xs font-mono"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="fx-section-label">Secret Decryption Key</label>
-                  <div className="relative">
-                    <input
-                      type={showSecretKey ? "text" : "password"}
-                      value={secretKey}
-                      onChange={(e) => handleSecretKeyChange(e.target.value)}
-                      className="w-full fx-input py-1.5 pr-9 text-xs font-mono"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowSecretKey(!showSecretKey)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors"
-                    >
-                      {showSecretKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="fx-section-label">Active Room Identifier</label>
-                  <input
-                    type="text"
-                    value={roomId}
-                    disabled
-                    className="w-full fx-input py-1.5 text-xs font-mono opacity-50 cursor-not-allowed bg-[var(--background)]"
-                  />
-                </div>
-
-              </div>
-
-              <div style={{ borderTop: "1px solid var(--border)" }} />
-
-              {/* Sound effect profiles */}
-              <div className="space-y-3">
-                <p className="text-xs font-bold text-[var(--text-muted)]">
-                  Audio Notification Preferences
-                </p>
-                <div className="flex gap-2">
-                  <select
-                    value={soundType}
-                    onChange={(e) => handleSoundTypeChange(e.target.value)}
-                    className="fx-input flex-1 font-mono"
-                    title="Select sound effect profile"
-                  >
-                    <option value="chime">Chime Effect</option>
-                    <option value="bubble">Bubble Effect</option>
-                    <option value="retro">8-Bit Effect</option>
-                  </select>
-
-                  <button
-                    onClick={toggleMute}
-                    className="fx-btn-secondary shrink-0"
-                    title={isMuted ? "Unmute sounds" : "Mute sounds"}
-                  >
-                    {isMuted ? <VolumeX className="h-4 w-4 text-bad" /> : <Volume2 className="h-4 w-4 text-[var(--primary)]" />}
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ borderTop: "1px solid var(--border)" }} />
-
-              {/* Access timeline logs */}
-              <div className="space-y-2 flex-1 flex flex-col min-h-0">
-                <p className="text-xs font-bold text-[var(--text-muted)] flex items-center gap-1 shrink-0">
-                  <Terminal className="h-3.5 w-3.5" /> Access Timeline
-                </p>
-                <div 
-                  className="flex-1 overflow-y-auto p-3 rounded-xl font-mono text-xs leading-relaxed space-y-1.5 min-h-[140px]"
-                  style={{ background: "var(--background)", border: "1px solid var(--border)" }}
-                >
-                  {analytics.history.length === 0 ? (
-                    <span className="text-[var(--text-muted)] block text-center mt-6 italic">No timeline logs</span>
-                  ) : (
-                    analytics.history.map((h, idx) => {
-                      const t = new Date(h.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-                      const isJoin = h.type === "join";
-                      return (
-                        <div key={idx} className={isJoin ? "text-ok/90" : "text-[var(--text-muted)]"}>
-                          [{t}] <span className="font-semibold">{h.username}</span> {isJoin ? "joined" : "departed"} 
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            </aside>
-          </Overlay>
+            </div>
+          </Dialog>
         )}
       </section>
     </div>

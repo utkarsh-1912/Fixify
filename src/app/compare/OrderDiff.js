@@ -1,6 +1,6 @@
 import { useMemo, useState, useTransition } from 'react';
-import { ChevronDown, ChevronRight, Download, Search, X } from 'lucide-react';
-import Overlay from '@/components/Overlay';
+import { ChevronDown, ChevronRight, Download, Search } from 'lucide-react';
+import Dialog from '@/components/Dialog';
 import RowPager from '@/components/RowPager';
 import { compareMessages, groupByTag } from '@/lib/compareEngine';
 import { MODES, compareFixFiles, differencesCsv, messageName, parseFixFile, suggestMode, toWire } from '@/lib/fixFileDiff';
@@ -97,15 +97,9 @@ function Group({ group, startOpen, onOpen }) {
 function FieldsPopup({ item, onClose, onSelectTag }) {
   const pair = compareMessages(toWire(item.m1), toWire(item.m2), { delimiter: '\x01' })[0];
   return (
-    <Overlay label="Message fields" onClose={onClose} className="flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
-        <div className="flex items-center border-b border-[var(--border)] px-6 py-4 text-sm font-bold">
-          {messageName(item.m1 ?? item.m2)}
-          <button type="button" onClick={onClose} aria-label="Close" className="fx-icon-btn ml-auto"><X className="h-4 w-4" /></button>
-        </div>
-        <div className="overflow-y-auto p-6"><DiffTable rows={groupByTag(pair.tagDiff.full)} pair={pair} onSelectTag={onSelectTag} wrap /></div>
-      </div>
-    </Overlay>
+    <Dialog title={messageName(item.m1 ?? item.m2)} label="Message fields" size="lg" onClose={onClose}>
+<DiffTable rows={groupByTag(pair.tagDiff.full)} pair={pair} onSelectTag={onSelectTag} wrap />
+    </Dialog>
   );
 }
 

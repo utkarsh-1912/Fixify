@@ -9,7 +9,7 @@ import {
   Info,
 } from 'lucide-react';
 import { parseQuickFixXml, clearCustomDialectCache, getCustomDialect } from '@/lib/dialect';
-import Overlay from '@/components/Overlay';
+import Dialog from '@/components/Dialog';
 import Workspace from '@/components/Workspace';
 import DropArea from '@/components/DropArea';
 import SourceBox from '@/components/SourceBox';
@@ -233,47 +233,25 @@ export default function CustomDialectPage() {
       </div>
 
       {infoModalOpen && (
-        <Overlay onClose={() => setInfoModalOpen(false)} className="backdrop-blur-sm animate-in fade-in duration-200">
-          <div
-            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg z-50 p-6 rounded-xl border shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh] overflow-hidden"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between border-b pb-4 mb-4" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2">
-                <Info className="h-5 w-5 text-[var(--primary)]" />
-                <h3 className="text-sm font-bold ">Usage & Help Guide</h3>
-              </div>
-              <button
-                onClick={() => setInfoModalOpen(false)}
-                className="text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors text-xs font-semibold font-mono cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-
-            {/* Content */}
-            <div className="overflow-y-auto space-y-4 pr-1 text-xs leading-relaxed scrollbar-thin">
-              <div className="space-y-2">
-                <p className="font-bold text-[var(--foreground)]">What is the Custom XML Dialect Manager?</p>
-                <p className="text-[var(--text-muted)] text-xs leading-relaxed">
-                  FIX counterparties frequently use proprietary tags in the range of 5000–9999 for customized execution reporting. This page allows you to upload a standard QuickFIX XML dialect schema to dynamically translate those custom tags in all log, session reconstruction, and comparator views.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <p className="font-bold text-[var(--foreground)]">How to use:</p>
-                <ul className="list-disc pl-4 space-y-1 text-[var(--text-muted)] text-xs leading-relaxed">
-                  <li><strong>Upload File:</strong> Click &quot;Choose Schema File&quot; to import a standard <code>.xml</code> QuickFIX dictionary file containing field definitions and enum values.</li>
-                  <li><strong>Paste Schema:</strong> Switch to the &quot;Paste&quot; tab to directly paste raw XML dictionary text and click &quot;Load XML Dialect&quot;.</li>
-                  <li><strong>Active Indicator:</strong> A successful load will display the parsed dialect version and count of fields. The dialect becomes active globally.</li>
-                  <li><strong>Tag Dictionary Explorer:</strong> Browse, filter, and inspect the parsed custom tags, types, and enum descriptions in the table.</li>
-                  <li><strong>Revert:</strong> Click &quot;Remove&quot; inside the active card to erase custom configurations and fall back to standard FIX protocol tags.</li>
-                </ul>
-              </div>
-            </div>
+        <Dialog title="Usage & Help Guide" icon={Info} onClose={() => setInfoModalOpen(false)}>
+          <div className="space-y-2">
+            <p className="font-bold text-[var(--foreground)]">What is the Custom XML Dialect Manager?</p>
+            <p className="text-[var(--text-muted)] text-xs leading-relaxed">
+              FIX counterparties frequently use proprietary tags in the range of 5000–9999 for customized execution reporting. This page allows you to upload a standard QuickFIX XML dialect schema to dynamically translate those custom tags in all log, session reconstruction, and comparator views.
+            </p>
           </div>
-        </Overlay>
+
+          <div className="space-y-2">
+            <p className="font-bold text-[var(--foreground)]">How to use:</p>
+            <ul className="list-disc pl-4 space-y-1 text-[var(--text-muted)] text-xs leading-relaxed">
+              <li><strong>Upload File:</strong> Click &quot;Choose Schema File&quot; to import a standard <code>.xml</code> QuickFIX dictionary file containing field definitions and enum values.</li>
+              <li><strong>Paste Schema:</strong> Switch to the &quot;Paste&quot; tab to directly paste raw XML dictionary text and click &quot;Load XML Dialect&quot;.</li>
+              <li><strong>Active Indicator:</strong> A successful load will display the parsed dialect version and count of fields. The dialect becomes active globally.</li>
+              <li><strong>Tag Dictionary Explorer:</strong> Browse, filter, and inspect the parsed custom tags, types, and enum descriptions in the table.</li>
+              <li><strong>Revert:</strong> Click &quot;Remove&quot; inside the active card to erase custom configurations and fall back to standard FIX protocol tags.</li>
+            </ul>
+          </div>
+        </Dialog>
       )}
     </Workspace>
   );

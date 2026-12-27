@@ -8,6 +8,7 @@ import CommandPalette from './CommandPalette';
 import Overlay from './Overlay';
 import SettingsModal, { applyGlobalSettings } from './SettingsModal';
 import { TOOL_GROUPS, findGroup, findTool } from '@/lib/tools';
+import Logo from './Logo';
 
 const iconButton =
   'flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--card-hover)] hover:text-[var(--foreground)]';
@@ -136,7 +137,7 @@ export default function Navbar() {
       <header className="sticky top-0 z-50 w-full select-none">
         <div className="flex h-18 items-center gap-4 px-4 md:px-5">
           <Link href="/" className="logo-container shrink-0">
-            <span role="img" aria-label="FIXify" className="fx-logo" />
+            <Logo />
           </Link>
           <nav ref={navRef} aria-label="Tools" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] p-1 shadow-[var(--shadow-card)] xl:flex">
             {TOOL_GROUPS.map((g) => (

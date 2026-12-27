@@ -26,6 +26,7 @@ import SohVisualizer from "@/components/SohVisualizer";
 import { getWorkspaceSession } from "@/lib/workspaceSession";
 import Overlay from '@/components/Overlay';
 import Workspace from '@/components/Workspace';
+import Loader from '@/components/Loader';
 
 const STARTERS = [
   { icon: BookText, title: 'Look up a tag', query: 'What is tag 150?' },
@@ -808,7 +809,7 @@ export default function InterpreterPage() {
                     color: 'var(--text-muted)',
                   }}
                 >
-                  <Activity className="h-3.5 w-3.5 animate-spin" style={{ color: 'var(--primary)' }} />
+                  <Loader className="h-5 w-5 text-[var(--primary)]" />
                   <span>FIXi is auditing the protocol flow…</span>
                 </div>
               </div>
@@ -884,7 +885,7 @@ export default function InterpreterPage() {
       {modelDetails && (
         <Overlay onClose={() => setModelDetails(null)} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 select-text">
           <div 
-            className="relative w-full max-w-md rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-200"
+            className="fx-dialog max-w-md"
             onClick={(e) => e.stopPropagation()}
             style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
           >

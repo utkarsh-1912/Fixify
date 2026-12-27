@@ -6,10 +6,9 @@ import {
   Check,
   Palette,
   Type,
-  X,
   Download,
   Upload,
-  Trash2
+  Trash2,
 } from 'lucide-react';
 import { clearSharedLog } from '@/lib/sharedLog';
 
@@ -71,7 +70,7 @@ const themes = [
 
 import { isWorkspaceSharingEnabled, setWorkspaceSharingEnabled } from '@/lib/workspaceSession';
 import { Database } from 'lucide-react';
-import Overlay from '@/components/Overlay';
+import Dialog from './Dialog';
 
 export default function SettingsModal({ isOpen, onClose }) {
   const [theme, setTheme] = useState('light');
@@ -170,291 +169,243 @@ export default function SettingsModal({ isOpen, onClose }) {
   ];
 
   return (
-    <Overlay onClose={onClose} className="bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
-      {/* Dialog */}
-      <div
-        className="relative z-10 w-full max-w-xl flex flex-col overflow-hidden rounded-xl shadow-2xl animate-in fade-in zoom-in-95 duration-200"
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: 'var(--card)',
-          border: '1px solid var(--border)',
-          maxHeight: '90vh'
-        }}
-      >
-        {/* Header */}
-        <div
-          className="flex items-center justify-between px-6 py-4"
-          style={{ borderBottom: '1px solid var(--border)' }}
-        >
-          <div className="flex items-center gap-2.5">
-            <div
-              className="h-8 w-8 rounded-lg flex items-center justify-center"
-              style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}
-            >
-              <Settings className="h-4 w-4" style={{ color: 'var(--primary)' }} />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold" style={{ color: 'var(--foreground)' }}>
-                Settings
-              </h2>
-              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Personalize appearance &amp; typography
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="fx-icon-btn"
-          >
-            <X className="h-4 w-4" />
-          </button>
+    <Dialog title="Settings" icon={Settings} onClose={onClose}
+      footer={<>
+        <button onClick={onClose} className="fx-btn-secondary">
+          Cancel
+        </button>
+        <button onClick={handleSave} className="fx-btn-primary">
+          <Check className="h-3.5 w-3.5" /> Apply
+        </button>
+      </>}
+    >
+      {/* Theme Selection */}
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Palette className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
+          <span className="fx-section-label">Theme</span>
         </div>
-
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-7">
-
-          {/* Theme Selection */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Palette className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-              <span className="fx-section-label">Theme</span>
-            </div>
-            <div className="grid grid-cols-5 gap-2">
-              {themes.map(t => {
-                const active = theme === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    onClick={() => setTheme(t.id)}
-                    className="relative flex flex-col items-center gap-2 p-2 rounded-xl transition-all group"
-                    style={{
-                      border: active
-                        ? `2px solid var(--primary)`
-                        : '2px solid var(--border)',
-                      background: active ? 'var(--primary-faint)' : 'var(--background)',
-                    }}
-                    title={`${t.name} — ${t.desc}`}
-                  >
-                    {/* Mini preview swatch */}
-                    <div
-                      className="w-full h-10 rounded-lg flex items-center justify-center relative overflow-hidden"
-                      style={{ background: t.preview.bg }}
-                    >
-                      <div
-                        className="absolute bottom-1 right-1 w-3 h-3 rounded-full"
-                        style={{ background: t.preview.accent }}
-                      />
-                      <div
-                        className="w-5 h-3 rounded-sm"
-                        style={{ background: t.preview.card, border: `1px solid ${t.preview.accent}22` }}
-                      />
-                    </div>
-                    <span
-                      className="text-xs font-semibold text-center leading-tight"
-                      style={{ color: active ? 'var(--primary)' : 'var(--text-muted)' }}
-                    >
-                      {t.name}
-                    </span>
-                    {active && (
-                      <div
-                        className="absolute top-1.5 left-1.5 h-3.5 w-3.5 rounded-full flex items-center justify-center"
-                        style={{ background: 'var(--primary)' }}
-                      >
-                        <Check className="h-2 w-2 text-[var(--card)]" />
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Typography */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Type className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-              <span className="fx-section-label">Typography</span>
-            </div>
-
-            {/* Font Family */}
-            <div className="space-y-2">
-              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Font Family</p>
-              <div className="grid grid-cols-3 gap-2">
-                {fontFamilies.map(f => {
-                  const active = fontFamily === f.value;
-                  return (
-                    <button
-                      key={f.value}
-                      onClick={() => setFontFamily(f.value)}
-                      className="p-3 rounded-xl text-left transition-all"
-                      style={{
-                        border: active ? '1.5px solid var(--primary)' : '1.5px solid var(--border)',
-                        background: active ? 'var(--primary-faint)' : 'var(--card)',
-                      }}
-                    >
-                      <span
-                        className="block text-xs font-semibold"
-                        style={{ color: active ? 'var(--primary)' : 'var(--foreground)' }}
-                      >
-                        {f.label}
-                      </span>
-                      <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                        {f.sub}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Font Scale */}
-            <div className="space-y-2">
-              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Font Scale</p>
-              <div
-                className="flex items-center gap-4 p-3 rounded-xl"
-                style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
+        <div className="grid grid-cols-5 gap-2">
+          {themes.map(t => {
+            const active = theme === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTheme(t.id)}
+                className="relative flex flex-col items-center gap-2 p-2 rounded-xl transition-all group"
+                style={{
+                  border: active
+                    ? `2px solid var(--primary)`
+                    : '2px solid var(--border)',
+                  background: active ? 'var(--primary-faint)' : 'var(--background)',
+                }}
+                title={`${t.name} — ${t.desc}`}
               >
-                <button
-                  onClick={() => adjustScale(-0.2)}
-                  disabled={fontScale <= 0.8}
-                  className="h-8 w-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all"
-                  style={{
-                    background: 'var(--card)',
-                    border: '1px solid var(--border)',
-                    color: 'var(--foreground)',
-                    opacity: fontScale <= 0.8 ? 0.4 : 1
-                  }}
+                {/* Mini preview swatch */}
+                <div
+                  className="w-full h-10 rounded-lg flex items-center justify-center relative overflow-hidden"
+                  style={{ background: t.preview.bg }}
                 >
-                  −
-                </button>
-                <div className="flex-1 flex flex-col items-center">
-                  <span
-                    className="text-lg font-bold font-mono"
-                    style={{ color: 'var(--primary)' }}
-                  >
-                    {fontScale.toFixed(1)}×
-                  </span>
-                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    {fontScale < 1.0 ? 'Compact' : fontScale > 1.0 ? 'Large' : 'Default'}
-                  </span>
-                </div>
-                <button
-                  onClick={() => adjustScale(0.2)}
-                  disabled={fontScale >= 1.6}
-                  className="h-8 w-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all"
-                  style={{
-                    background: 'var(--card)',
-                    border: '1px solid var(--border)',
-                    color: 'var(--foreground)',
-                    opacity: fontScale >= 1.6 ? 0.4 : 1
-                  }}
-                >
-                  +
-                </button>
-              </div>
-              {/* Scale bar visualization */}
-              <div className="flex gap-1 px-1">
-                {[0.8, 1.0, 1.2, 1.4, 1.6].map(s => (
                   <div
-                    key={s}
-                    onClick={() => setFontScale(s)}
-                    className="flex-1 h-1 rounded-full cursor-pointer transition-all"
-                    style={{
-                      background: fontScale >= s ? 'var(--primary)' : 'var(--border)'
-                    }}
-                    title={`${s}×`}
+                    className="absolute bottom-1 right-1 w-3 h-3 rounded-full"
+                    style={{ background: t.preview.accent }}
                   />
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* Workspace Log Sharing Control */}
-          <section className="space-y-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Database className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-                <span className="fx-section-label">Workspace Context Sharing</span>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={workspaceSharing}
-                  onChange={e => setWorkspaceSharing(e.target.checked)}
-                  className="sr-only peer"
-                />
-                <div className="w-9 h-5 bg-[var(--border)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[var(--border)] after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[var(--primary)]"></div>
-              </label>
-            </div>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              When enabled, parsed FIX logs are shared across Latency, Correlation, Missing Fills, and Sanitizer workspaces. When disabled, each tool runs in isolated mode.
-            </p>
-          </section>
-
-          {/* Workspace Profile Backup & Restore */}
-          <section className="space-y-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
-            <div className="flex items-center gap-2">
-              <Download className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-              <span className="fx-section-label">Workspace Profile Manager</span>
-            </div>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Backup or restore your custom dialects, settings, Kanban tasks, and sketches.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 pt-1">
-              <button
-                onClick={handleExportProfile}
-                className="flex-1 fx-btn-secondary"
-              >
-                <Download className="h-3.5 w-3.5" /> Export Profile
+                  <div
+                    className="w-5 h-3 rounded-sm"
+                    style={{ background: t.preview.card, border: `1px solid ${t.preview.accent}22` }}
+                  />
+                </div>
+                <span
+                  className="text-xs font-semibold text-center leading-tight"
+                  style={{ color: active ? 'var(--primary)' : 'var(--text-muted)' }}
+                >
+                  {t.name}
+                </span>
+                {active && (
+                  <div
+                    className="absolute top-1.5 left-1.5 h-3.5 w-3.5 rounded-full flex items-center justify-center"
+                    style={{ background: 'var(--primary)' }}
+                  >
+                    <Check className="h-2 w-2 text-[var(--card)]" />
+                  </div>
+                )}
               </button>
-              <label
-                className="flex-1 fx-btn-secondary text-center"
-                style={{ margin: 0 }}
-              >
-                <Upload className="h-3.5 w-3.5" /> Import Profile
-                <input
-                  type="file"
-                  accept=".json"
-                  onChange={handleImportProfile}
-                  className="hidden"
-                />
-              </label>
-            </div>
-          </section>
+            );
+          })}
+        </div>
+      </section>
 
-          {/* Cache & Data Management */}
-          <section className="space-y-3 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
-            <div className="flex items-center gap-2">
-              <Trash2 className="h-3.5 w-3.5 text-bad" />
-              <span className="fx-section-label text-bad">Cache &amp; Data Management</span>
-            </div>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Permanently delete all workspace data cached in your browser. This action cannot be undone.
-            </p>
-            <div className="pt-1">
-              <button
-                onClick={handleClearCache}
-                className="fx-btn-secondary w-full text-bad"
-              >
-                <Trash2 className="h-3.5 w-3.5" /> Clear Workspace Cache
-              </button>
-            </div>
-          </section>
+      {/* Typography */}
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Type className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
+          <span className="fx-section-label">Typography</span>
         </div>
 
-        {/* Footer */}
-        <div
-          className="flex items-center justify-end gap-3 px-6 py-4"
-          style={{ borderTop: '1px solid var(--border)', background: 'var(--background)' }}
-        >
-          <button onClick={onClose} className="fx-btn-secondary">
-            Cancel
+        {/* Font Family */}
+        <div className="space-y-2">
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Font Family</p>
+          <div className="grid grid-cols-3 gap-2">
+            {fontFamilies.map(f => {
+              const active = fontFamily === f.value;
+              return (
+                <button
+                  key={f.value}
+                  onClick={() => setFontFamily(f.value)}
+                  className="p-3 rounded-xl text-left transition-all"
+                  style={{
+                    border: active ? '1.5px solid var(--primary)' : '1.5px solid var(--border)',
+                    background: active ? 'var(--primary-faint)' : 'var(--card)',
+                  }}
+                >
+                  <span
+                    className="block text-xs font-semibold"
+                    style={{ color: active ? 'var(--primary)' : 'var(--foreground)' }}
+                  >
+                    {f.label}
+                  </span>
+                  <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    {f.sub}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Font Scale */}
+        <div className="space-y-2">
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Font Scale</p>
+          <div
+            className="flex items-center gap-4 p-3 rounded-xl"
+            style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
+          >
+            <button
+              onClick={() => adjustScale(-0.2)}
+              disabled={fontScale <= 0.8}
+              className="h-8 w-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all"
+              style={{
+                background: 'var(--card)',
+                border: '1px solid var(--border)',
+                color: 'var(--foreground)',
+                opacity: fontScale <= 0.8 ? 0.4 : 1
+              }}
+            >
+              −
+            </button>
+            <div className="flex-1 flex flex-col items-center">
+              <span
+                className="text-lg font-bold font-mono"
+                style={{ color: 'var(--primary)' }}
+              >
+                {fontScale.toFixed(1)}×
+              </span>
+              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                {fontScale < 1.0 ? 'Compact' : fontScale > 1.0 ? 'Large' : 'Default'}
+              </span>
+            </div>
+            <button
+              onClick={() => adjustScale(0.2)}
+              disabled={fontScale >= 1.6}
+              className="h-8 w-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all"
+              style={{
+                background: 'var(--card)',
+                border: '1px solid var(--border)',
+                color: 'var(--foreground)',
+                opacity: fontScale >= 1.6 ? 0.4 : 1
+              }}
+            >
+              +
+            </button>
+          </div>
+          {/* Scale bar visualization */}
+          <div className="flex gap-1 px-1">
+            {[0.8, 1.0, 1.2, 1.4, 1.6].map(s => (
+              <div
+                key={s}
+                onClick={() => setFontScale(s)}
+                className="flex-1 h-1 rounded-full cursor-pointer transition-all"
+                style={{
+                  background: fontScale >= s ? 'var(--primary)' : 'var(--border)'
+                }}
+                title={`${s}×`}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Workspace Log Sharing Control */}
+      <section className="space-y-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Database className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
+            <span className="fx-section-label">Workspace Context Sharing</span>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={workspaceSharing}
+              onChange={e => setWorkspaceSharing(e.target.checked)}
+              className="sr-only peer"
+            />
+            <div className="w-9 h-5 bg-[var(--border)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[var(--border)] after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[var(--primary)]"></div>
+          </label>
+        </div>
+        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          When enabled, parsed FIX logs are shared across Latency, Correlation, Missing Fills, and Sanitizer workspaces. When disabled, each tool runs in isolated mode.
+        </p>
+      </section>
+
+      {/* Workspace Profile Backup & Restore */}
+      <section className="space-y-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+        <div className="flex items-center gap-2">
+          <Download className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
+          <span className="fx-section-label">Workspace Profile Manager</span>
+        </div>
+        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          Backup or restore your custom dialects, settings, Kanban tasks, and sketches.
+        </p>
+        <div className="flex flex-col sm:flex-row gap-3 pt-1">
+          <button
+            onClick={handleExportProfile}
+            className="flex-1 fx-btn-secondary"
+          >
+            <Download className="h-3.5 w-3.5" /> Export Profile
           </button>
-          <button onClick={handleSave} className="fx-btn-primary">
-            <Check className="h-3.5 w-3.5" /> Apply
+          <label
+            className="flex-1 fx-btn-secondary text-center"
+            style={{ margin: 0 }}
+          >
+            <Upload className="h-3.5 w-3.5" /> Import Profile
+            <input
+              type="file"
+              accept=".json"
+              onChange={handleImportProfile}
+              className="hidden"
+            />
+          </label>
+        </div>
+      </section>
+
+      {/* Cache & Data Management */}
+      <section className="space-y-3 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
+        <div className="flex items-center gap-2">
+          <Trash2 className="h-3.5 w-3.5 text-bad" />
+          <span className="fx-section-label text-bad">Cache &amp; Data Management</span>
+        </div>
+        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          Permanently delete all workspace data cached in your browser. This action cannot be undone.
+        </p>
+        <div className="pt-1">
+          <button
+            onClick={handleClearCache}
+            className="fx-btn-secondary w-full text-bad"
+          >
+            <Trash2 className="h-3.5 w-3.5" /> Clear Workspace Cache
           </button>
         </div>
-      </div>
-    </Overlay>
+      </section>
+    </Dialog>
   );
 }

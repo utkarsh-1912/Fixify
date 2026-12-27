@@ -48,6 +48,7 @@
 
 /* ─── Light, the default ──────────────────────────────────────────────── */
 :root {
+  --logo-1: #0a0a0a; --logo-2: #55555c; --logo-3: #a0a0a8; --logo-text: #0a0a0a; --logo-i: #85858d;
   --background:    #f1f1f3;
   --foreground:    #09090b;
   --card:          #ffffff;
@@ -132,6 +133,7 @@ body.theme-dark, body.theme-midnight, body.theme-matrix {
   color-scheme: dark;
 }
 body.theme-dark {
+  --logo-1: #ffffff; --logo-2: #a9a9b2; --logo-3: #5f5f68; --logo-text: #fafafa; --logo-i: #8f8f99;
   --background:    #09090b;
   --foreground:    #fafafa;
   --card:          #131316;
@@ -176,6 +178,7 @@ body.theme-dark {
 
 /* ─── Matrix Theme ──────────────────────────────────────────────────────── */
 body.theme-matrix {
+  --logo-1: #a7f5bf; --logo-2: #3ddc6f; --logo-3: #1f7a3f; --logo-text: #c9f5d3; --logo-i: #3ddc6f;
   --action: #3ddc6f; --action-hover: #6be892; --on-action: #050a06;
   --background: #050a06;
   --foreground: #c9f5d3;
@@ -213,6 +216,7 @@ body.theme-matrix {
 
 /* ─── Midnight Theme ────────────────────────────────────────────────────── */
 body.theme-midnight {
+  --logo-1: #d0daff; --logo-2: #8fa5ff; --logo-3: #4c5ca8; --logo-text: #e6eaf5; --logo-i: #8fa5ff;
   --action: #9db1ff; --action-hover: #b9c7ff; --on-action: #0a0e1c;
   --background: #0a0e1c;
   --foreground: #e6eaf5;
@@ -250,6 +254,7 @@ body.theme-midnight {
 
 /* ─── Corporate Theme ───────────────────────────────────────────────────── */
 body.theme-corporate {
+  --logo-1: #8a3c05; --logo-2: #c9670f; --logo-3: #eab07a; --logo-text: #1e293b; --logo-i: #c0600c;
   --action: linear-gradient(#b5530c, #a04506); --action-hover: #8a3c05; --on-action: #ffffff; --raised: #ffffff;
   --background:     #f1f5f9;
   --foreground:     #1e293b;
@@ -287,13 +292,6 @@ body.theme-corporate {
   --color-zinc-650: #94a3b8;
 }
 
-/* The logo takes the theme's colour; its shading is in the mask. */
-.fx-logo {
-  display: block; height: 1.75rem; aspect-ratio: 473 / 133;
-  background: var(--primary);
-  -webkit-mask: url("/logo-mask.png") center / contain no-repeat;
-  mask: url("/logo-mask.png") center / contain no-repeat;
-}
 
 /* ─── Font Family ───────────────────────────────────────────────────────── */
 body.font-family-sans  { font-family: var(--font-sans), sans-serif; }
@@ -664,6 +662,16 @@ body.theme-matrix .matrix-mono-text {
   /* The selected item covers the page; its close button returns to the results. */
   .ws-item { position: fixed; inset: 0; z-index: 60; overflow-y: auto; border: 0; border-radius: 0; }
 }
+
+/* ─── Loader: the logo's petals in turn ─────────────────────────────────── */
+.fx-loader path { animation: fx-petal 0.9s linear infinite; }
+@keyframes fx-petal { from { opacity: 1; } to { opacity: 0.18; } }
+@media (prefers-reduced-motion: reduce) { .fx-loader path { animation-duration: 3s; } }
+
+/* Flowchart zoom buttons */
+.react-flow .react-flow__controls { overflow: hidden; border: 1px solid var(--border); border-radius: 0.75rem; box-shadow: var(--shadow-card); }
+.react-flow .react-flow__controls-button { background: var(--card); color: var(--foreground); fill: currentColor; border-color: var(--border); }
+.react-flow .react-flow__controls-button:hover { background: var(--card-hover); }
 
 /* ─── Title bar buttons: icons first ────────────────────────────────────── */
 /* The label stays in the page at size zero, so screen readers still say it; the tooltip shows it too. */
