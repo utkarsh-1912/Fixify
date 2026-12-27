@@ -2,132 +2,40 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertOctagon, RotateCcw, Home, Terminal, ChevronDown, ChevronRight, Bug } from 'lucide-react';
+import { Check, Copy, Home, RotateCcw } from 'lucide-react';
+import StatusPage from '@/components/StatusPage';
 
-export default function GlobalError({ error, reset }) {
-  const [showStack, setShowStack] = useState(false);
+export default function ErrorPage({ error, retry }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { console.error('This page crashed:', error); }, [error]);
 
-  useEffect(() => {
-    // Log the error to an analytics or error tracking service in production if needed
-    console.error('System Exception Detected:', error);
-  }, [error]);
-
-  const mockFixFields = [
-    { tag: '8', name: 'BeginString', value: 'FIX.4.4', desc: 'Protocol version' },
-    { tag: '35', name: 'MsgType', value: 'j', desc: 'Business Message Reject (Execution failed)' },
-    { tag: '34', name: 'MsgSeqNum', value: '500', desc: 'Sequence number representing status code' },
-    { tag: '49', name: 'SenderCompID', value: 'FIXIFY', desc: 'The application hosting engine' },
-    { tag: '56', name: 'TargetCompID', value: 'VISITOR', desc: 'Client consumer' },
-    { tag: '380', name: 'BusinessRejectReason', value: '5', desc: 'Conditionally Required Field Missing / Processing Failure' },
-    { tag: '58', name: 'Text', value: error.message || 'Unknown Exception Intercepted', desc: 'Exception string details' },
-    { tag: '10', name: 'CheckSum', value: '042', desc: 'Message checksum' },
-  ];
-
-  const rawFixMessage = `8=FIX.4.4\x019=168\x0135=j\x0134=500\x0149=FIXIFY\x0156=VISITOR\x01380=5\x0158=${error.message || 'Unknown Exception Intercepted'}\x0110=042\x01`;
+  const message = error?.message || 'Unknown error';
+  const details = [`${error?.name || 'Error'}: ${message}`, error?.digest && `Reference: ${error.digest}`, error?.stack].filter(Boolean).join('\n');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(details);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* the details can still be selected by hand */ }
+  };
 
   return (
-    <div className="flex flex-col items-center justify-center py-10 md:py-16 max-w-4xl mx-auto space-y-8 animate-fadeIn">
-      {/* Header Alert Section */}
-      <div className="text-center space-y-3">
-        <div className="inline-flex items-center justify-center h-16 w-16 rounded-xl mb-2" style={{ background: 'color-mix(in srgb, var(--bad) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--bad) 25%, transparent)' }}>
-          <AlertOctagon className="h-8 w-8 text-bad animate-pulse" />
-        </div>
-        <h1 className="text-4xl font-extrabold tracking-tight " style={{ color: 'var(--foreground)' }}>
-          CRASH
-        </h1>
-        <h2 className="text-lg font-bold" style={{ color: 'var(--foreground)' }}>
-          Execution Reject Intercepted
-        </h2>
-        <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--text-muted)' }}>
-          The local session encountered an unhandled application loop warning or processing boundary error. A Reject (35=j) packet has been generated.
-        </p>
-      </div>
-
-            {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-        <button
-          onClick={() => reset()}
-          className="fx-btn-primary justify-center cursor-pointer"
-        >
-          <RotateCcw className="h-4 w-4" /> Reset Session &amp; Retry
-        </button>
-        <Link href="/" className="fx-btn-secondary justify-center">
-          <Home className="h-4 w-4" /> Return to Console
-        </Link>
-      </div>
-
-      {/* Raw Reject Packet Panel */}
-      <div className="w-full fx-card space-y-4">
-        <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--border)' }}>
-          <span className="fx-section-label flex items-center gap-1.5">
-            <Terminal className="h-3.5 w-3.5 animate-pulse" style={{ color: 'var(--primary)' }} />
-            Business Reject Packet (RAW)
-          </span>
-          <span className="badge-success bg-bad/10 border-bad/20 text-bad text-xs px-2 py-0.5 rounded">
-            EXEC_REJECT
-          </span>
-        </div>
-
-        <div 
-          className="p-3.5 rounded-lg text-xs break-all font-mono leading-relaxed" 
-          style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
-        >
-          {rawFixMessage.replaceAll('\x01', ' | ')}
-        </div>
-
-        {/* Parsed Fields Table */}
-        <div className="space-y-2.5">
-          <p className="text-xs font-bold " style={{ color: 'var(--text-muted)' }}>
-            Parsed Tag Analysis
-          </p>
-          <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--border)' }}>
-            <table className="w-full text-xs font-mono text-left">
-              <thead>
-                <tr style={{ background: 'var(--background)', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-                  <th className="py-2 px-3 font-semibold w-12 text-center">Tag</th>
-                  <th className="py-2 px-3 font-semibold">Field Name</th>
-                  <th className="py-2 px-3 font-semibold">Value</th>
-                  <th className="py-2 px-3 font-semibold hidden sm:table-cell">Meaning</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mockFixFields.map((field) => (
-                  <tr key={field.tag} className="border-b hover:bg-[var(--card-hover)] " style={{ borderColor: 'var(--border-subtle)' }}>
-                    <td className="py-2 px-3 font-bold text-center" style={{ color: 'var(--primary)' }}>{field.tag}</td>
-                    <td className="py-2 px-3" style={{ color: 'var(--foreground)' }}>{field.name}</td>
-                    <td className="py-2 px-3 font-semibold text-bad break-all">{field.value}</td>
-                    <td className="py-2 px-3 text-xs hidden sm:table-cell" style={{ color: 'var(--text-muted)' }}>{field.desc}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* JavaScript Exception Details */}
-        {error.stack && (
-          <div className="pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
-            <button
-              onClick={() => setShowStack(!showStack)}
-              className="flex items-center gap-1.5 text-xs font-bold hover:opacity-80 transition-opacity"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              {showStack ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-              <Bug className="h-3.5 w-3.5" /> View JavaScript Stack Trace
-            </button>
-
-            {showStack && (
-              <div 
-                className="mt-3 p-4 rounded-xl text-xs font-mono overflow-auto max-h-48 border select-all"
-                style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--text-muted)' }}
-              >
-                <div className="font-bold text-bad mb-1">{error.name}: {error.message}</div>
-                <pre className="whitespace-pre">{error.stack}</pre>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+    <StatusPage
+      code="500" title="This page stopped working"
+      fields={[{ tag: 35, val: 'j' }, { tag: 49, val: 'FIXIFY' }, { tag: 56, val: 'YOU' }, { tag: 380, val: '4' }, { tag: 58, val: message.replace(/\s+/g, ' ').slice(0, 160) }]}
+      actions={<>
+        <button type="button" onClick={() => retry()} className="fx-btn-primary"><RotateCcw className="h-4 w-4" aria-hidden="true" /> Try again</button>
+        <Link href="/" className="fx-btn-secondary"><Home className="h-4 w-4" aria-hidden="true" /> Open Logs</Link>
+      </>}
+      footer={(
+        <details className="rounded-2xl border border-[var(--border)] bg-[var(--card)] px-5 py-4 text-sm">
+          <summary className="cursor-pointer font-medium">Technical details</summary>
+          <pre className="mt-3 max-h-64 overflow-auto rounded-xl bg-[var(--background)] p-4 text-xs text-[var(--text-muted)]">{details}</pre>
+          <button type="button" onClick={copy} className="fx-btn-secondary fx-btn-sm mt-3">{copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />} {copied ? 'Copied' : 'Copy details'}</button>
+        </details>
+      )}
+    >
+      Something in this tool failed. Your saved logs, tasks and settings are kept in this browser. If trying again doesn’t help, reload the page or load a smaller file.
+    </StatusPage>
   );
 }

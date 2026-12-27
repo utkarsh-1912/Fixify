@@ -70,3 +70,24 @@ export const findGroup = (pathname) => {
 
 // Tools that analyse the log saved by the main page. (Flowchart only ever draws its first messages.)
 export const LOG_TOOLS = ['/latency', '/security-auditor', '/correlation', '/missing-fills', '/log-sanitizer'];
+
+const POPULAR = ['/', '/compare', '/fixtags', '/latency'];
+
+/** The tools whose address or name is nearest to a mistyped path, filled up with the most used ones. */
+export function suggestTools(path, count = 4) {
+  const pairs = (text) => {
+    const t = text.toLowerCase().replace(/[^a-z0-9]/g, '');
+    return new Set(Array.from({ length: Math.max(0, t.length - 1) }, (_, i) => t.slice(i, i + 2)));
+  };
+  const typed = pairs(path);
+  const likeness = (text) => {
+    const other = pairs(text);
+    const shared = [...typed].filter((p) => other.has(p)).length;
+    return shared ? (2 * shared) / (typed.size + other.size) : 0;
+  };
+  const near = TOOLS.map((tool) => ({ tool, score: Math.max(likeness(tool.href), likeness(tool.label), likeness(tool.short || ''), ...tool.desc.split(/\s+/).map((w) => likeness(w) * 0.7)) }))
+    .filter((t) => t.score >= 0.4)
+    .sort((a, b) => b.score - a.score)
+    .map((t) => t.tool);
+  return [...new Set([...near, ...POPULAR.map(findTool)])].slice(0, count);
+}

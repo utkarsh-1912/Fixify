@@ -1,96 +1,37 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Home, Compass, AlertTriangle, ArrowLeft, Terminal } from 'lucide-react';
+import { ArrowRight, Home, Undo2 } from 'lucide-react';
+import StatusPage from '@/components/StatusPage';
+import { suggestTools } from '@/lib/tools';
 
 export default function NotFound() {
-  const mockFixFields = [
-    { tag: '8', name: 'BeginString', value: 'FIX.4.4', desc: 'Protocol version' },
-    { tag: '35', name: 'MsgType', value: '3', desc: 'Session Reject (Notice of invalid path)' },
-    { tag: '34', name: 'MsgSeqNum', value: '404', desc: 'Sequence number representing status code' },
-    { tag: '49', name: 'SenderCompID', value: 'FIXIFY', desc: 'The application sending this reject' },
-    { tag: '56', name: 'TargetCompID', value: 'VISITOR', desc: 'The client targeting the resource' },
-    { tag: '58', name: 'Text', value: 'Page Not Found - HTTP 404 - Route Unreachable', desc: 'Error description text' },
-    { tag: '373', name: 'SessionRejectReason', value: '1', desc: 'Required Tag Missing / Invalid Route' },
-    { tag: '10', name: 'CheckSum', value: '198', desc: 'Message checksum' },
-  ];
-
-  const rawFixMessage = "8=FIX.4.4\x019=156\x0135=3\x0134=404\x0149=FIXIFY\x0156=VISITOR\x0158=Page Not Found - HTTP 404 - Route Unreachable\x01373=1\x0110=198\x01";
+  // The page is built once for every address, so the address is only known in the browser.
+  const [path, setPath] = useState('');
+  useEffect(() => setPath(window.location.pathname), []);
+  const tools = suggestTools(path);
 
   return (
-    <div className="flex flex-col items-center justify-center py-10 md:py-16 max-w-4xl mx-auto space-y-8 animate-fadeIn">
-      {/* Visual Glitch Header */}
-      <div className="text-center space-y-3">
-        <div className="inline-flex items-center justify-center h-16 w-16 rounded-xl mb-2" style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}>
-          <Compass className="h-8 w-8 text-[var(--primary)] animate-pulse" />
-        </div>
-        <h1 className="text-4xl font-extrabold tracking-tight " style={{ color: 'var(--foreground)' }}>
-          404
-        </h1>
-        <h2 className="text-lg font-bold" style={{ color: 'var(--foreground)' }}>
-          Destination Route Unreachable
-        </h2>
-        <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--text-muted)' }}>
-          The requested page sequence could not be matched with any active route definitions. A session reject message has been dispatched.
-        </p>
-      </div>
-      
-      {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-        <Link href="/" className="fx-btn-primary justify-center">
-          <Home className="h-4 w-4" /> Go back to Console
-        </Link>
-        <Link href="/fixtags" className="fx-btn-secondary justify-center">
-          <Compass className="h-4 w-4" /> Browse Dictionary
-        </Link>
-      </div>
-
-      {/* Simulated FIX Reject Packet */}
-      <div className="w-full fx-card space-y-4">
-        <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--border)' }}>
-          <span className="fx-section-label flex items-center gap-1.5">
-            <Terminal className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-            Incoming Reject Packet (RAW)
-          </span>
-          <span className="badge-success bg-bad/10 border-bad/20 text-bad text-xs px-2 py-0.5 rounded">
-            REJECT_ROUTE
-          </span>
-        </div>
-
-        <div 
-          className="p-3.5 rounded-lg text-xs break-all font-mono leading-relaxed" 
-          style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
-        >
-          {rawFixMessage.replaceAll('\x01', ' | ')}
-        </div>
-
-        {/* Tag Breakdown */}
-        <div className="space-y-2.5">
-          <p className="text-xs font-bold " style={{ color: 'var(--text-muted)' }}>
-            Parsed Tag Analysis
-          </p>
-          <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--border)' }}>
-            <table className="w-full text-xs font-mono text-left">
-              <thead>
-                <tr style={{ background: 'var(--background)', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-                  <th className="py-2 px-3 font-semibold w-12 text-center">Tag</th>
-                  <th className="py-2 px-3 font-semibold">Field Name</th>
-                  <th className="py-2 px-3 font-semibold">Value</th>
-                  <th className="py-2 px-3 font-semibold hidden sm:table-cell">Meaning</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mockFixFields.map((field) => (
-                  <tr key={field.tag} className="border-b hover:bg-[var(--card-hover)] " style={{ borderColor: 'var(--border-subtle)' }}>
-                    <td className="py-2 px-3 font-bold text-center" style={{ color: 'var(--primary)' }}>{field.tag}</td>
-                    <td className="py-2 px-3" style={{ color: 'var(--foreground)' }}>{field.name}</td>
-                    <td className="py-2 px-3 font-semibold text-bad">{field.value}</td>
-                    <td className="py-2 px-3 text-xs hidden sm:table-cell" style={{ color: 'var(--text-muted)' }}>{field.desc}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
+    <StatusPage
+      code="404" title="There is no page here"
+      fields={[{ tag: 35, val: 'j' }, { tag: 49, val: 'FIXIFY' }, { tag: 56, val: 'YOU' }, { tag: 372, val: 'GET' }, { tag: 380, val: '2' }, { tag: 58, val: `Unknown page ${path.slice(0, 80)}`.trim() }]}
+      actions={<>
+        <Link href="/" className="fx-btn-primary"><Home className="h-4 w-4" aria-hidden="true" /> Open Logs</Link>
+        <button type="button" onClick={() => window.history.back()} className="fx-btn-secondary"><Undo2 className="h-4 w-4" aria-hidden="true" /> Go back</button>
+      </>}
+      footer={(
+        <nav aria-label="Suggested tools" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {tools.map(({ href, label, icon: Icon, desc }) => (
+            <Link key={href} href={href} className="group rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 hover:bg-[var(--card-hover)]">
+              <span className="flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" /><span className="truncate">{label}</span><ArrowRight className="ml-auto h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" /></span>
+              <span className="mt-1.5 line-clamp-2 text-xs text-[var(--text-muted)]">{desc}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
+    >
+      {path && <><span className="break-all font-mono text-[var(--foreground)]">{path.slice(0, 120)}</span> doesn’t match any tool. </>}The link may be old or mistyped. One of the tools below may be what you were after.
+    </StatusPage>
   );
 }
