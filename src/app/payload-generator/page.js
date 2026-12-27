@@ -1,851 +1,377 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
-import {
-  Layers,
-  Clipboard,
-  Check,
-  Plus,
-  Trash2,
-  ArrowRight,
-  ShieldCheck,
-  ShieldAlert,
-  Code,
-  FileText,
-  Settings,
-  Info,
-  RotateCcw,
-  ClipboardCheck,
-} from 'lucide-react';
-import { getTagName } from '@/lib/fixParser';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Clipboard, Download, Layers, Plus, RotateCcw, Route, ShieldAlert, ShieldCheck, Trash2, X } from 'lucide-react';
+import MessageDetails from '@/components/MessageDetails';
 import Overlay from '@/components/Overlay';
-import Workspace from '@/components/Workspace';
+import Panel from '@/components/Panel';
+import Tabs from '@/components/Tabs';
+import Workspace, { PaneSection } from '@/components/Workspace';
+import { byteLength, fixTimestamp, SOH } from '@/lib/fixWire';
+import { VERSIONS, buildMessage, checkMessage, defaultValues, getSpec, listMessages, sampleValue } from '@/lib/messageEngine';
+import { FAULTS, SCENARIOS, applyFault, buildScenario } from '@/lib/messageScenarios';
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-const DYNAMIC_FIELDS_BY_MSGTYPE = {
-  'A': { '98': '0', '108': '30', '553': 'TEST_USER', '554': 'SecretPass99' }, // Logon
-  '0': {}, // Heartbeat
-  'D': { '11': 'ORD_1001', '21': '1', '55': 'AAPL', '54': '1', '60': '', '38': '100', '40': '2', '44': '150.00' }, // New Order Single
-  '8': { '37': 'ORD_37001', '17': 'EXEC_17001', '150': '0', '39': '0', '55': 'AAPL', '54': '1', '151': '100', '14': '0', '6': '0.00' }, // Execution Report
-  'F': { '41': 'ORD_1001', '11': 'ORD_1002', '55': 'AAPL', '54': '1', '60': '' }, // Order Cancel Request
-  '3': { '45': '1', '371': '54', '372': 'D', '373': '1', '58': 'Required tag missing' } // Session Reject
-};
+const EPOCH = new Date(0);
+const START = { version: 'FIX.4.4', msgType: 'D', sender: 'CLIENT', target: 'SERVER', seqNum: 1, autoTime: true, manualTime: '' };
+const ORDER = { id: 'fill', symbol: 'AAPL', side: '1', qty: '100', price: '150.25' };
+const FORMATS = [{ id: 'soh', label: 'Fields' }, { id: 'pipe', label: 'Pipe (|)' }, { id: 'hex', label: 'Hex' }, { id: 'json', label: 'JSON' }];
 
-const MSG_TYPE_LABELS = {
-  'A': 'Logon (35=A)',
-  '0': 'Heartbeat (35=0)',
-  'D': 'New Order Single (35=D)',
-  '8': 'Execution Report (35=8)',
-  'F': 'Order Cancel Request (35=F)',
-  '3': 'Session Reject (35=3)'
-};
+const toPipe = (message) => message.split(SOH).join('|');
+const toHex = (message) => [...new TextEncoder().encode(message)].map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+const toFields = (message) => message.split(SOH).filter(Boolean).map((part) => ({ tag: part.slice(0, part.indexOf('=')), val: part.slice(part.indexOf('=') + 1) }));
+// A tag that repeats (in a group) becomes a list, so no entry is lost.
+const toJson = (fields) => JSON.stringify(fields.reduce((out, { tag, val }) => ({ ...out, [tag]: tag in out ? [].concat(out[tag], val) : val }), {}), null, 2);
 
-// Helper to format date as YYYYMMDD-HH:mm:ss.SSS
-function getUtcFixTimestamp(date = new Date()) {
-  const yyyy = date.getUTCFullYear();
-  const mm = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const dd = String(date.getUTCDate()).padStart(2, '0');
-  const hh = String(date.getUTCHours()).padStart(2, '0');
-  const min = String(date.getUTCMinutes()).padStart(2, '0');
-  const ss = String(date.getUTCSeconds()).padStart(2, '0');
-  const mss = String(date.getUTCMilliseconds()).padStart(3, '0');
-  return `${yyyy}${mm}${dd}-${hh}:${min}:${ss}.${mss}`;
+function Field({ label, children }) {
+  return (
+    <label className="block min-w-0 space-y-1.5">
+      <span className="block truncate text-xs text-[var(--text-muted)]" title={label}>{label}</span>
+      {children}
+    </label>
+  );
 }
 
-// Convert string to hex bytes
-function toHexDump(str) {
-  const hexes = [];
-  for (let i = 0; i < str.length; i++) {
-    const code = str.charCodeAt(i);
-    hexes.push(code.toString(16).toUpperCase().padStart(2, '0'));
+function ValueInput({ field, value, onChange, bad }) {
+  const label = `${field.name} (${field.tag})`;
+  const style = bad ? { borderColor: 'var(--bad, #ef4444)' } : undefined;
+  if (field.values.length && !/^MULTIPLE/.test(field.type)) {
+    const known = field.values.some((v) => v.value === value);
+    return (
+      <select aria-label={label} aria-invalid={bad || undefined} value={value} onChange={(e) => onChange(e.target.value)} className="fx-input w-full py-2" style={style}>
+        <option value="">Not set</option>
+        {!known && value !== '' && <option value={value}>{value}</option>}
+        {field.values.map((v) => <option key={v.value} value={v.value}>{v.value} {v.label}</option>)}
+      </select>
+    );
   }
-  return hexes.join(' ');
+  return <input aria-label={label} aria-invalid={bad || undefined} value={value} onChange={(e) => onChange(e.target.value)} className="fx-input w-full" style={style} />;
 }
 
 export default function PayloadGeneratorPage() {
-  const [fixVersion, setFixVersion] = useState('FIX.4.4');
-  const [msgType, setMsgType] = useState('D'); // default: New Order Single
-  const [senderCompId, setSenderCompId] = useState('CLIENT');
-  const [targetCompId, setTargetCompId] = useState('SERVER');
-  const [msgSeqNum, setMsgSeqNum] = useState(1);
-  const [autoSendingTime, setAutoSendingTime] = useState(true);
-  const [sendingTimeManual, setSendingTimeManual] = useState('');
-  
-  // Dynamic fields by message type
-  const [bodyFields, setBodyFields] = useState(() => {
-    // Deep clone initial fields
-    return JSON.parse(JSON.stringify(DYNAMIC_FIELDS_BY_MSGTYPE));
-  });
+  const [view, setView] = useState('message');
+  const [setup, setSetup] = useState(START);
+  const [drafts, setDrafts] = useState({}); // edits per version and message type
+  const [extra, setExtra] = useState([]);
+  const [fault, setFault] = useState('');
+  const [format, setFormat] = useState('soh');
+  const [order, setOrder] = useState(ORDER);
+  const [picked, setPicked] = useState(null);
+  const [copied, setCopied] = useState('');
+  const [helpOpen, setHelpOpen] = useState(false);
 
-  // Custom tags
-  const [customFields, setCustomFields] = useState([]);
-  
-  // Output format tab
-  const [formatTab, setFormatTab] = useState('soh'); // 'soh' | 'pipe' | 'hex' | 'json'
-  
-  // Copy state
-  const [copied, setCopied] = useState(false);
-  const [infoModalOpen, setInfoModalOpen] = useState(false);
-  
-  // Timer for current time
+  // The clock starts after the page loads, so the server and the browser first draw the same thing.
   const [clock, setClock] = useState(null);
-  const currentTime = clock ?? new Date(0);
-
+  const [opened, setOpened] = useState(EPOCH);
+  const { version, msgType, autoTime } = setup;
+  useEffect(() => setOpened(new Date()), []);
   useEffect(() => {
     setClock(new Date());
-    if (!autoSendingTime) return;
-    const interval = setInterval(() => {
-      setClock(new Date());
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [autoSendingTime]);
+    if (!autoTime) return undefined;
+    const timer = setInterval(() => setClock(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, [autoTime]);
+  const now = clock ?? EPOCH;
 
-  // Handle changing specific body fields
-  const handleFieldChange = (mType, tag, val) => {
-    setBodyFields(prev => ({
-      ...prev,
-      [mType]: {
-        ...prev[mType],
-        [tag]: val
-      }
-    }));
-  };
+  const messages = useMemo(() => listMessages(version), [version]);
+  const spec = useMemo(() => getSpec(version, msgType), [version, msgType]);
+  const defaults = useMemo(() => defaultValues(version, msgType, opened), [version, msgType, opened]);
+  const key = `${version} ${msgType}`;
+  const draft = drafts[key] ?? defaults;
+  const values = autoTime && '60' in draft.values ? { ...draft.values, 60: fixTimestamp(now) } : draft.values;
 
-  // Add custom tag
-  const handleAddCustomField = () => {
-    setCustomFields(prev => [
-      ...prev,
-      { id: Math.random().toString(), tag: '', val: '' }
-    ]);
-  };
-
-  // Update custom tag
-  const handleCustomFieldChange = (id, key, value) => {
-    setCustomFields(prev =>
-      prev.map(f => (f.id === id ? { ...f, [key]: value } : f))
-    );
-  };
-
-  // Remove custom tag
-  const handleRemoveCustomField = (id) => {
-    setCustomFields(prev => prev.filter(f => f.id !== id));
-  };
-
-  const handleReset = () => {
-    setFixVersion('FIX.4.4');
-    setMsgType('D');
-    setSenderCompId('CLIENT');
-    setTargetCompId('SERVER');
-    setMsgSeqNum(1);
-    setAutoSendingTime(true);
-    setSendingTimeManual('');
-    setBodyFields(JSON.parse(JSON.stringify(DYNAMIC_FIELDS_BY_MSGTYPE)));
-    setCustomFields([]);
-    setFormatTab('soh');
-    setCopied(false);
-  };
-
-  // Compose standard + dynamic + custom fields list
-  const getActiveFields = () => {
-    const timeVal = autoSendingTime ? getUtcFixTimestamp(currentTime) : (sendingTimeManual || getUtcFixTimestamp(currentTime));
-    const list = [
-      { tag: '8', val: fixVersion },
-      { tag: '35', val: msgType },
-      { tag: '49', val: senderCompId },
-      { tag: '56', val: targetCompId },
-      { tag: '34', val: String(msgSeqNum) },
-      { tag: '52', val: timeVal }
-    ];
-
-    // Add MsgType-specific dynamic body fields
-    const spec = bodyFields[msgType] || {};
-    Object.entries(spec).forEach(([tag, val]) => {
-      // Auto-update TransactTime (60) if active
-      if (tag === '60' && autoSendingTime) {
-        list.push({ tag: '60', val: getUtcFixTimestamp(currentTime) });
-      } else {
-        list.push({ tag, val: String(val) });
-      }
-    });
-
-    // Add custom fields
-    customFields.forEach(f => {
-      if (f.tag.trim()) {
-        list.push({ tag: f.tag.trim(), val: f.val });
-      }
-    });
-
-    return list;
-  };
-
-  // Calculate body length & checksum
-  const compileFIX = () => {
-    const fields = getActiveFields();
-    
-    // Split header elements
-    const tag8Val = fields.find(f => f.tag === '8')?.val || 'FIX.4.4';
-    const tag35Val = fields.find(f => f.tag === '35')?.val || '0';
-    
-    // Filter standard tags that exist after Tag 9
-    const otherFields = fields.filter(f => f.tag !== '8' && f.tag !== '9' && f.tag !== '10');
-    
-    const headerTags = ['49', '56', '34', '52'];
-    const headers = [];
-    const body = [];
-    
-    otherFields.forEach(f => {
-      if (headerTags.includes(f.tag)) {
-        headers.push(f);
-      } else {
-        body.push(f);
-      }
-    });
-    
-    // Sort standard headers
-    headers.sort((a, b) => headerTags.indexOf(a.tag) - headerTags.indexOf(b.tag));
-    
-    const orderedBodyFields = [
-      { tag: '35', val: tag35Val },
-      ...headers,
-      ...body
-    ];
-    
-    const delimiter = '\x01';
-    const bodyStr = orderedBodyFields.map(f => `${f.tag}=${f.val}`).join(delimiter) + delimiter;
-    const bodyLength = bodyStr.length;
-    
-    const partialMsg = `8=${tag8Val}${delimiter}9=${bodyLength}${delimiter}${bodyStr}`;
-    
-    // Calculate Checksum sum of bytes
-    let sum = 0;
-    for (let i = 0; i < partialMsg.length; i++) {
-      sum += partialMsg.charCodeAt(i);
+  const edit = (change) => setDrafts((all) => ({ ...all, [key]: { ...draft, ...change } }));
+  const setValue = (tag, val) => edit({ values: { ...draft.values, [tag]: val } });
+  const setRows = (counter, rows) => edit({ groups: { ...draft.groups, [counter]: rows } });
+  const change = (part) => setSetup((s) => ({ ...s, ...part }));
+  const changeVersion = (next) => {
+    const type = getSpec(next, msgType) ? msgType : 'D';
+    // Carry what was typed over to the fields the other version also has.
+    if (type === msgType && drafts[key]) {
+      const other = getSpec(next, type);
+      const tags = new Set([...other.required, ...other.optional].map((f) => f.tag));
+      const kept = Object.fromEntries(Object.entries(draft.values).filter(([tag]) => tags.has(tag)));
+      const base = defaultValues(next, type, opened);
+      setDrafts((all) => ({ ...all, [`${next} ${type}`]: { values: { ...base.values, ...kept }, groups: { ...base.groups, ...draft.groups } } }));
     }
-    const checksumVal = String(sum % 256).padStart(3, '0');
-    
-    const finalMsg = `${partialMsg}10=${checksumVal}${delimiter}`;
-    
-    const orderedFieldsList = [
-      { tag: '8', val: tag8Val },
-      { tag: '9', val: String(bodyLength) },
-      ...orderedBodyFields,
-      { tag: '10', val: checksumVal }
-    ];
-
-    return {
-      rawSoh: finalMsg,
-      rawPipe: finalMsg.replace(/\x01/g, '|'),
-      hexDump: toHexDump(finalMsg),
-      bodyLength,
-      checksum: checksumVal,
-      partialMsg,
-      bodyStr,
-      orderedFields: orderedFieldsList
-    };
+    change({ version: next, msgType: type });
+    setPicked(null);
+  };
+  const reset = () => {
+    setSetup(START); setDrafts({}); setExtra([]); setFault(''); setFormat('soh'); setOrder(ORDER); setPicked(null); setCopied('');
   };
 
-  const compiled = compileFIX();
+  const input = {
+    version, msgType, values, groups: draft.groups, extra,
+    header: { sender: setup.sender, target: setup.target, seqNum: setup.seqNum, sendingTime: autoTime ? fixTimestamp(now) : setup.manualTime },
+  };
+  const built = buildMessage(input);
+  const problems = checkMessage(input);
+  const badTags = new Set(problems.map((p) => p.tag));
+  const broken = fault ? applyFault(built.soh, fault, version) : null;
+  const message = broken?.message ?? built.soh;
+  const fields = toFields(message);
+  const output = { soh: message, pipe: toPipe(message), hex: toHex(message), json: toJson(fields) }[format];
+  const beforeChecksum = message.slice(0, message.lastIndexOf('10='));
+  const byteSum = new TextEncoder().encode(beforeChecksum).reduce((a, b) => a + b, 0);
 
-  // Mandatory checks list
-  const getValidationChecks = () => {
-    const list = [];
-    const spec = bodyFields[msgType] || {};
-
-    // Standard headers
-    list.push({
-      label: 'Standard Header (8=BeginString, 9=BodyLength)',
-      passed: !!fixVersion && compiled.bodyLength > 0,
-      desc: 'Message begins with version identifier followed immediately by calculated length.'
-    });
-    list.push({
-      label: 'MsgType Present (35)',
-      passed: !!msgType,
-      desc: 'Declares message type header for payload classification.'
-    });
-    list.push({
-      label: 'Session Routing Identifiers (49, 56)',
-      passed: !!senderCompId && !!targetCompId,
-      desc: 'Contains sender (Tag 49) and target (Tag 56) identifiers.'
-    });
-    list.push({
-      label: 'SeqNum & Timestamp (34, 52)',
-      passed: !!msgSeqNum && (autoSendingTime || !!sendingTimeManual),
-      desc: 'Contains message sequence number (Tag 34) and sending timestamp (Tag 52).'
-    });
-
-    // Message specific mandatory tags
-    if (msgType === 'A') {
-      list.push({
-        label: 'Logon Parameters (98, 108)',
-        passed: spec['98'] !== undefined && !!spec['108'],
-        desc: 'Logon must contain EncryptMethod (Tag 98) and HeartBtInt (Tag 108).'
-      });
-    } else if (msgType === 'D') {
-      list.push({
-        label: 'Order Details (11, 21, 55, 54, 38, 40)',
-        passed: !!spec['11'] && !!spec['21'] && !!spec['55'] && !!spec['54'] && !!spec['38'] && !!spec['40'],
-        desc: 'New Order Single requires ClOrdID, HandlInst, Symbol, Side, OrderQty, and OrdType.'
-      });
-      if (spec['40'] === '2') {
-        list.push({
-          label: 'Limit Order Price Check (44)',
-          passed: !!spec['44'] && parseFloat(spec['44']) > 0,
-          desc: 'Limit orders (40=2) must declare a valid Price (Tag 44).'
-        });
-      } else if (spec['40'] === '1') {
-        list.push({
-          label: 'Market Order Price Check (No Tag 44)',
-          passed: !spec['44'],
-          desc: 'Market orders (40=1) should not contain a Price tag (Tag 44).'
-        });
-      }
-    } else if (msgType === '8') {
-      list.push({
-        label: 'Exec Identifiers (37, 17, 150, 39)',
-        passed: !!spec['37'] && !!spec['17'] && !!spec['150'] && !!spec['39'],
-        desc: 'Execution reports require OrderID, ExecID, ExecType, and OrdStatus.'
-      });
-    } else if (msgType === 'F') {
-      list.push({
-        label: 'Cancel Identifiers (41, 11, 55, 54)',
-        passed: !!spec['41'] && !!spec['11'] && !!spec['55'] && !!spec['54'],
-        desc: 'Cancel request requires OrigClOrdID, ClOrdID, Symbol, and Side.'
-      });
-    } else if (msgType === '3') {
-      list.push({
-        label: 'RefSeqNum Present (45)',
-        passed: !!spec['45'],
-        desc: 'Session Reject requires RefSeqNum (Tag 45) to point to the rejected sequence.'
-      });
+  const scenario = useMemo(() => {
+    if (view !== 'scenario') return { steps: [] };
+    try {
+      return { steps: buildScenario(order.id, { version, client: setup.sender, broker: setup.target, symbol: order.symbol, side: order.side, qty: order.qty, price: order.price, start: opened }) };
+    } catch (err) {
+      return { steps: [], error: err.message };
     }
+  }, [view, order, version, setup.sender, setup.target, opened]);
+  const step = picked === null ? null : scenario.steps[picked];
+  const log = scenario.steps.map((s) => toPipe(s.message)).join('\n');
+  const scenarioProblems = scenario.steps.flatMap((s) => s.problems.map((p) => `${s.label}: ${p.text}`));
 
-    return list;
+  const copy = async (id, text) => {
+    await navigator.clipboard.writeText(text);
+    setCopied(id);
+    setTimeout(() => setCopied(''), 2000);
   };
-
-  const handleCopy = () => {
-    let copyText = '';
-    if (formatTab === 'soh') copyText = compiled.rawSoh;
-    else if (formatTab === 'pipe') copyText = compiled.rawPipe;
-    else if (formatTab === 'hex') copyText = compiled.hexDump;
-    else if (formatTab === 'json') {
-      const obj = {};
-      compiled.orderedFields.forEach(f => {
-        obj[f.tag] = f.val;
-      });
-      copyText = JSON.stringify(obj, null, 2);
-    }
-    
-    navigator.clipboard.writeText(copyText);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([`${log}\n`], { type: 'text/plain' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `scenario-${order.id}.log`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
+  const copyButton = (id, text, label = 'Copy') => (
+    <button type="button" onClick={() => copy(id, text)} className="fx-btn-primary">
+      {copied === id ? <Check className="h-3.5 w-3.5" /> : <Clipboard className="h-3.5 w-3.5" />} {copied === id ? 'Copied' : label}
+    </button>
+  );
 
-  const activeChecks = getValidationChecks();
-  const allPassed = activeChecks.every(c => c.passed);
+  const shown = [...spec.required, ...spec.optional.filter((f) => f.tag in draft.values)];
+  const addable = spec.optional.filter((f) => !(f.tag in draft.values));
+
+  const left = (
+    <>
+      <PaneSection title="Message">
+        <Tabs label="What to generate" value={view} onChange={(v) => { setView(v); setPicked(null); }} options={[{ id: 'message', label: 'One message' }, { id: 'scenario', label: 'Scenario' }]} />
+        <Field label="FIX version">
+          <select value={version} onChange={(e) => changeVersion(e.target.value)} className="fx-input w-full py-2">
+            {VERSIONS.map((v) => <option key={v} value={v}>{v.replace('FIX.', 'FIX ')}{v === 'FIX.5.0' ? ' (FIXT.1.1 session)' : ''}</option>)}
+          </select>
+        </Field>
+        {view === 'message' ? (
+          <Field label={`Message type (${messages.length} in this version)`}>
+            <select value={msgType} onChange={(e) => change({ msgType: e.target.value })} className="fx-input w-full py-2">
+              {[true, false].map((session) => (
+                <optgroup key={String(session)} label={session ? 'Session' : 'Orders and other messages'}>
+                  {messages.filter((m) => m.session === session).map((m) => <option key={m.msgType} value={m.msgType}>{m.name} (35={m.msgType})</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </Field>
+        ) : (
+          <Field label="Scenario">
+            <select value={order.id} onChange={(e) => { setOrder((o) => ({ ...o, id: e.target.value })); setPicked(null); }} className="fx-input w-full py-2">
+              {SCENARIOS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+            </select>
+          </Field>
+        )}
+      </PaneSection>
+
+      <PaneSection title="Session">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="SenderCompID (49)"><input value={setup.sender} onChange={(e) => change({ sender: e.target.value })} className="fx-input w-full" /></Field>
+          <Field label="TargetCompID (56)"><input value={setup.target} onChange={(e) => change({ target: e.target.value })} className="fx-input w-full" /></Field>
+          {view === 'message' && (
+            <>
+              <Field label="MsgSeqNum (34)"><input type="number" min="1" value={setup.seqNum} onChange={(e) => change({ seqNum: Math.max(1, parseInt(e.target.value, 10) || 1) })} className="fx-input w-full" /></Field>
+              <label className="flex items-end gap-2 pb-2 text-xs text-[var(--foreground)]">
+                <input type="checkbox" checked={autoTime} onChange={(e) => change({ autoTime: e.target.checked, manualTime: setup.manualTime || fixTimestamp(now) })} /> Use current time
+              </label>
+            </>
+          )}
+        </div>
+        {view === 'message' && !autoTime && <Field label="SendingTime (52)"><input value={setup.manualTime} onChange={(e) => change({ manualTime: e.target.value })} className="fx-input w-full" /></Field>}
+      </PaneSection>
+
+      {view === 'scenario' && order.id !== 'session' && (
+        <PaneSection title="Order">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Symbol"><input value={order.symbol} onChange={(e) => setOrder({ ...order, symbol: e.target.value })} className="fx-input w-full" /></Field>
+            <Field label="Side">
+              <select value={order.side} onChange={(e) => setOrder({ ...order, side: e.target.value })} className="fx-input w-full py-2">
+                <option value="1">Buy</option><option value="2">Sell</option><option value="5">Sell short</option>
+              </select>
+            </Field>
+            <Field label="Quantity"><input inputMode="numeric" value={order.qty} onChange={(e) => setOrder({ ...order, qty: e.target.value })} className="fx-input w-full" /></Field>
+            <Field label="Price"><input inputMode="decimal" value={order.price} onChange={(e) => setOrder({ ...order, price: e.target.value })} className="fx-input w-full" /></Field>
+          </div>
+        </PaneSection>
+      )}
+
+      {view === 'message' && (
+        <>
+          <PaneSection title="Fields">
+            {shown.length === 0 && spec.groups.length === 0 && <p className="text-xs text-[var(--text-muted)]">This message needs no fields of its own.</p>}
+            <div className="grid grid-cols-2 gap-3">
+              {shown.map((f) => {
+                const optional = !spec.required.includes(f);
+                return (
+                  <div key={f.tag} className="min-w-0 space-y-1.5">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="truncate text-xs text-[var(--text-muted)]" title={`${f.name} (${f.tag})`}>{f.name} ({f.tag})</span>
+                      {optional && (
+                        <button type="button" aria-label={`Remove ${f.name}`} onClick={() => { const { [f.tag]: _removed, ...rest } = draft.values; edit({ values: rest }); }} className="text-[var(--text-muted)] hover:text-bad"><X className="h-3.5 w-3.5" /></button>
+                      )}
+                    </div>
+                    {f.tag === '60' && autoTime
+                      ? <p className="fx-input w-full truncate text-[var(--text-muted)]">Current time</p>
+                      : <ValueInput field={f} value={draft.values[f.tag] ?? ''} bad={badTags.has(f.tag)} onChange={(v) => setValue(f.tag, v)} />}
+                  </div>
+                );
+              })}
+            </div>
+            {addable.length > 0 && (
+              <select aria-label="Add an optional field" value="" onChange={(e) => setValue(e.target.value, sampleValue(version, e.target.value, now))} className="fx-input w-full py-2">
+                <option value="">Add an optional field ({addable.length} more)</option>
+                {addable.map((f) => <option key={f.tag} value={f.tag}>{f.name} ({f.tag})</option>)}
+              </select>
+            )}
+          </PaneSection>
+
+          {spec.groups.map((g) => {
+            const rows = draft.groups[g.counter] ?? [];
+            return (
+              <PaneSection key={g.counter} title={`${g.name} (${g.counter})`} actions={<button type="button" onClick={() => setRows(g.counter, [...rows, rows.at(-1) ?? defaults.groups[g.counter][0]])} className="fx-btn-secondary"><Plus className="h-3.5 w-3.5" /> Add entry</button>}>
+                {rows.map((row, i) => (
+                  <div key={i} className="space-y-2 rounded-lg border border-[var(--border)] p-3">
+                    <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+                      Entry {i + 1}
+                      <button type="button" aria-label={`Remove entry ${i + 1}`} onClick={() => setRows(g.counter, rows.filter((_, n) => n !== i))} className="hover:text-bad"><Trash2 className="h-3.5 w-3.5" /></button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      {g.fields.map((f) => (
+                        <Field key={f.tag} label={`${f.name} (${f.tag})`}>
+                          <ValueInput field={f} value={row[f.tag] ?? ''} onChange={(v) => setRows(g.counter, rows.map((r, n) => (n === i ? { ...r, [f.tag]: v } : r)))} />
+                        </Field>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </PaneSection>
+            );
+          })}
+
+          <PaneSection title="Extra fields" actions={<button type="button" onClick={() => setExtra([...extra, { id: Date.now() + extra.length, tag: '', val: '' }])} className="fx-btn-secondary"><Plus className="h-3.5 w-3.5" /> Add field</button>}>
+            {extra.length === 0 && <p className="text-xs text-[var(--text-muted)]">For your own tags, such as 5000 to 9999.</p>}
+            {extra.map((f) => (
+              <div key={f.id} className="flex items-center gap-2">
+                <input aria-label="Tag number" placeholder="Tag" value={f.tag} onChange={(e) => setExtra(extra.map((x) => (x.id === f.id ? { ...x, tag: e.target.value } : x)))} className="fx-input w-20" />
+                <input aria-label="Value" placeholder="Value" value={f.val} onChange={(e) => setExtra(extra.map((x) => (x.id === f.id ? { ...x, val: e.target.value } : x)))} className="fx-input min-w-0 flex-1" />
+                <button type="button" aria-label="Remove field" onClick={() => setExtra(extra.filter((x) => x.id !== f.id))} className="p-1.5 text-[var(--text-muted)] hover:text-bad"><Trash2 className="h-3.5 w-3.5" /></button>
+              </div>
+            ))}
+          </PaneSection>
+        </>
+      )}
+    </>
+  );
+
+  const list = (items) => <ul className="space-y-2">{items.map((text, i) => <li key={i} className="flex gap-2 text-xs text-[var(--foreground)]"><ShieldAlert className="h-4 w-4 shrink-0 text-bad" /> {text}</li>)}</ul>;
+  const passed = (text) => <p className="flex gap-2 text-xs text-[var(--foreground)]"><ShieldCheck className="h-4 w-4 shrink-0 text-ok" /> {text}</p>;
+
+  const right = step ? <MessageDetails text={toPipe(step.message)} delimiter="|" /> : view === 'scenario' ? (
+    <PaneSection title="Fields and values">
+      {scenario.error ? list([scenario.error]) : scenarioProblems.length ? list(scenarioProblems) : passed(`All ${scenario.steps.length} messages pass the checks.`)}
+      <p className="text-xs text-[var(--text-muted)]">Click a message to see its fields.</p>
+    </PaneSection>
+  ) : (
+    <>
+      <PaneSection title="Fields and values">
+        {problems.length ? list(problems.map((p) => p.text)) : passed('Required fields, values and formats are all correct.')}
+        {spec.missingGroups && <p className="text-xs text-[var(--text-muted)]">This message also uses repeating groups that the built-in dictionary does not describe. Add them under Extra fields if your counterparty needs them.</p>}
+      </PaneSection>
+      <PaneSection title="Deliberate error">
+        <select aria-label="Kind of error" value={fault} onChange={(e) => setFault(e.target.value)} className="fx-input w-full py-2">
+          <option value="">None</option>
+          {FAULTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+        </select>
+        {fault && (
+          <p className="text-xs text-[var(--text-muted)]">
+            {broken ? `Changed: tag ${broken.tag}. What should happen: ${FAULTS.find((f) => f.id === fault).expect}` : 'This message has no field that can be broken this way.'}
+          </p>
+        )}
+      </PaneSection>
+      <PaneSection title="Length and checksum">
+        <dl className="space-y-2 text-xs">
+          {[
+            ['BodyLength (9)', fields.find((f) => f.tag === '9')?.val],
+            ['Bytes counted', byteLength(beforeChecksum.slice(beforeChecksum.indexOf(`${SOH}35=`) + 1))],
+            ['CheckSum (10)', fields.at(-1)?.val],
+            ['Byte sum', `${byteSum} mod 256 = ${byteSum % 256}`],
+          ].map(([name, value]) => <div key={name} className="flex justify-between gap-3"><dt className="text-[var(--text-muted)]">{name}</dt><dd className="font-mono text-[var(--foreground)]">{value}</dd></div>)}
+        </dl>
+      </PaneSection>
+    </>
+  );
 
   return (
     <Workspace
-      id="generator"
-      icon={Layers} title="FIX Message Generator" description="Compose valid test FIX messages with real-time length audits, checksum validation, and dynamic schema forms." onInfo={() => setInfoModalOpen(true)}
-      actions={<>
-<div className="flex items-center gap-2 shrink-0">
-          <button onClick={handleReset} className="fx-btn-secondary">
-            <RotateCcw className="h-3.5 w-3.5" /> <span>Reset</span>
-          </button>
-        </div>
-      </>}
-      left={<>
-            {/* Card 1: FIX Version & MsgType */}
-            <div
-              className="p-5 rounded-xl border space-y-4"
-              style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <h2 className="fx-section-label">
-                1. Base Protocol Config
-              </h2>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="fx-section-label">
-                    BeginString (8)
-                  </label>
-                  <select
-                    value={fixVersion}
-                    onChange={(e) => setFixVersion(e.target.value)}
-                    className="w-full fx-input py-2 cursor-pointer"
-                    style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                  >
-                    <option value="FIX.4.2">FIX 4.2 (BeginString=FIX.4.2)</option>
-                    <option value="FIX.4.4">FIX 4.4 (BeginString=FIX.4.4)</option>
-                    <option value="FIXT.1.1">FIX 5.0 (BeginString=FIXT.1.1)</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="fx-section-label">
-                    MsgType (35)
-                  </label>
-                  <select
-                    value={msgType}
-                    onChange={(e) => setMsgType(e.target.value)}
-                    className="w-full fx-input py-2 cursor-pointer"
-                    style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                  >
-                    {Object.entries(MSG_TYPE_LABELS).map(([k, label]) => (
-                      <option key={k} value={k}>{label}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 2: Standard Headers */}
-            <div
-              className="p-5 rounded-xl border space-y-4"
-              style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <h2 className="fx-section-label">
-                2. Standard Header Fields
-              </h2>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="fx-section-label">
-                    SenderCompID (49)
-                  </label>
-                  <input
-                    type="text"
-                    value={senderCompId}
-                    onChange={(e) => setSenderCompId(e.target.value)}
-                    placeholder="e.g. CLIENT"
-                    className="w-full fx-input"
-                    style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="fx-section-label">
-                    TargetCompID (56)
-                  </label>
-                  <input
-                    type="text"
-                    value={targetCompId}
-                    onChange={(e) => setTargetCompId(e.target.value)}
-                    placeholder="e.g. SERVER"
-                    className="w-full fx-input"
-                    style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="fx-section-label">
-                    MsgSeqNum (34)
-                  </label>
-                  <input
-                    type="number"
-                    value={msgSeqNum}
-                    onChange={(e) => setMsgSeqNum(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                    className="w-full fx-input"
-                    style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                  />
-                </div>
-
-                <div className="space-y-1.5 flex flex-col justify-end">
-                  <button
-                    onClick={() => setAutoSendingTime(v => !v)}
-                    className="w-full flex items-center justify-between p-2.5 border rounded-lg text-xs font-semibold cursor-pointer transition-all"
-                    style={{
-                      borderColor: 'var(--border)',
-                      background: autoSendingTime ? 'var(--primary-faint)' : 'transparent',
-                      color: autoSendingTime ? 'var(--primary)' : 'var(--text-muted)'
-                    }}
-                  >
-                    <span>Auto-update Time</span>
-                    {autoSendingTime ? <Check className="h-4 w-4" /> : <div className="h-4 w-4 rounded-full border border-dashed border-[var(--border)]" />}
-                  </button>
-                </div>
-              </div>
-
-              {!autoSendingTime && (
-                <div className="space-y-1.5 pt-1 animate-in slide-in-from-top-1 duration-150">
-                  <label className="fx-section-label">
-                    Manual SendingTime (52)
-                  </label>
-                  <input
-                    type="text"
-                    value={sendingTimeManual}
-                    onChange={(e) => setSendingTimeManual(e.target.value)}
-                    placeholder="YYYYMMDD-HH:mm:ss.SSS"
-                    className="w-full fx-input"
-                    style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Card 3: Dynamic Body Fields */}
-            <div
-              className="p-5 rounded-xl border space-y-4"
-              style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <h2 className="fx-section-label">
-                3. Message Body Fields ({MSG_TYPE_LABELS[msgType]?.split(' ')[0]})
-              </h2>
-              
-              {Object.keys(bodyFields[msgType] || {}).length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)] italic">No specific body fields required for this message type.</p>
-              ) : (
-                <div className="grid grid-cols-2 gap-4">
-                  {Object.entries(bodyFields[msgType] || {}).map(([tag, val]) => {
-                    const name = getTagName(tag) || `Field_${tag}`;
-                    const isTime = tag === '60';
-                    return (
-                      <div key={tag} className="space-y-1.5">
-                        <label className="fx-section-label truncate block" title={`${name} (${tag})`}>
-                          {name} ({tag})
-                        </label>
-                        {isTime && autoSendingTime ? (
-                          <div
-                            className="w-full border text-xs font-mono rounded-lg p-2.5 text-[var(--text-muted)] select-none italic"
-                            style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-                          >
-                            Auto Sync Active
-                          </div>
-                        ) : (
-                          <input
-                            type="text"
-                            value={val}
-                            onChange={(e) => handleFieldChange(msgType, tag, e.target.value)}
-                            placeholder={`Enter Tag ${tag}`}
-                            className="w-full fx-input"
-                            style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                          />
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Card 4: Custom Fields */}
-            <div
-              className="p-5 rounded-xl border space-y-4"
-              style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div className="flex items-center justify-between">
-                <h2 className="fx-section-label">
-                  4. User Defined Fields (Custom)
-                </h2>
-                <button
-                  onClick={handleAddCustomField}
-                  className="flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:underline"
-                >
-                  <Plus className="h-3 w-3" /> Add Field
-                </button>
-              </div>
-
-              {customFields.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)] italic">No custom fields added yet. Tag range 5000-9999 is reserved for custom dialects.</p>
-              ) : (
-                <div className="space-y-3">
-                  {customFields.map((f) => (
-                    <div key={f.id} className="flex items-center gap-2 animate-in slide-in-from-top-1 duration-150">
-                      <input
-                        type="text"
-                        value={f.tag}
-                        onChange={(e) => handleCustomFieldChange(f.id, 'tag', e.target.value)}
-                        placeholder="Tag (e.g. 5001)"
-                        className="w-24 fx-input"
-                        style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                      />
-                      <ArrowRight className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
-                      <input
-                        type="text"
-                        value={f.val}
-                        onChange={(e) => handleCustomFieldChange(f.id, 'val', e.target.value)}
-                        placeholder="Value"
-                        className="flex-1 min-w-0 fx-input"
-                        style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                      />
-                      <button
-                        onClick={() => handleRemoveCustomField(f.id)}
-                        className="h-8 w-8 rounded-lg flex items-center justify-center border hover:border-bad/30 hover:bg-bad/5 text-[var(--text-muted)] hover:text-bad transition-all shrink-0 cursor-pointer"
-                        style={{ borderColor: 'var(--border)' }}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-      </>}
-      right={<>
-          {/* Card 6: Real-Time Audit Panels */}
-            
-            {/* BodyLength (Tag 9) Audit */}
-            <div
-              className="p-5 rounded-xl border space-y-3 flex flex-col justify-between"
-              style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="fx-section-label">Tag 9: BodyLength</span>
-                  <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-ok/10 text-ok border border-ok/30">
-                    {compiled.bodyLength} bytes
-                  </span>
-                </div>
-                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-                  Length is calculated by counting all characters in the body string starting immediately after the Tag 9 delimiter (the start of MsgType <code className="font-mono text-xs text-[var(--foreground)]">35=</code>) up to and including the delimiter of the tag right before Checksum.
-                </p>
-              </div>
-
-              <div
-                className="p-2.5 rounded-lg border font-mono text-xs break-all leading-normal"
-                style={{ background: 'var(--background)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
-              >
-                <span className="font-bold text-[var(--foreground)]">Counted string:</span>
-                <div className="mt-1 truncate">{compiled.bodyStr.replace(/\x01/g, '•')}</div>
-              </div>
-            </div>
-
-            {/* Checksum (Tag 10) Audit */}
-            <div
-              className="p-5 rounded-xl border space-y-3 flex flex-col justify-between"
-              style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="fx-section-label">Tag 10: Checksum</span>
-                  <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-ok/10 text-ok border border-ok/30">
-                    10={compiled.checksum}
-                  </span>
-                </div>
-                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-                  Computed by summing the ASCII binary byte values of all characters in the message up to (but not including) the Tag 10 key (<code className="font-mono text-xs text-[var(--foreground)]">10=</code>). The sum is then modulo 256 and zero-padded to three digits.
-                </p>
-              </div>
-
-              <div
-                className="p-2.5 rounded-lg border font-mono text-xs flex items-center justify-between"
-                style={{ background: 'var(--background)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
-              >
-                <span>Sum calculation:</span>
-                <span className="font-bold text-[var(--foreground)]">
-                  {(() => {
-                    let total = 0;
-                    for (let i = 0; i < compiled.partialMsg.length; i++) {
-                      total += compiled.partialMsg.charCodeAt(i);
-                    }
-                    return `${total} % 256 = ${total % 256}`;
-                  })()}
+      id="generator" icon={Layers} title="FIX Message Generator"
+      description="Build any FIX message, a whole order conversation, or a deliberately broken message for testing."
+      onInfo={() => setHelpOpen(true)}
+      actions={<button type="button" onClick={reset} className="fx-btn-secondary"><RotateCcw className="h-3.5 w-3.5" /> Reset</button>}
+      left={left} leftTitle="Message" leftWidth={380}
+      right={right} rightTitle={step ? step.label : 'Checks'} rightWidth={340} onCloseRight={step ? () => setPicked(null) : undefined}
+    >
+      {view === 'message' ? (
+        <Panel
+          title={`${spec.name} (35=${msgType})`}
+          actions={<><Tabs label="Output format" options={FORMATS} value={format} onChange={setFormat} />{copyButton('message', output)}</>}
+        >
+          {format === 'soh' ? (
+            <div data-testid="output" className="flex flex-wrap gap-1.5 font-mono text-xs">
+              {fields.map((f, i) => (
+                <span key={i} className={`break-all rounded border px-1.5 py-0.5 ${broken?.tag === f.tag ? 'border-bad/50 bg-bad/10' : 'border-[var(--border)]'}`}>
+                  <span className="font-semibold text-[var(--primary)]">{f.tag}=</span>{f.val}
                 </span>
-              </div>
-            </div>
-
-
-          {/* Card 7: Conformance & Structure Audit */}
-          <div
-            className="p-5 rounded-xl border space-y-4"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <div className="flex items-center justify-between border-b pb-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider font-mono" style={{ color: 'var(--foreground)' }}>
-                  Protocol Conformance Auditor
-                </span>
-              </div>
-              <span className={`text-xs font-mono font-bold uppercase px-2 py-0.5 rounded ${allPassed ? 'bg-ok/10 text-ok border border-ok/30' : 'bg-bad/10 text-bad border border-bad/30'}`}>
-                {allPassed ? 'Valid Schema' : 'Mandatory Missing'}
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {activeChecks.map((check, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-start gap-3 p-3 rounded-xl transition-all"
-                  style={{
-                    background: 'var(--background)',
-                    border: `1px solid ${check.passed ? 'var(--border-subtle)' : 'rgba(239, 68, 68, 0.15)'}`
-                  }}
-                >
-                  <div className="mt-0.5 shrink-0">
-                    {check.passed ? (
-                      <ShieldCheck className="h-4 w-4 text-ok" />
-                    ) : (
-                      <ShieldAlert className="h-4 w-4 text-bad animate-pulse" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-bold leading-tight" style={{ color: check.passed ? 'var(--foreground)' : '#ef4444' }}>
-                      {check.label}
-                    </div>
-                    <div className="text-xs mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>
-                      {check.desc}
-                    </div>
-                  </div>
-                </div>
               ))}
             </div>
+          ) : <pre data-testid="output" className="whitespace-pre-wrap break-all font-mono text-xs leading-relaxed text-[var(--foreground)]">{output}</pre>}
+        </Panel>
+      ) : (
+        <Panel
+          flush icon={Route} title={SCENARIOS.find((s) => s.id === order.id).label}
+          actions={<><button type="button" disabled={!log} onClick={download} className="fx-btn-secondary"><Download className="h-3.5 w-3.5" /> Download log</button>{copyButton('scenario', log, 'Copy all')}</>}
+        >
+          <div className="overflow-x-auto">
+            <table className="fx-table">
+              <thead><tr><th>#</th><th>From</th><th>Step</th><th>Type</th><th>Message</th></tr></thead>
+              <tbody>
+                {scenario.steps.map((s, i) => (
+                  <tr key={i} aria-selected={picked === i} onClick={() => setPicked(i)} className={`cursor-pointer ${picked === i ? 'bg-[var(--card-hover)]' : ''}`}>
+                    <td>{i + 1}</td>
+                    <td>{s.from === 'client' ? setup.sender : setup.target}</td>
+                    <td className="whitespace-nowrap"><button type="button" className="font-semibold text-[var(--foreground)]">{s.label}</button></td>
+                    <td>{s.msgType}</td>
+                    <td className="max-w-md truncate">{toPipe(s.message)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-      </>}
-      leftTitle="Message" rightTitle="Checks" leftWidth={380} rightWidth={340}
-    >
+          {scenario.error && <p className="p-5 text-sm text-[var(--text-muted)]">{scenario.error}</p>}
+        </Panel>
+      )}
 
-      {/* Main Grid */}
-      <div>
-        <div>
-          {/* Card 5: Computed Output */}
-          <div
-            className="rounded-xl border overflow-hidden"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            {/* Toolbar */}
-            <div
-              className="px-5 py-3.5 flex items-center justify-between border-b"
-              style={{ borderColor: 'var(--border)', background: 'var(--background)' }}
-            >
-              <div className="fx-tab-group overflow-x-auto text-nowrap scrollbar-hidden mr-2">
-                <button
-                  className={`fx-tab${formatTab === 'soh' ? ' active' : ''}`}
-                  onClick={() => setFormatTab('soh')}
-                >
-                  <Layers className="h-3.5 w-3.5" /> <span className="inline">SOH Visual</span>
-                </button>
-                <button
-                  className={`fx-tab${formatTab === 'pipe' ? ' active' : ''}`}
-                  onClick={() => setFormatTab('pipe')}
-                >
-                  <FileText className="h-3.5 w-3.5" /> <span className="inline">Pipe (|)</span>
-                </button>
-                <button
-                  className={`fx-tab${formatTab === 'hex' ? ' active' : ''}`}
-                  onClick={() => setFormatTab('hex')}
-                >
-                  <Code className="h-3.5 w-3.5" /> <span className="inline">Hex Dump</span>
-                </button>
-                <button
-                  className={`fx-tab${formatTab === 'json' ? ' active' : ''}`}
-                  onClick={() => setFormatTab('json')}
-                >
-                  <Settings className="h-3.5 w-3.5" /> <span className="inline">JSON</span>
-                </button>
-              </div>
-
-              <button onClick={handleCopy} className="fx-btn-primary">
-                {copied ? <ClipboardCheck className="h-3.5 w-3.5 text-ok" /> : <Clipboard className="h-3.5 w-3.5" />}
-                <span className="hidden md:inline">{copied ? 'Copied!' : 'Copy'}</span>
-              </button>
+      {helpOpen && (
+        <Overlay onClose={() => setHelpOpen(false)} className="bg-black/60 backdrop-blur-sm">
+          <div className="fixed left-1/2 top-1/2 z-50 max-h-[80vh] w-full max-w-lg -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--card)] p-6 text-sm text-[var(--text-muted)]">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-[var(--foreground)]">How to use the generator</h3>
+              <button type="button" onClick={() => setHelpOpen(false)} className="fx-btn-secondary">Close</button>
             </div>
-
-            {/* Output view area */}
-            <div className="p-5">
-              {formatTab === 'soh' && (
-                <div
-                  className="w-full min-h-[140px] p-3.5 rounded-xl border font-mono text-xs leading-relaxed break-all whitespace-pre-wrap flex flex-wrap gap-y-2 gap-x-1.5 select-all"
-                  style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-                >
-                  {compiled.orderedFields.map((f, i) => (
-                    <React.Fragment key={i}>
-                      <span
-                        className="inline-flex items-center rounded px-1.5 py-0.5 border shadow-sm transition-all"
-                        style={{
-                          background: 'var(--card)',
-                          borderColor: f.tag === '8' || f.tag === '9' || f.tag === '10' ? 'var(--primary-border)' : 'var(--border-subtle)',
-                          color: f.tag === '35' ? 'var(--primary)' : 'var(--foreground)'
-                        }}
-                      >
-                        <span className="font-extrabold text-xs mr-1 opacity-75" style={{ color: 'var(--primary)' }}>{f.tag}=</span>
-                        <span className="break-all">{f.val}</span>
-                      </span>
-                      <span className="inline-flex items-center px-1 py-0.5 rounded text-xs font-mono font-bold bg-[var(--card-hover)] border border-[var(--border)] text-[var(--text-muted)] select-none shadow-sm">
-                        SOH
-                      </span>
-                    </React.Fragment>
-                  ))}
-                </div>
-              )}
-
-              {formatTab === 'pipe' && (
-                <pre
-                  className="w-full min-h-[140px] p-4 rounded-xl border font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-all"
-                  style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                >
-                  {compiled.rawPipe}
-                </pre>
-              )}
-
-              {formatTab === 'hex' && (
-                <pre
-                  className="w-full min-h-[140px] p-4 rounded-xl border font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-all"
-                  style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--text-muted)' }}
-                >
-                  {compiled.hexDump}
-                </pre>
-              )}
-
-              {formatTab === 'json' && (
-                <pre
-                  className="w-full min-h-[140px] p-4 rounded-xl border font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-all"
-                  style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                >
-                  {(() => {
-                    const obj = {};
-                    compiled.orderedFields.forEach(f => {
-                      obj[f.tag] = f.val;
-                    });
-                    return JSON.stringify(obj, null, 2);
-                  })()}
-                </pre>
-              )}
-            </div>
-          </div>
-
-
-        </div>
-      </div>
-
-      {infoModalOpen && (
-        <Overlay onClose={() => setInfoModalOpen(false)} className="bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div
-            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg z-50 p-6 rounded-xl border shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh] overflow-hidden"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between border-b pb-4 mb-4" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2">
-                <Info className="h-5 w-5 text-[var(--primary)]" />
-                <h3 className="text-sm font-bold uppercase tracking-wider font-mono">Usage &amp; Help Guide</h3>
-              </div>
-              <button
-                onClick={() => setInfoModalOpen(false)}
-                className="text-[var(--text-muted)] hover:text-[var(--foreground)] transition-colors text-xs font-semibold font-mono cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-
-            {/* Content */}
-            <div className="overflow-y-auto space-y-4 pr-1 text-xs leading-relaxed scrollbar-thin">
-              <div className="space-y-2">
-                <p className="font-bold text-[var(--foreground)]">What is the FIX Message Generator?</p>
-                <p className="text-[var(--text-muted)] text-xs leading-relaxed">
-                  This tool acts as an interactive payload builder to compile valid test messages. It manages the required protocol fields and automatically recalculates the standard BodyLength (Tag 9) and CheckSum (Tag 10) headers in real-time as you modify details.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <p className="font-bold text-[var(--foreground)]">How to use:</p>
-                <ul className="list-disc pl-4 space-y-1 text-[var(--text-muted)] text-xs leading-relaxed">
-                  <li><strong>Select Version &amp; MsgType:</strong> Choose your target FIX protocol version and message type (e.g. Logon, New Order Single, Cancel, Reject).</li>
-                  <li><strong>Populate Fields:</strong> Edit standard fields inside the generated form. You can also append custom tags with custom values.</li>
-                  <li><strong>Real-time Math Cards:</strong> Trace the step-by-step diagnostic cards illustrating how the exact BodyLength bytes and modulo 256 Checksum values are calculated.</li>
-                  <li><strong>View Output Formats:</strong> Switch tabs to copy or inspect the message in SOH Visual (colored tags), Pipe (`|`), Hex Dump, or JSON structure.</li>
-                  <li><strong>Conformance Auditor:</strong> Review the compliance checklist at the bottom indicating if mandatory tags (like `38` order quantity, or `44` price) are missing or invalid.</li>
-                </ul>
-              </div>
-            </div>
+            <p><strong>One message:</strong> pick a version and a message type. Required fields are filled in with sample values; add optional and extra fields as you need them. Body length and checksum update as you type.</p>
+            <p><strong>Scenario:</strong> a whole conversation between the two sides, such as an order that is accepted, partly filled and filled. Download it as a log to try in the other tools.</p>
+            <p><strong>Deliberate error:</strong> breaks one thing in the message, to test how the receiving system reacts.</p>
           </div>
         </Overlay>
       )}
