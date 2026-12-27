@@ -141,7 +141,7 @@ export default function CustomDialectPage() {
       <div>
         <div>
           <div
-            className="p-5 rounded-xl border space-y-4"
+            className="ws-fill gap-4 p-5 rounded-xl border"
             style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -246,7 +246,7 @@ export default function CustomDialectPage() {
             <div className="flex items-center justify-between border-b pb-4 mb-4" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
                 <Info className="h-5 w-5 text-[var(--primary)]" />
-                <h3 className="text-sm font-bold uppercase tracking-wider font-mono">Usage & Help Guide</h3>
+                <h3 className="text-sm font-bold ">Usage & Help Guide</h3>
               </div>
               <button
                 onClick={() => setInfoModalOpen(false)}

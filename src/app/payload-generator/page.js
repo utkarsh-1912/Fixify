@@ -33,7 +33,7 @@ function Field({ label, children }) {
 
 function ValueInput({ field, value, onChange, bad }) {
   const label = `${field.name} (${field.tag})`;
-  const style = bad ? { borderColor: 'var(--bad, #ef4444)' } : undefined;
+  const style = bad ? { borderColor: 'var(--bad)' } : undefined;
   if (field.values.length && !/^MULTIPLE/.test(field.type)) {
     const known = field.values.some((v) => v.value === value);
     return (
@@ -322,7 +322,7 @@ export default function PayloadGeneratorPage() {
       left={left} leftTitle="Message" leftWidth={380}
       right={right} rightTitle={step ? step.label : 'Checks'} rightWidth={340} onCloseRight={step ? () => setPicked(null) : undefined}
     >
-      {view === 'message' ? (
+      {view === 'message' ? (<>
         <Panel
           title={`${spec.name} (35=${msgType})`}
           actions={<><Tabs label="Output format" options={FORMATS} value={format} onChange={setFormat} />{copyButton('message', output)}</>}
@@ -337,7 +337,8 @@ export default function PayloadGeneratorPage() {
             </div>
           ) : <pre data-testid="output" className="whitespace-pre-wrap break-all font-mono text-xs leading-relaxed text-[var(--foreground)]">{output}</pre>}
         </Panel>
-      ) : (
+        <Panel flush title="What each field means"><MessageDetails text={toPipe(message)} delimiter="|" raw={false} /></Panel>
+      </>) : (
         <Panel
           flush icon={Route} title={SCENARIOS.find((s) => s.id === order.id).label}
           actions={<><button type="button" disabled={!log} onClick={download} className="fx-btn-secondary"><Download className="h-3.5 w-3.5" /> Download log</button>{copyButton('scenario', log, 'Copy all')}</>}

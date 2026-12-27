@@ -189,7 +189,7 @@ export default function AboutPage() {
         }}
       >
         <div className="absolute top-0 right-0 h-64 w-64 bg-[var(--primary)] opacity-[0.07] rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-10 -left-10 h-48 w-48 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-10 -left-10 h-48 w-48 bg-[var(--primary-faint)] rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 space-y-5 sm:space-y-6">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-xs sm:text-xs font-mono font-semibold border"
@@ -212,7 +212,7 @@ export default function AboutPage() {
             {stats.map((s, idx) => (
               <div key={idx} className="p-3 sm:p-3.5 rounded-xl border" style={{ background: 'var(--background)', borderColor: 'var(--border)' }}>
                 <span className="block text-lg sm:text-xl font-bold font-mono" style={{ color: 'var(--primary)' }}>{s.value}</span>
-                <span className="block text-xs font-semibold uppercase tracking-wider mt-0.5" style={{ color: 'var(--text-muted)' }}>{s.label}</span>
+                <span className="block text-xs font-semibold mt-0.5" style={{ color: 'var(--text-muted)' }}>{s.label}</span>
               </div>
             ))}
           </div>
@@ -223,7 +223,7 @@ export default function AboutPage() {
       <div className="space-y-4 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div>
-            <h2 className="text-xs sm:text-sm font-bold uppercase tracking-widest font-mono text-[var(--primary)]">
+            <h2 className="text-base font-semibold text-[var(--foreground)]">
               Integrated Toolsets &amp; Workspaces
             </h2>
             <p className="text-xs sm:text-xs text-[var(--text-muted)] mt-0.5">
@@ -280,7 +280,7 @@ export default function AboutPage() {
                     <f.icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" style={{ color: 'var(--primary)' }} />
                   </div>
                   <span 
-                    className="px-2 py-0.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider"
+                    className="px-2 py-0.5 rounded-full text-xs font-bold "
                     style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
                   >
                     {f.badge}
@@ -288,7 +288,7 @@ export default function AboutPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <h3 className="text-xs sm:text-sm font-bold font-mono text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors">
+                  <h3 className="text-xs sm:text-sm font-bold text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors">
                     {f.title}
                   </h3>
                   <p className="text-xs sm:text-xs leading-relaxed text-[var(--text-muted)]">
@@ -304,7 +304,7 @@ export default function AboutPage() {
       {/* ── Architectural Guarantees & Security Blueprint ── */}
       <div className="space-y-4 sm:space-y-6">
         <div>
-          <h2 className="text-xs sm:text-sm font-bold uppercase tracking-widest font-mono text-[var(--primary)]">
+          <h2 className="text-base font-semibold text-[var(--foreground)]">
             Architectural Guarantees
           </h2>
           <p className="text-xs sm:text-xs text-[var(--text-muted)] mt-0.5">
@@ -317,7 +317,7 @@ export default function AboutPage() {
             <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--primary-faint)' }}>
               <Lock className="h-4 w-4 text-[var(--primary)]" />
             </div>
-            <h4 className="text-xs font-bold font-mono text-[var(--foreground)] uppercase">Local-First Sandbox</h4>
+            <h4 className="text-xs font-bold text-[var(--foreground)] ">Local-First Sandbox</h4>
             <p className="text-xs sm:text-xs text-[var(--text-muted)] leading-relaxed">
               All parsed logs, CSV blotters, and calculated timeline nodes exist strictly in volatile browser RAM. Closing the tab immediately destroys all state.
             </p>
@@ -327,7 +327,7 @@ export default function AboutPage() {
             <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--primary-faint)' }}>
               <Zap className="h-4 w-4 text-[var(--primary)]" />
             </div>
-            <h4 className="text-xs font-bold font-mono text-[var(--foreground)] uppercase">Background Web Workers</h4>
+            <h4 className="text-xs font-bold text-[var(--foreground)] ">Background Web Workers</h4>
             <p className="text-xs sm:text-xs text-[var(--text-muted)] leading-relaxed">
               Log parsing and multi-hop latency analytics execute asynchronously on isolated Web Worker threads, ensuring zero UI thread lag even on 100,000+ line logs.
             </p>
@@ -337,7 +337,7 @@ export default function AboutPage() {
             <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--primary-faint)' }}>
               <Shield className="h-4 w-4 text-[var(--primary)]" />
             </div>
-            <h4 className="text-xs font-bold font-mono text-[var(--foreground)] uppercase">Zero Telemetry</h4>
+            <h4 className="text-xs font-bold text-[var(--foreground)] ">Zero Telemetry</h4>
             <p className="text-xs sm:text-xs text-[var(--text-muted)] leading-relaxed">
               No tracking cookies, third-party analytics scripts, or hidden external API calls. Your trade data and passwords never leave your workstation.
             </p>

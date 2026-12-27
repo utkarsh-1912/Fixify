@@ -138,14 +138,14 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
                 <span className="text-lg font-bold">{tagName}</span>
               </h2>
               <div className="flex items-center gap-2 pt-1">
-                <span className="text-xs uppercase font-mono font-bold bg-[var(--card)]  text-[var(--text-muted)]  px-2 py-0.5 rounded border border-[var(--border)] ">
+                <span className="text-xs font-bold bg-[var(--card)] text-[var(--text-muted)] px-2 py-0.5 rounded border border-[var(--border)] ">
                   {tagType}
                 </span>
-                <span className="text-xs uppercase font-mono font-bold bg-[var(--primary-faint)] text-[var(--primary)] px-2 py-0.5 rounded border border-[var(--primary-border)]">
+                <span className="text-xs font-bold bg-[var(--primary-faint)] text-[var(--primary)] px-2 py-0.5 rounded border border-[var(--primary-border)]">
                   {version}
                 </span>
                 {isCustomDialectField && (
-                  <span className="text-xs uppercase font-mono font-bold bg-warn/10 text-warn px-2 py-0.5 rounded border border-warn/30">
+                  <span className="text-xs font-bold bg-warn/10 text-warn px-2 py-0.5 rounded border border-warn/30">
                     Custom Dialect
                   </span>
                 )}
@@ -170,7 +170,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
               className="p-4 rounded-xl border space-y-1 text-xs"
               style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)' }}
             >
-              <p className="font-bold text-[var(--primary)] font-mono uppercase tracking-wide text-xs">Note &amp; Usage</p>
+              <p className="font-bold text-[var(--primary)] text-xs">Note &amp; Usage</p>
               <p className="leading-relaxed" style={{ color: 'var(--foreground)' }}>{formatRichText(note)}</p>
             </div>
           )}
@@ -216,14 +216,14 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
               <div className="overflow-x-auto rounded-xl border border-[var(--border)] ">
                 <table className="w-full text-xs font-mono text-left">
                   <thead>
-                    <tr className="bg-[var(--card)]  border-b border-[var(--border)] " style={{ color: 'var(--text-muted)' }}>
+                    <tr className="bg-[var(--card)] border-b border-[var(--border)] " style={{ color: 'var(--text-muted)' }}>
                       <th className="py-2 px-3.5 font-semibold">Source</th>
                       <th className="py-2 px-3.5 font-semibold w-20">Raw Value</th>
                       <th className="py-2 px-3.5 font-semibold">Value Meaning</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr className="border-b border-[var(--border)]  hover:bg-[var(--card-hover)] ">
+                    <tr className="border-b border-[var(--border)] hover:bg-[var(--card-hover)] ">
                       <td className="py-2 px-3.5 font-bold" style={{ color: 'var(--foreground)' }}>Message 1</td>
                       <td className="py-2 px-3.5 font-bold" style={{ color: 'var(--primary)' }}>{val1 ?? '—'}</td>
                       <td className="py-2 px-3.5" style={{ color: 'var(--foreground)' }}>{mappedVal1 ?? '—'}</td>
@@ -245,7 +245,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
                     <Layers className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
                     Active Message Value
                   </p>
-                  <div className="overflow-x-auto rounded-xl border border-[var(--border)]  p-3 flex items-center justify-between font-mono text-xs" style={{ background: 'var(--background)' }}>
+                  <div className="overflow-x-auto rounded-xl border border-[var(--border)] p-3 flex items-center justify-between font-mono text-xs" style={{ background: 'var(--background)' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Current Value:</span>
                     <span className="font-bold flex items-center gap-2">
                       <span className="text-[var(--primary)] font-extrabold">{val1}</span>
@@ -278,7 +278,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
                     <div className="overflow-x-auto rounded-xl border border-[var(--border)] ">
                       <table className="w-full text-xs font-mono text-left">
                         <thead>
-                          <tr className="bg-[var(--card)]  border-b border-[var(--border)] " style={{ color: 'var(--text-muted)' }}>
+                          <tr className="bg-[var(--card)] border-b border-[var(--border)] " style={{ color: 'var(--text-muted)' }}>
                             <th className="py-2 px-3.5 font-semibold w-16">Value</th>
                             <th className="py-2 px-3.5 font-semibold">Description / Meaning</th>
                           </tr>
@@ -289,7 +289,7 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
                             return (
                               <tr 
                                 key={val.enum} 
-                                className="border-b border-[var(--border)]  hover:bg-[var(--card-hover)] "
+                                className="border-b border-[var(--border)] hover:bg-[var(--card-hover)] "
                                 style={{
                                   background: isCurrent ? 'var(--primary-faint)' : 'transparent',
                                 }}

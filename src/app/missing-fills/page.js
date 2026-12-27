@@ -1207,7 +1207,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                 
                 {selectedResultItem.type === "matched" && (
                   <div className="space-y-3.5">
-                    <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block">Comparison Matrix</span>
+                    <span className="text-xs font-bold text-[var(--primary)] block">Comparison Matrix</span>
                     
                     <div className="space-y-2 text-xs sm:text-xs font-mono">
                       <div className="grid grid-cols-3 pb-1 text-[var(--text-muted)] border-b text-xs sm:text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -1266,7 +1266,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                     </div>
 
                     <div className="space-y-2 text-xs font-mono">
-                      <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">Extracted FIX Tags</span>
+                      <span className="text-xs font-bold text-[var(--text-muted)] block">Extracted FIX Tags</span>
                       <div className="p-3 rounded-lg text-[var(--foreground)] space-y-1 bg-[var(--background)]">
                         <div className="flex justify-between"><span className="text-[var(--text-muted)]">ExecID (17):</span> <span>{selectedResultItem.fix.execId}</span></div>
                         <div className="flex justify-between"><span className="text-[var(--text-muted)]">Symbol (55):</span> <span>{selectedResultItem.fix.symbol}</span></div>
@@ -1288,7 +1288,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                           ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
                           : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
                         }
-                        <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Raw FIX Message (Line {selectedResultItem.fix.lineIndex})</span>
+                        <span className="text-xs font-bold text-[var(--text-muted)] ">Raw FIX Message (Line {selectedResultItem.fix.lineIndex})</span>
                       </button>
                       {showDetailPayload && (
                         <div className="p-3 rounded-lg text-xs font-mono break-all max-h-36 overflow-y-auto bg-[var(--background)]">
@@ -1307,7 +1307,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                     </div>
 
                     <div className="space-y-2 text-xs font-mono">
-                      <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">Imported Blotter Values</span>
+                      <span className="text-xs font-bold text-[var(--text-muted)] block">Imported Blotter Values</span>
                       <div className="p-3 rounded-lg text-[var(--foreground)] space-y-1.5 bg-[var(--background)]">
                         {Object.entries(selectedResultItem.blotter.row).map(([key, val]) => (
                           <div key={key} className="flex justify-between gap-4 font-mono">
@@ -1330,7 +1330,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
     >
 
       {matchedResults.length === 0 ? (
-        <EmptyState icon={ArrowRightLeft} title="Add a blotter and a FIX log">
+        <EmptyState preview icon={ArrowRightLeft} title="Add a blotter and a FIX log">
           Every fill in the log is looked up in the blotter. Load both on the left, then press Run Missing Fills Match.
         </EmptyState>
       ) : (
@@ -1360,9 +1360,9 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
               <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--card)] p-2.5 rounded-xl border" style={{ borderColor: 'var(--border)' }}>
                 <div className="flex flex-wrap items-center gap-1">
                   {[
-                    { id: 'missing', label: 'Missing in Blotter', count: summary.missing, activeStyle: { color: 'var(--foreground)', backgroundColor: 'rgba(239, 68, 68, 0.1)', borderColor: 'rgba(239, 68, 68, 0.3)' } },
-                    { id: 'unmapped', label: 'Unmapped Blotter', count: summary.unmapped, activeStyle: { color: 'var(--foreground)', backgroundColor: 'rgba(245, 158, 11, 0.1)', borderColor: 'rgba(245, 158, 11, 0.3)' } },
-                    { id: 'matched', label: 'Matched Fills', count: summary.matched, activeStyle: { color: 'var(--foreground)', backgroundColor: 'rgba(16, 185, 129, 0.1)', borderColor: 'rgba(16, 185, 129, 0.3)' } },
+                    { id: 'missing', label: 'Missing in Blotter', count: summary.missing, activeStyle: { color: 'var(--foreground)', backgroundColor: 'color-mix(in srgb, var(--bad) 10%, transparent)', borderColor: 'color-mix(in srgb, var(--bad) 35%, transparent)' } },
+                    { id: 'unmapped', label: 'Unmapped Blotter', count: summary.unmapped, activeStyle: { color: 'var(--foreground)', backgroundColor: 'var(--primary-faint)', borderColor: 'var(--primary-border)' } },
+                    { id: 'matched', label: 'Matched Fills', count: summary.matched, activeStyle: { color: 'var(--foreground)', backgroundColor: 'var(--primary-faint)', borderColor: 'var(--primary-border)' } },
                     { id: 'all', label: 'All Results', count: matchedResults.length, activeStyle: { color: 'var(--foreground)', backgroundColor: 'var(--primary-faint)', borderColor: 'var(--border)' } }
                   ].map(tab => (
                     <button
@@ -1373,10 +1373,10 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                         setCurrentPage(1);
                       }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border flex items-center gap-2 transition-all ${
-                        activeTab === tab.id 
-                          ? 'opacity-100 font-bold scale-[1.02]' 
-                          : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)] opacity-70'
-                      }`}
+ activeTab === tab.id 
+ ? 'opacity-100 font-bold scale-[1.02]' 
+ : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)] opacity-70'
+ }`}
                       style={activeTab === tab.id ? tab.activeStyle : {}}
                     >
                       {tab.label}
@@ -1448,8 +1448,8 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                             key={globalIdx}
                             onClick={() => setSelectedResultItem(item)}
                             className={`hover:bg-[var(--card-hover)] cursor-pointer transition-colors ${
-                              isSelected ? 'bg-[var(--card-hover)]' : 'bg-transparent'
-                            }`}
+ isSelected ? 'bg-[var(--card-hover)]' : 'bg-transparent'
+ }`}
                             style={{ 
                               borderBottom: '1px solid var(--border-subtle)',
                               boxShadow: isSelected ? 'inset 2px 0 0 var(--primary)' : 'none'
@@ -1573,7 +1573,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
               
               {/* Session Filter */}
               <div className="space-y-2">
-                <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block">Session Filter (Tag 49 → 56)</span>
+                <span className="text-xs font-bold text-[var(--primary)] block">Session Filter (Tag 49 → 56)</span>
                 {availableSessions.length === 0 ? (
                   <div className="p-3 rounded bg-[var(--background)] text-center text-xs text-[var(--text-muted)] italic">
                     No sessions detected. Please load a FIX log first.
@@ -1597,7 +1597,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                     {availableSessions.map(session => {
                       const isChecked = selectedSessions.includes(session);
                       return (
-                        <label key={session} className="flex items-center gap-2 font-mono text-xs cursor-pointer hover:opacity-80">
+                        <label key={session} className="flex items-center gap-2 text-xs cursor-pointer hover:opacity-80">
                           <input 
                             type="checkbox"
                             checked={isChecked}
@@ -1621,7 +1621,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
 
               {/* Order ID / ClOrdID Filter */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block">Filter by Order ID / ClOrdID</label>
+                <label className="text-xs font-bold text-[var(--primary)] block">Filter by Order ID / ClOrdID</label>
                 <input 
                   type="text"
                   placeholder="Enter specific Order IDs (comma-separated)..."
@@ -1638,7 +1638,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
                 
                 {/* ExecType Checkboxes */}
                 <div className="space-y-1.5">
-                  <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block">ExecType (Tag 150)</span>
+                  <span className="text-xs font-bold text-[var(--primary)] block">ExecType (Tag 150)</span>
                   <div className="p-3 rounded bg-[var(--background)] space-y-2 border font-mono text-xs" style={{ borderColor: 'var(--border)' }}>
                     {[
                       { key: '1', label: '1 - Partial Fill' },
@@ -1665,7 +1665,7 @@ ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
 
                 {/* OrdStatus Checkboxes */}
                 <div className="space-y-1.5">
-                  <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block">OrdStatus (Tag 39)</span>
+                  <span className="text-xs font-bold text-[var(--primary)] block">OrdStatus (Tag 39)</span>
                   <div className="p-3 rounded bg-[var(--background)] space-y-2 border font-mono text-xs" style={{ borderColor: 'var(--border)' }}>
                     {[
                       { key: '1', label: '1 - Partial Fill' },

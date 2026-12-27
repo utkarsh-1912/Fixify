@@ -437,7 +437,7 @@ function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, on
           <button
             onClick={handleAdd}
             disabled={!selectedA || !selectedB || selectedA.id === selectedB.id}
-            className="w-full py-2 rounded-xl text-xs font-bold font-mono transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
             style={{
               background: 'var(--primary-faint)',
               border: '1px solid var(--primary-border)',
@@ -675,12 +675,12 @@ function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessa
                                 <div className="flex items-center gap-2 min-w-0">
                                   <span
                                     className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold shrink-0 ${
-                                      m.msgType === 'D'
-                                        ? 'bg-blue-950/40 text-blue-400 border border-blue-900/20'
-                                        : m.msgType === '8'
-                                        ? 'badge-success'
-                                        : 'bg-[var(--card)] text-[var(--text-muted)] border border-[var(--border)]'
-                                    }`}
+ m.msgType === 'D'
+ ? 'bg-[var(--primary-faint)] text-[var(--primary)] border border-[var(--primary-border)]'
+ : m.msgType === '8'
+ ? 'badge-success'
+ : 'bg-[var(--card)] text-[var(--text-muted)] border border-[var(--border)]'
+ }`}
                                   >
                                     {m.msgTypeName} ({m.msgType})
                                   </span>
@@ -1130,7 +1130,7 @@ export default function MultiHopCorrelationPage() {
           <div className="rounded-xl border p-4 space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: 'var(--border)' }}>
               <div>
-                <span className="fx-section-label" style={{ color: 'var(--primary)' }}>Session & Hops Configurator</span>
+                <span className="text-sm font-semibold">Session & Hops Configurator</span>
                 <span className="text-xs block mt-0.5" style={{ color: 'var(--text-muted)' }}>
                   Customize tracking filters, labels, and path sequence.
                 </span>
@@ -1149,21 +1149,15 @@ export default function MultiHopCorrelationPage() {
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="hidden sm:grid text-xs font-bold uppercase tracking-wider font-mono grid-cols-12 gap-2 px-1" style={{ color: 'var(--text-muted)' }}>
-                  <div className="col-span-1">On</div>
-                  <div className="col-span-5">Session</div>
-                  <div className="col-span-4">Hop Label</div>
-                  <div className="col-span-2 text-right">Seq</div>
-                </div>
-                <div className="space-y-2 max-h-[300px] overflow-y-auto scrollbar-thin pr-1">
+                <div className="space-y-2">
                   {connectionsConfig.map((cfg, idx) => (
                     <div
                       key={cfg.key}
-                      className="flex flex-col gap-2.5 p-2.5 rounded border transition-all sm:grid sm:grid-cols-12 sm:gap-2 sm:items-center"
+                      className="flex flex-col gap-2.5 p-3 rounded-xl border transition-all"
                       style={{ background: 'var(--background)', borderColor: 'var(--border)', opacity: cfg.enabled ? 1 : 0.4 }}
                     >
-                      <div className="flex items-center gap-2 sm:contents">
-                        <div className="sm:col-span-1 flex justify-center shrink-0">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex shrink-0">
                           <input
                             type="checkbox"
                             checked={cfg.enabled}
@@ -1172,23 +1166,24 @@ export default function MultiHopCorrelationPage() {
                             style={{ accentColor: 'var(--primary)' }}
                           />
                         </div>
-                        <div className="flex-1 sm:col-span-5 font-mono text-xs truncate font-semibold sm:font-normal" style={{ color: 'var(--foreground)' }} title={cfg.key}>
+                        <div className="min-w-0 flex-1 text-xs truncate font-semibold" style={{ color: 'var(--foreground)' }} title={cfg.key}>
                           {cfg.sender} ➔ {cfg.target}
                         </div>
                       </div>
 
-                      <div className="flex gap-2 items-center sm:contents">
-                        <div className="flex-1 sm:col-span-4">
+                      <div className="flex gap-2 items-center">
+                        <div className="min-w-0 flex-1">
                           <input
                             type="text"
                             value={cfg.name}
+                            aria-label={`Label for ${cfg.key}`}
                             disabled={!cfg.enabled}
                             onChange={e => handleHopNameChange(idx, e.target.value)}
                             className="fx-input w-full px-1.5 py-0.5 text-xs"
                             style={{ background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--foreground)' }}
                           />
                         </div>
-                        <div className="flex sm:col-span-2 items-center justify-end gap-1 shrink-0">
+                        <div className="flex items-center gap-1 shrink-0">
                           <button
                             disabled={idx === 0 || !cfg.enabled}
                             onClick={() => moveConfigUp(idx)}
@@ -1228,7 +1223,7 @@ export default function MultiHopCorrelationPage() {
       onCloseRight={() => setSelectedChainId(null)}
     >
 
-      {!rawLogs.trim() && <EmptyState icon={Network} title="Load a log to trace orders">Each order is followed across every hop, with the delay at each step.</EmptyState>}
+      {!rawLogs.trim() && <EmptyState icon={Network} title="Load a log to trace orders" onExample={() => handleLoad(DEFAULT_LOGS, 'Sample log')}>Each order is followed across every hop, with the delay at each step.</EmptyState>}
       {rawLogs.trim() && (
         <div>
         <div>
@@ -1239,7 +1234,7 @@ export default function MultiHopCorrelationPage() {
               {/* Row 1: Title + count */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="fx-section-label text-sm font-semibold" style={{ color: 'var(--primary)' }}>
+                  <span className="text-sm font-semibold">
                     Correlated Transaction Chains
                   </span>
                   {correlationChains.length > 0 && (

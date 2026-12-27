@@ -964,7 +964,7 @@ export default function RoomChatPage({ params }) {
       <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: "var(--border)" }}>
         <div className="flex items-center gap-2">
           <Hash className="h-5 w-5" style={{ color: "var(--primary)" }} />
-          <h2 className="text-xs font-bold uppercase tracking-wider font-mono" style={{ color: "var(--foreground)" }}>
+          <h2 className="text-xs font-bold " style={{ color: "var(--foreground)" }}>
             Chat Channels
           </h2>
         </div>
@@ -980,7 +980,7 @@ export default function RoomChatPage({ params }) {
 
       {/* Channels List (Recent Rooms) */}
       <div className="space-y-2">
-        <p className="text-xs uppercase tracking-wider font-mono text-[var(--text-muted)] font-bold px-1">
+        <p className="text-xs text-[var(--text-muted)] font-bold px-1">
           Active Rooms
         </p>
         <div className="flex flex-col gap-1">
@@ -1024,7 +1024,7 @@ export default function RoomChatPage({ params }) {
 
       {/* Active Members list */}
       <div className="flex flex-col flex-1 min-h-[160px]">
-        <p className="text-xs uppercase tracking-wider font-mono text-[var(--text-muted)] font-bold px-1 mb-2">
+        <p className="text-xs text-[var(--text-muted)] font-bold px-1 mb-2">
           Members online ({analytics.present.length})
         </p>
         <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
@@ -1042,7 +1042,7 @@ export default function RoomChatPage({ params }) {
 
         {analytics.left.length > 0 && (
           <div className="mt-4">
-            <p className="text-xs uppercase tracking-wider font-mono text-[var(--text-muted)] font-bold px-1 mb-2">
+            <p className="text-xs text-[var(--text-muted)] font-bold px-1 mb-2">
               Offline ({analytics.left.length})
             </p>
             <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1 opacity-60">
@@ -1147,7 +1147,7 @@ export default function RoomChatPage({ params }) {
               <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-mono text-[var(--text-muted)] mt-1 md:mt-2">
                 <span className="flex items-center gap-0.5">
                   <span
-                    className="hidden sm:flex text-xs font-bold px-2 py-0.5 mr-1 rounded-full uppercase font-mono tracking-wider items-center gap-1 shrink-0"
+                    className="hidden sm:flex text-xs font-bold px-2 py-0.5 mr-1 rounded-full items-center gap-1 shrink-0"
                     style={{
                       background: "color-mix(in srgb, var(--ok) 8%, transparent)",
                       border: "1px solid color-mix(in srgb, var(--ok) 20%, transparent)",
@@ -1324,8 +1324,8 @@ export default function RoomChatPage({ params }) {
                     className="rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 break-words whitespace-pre-wrap shadow-sm relative"
                     style={{
                       background: isSelf ? "var(--primary)" : "var(--background)",
-                      border: `1px solid ${isDecryptionFailed ? "rgba(239, 68, 68, 0.3)" : m.isPinned ? "var(--primary-border)" : isSelf ? "transparent" : "var(--border)"}`,
-                      color: isDecryptionFailed ? "#f87171" : isSelf ? "var(--background)" : "var(--foreground)",
+                      border: `1px solid ${isDecryptionFailed ? "color-mix(in srgb, var(--bad) 35%, transparent)" : m.isPinned ? "var(--primary-border)" : isSelf ? "transparent" : "var(--border)"}`,
+                      color: isDecryptionFailed ? "var(--bad)" : isSelf ? "var(--background)" : "var(--foreground)",
                       borderTopRightRadius: isSelf ? "4px" : undefined,
                       borderTopLeftRadius: !isSelf ? "4px" : undefined,
                       fontFamily: "var(--font-mono)",
@@ -1340,7 +1340,7 @@ export default function RoomChatPage({ params }) {
                             <div className="flex items-center gap-2 pb-2 border-b border-[var(--border)]">
                               <FileJson className="h-4.5 w-4.5 text-[var(--primary)] shrink-0" style={{ color: isSelf ? "var(--background)" : "var(--primary)" }} />
                               <div>
-                                <h4 className="font-bold text-xs tracking-wide uppercase" style={{ color: isSelf ? "var(--background)" : "var(--foreground)" }}>Workspace State Share</h4>
+                                <h4 className="font-bold text-xs " style={{ color: isSelf ? "var(--background)" : "var(--foreground)" }}>Workspace State Share</h4>
                                 <p className="text-xs" style={{ color: isSelf ? "rgba(0,0,0,0.5)" : "var(--text-muted)" }}>Encrypted workspace bundle</p>
                               </div>
                             </div>
@@ -1393,7 +1393,7 @@ export default function RoomChatPage({ params }) {
                       }
                     })() : (/^8=FIX\./i.test(decryptedText.trim()) || decryptedText.includes('\x01') || decryptedText.includes('\u0001') || (decryptedText.includes('|') && decryptedText.includes('8=FIX'))) ? (
                       <div className="space-y-1.5 mt-1 select-all">
-                        <div className="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1 font-mono">FIX Message (SOH Visualizer):</div>
+                        <div className="text-xs font-bold text-[var(--primary)] mb-1 ">FIX Message (SOH Visualizer):</div>
                         <SohVisualizer content={decryptedText} />
                       </div>
                     ) : (
@@ -1529,7 +1529,7 @@ export default function RoomChatPage({ params }) {
           <button
             onClick={toggleMute}
             className="hidden sm:flex p-2 rounded-xl transition-all hover:bg-[var(--card-hover)] shrink-0"
-            style={{ color: isMuted ? "#f87171" : "var(--primary)" }}
+            style={{ color: isMuted ? "var(--bad)" : "var(--primary)" }}
             title={isMuted ? "Unmute sounds" : "Mute sounds"}
           >
             {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
@@ -1577,7 +1577,7 @@ export default function RoomChatPage({ params }) {
                   style={{ background: "var(--card)", border: "1px solid var(--border)" }}
                 >
                   <div className="border-b border-[var(--border)] pb-2">
-                    <h4 className="font-bold text-xs tracking-wide uppercase text-[var(--foreground)]">Share Workspace State</h4>
+                    <h4 className="font-bold text-xs text-[var(--foreground)]">Share Workspace State</h4>
                     <p className="text-xs text-[var(--text-muted)]">Encapsulates configs into encrypted envelope</p>
                   </div>
                   
@@ -1615,7 +1615,7 @@ export default function RoomChatPage({ params }) {
 
                   <button
                     onClick={handleShareState}
-                    className="w-full py-2 bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--background)] font-bold rounded-lg text-xs tracking-wider uppercase transition-colors cursor-pointer"
+                    className="w-full py-2 bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--background)] font-bold rounded-lg text-xs transition-colors cursor-pointer"
                   >
                     Send Encrypted State
                   </button>
@@ -1725,7 +1725,7 @@ export default function RoomChatPage({ params }) {
               style={{ background: "var(--card)", borderLeft: "1px solid var(--border)" }}
             >
               <div className="flex justify-between items-center pb-2 border-b" style={{ borderColor: "var(--border)" }}>
-                <span className="font-bold text-xs uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--foreground)" }}>
+                <span className="font-bold text-xs flex items-center gap-1.5" style={{ color: "var(--foreground)" }}>
                   <Pin className="h-4 w-4 fill-[var(--primary)] text-[var(--primary)]" /> Pinned Messages ({pinnedMessages.length})
                 </span>
                 <button
@@ -1759,7 +1759,7 @@ export default function RoomChatPage({ params }) {
                         </div>
                         {(/^8=FIX\./i.test(decryptedText.trim()) || decryptedText.includes('\x01') || decryptedText.includes('\u0001') || (decryptedText.includes('|') && decryptedText.includes('8=FIX'))) ? (
                           <div className="space-y-1 select-all mt-1">
-                            <div className="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1 font-mono">FIX Message (SOH Visualizer):</div>
+                            <div className="text-xs font-bold text-[var(--primary)] mb-1 ">FIX Message (SOH Visualizer):</div>
                             <SohVisualizer content={decryptedText} />
                           </div>
                         ) : (
@@ -1789,7 +1789,7 @@ export default function RoomChatPage({ params }) {
             >
               {/* Drawer Header */}
               <div className="flex justify-between items-center pb-2 border-b" style={{ borderColor: "var(--border)" }}>
-                <span className="font-bold text-xs uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--foreground)" }}>
+                <span className="font-bold text-xs flex items-center gap-1.5" style={{ color: "var(--foreground)" }}>
                   <Info className="h-4 w-4 text-[var(--primary)]" /> Room Configurations
                 </span>
                 <button
@@ -1817,7 +1817,7 @@ export default function RoomChatPage({ params }) {
 
               {/* Credentials / Setup config */}
               <div className="space-y-4">
-                <p className="text-xs uppercase font-bold tracking-wider font-mono text-[var(--text-muted)]">
+                <p className="text-xs font-bold text-[var(--text-muted)]">
                   Secure Credentials
                 </p>
                 
@@ -1866,7 +1866,7 @@ export default function RoomChatPage({ params }) {
 
               {/* Sound effect profiles */}
               <div className="space-y-3">
-                <p className="text-xs uppercase font-bold tracking-wider font-mono text-[var(--text-muted)]">
+                <p className="text-xs font-bold text-[var(--text-muted)]">
                   Audio Notification Preferences
                 </p>
                 <div className="flex gap-2">
@@ -1897,7 +1897,7 @@ export default function RoomChatPage({ params }) {
 
               {/* Access timeline logs */}
               <div className="space-y-2 flex-1 flex flex-col min-h-0">
-                <p className="text-xs uppercase font-bold tracking-wider font-mono text-[var(--text-muted)] flex items-center gap-1 shrink-0">
+                <p className="text-xs font-bold text-[var(--text-muted)] flex items-center gap-1 shrink-0">
                   <Terminal className="h-3.5 w-3.5" /> Access Timeline
                 </p>
                 <div 

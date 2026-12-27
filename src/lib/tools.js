@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowRightLeft, BookOpen, Braces, Brain, Cpu, FileCog, GitCompare, Globe2, Layers, LayoutGrid,
+  Activity, ArrowRightLeft, BookOpen, Braces, Brain, Cpu, FileCog, Fingerprint, GitCompare, Globe2, Layers, LayoutGrid,
   LineChart, MessageSquare, Network, PenTool, Radio, ScanEyeIcon, ShieldAlert, Shredder, Terminal, UserCog, Waypoints,
 } from 'lucide-react';
 
@@ -20,6 +20,7 @@ export const TOOL_GROUPS = [
       { href: '/latency', label: 'Latency Dashboard', icon: Activity, short: 'Latency', desc: 'Audit hop latency offset timings and RTT trends.' },
       { href: '/correlation', label: 'Multi-Hop Tracker', icon: Waypoints, short: 'Correlation', desc: 'Correlate transaction flows across multiple system layers and trace transit delays.' },
       { href: '/missing-fills', label: 'Missing Fills', icon: ArrowRightLeft, short: 'Fills', desc: 'Compare raw FIX execution reports against blotter database sheets.' },
+      { href: '/twin', label: 'Counterparty Twin', icon: Fingerprint, short: 'Twin', desc: 'Learn why a broker or venue rejects orders from past logs, and check an order before you send it.' },
       { href: '/security-auditor', label: 'FIX Security Auditor', icon: ShieldAlert, short: 'Security', desc: 'Scan logs for replay windows, plaintext credentials, SOH injection, and hijack vulnerabilities.' },
       { href: '/flowchart', label: 'Flowchart', icon: Network, short: 'Flow', desc: 'Auto-generate sequence flow diagrams and export to Mermaid.js.' },
       { href: '/interpreter', label: 'FIXi Interpreter', icon: Brain, short: 'FIXi AI', desc: 'Protocol AI assistant with custom tag lookup and checksum audits.' },

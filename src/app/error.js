@@ -32,7 +32,7 @@ export default function GlobalError({ error, reset }) {
         <div className="inline-flex items-center justify-center h-16 w-16 rounded-xl mb-2" style={{ background: 'color-mix(in srgb, var(--bad) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--bad) 25%, transparent)' }}>
           <AlertOctagon className="h-8 w-8 text-bad animate-pulse" />
         </div>
-        <h1 className="text-4xl font-extrabold tracking-tight font-mono" style={{ color: 'var(--foreground)' }}>
+        <h1 className="text-4xl font-extrabold tracking-tight " style={{ color: 'var(--foreground)' }}>
           CRASH
         </h1>
         <h2 className="text-lg font-bold" style={{ color: 'var(--foreground)' }}>
@@ -63,7 +63,7 @@ export default function GlobalError({ error, reset }) {
             <Terminal className="h-3.5 w-3.5 animate-pulse" style={{ color: 'var(--primary)' }} />
             Business Reject Packet (RAW)
           </span>
-          <span className="badge-success bg-bad/10 border-bad/20 text-bad font-mono text-xs uppercase tracking-wider px-2 py-0.5 rounded">
+          <span className="badge-success bg-bad/10 border-bad/20 text-bad text-xs px-2 py-0.5 rounded">
             EXEC_REJECT
           </span>
         </div>
@@ -77,7 +77,7 @@ export default function GlobalError({ error, reset }) {
 
         {/* Parsed Fields Table */}
         <div className="space-y-2.5">
-          <p className="text-xs font-mono font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-xs font-bold " style={{ color: 'var(--text-muted)' }}>
             Parsed Tag Analysis
           </p>
           <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--border)' }}>
@@ -109,7 +109,7 @@ export default function GlobalError({ error, reset }) {
           <div className="pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
             <button
               onClick={() => setShowStack(!showStack)}
-              className="flex items-center gap-1.5 font-mono text-xs uppercase font-bold hover:opacity-80 transition-opacity"
+              className="flex items-center gap-1.5 text-xs font-bold hover:opacity-80 transition-opacity"
               style={{ color: 'var(--text-muted)' }}
             >
               {showStack ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}

@@ -240,7 +240,7 @@ export default function FIXDictionaryPage() {
 
           {/* Version dropdown */}
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider shrink-0">FIX Version:</span>
+            <span className="text-xs font-bold text-[var(--text-muted)] shrink-0">FIX Version:</span>
             <select
               value={selectedVersion}
               onChange={(e) => setSelectedVersion(e.target.value)}
@@ -269,10 +269,10 @@ export default function FIXDictionaryPage() {
               key={cat.id}
               onClick={() => setCategoryFilter(cat.id)}
               className={`px-2.5 py-1 rounded-lg transition-all text-xs font-semibold whitespace-nowrap border ${
-                categoryFilter === cat.id
-                  ? "bg-[var(--primary-faint)] text-[var(--primary)] border-[var(--primary-border)]"
-                  : "bg-[var(--card)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--foreground)]"
-              }`}
+ categoryFilter === cat.id
+ ? "bg-[var(--primary-faint)] text-[var(--primary)] border-[var(--primary-border)]"
+ : "bg-[var(--card)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--foreground)]"
+ }`}
             >
               {cat.label}
             </button>
@@ -327,11 +327,11 @@ export default function FIXDictionaryPage() {
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <span className="font-mono text-sm font-black px-2 py-0.5 rounded bg-[var(--card)] text-[var(--primary)] border border-[var(--primary-border)] shadow-sm">
                         {f.tag}
                       </span>
-                      <span className="font-bold text-xs truncate max-w-[130px]" style={{ color: 'var(--foreground)' }}>
+                      <span className="min-w-0 font-semibold text-sm truncate" style={{ color: 'var(--foreground)' }}>
                         {f.name}
                       </span>
                     </div>
@@ -345,28 +345,20 @@ export default function FIXDictionaryPage() {
                   </div>
 
                   <div className="flex gap-1.5 items-center flex-wrap">
-                    <span className="text-xs font-mono font-bold bg-[var(--card)] border border-[var(--border)] text-[var(--text-muted)] px-1.5 py-0.5 rounded uppercase">
+                    <span className="text-xs font-bold bg-[var(--card)] border border-[var(--border)] text-[var(--text-muted)] px-1.5 py-0.5 rounded ">
                       {f.type || "String"}
                     </span>
                     {hasEnums && (
-                      <span className="text-xs font-mono font-bold bg-ok/10 text-ok px-1.5 py-0.5 rounded border border-ok/20 uppercase">
-                        {f.values.length} Enums
+                      <span className="text-xs font-bold bg-ok/10 text-ok px-1.5 py-0.5 rounded border border-ok/20 ">
+                        {f.values.length} values
                       </span>
                     )}
                     {Number(f.tag) >= 5000 && (
-                      <span className="text-xs font-mono font-bold bg-purple-500/10 text-purple-400 px-1.5 py-0.5 rounded border border-purple-500/20 uppercase">
+                      <span className="text-xs font-bold bg-[var(--primary-faint)] text-[var(--primary)] px-1.5 py-0.5 rounded border border-[var(--primary-border)] ">
                         Custom
                       </span>
                     )}
                   </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-3 mt-2 border-t border-[var(--border)] text-xs font-mono text-[var(--text-muted)]">
-                  <span>View Details & Schema</span>
-                  <ChevronRight 
-                    className="h-3.5 w-3.5 opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"
-                    style={{ color: 'var(--primary)' }}
-                  />
                 </div>
               </div>
             );
@@ -417,7 +409,7 @@ export default function FIXDictionaryPage() {
             <button
               onClick={() => setCurrentPage(1)}
               disabled={currentPage === 1}
-              className="hidden sm:inline-flex items-center justify-center p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-white transition-colors"
+              className="hidden sm:inline-flex items-center justify-center p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-[var(--foreground)] transition-colors"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
               title="First Page"
             >
@@ -426,7 +418,7 @@ export default function FIXDictionaryPage() {
             <button
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-white transition-colors flex items-center justify-center"
+              className="p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-[var(--foreground)] transition-colors flex items-center justify-center"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
               title="Previous Page"
             >
@@ -456,7 +448,7 @@ export default function FIXDictionaryPage() {
             <button
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-white transition-colors flex items-center justify-center"
+              className="p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-[var(--foreground)] transition-colors flex items-center justify-center"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
               title="Next Page"
             >
@@ -465,7 +457,7 @@ export default function FIXDictionaryPage() {
             <button
               onClick={() => setCurrentPage(totalPages)}
               disabled={currentPage === totalPages}
-              className="hidden sm:inline-flex items-center justify-center p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-white transition-colors"
+              className="hidden sm:inline-flex items-center justify-center p-2 rounded-lg border border-[var(--border)] disabled:opacity-30 disabled:pointer-events-none hover:text-[var(--foreground)] transition-colors"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
               title="Last Page"
             >

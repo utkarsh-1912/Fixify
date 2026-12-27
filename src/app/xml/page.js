@@ -261,8 +261,8 @@ export default function XMLFormatterPage() {
         matchCount++;
         const isActive = idx === activeSearchIndex;
         const style = isActive
-          ? "background:rgba(245,158,11,0.9);color:#09090b;font-weight:700;padding:0 2px;border-radius:2px"
-          : "background:rgba(245,158,11,0.25);border-bottom:1.5px solid #f59e0b;color:#f59e0b;padding:0 2px;border-radius:2px";
+          ? "background:var(--primary);color:var(--card);font-weight:700;padding:0 2px;border-radius:2px"
+          : "background:var(--primary-faint);border-bottom:1.5px solid var(--primary);color:var(--primary);padding:0 2px;border-radius:2px";
         return `<span class="xml-search-match" data-match-index="${idx}" style="${style}">${match}</span>`;
       });
     }
@@ -631,7 +631,7 @@ export default function XMLFormatterPage() {
         
         {/* Raw XML Input Panel */}
         <div style={leftPanelStyle}>
-          <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)] bg-[var(--background)] shrink-0 select-none">
+          <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)] bg-[var(--card)] shrink-0 select-none">
             <span className="flex items-center gap-1.5 text-xs font-semibold">
               <FileCode className="h-3.5 w-3.5 hidden md:inline" style={{ color: 'var(--primary)' }} />
               Raw XML Input
@@ -698,7 +698,7 @@ export default function XMLFormatterPage() {
           <textarea
             className="flex-1 p-4 resize-none text-xs font-mono w-full"
             style={{
-              background: 'var(--background)',
+              background: 'transparent',
               border: 'none',
               color: 'var(--foreground)',
               outline: 'none',
@@ -721,7 +721,7 @@ export default function XMLFormatterPage() {
 
         {/* Formatted Output Panel */}
         <div style={rightPanelStyle}>
-          <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)] bg-[var(--background)] shrink-0 select-none">
+          <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)] bg-[var(--card)] shrink-0 select-none">
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--foreground)]">
                 <Braces className="h-3.5 w-3.5 text-[var(--primary)]" />
@@ -750,10 +750,10 @@ export default function XMLFormatterPage() {
                   }} 
                   title="Search XML"
                   className={`p-2 rounded transition-all outline-none${
-                    showSearch 
-                      ? "bg-[var(--primary-faint)] text-[var(--primary)]" 
-                      : "hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]"
-                  }`}
+ showSearch 
+ ? "bg-[var(--primary-faint)] text-[var(--primary)]" 
+ : "hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]"
+ }`}
                 >
                   <Search className="h-3.5 w-3.5" />
                 </button>
@@ -765,14 +765,14 @@ export default function XMLFormatterPage() {
                 >
                   <div className="relative">
                     <ShieldCheck className={`h-3.5 w-3.5 ${
-                      auditErrors.length > 0 
-                        ? "text-bad" 
-                        : auditWarnings.length > 0 
-                          ? "text-warn" 
-                          : auditPassed 
-                            ? "text-ok" 
-                            : "text-[var(--text-muted)] hover:text-[var(--foreground)]"
-                    }`} />
+ auditErrors.length > 0 
+ ? "text-bad" 
+ : auditWarnings.length > 0 
+ ? "text-warn" 
+ : auditPassed 
+ ? "text-ok" 
+ : "text-[var(--text-muted)] hover:text-[var(--foreground)]"
+ }`} />
                     {auditErrors.length > 0 && (
                       <span className="absolute -top-1 -right-1 h-1.5 w-1.5 rounded-full bg-bad animate-pulse" />
                     )}
@@ -890,7 +890,7 @@ export default function XMLFormatterPage() {
               {formatted ? (
                 <div dangerouslySetInnerHTML={{ __html: highlightXml(formatted) }} />
               ) : (
-                <span className="italic font-sans text-xs select-none" style={{ color: 'var(--text-faint)' }}>
+                <span className="italic font-sans text-xs select-none" style={{ color: 'var(--text-muted)' }}>
                   Formatted XML output will appear here…
                 </span>
               )}
@@ -944,8 +944,8 @@ export default function XMLFormatterPage() {
                         <AlertTriangle className="h-5 w-5 text-warn" />
                       </div>
                     ) : (
-                      <div className="h-10 w-10 rounded-xl bg-teal-950/20 border border-teal-900/40 flex items-center justify-center shrink-0">
-                        <ShieldCheck className="h-5 w-5 text-teal-400" />
+                      <div className="h-10 w-10 rounded-xl bg-[var(--primary-faint)] border border-[var(--primary-border)] flex items-center justify-center shrink-0">
+                        <ShieldCheck className="h-5 w-5 text-[var(--primary)]" />
                       </div>
                     )}
                     <div>
@@ -961,7 +961,7 @@ export default function XMLFormatterPage() {
                   {/* Critical Errors Block */}
                   {auditErrors.length > 0 && (
                     <div className="space-y-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-bad block font-mono">Critical Errors ({auditErrors.length})</span>
+                      <span className="text-xs font-bold text-bad block ">Critical Errors ({auditErrors.length})</span>
                       <div className="space-y-1.5">
                         {auditErrors.map((err, i) => (
                           <div key={i} className="p-2.5 bg-bad/10 border border-bad/30 rounded-lg text-xs text-bad flex items-start gap-2">
@@ -976,7 +976,7 @@ export default function XMLFormatterPage() {
                   {/* Warnings Block */}
                   {auditWarnings.length > 0 && (
                     <div className="space-y-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-warn block font-mono">Warnings ({auditWarnings.length})</span>
+                      <span className="text-xs font-bold text-warn block ">Warnings ({auditWarnings.length})</span>
                       <div className="space-y-1.5">
                         {auditWarnings.map((warn, i) => (
                           <div key={i} className="p-2.5 bg-warn/10 border border-warn/30 rounded-lg text-xs text-warn flex items-start gap-2">
@@ -989,9 +989,9 @@ export default function XMLFormatterPage() {
                   )}
 
                   {auditPassed && auditErrors.length === 0 && auditWarnings.length === 0 && (
-                    <div className="p-8 border border-dashed border-teal-900/30 rounded-xl flex flex-col items-center justify-center text-center">
-                      <div className="h-12 w-12 rounded-full bg-teal-950/20 border border-teal-900/40 flex items-center justify-center mb-3">
-                        <Check className="h-6 w-6 text-teal-400" />
+                    <div className="p-8 border border-dashed border-[var(--primary-border)] rounded-xl flex flex-col items-center justify-center text-center">
+                      <div className="h-12 w-12 rounded-full bg-[var(--primary-faint)] border border-[var(--primary-border)] flex items-center justify-center mb-3">
+                        <Check className="h-6 w-6 text-[var(--primary)]" />
                       </div>
                       <h4 className="text-xs font-bold text-[var(--foreground)]">All Semantic Rules Conformant</h4>
                       <p className="text-xs text-[var(--text-muted)] mt-1 max-w-xs leading-normal">

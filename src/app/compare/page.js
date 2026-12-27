@@ -108,7 +108,7 @@ export default function ComparePage() {
       onCloseRight={() => setActiveTag(null)}
     >
       {(byMessage ? pairs.length === 0 : !files) && (
-        <EmptyState icon={GitCompare} title={byMessage ? 'Add two messages to compare' : 'Add two files to compare'}>
+        <EmptyState preview icon={GitCompare} title={byMessage ? 'Add two messages to compare' : 'Add two files to compare'}>
           {byMessage ? 'Every field is lined up, with the differences marked. Click a field to see what it means.' : 'Any text files work. Two FIX logs also get a view by order.'}
         </EmptyState>
       )}

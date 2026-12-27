@@ -1,7 +1,7 @@
-# Rebuilding the message generator, algorithm analysis and assistant matching
+# Rebuilding the message generator, algorithm analysis and rejection analysis
 
 **Why:** the three rely on hand-written templates, votes and keyword matching. They should be real, tested engines.
-**Order:** generator, then analysis, then the language model. Each is separate and usable alone.
+**Order:** generator, then analysis, then the counterparty twin. Each is separate and usable alone.
 **Rules for all three:** keep the page layout, saved data and the Gemini option. The old engine stays until the new one passes its tests. No new runtime dependencies.
 
 ## 1. Message Generator
@@ -17,10 +17,14 @@
 - "Confidence" becomes the measured past hit rate, shown with its sample size, or nothing when there are too few signals.
 - Research tool only: no promise of profit, and the simulated-price warning stays.
 
-## 3. Assistant matching (small BERT)
-- Own WordPiece tokenizer, small encoder, masked-word pretraining and fine-tuning, trained on the CPU from the app's FIX data. Training code in the repo; runs in plain JavaScript.
-- It picks what a question is about; the answer text still comes from the dictionary and guides. It never writes free text.
-- Replaces keyword matching only if it does better on held-out, hand-written questions. Falls back when unsure.
+## 3. Counterparty Twin (replaces the planned small BERT)
+The language model was dropped: after 1,800 training steps it had learned very little, and it would only have been a small step up from keyword matching.
+- Learns from a log which orders, changes and cancels a counterparty rejects. A rule is stated only if no accepted order contradicts it and it is unlikely to be luck. Every rule links to its messages; the rest is listed as not explained.
+- Scores itself: rules from the first 70% of the log are tried on the rest.
+- Checks an order before it is sent: accepted, rejected and why, or not sure.
+- Changes: finds rules that began or ended during the log. A rule that began is used for new orders.
+- Practice: answers orders with the counterparty's own past answers, adapted to the new order.
+- Everything runs in the browser. Tested on made-up logs only; a real, sanitized log is still needed.
 
 ## Approaches considered
 - **Own engines, one at a time (chosen):** testable and reversible.

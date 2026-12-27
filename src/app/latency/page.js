@@ -410,11 +410,11 @@ export default function LatencyDashboard() {
                 const budget = latencyBudgets[pt.data.msgType] || latencyBudgets.default;
                 let strokeCol = "var(--primary)";
                 if (pt.isOutlier || pt.val > budget) {
-                  strokeCol = "#ef4444";
+                  strokeCol = "var(--bad)";
                 } else if (pt.val > budget * 0.8) {
-                  strokeCol = "#eab308";
+                  strokeCol = "var(--shade-2)";
                 } else {
-                  strokeCol = "#22c55e";
+                  strokeCol = "var(--primary)";
                 }
                 return (
                   <circle
@@ -422,7 +422,7 @@ export default function LatencyDashboard() {
                     cx={pt.x}
                     cy={pt.y}
                     r={isHovered ? 6 : pt.isOutlier ? 3.5 : 4}
-                    fill={isHovered ? strokeCol : pt.isOutlier ? "#ef4444" : "var(--background)"}
+                    fill={isHovered ? strokeCol : pt.isOutlier ? "var(--bad)" : "var(--background)"}
                     stroke={strokeCol}
                     strokeWidth={isHovered ? 3 : 2}
                     className="cursor-pointer transition-all duration-100"
@@ -468,7 +468,7 @@ export default function LatencyDashboard() {
               className="absolute z-30 p-3 rounded-xl border pointer-events-none text-xs font-mono shadow-xl"
               style={{
                 background: "var(--card)",
-                borderColor: hoveredPoint.isOutlier ? "#ef4444" : "var(--primary-border)",
+                borderColor: hoveredPoint.isOutlier ? "var(--bad)" : "var(--primary-border)",
                 left: `${Math.min(85, Math.max(15, ((hoveredPoint.x / svgWidth) * 100)))}%`,
                 top: hoveredPoint.y < 80 
                   ? `${(hoveredPoint.y / svgHeight) * 100 + 6}%` 
@@ -488,7 +488,7 @@ export default function LatencyDashboard() {
             >
               {activeTab === "hop" ? (
                 <>
-                  <p className="font-bold text-center mb-1 flex items-center justify-center gap-1.5" style={{ color: hoveredPoint.isOutlier ? "#ef4444" : "var(--primary)" }}>
+                  <p className="font-bold text-center mb-1 flex items-center justify-center gap-1.5" style={{ color: hoveredPoint.isOutlier ? "var(--bad)" : "var(--primary)" }}>
                     {hoveredPoint.isOutlier && (
                       <span className="rounded border border-[var(--bad)] px-1 text-xs font-bold text-[var(--bad)]">
                         Outlier
@@ -505,7 +505,7 @@ export default function LatencyDashboard() {
                 </>
               ) : (
                 <>
-                  <p className="font-bold text-center mb-1 flex items-center justify-center gap-1.5" style={{ color: hoveredPoint.isOutlier ? "#ef4444" : "var(--primary)" }}>
+                  <p className="font-bold text-center mb-1 flex items-center justify-center gap-1.5" style={{ color: hoveredPoint.isOutlier ? "var(--bad)" : "var(--primary)" }}>
                     {hoveredPoint.isOutlier && (
                       <span className="rounded border border-[var(--bad)] px-1 text-xs font-bold text-[var(--bad)]">
                         Outlier
@@ -612,22 +612,22 @@ export default function LatencyDashboard() {
         <div className="relative w-full rounded-xl border border-[var(--border)] bg-[var(--background)] p-2">
           <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} style={{ width: "100%" }} className="h-auto select-none overflow-visible">
             {/* Shaded Standard Dev Bands */}
-            <path d={getBandPath(-3, -2)} fill="rgba(245, 158, 11, 0.04)" />
-            <path d={getBandPath(2, 3)} fill="rgba(245, 158, 11, 0.04)" />
-            <path d={getBandPath(-2, -1)} fill="rgba(59, 130, 246, 0.08)" />
-            <path d={getBandPath(1, 2)} fill="rgba(59, 130, 246, 0.08)" />
-            <path d={getBandPath(-1, 1)} fill="rgba(16, 185, 129, 0.1)" />
+            <path d={getBandPath(-3, -2)} fill="var(--primary)" fillOpacity="0.04" />
+            <path d={getBandPath(2, 3)} fill="var(--primary)" fillOpacity="0.04" />
+            <path d={getBandPath(-2, -1)} fill="var(--primary)" fillOpacity="0.09" />
+            <path d={getBandPath(1, 2)} fill="var(--primary)" fillOpacity="0.09" />
+            <path d={getBandPath(-1, 1)} fill="var(--primary)" fillOpacity="0.16" />
 
             {/* Bell Curve Main Line */}
             <path d={curvePath} fill="none" stroke="var(--primary)" strokeWidth="2" />
 
             {/* Mean & Median indicator lines */}
-            <line x1={meanX} y1={paddingTop} x2={meanX} y2={paddingTop + chartHeight} stroke="#ef4444" strokeWidth="1.5" strokeDasharray="3 3" />
-            <line x1={medianX} y1={paddingTop} x2={medianX} y2={paddingTop + chartHeight} stroke="#10b981" strokeWidth="1.5" strokeDasharray="3 3" />
+            <line x1={meanX} y1={paddingTop} x2={meanX} y2={paddingTop + chartHeight} stroke="var(--bad)" strokeWidth="1.5" strokeDasharray="3 3" />
+            <line x1={medianX} y1={paddingTop} x2={medianX} y2={paddingTop + chartHeight} stroke="var(--shade-2)" strokeWidth="1.5" strokeDasharray="3 3" />
 
             {/* Labels at lines */}
-            <text x={meanX + 4} y={paddingTop + chartHeight - 8} className="text-[8.5px] font-mono fill-[#ef4444] font-bold">Mean (μ)</text>
-            <text x={medianX - 4} y={paddingTop + chartHeight - 8} textAnchor="end" className="text-[8.5px] font-mono fill-[#10b981] font-bold">Med</text>
+            <text x={meanX + 4} y={paddingTop + chartHeight - 8} className="text-[8.5px] font-mono fill-[var(--bad)] font-bold">Mean (μ)</text>
+            <text x={medianX - 4} y={paddingTop + chartHeight - 8} textAnchor="end" className="text-[8.5px] font-mono fill-[var(--foreground)] font-bold">Med</text>
 
             {/* X-axis ticks */}
             <line x1={paddingLeft} y1={paddingTop + chartHeight} x2={svgWidth - paddingRight} y2={paddingTop + chartHeight} stroke="var(--border)" strokeWidth="1.5" />
@@ -735,10 +735,10 @@ export default function LatencyDashboard() {
     };
 
     const displayMarkers = [
-      { label: "p50", val: p50, pct: 50, color: "#10b981" },
-      { label: "p90", val: p90, pct: 90, color: "#3b82f6" },
-      { label: "p95", val: p95, pct: 95, color: "#f59e0b" },
-      { label: "p99", val: p99, pct: 99, color: "#ef4444" }
+      { label: "p50", val: p50, pct: 50, color: "var(--shade-2)" },
+      { label: "p90", val: p90, pct: 90, color: "var(--shade-3)" },
+      { label: "p95", val: p95, pct: 95, color: "var(--primary)" },
+      { label: "p99", val: p99, pct: 99, color: "var(--bad)" }
     ];
 
     return (
@@ -913,7 +913,9 @@ export default function LatencyDashboard() {
       rightTitle={selected && `${selected.msgTypeName} #${selected.seqNum}`}
       onCloseRight={() => setSelected(null)}
     >
-      {!log && <EmptyState icon={Activity} title="Load a log to measure it">You get the delay of every message, the round trip of every order, and charts that show the slow ones.</EmptyState>}
+      {!log && <EmptyState icon={Activity} title="Load a log to measure it" onExample={() => processLatencyLogs(SAMPLE_LATENCY_LOGS, "Sample log")}>You get the delay of every message, the round trip of every order, and charts that show the slow ones.</EmptyState>}
+
+      {log && loading && parsedData.length === 0 && <EmptyState icon={Activity} title="Measuring the log…" />}
 
       {log && !loading && parsedData.length === 0 && (
         <p role="status" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-5 py-10 text-center text-sm text-[var(--text-muted)]">

@@ -22,7 +22,7 @@ export default function NotFound() {
         <div className="inline-flex items-center justify-center h-16 w-16 rounded-xl mb-2" style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}>
           <Compass className="h-8 w-8 text-[var(--primary)] animate-pulse" />
         </div>
-        <h1 className="text-4xl font-extrabold tracking-tight font-mono" style={{ color: 'var(--foreground)' }}>
+        <h1 className="text-4xl font-extrabold tracking-tight " style={{ color: 'var(--foreground)' }}>
           404
         </h1>
         <h2 className="text-lg font-bold" style={{ color: 'var(--foreground)' }}>
@@ -50,7 +50,7 @@ export default function NotFound() {
             <Terminal className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
             Incoming Reject Packet (RAW)
           </span>
-          <span className="badge-success bg-bad/10 border-bad/20 text-bad font-mono text-xs uppercase tracking-wider px-2 py-0.5 rounded">
+          <span className="badge-success bg-bad/10 border-bad/20 text-bad text-xs px-2 py-0.5 rounded">
             REJECT_ROUTE
           </span>
         </div>
@@ -64,7 +64,7 @@ export default function NotFound() {
 
         {/* Tag Breakdown */}
         <div className="space-y-2.5">
-          <p className="text-xs font-mono font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-xs font-bold " style={{ color: 'var(--text-muted)' }}>
             Parsed Tag Analysis
           </p>
           <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--border)' }}>

@@ -28,7 +28,7 @@ export function applyGlobalSettings(settings) {
   toRemove.forEach(cls => body.classList.remove(cls));
 
   // Apply new settings
-  body.classList.add(`theme-${settings.theme || 'dark'}`);
+  body.classList.add(`theme-${settings.theme || 'light'}`);
   body.classList.add(`font-family-${settings.fontFamily || 'sans'}`);
   document.documentElement.style.setProperty(
     '--font-scale',
@@ -38,16 +38,16 @@ export function applyGlobalSettings(settings) {
 
 const themes = [
   {
-    id: 'dark',
-    name: 'Dark',
-    desc: 'Emerald accent',
-    preview: { bg: '#09090b', card: '#111113', accent: '#ffffff' }
-  },
-  {
     id: 'light',
     name: 'Light',
-    desc: 'Blue accent',
-    preview: { bg: '#f8fafc', card: '#ffffff', accent: '#000000' }
+    desc: 'Black on white',
+    preview: { bg: '#f1f1f3', card: '#ffffff', accent: '#18181b' }
+  },
+  {
+    id: 'dark',
+    name: 'Dark',
+    desc: 'White on black',
+    preview: { bg: '#0a0a0e', card: '#15151b', accent: '#fafafa' }
   },
   {
     id: 'matrix',
@@ -74,14 +74,14 @@ import { Database } from 'lucide-react';
 import Overlay from '@/components/Overlay';
 
 export default function SettingsModal({ isOpen, onClose }) {
-  const [theme, setTheme] = useState('dark');
+  const [theme, setTheme] = useState('light');
   const [fontScale, setFontScale] = useState(1.0);
   const [fontFamily, setFontFamily] = useState('sans');
   const [workspaceSharing, setWorkspaceSharing] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    setTheme(localStorage.getItem('fixify-theme') || 'dark');
+    setTheme(localStorage.getItem('fixify-theme') || 'light');
     setFontScale(parseFloat(localStorage.getItem('fixify-font-scale') || '1.0'));
     setFontFamily(localStorage.getItem('fixify-font-family') || 'sans');
     setWorkspaceSharing(isWorkspaceSharingEnabled());
@@ -263,7 +263,7 @@ export default function SettingsModal({ isOpen, onClose }) {
                         className="absolute top-1.5 left-1.5 h-3.5 w-3.5 rounded-full flex items-center justify-center"
                         style={{ background: 'var(--primary)' }}
                       >
-                        <Check className="h-2 w-2 text-white" />
+                        <Check className="h-2 w-2 text-[var(--card)]" />
                       </div>
                     )}
                   </button>

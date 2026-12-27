@@ -2,8 +2,8 @@
 // dependency graph (no cycles) and filtering. No React, no localStorage.
 
 export const DEFAULT_COLUMNS = {
-  todo: { label: 'To Do', color: '#3b82f6', bg: 'rgba(59,130,246,0.06)' },
-  doing: { label: 'In Progress', color: '#f59e0b', bg: 'rgba(245,158,11,0.06)' },
+  todo: { label: 'To Do', color: '#a1a1aa', bg: 'rgba(161,161,170,0.06)' },
+  doing: { label: 'In Progress', color: '#71717a', bg: 'rgba(113,113,122,0.06)' },
   done: { label: 'Completed', color: 'var(--primary)', bg: 'var(--primary-faint)' },
 };
 export const DEFAULT_ROWS = [{ id: 'default', label: 'General' }];

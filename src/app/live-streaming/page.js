@@ -394,7 +394,7 @@ export default function LiveStreamingPage() {
           </>
         ) : null}
         
-        <text x={paddingLeft + chartWidth / 2} y={h - 3} textAnchor="middle" fill="var(--text-muted)" className="text-[8px] font-mono font-semibold uppercase tracking-wider">
+        <text x={paddingLeft + chartWidth / 2} y={h - 3} textAnchor="middle" fill="var(--text-muted)" className="text-[8px] font-semibold ">
           Chronological Message Sequence Timeline (Last 30)
         </text>
       </svg>
@@ -404,7 +404,7 @@ export default function LiveStreamingPage() {
   return (
     <Workspace
       id="live"
-      icon={Radio} title="Live Session Socket Feed Simulator" description="Monitor dynamic real-time simulated FIX session traffic and observe processing sequence gaps." extra={<div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-mono font-bold ml-1.5 transition-all uppercase tracking-wider"
+      icon={Radio} title="Live Session Socket Feed Simulator" description="Monitor dynamic real-time simulated FIX session traffic and observe processing sequence gaps." extra={<div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-bold ml-1.5 transition-all "
               style={{
                 borderColor: sessionState === "ESTABLISHED" ? 'color-mix(in srgb, var(--ok) 30%, transparent)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'color-mix(in srgb, var(--warn) 30%, transparent)' : 'var(--border)',
                 background: sessionState === "ESTABLISHED" ? 'color-mix(in srgb, var(--ok) 8%, transparent)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'color-mix(in srgb, var(--warn) 8%, transparent)' : 'var(--background)',
@@ -423,26 +423,20 @@ export default function LiveStreamingPage() {
             {/* Connection Mode Toggle */}
             <div className="space-y-2">
               <span className="fx-section-label block">Connection Mode:</span>
-              <div className="grid grid-cols-2 gap-1 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)]">
+              <div className="fx-tab-group grid grid-cols-2">
                 <button
                   disabled={isRunning}
                   onClick={() => setConnectionMode("simulated")}
-                  className={`py-1 text-xs font-mono font-bold rounded-md transition-all cursor-pointer ${
-                    connectionMode === "simulated" 
-                      ? "bg-[var(--primary)] text-[var(--background)] font-bold" 
-                      : "text-[var(--text-muted)] hover:text-[var(--foreground)]"
-                  }`}
+                  aria-pressed={connectionMode === "simulated"}
+                  className={`fx-tab justify-center ${connectionMode === "simulated" ? "active" : ""}`}
                 >
                   Simulation
                 </button>
                 <button
                   disabled={isRunning}
                   onClick={() => setConnectionMode("websocket")}
-                  className={`py-1 text-xs font-mono font-bold rounded-md transition-all cursor-pointer ${
-                    connectionMode === "websocket" 
-                      ? "bg-[var(--primary)] text-[var(--background)] font-bold" 
-                      : "text-[var(--text-muted)] hover:text-[var(--foreground)]"
-                  }`}
+                  aria-pressed={connectionMode === "websocket"}
+                  className={`fx-tab justify-center ${connectionMode === "websocket" ? "active" : ""}`}
                 >
                   WebSocket
                 </button>
@@ -513,7 +507,7 @@ export default function LiveStreamingPage() {
 
             {/* Stats Summary */}
             <div className="space-y-3 pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
-              <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block font-mono">Telemetry Data:</span>
+              <span className="text-xs font-bold text-[var(--text-muted)] block ">Telemetry Data:</span>
               <div className="space-y-1.5 text-xs font-mono text-[var(--text-muted)]">
                 <div className="flex justify-between"><span>Received count:</span> <span className="font-bold text-[var(--foreground)]">{stats.receivedCount}</span></div>
                 <div className="flex justify-between"><span>Sequence gaps:</span> <span className="font-bold text-bad">{stats.gapDetections}</span></div>
@@ -528,11 +522,11 @@ export default function LiveStreamingPage() {
             className="p-5 rounded-xl border space-y-4"
             style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
           >
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block font-mono">Alert Rules Engine:</span>
+            <span className="text-xs font-bold text-[var(--text-muted)] block ">Alert Rules Engine:</span>
             
             {/* Latency Threshold */}
             <div className="space-y-2">
-              <label className="text-xs font-bold text-[var(--text-muted)] font-mono block">Latency Threshold (ms):</label>
+              <label className="text-xs font-bold text-[var(--text-muted)] block">Latency Threshold (ms):</label>
               <input
                 type="number"
                 value={latencyThreshold}
@@ -544,7 +538,7 @@ export default function LiveStreamingPage() {
 
             {/* Regex Pattern Match */}
             <div className="space-y-2">
-              <label className="text-xs font-bold text-[var(--text-muted)] font-mono block">Message Regex Pattern:</label>
+              <label className="text-xs font-bold text-[var(--text-muted)] block">Message Regex Pattern:</label>
               <input
                 type="text"
                 value={regexPattern}
@@ -586,7 +580,7 @@ export default function LiveStreamingPage() {
             {/* Recent Alerts List */}
             {activeAlerts.length > 0 && (
               <div className="space-y-2 pt-3 border-t border-[var(--border)]">
-                <span className="text-xs font-bold uppercase tracking-wider text-bad block font-mono">Recent Alerts ({activeAlerts.length}):</span>
+                <span className="text-xs font-bold text-bad block ">Recent Alerts ({activeAlerts.length}):</span>
                 <div className="max-h-24 overflow-y-auto space-y-1.5 scrollbar-thin">
                   {activeAlerts.map((alert) => (
                     <div key={alert.id} className="p-1.5 bg-bad/10 border border-bad/30 rounded text-xs font-mono text-bad space-y-0.5">
@@ -619,7 +613,7 @@ export default function LiveStreamingPage() {
       <div>
         
         {/* Real-time Streaming Graph and Console Panel */}
-        <div className="w-full space-y-4">
+        <div className="ws-fill w-full gap-3">
           
           {/* Real-time latency chart */}
           <div
@@ -628,7 +622,7 @@ export default function LiveStreamingPage() {
           >
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider font-mono text-[var(--primary)]">Live Processing Latency Timeline</span>
+                <span className="text-sm font-semibold">Live Processing Latency Timeline</span>
                 <button
                   onClick={() => setChartExpanded(true)}
                   title="Expand Chart View"
@@ -683,7 +677,7 @@ export default function LiveStreamingPage() {
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider font-mono text-[var(--primary)]">Live Feed Log Stream</span>
+                <span className="text-sm font-semibold">Live Feed Log Stream</span>
                 <span className="text-xs font-mono text-[var(--text-muted)] italic">({feedLogs.length} total)</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -709,7 +703,7 @@ export default function LiveStreamingPage() {
                   style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
                 />
 
-                <label className="flex items-center gap-1 text-xs font-mono cursor-pointer" style={{ color: 'var(--text-muted)' }}>
+                <label className="flex items-center gap-1 text-xs cursor-pointer" style={{ color: 'var(--text-muted)' }}>
                   <input
                     type="checkbox"
                     checked={filterAlertsOnly}
@@ -755,12 +749,12 @@ export default function LiveStreamingPage() {
                       <span>{log.time}</span>
                       <div className="flex gap-2">
                         {log.isAlert && (
-                          <span className="text-xs px-1 bg-bad/10 text-bad border border-bad/30 rounded font-bold uppercase tracking-wider animate-pulse flex items-center gap-0.5" title={log.alertReason}>
+                          <span className="text-xs px-1 bg-bad/10 text-bad border border-bad/30 rounded font-bold animate-pulse flex items-center gap-0.5" title={log.alertReason}>
                             <AlertCircle className="h-2.5 w-2.5" /> Alert Rule
                           </span>
                         )}
                         {log.isGap && (
-                          <span className="text-xs px-1 bg-bad/10 text-bad border border-bad/30 rounded font-bold uppercase tracking-wider animate-pulse flex items-center gap-0.5">
+                          <span className="text-xs px-1 bg-bad/10 text-bad border border-bad/30 rounded font-bold animate-pulse flex items-center gap-0.5">
                             <ShieldAlert className="h-2.5 w-2.5" /> Gap Alert
                           </span>
                         )}
@@ -791,7 +785,7 @@ export default function LiveStreamingPage() {
             <div className="flex justify-between items-center pb-2 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
                 <Activity className="h-4.5 w-4.5 text-[var(--primary)]" />
-                <span className="text-xs font-bold uppercase tracking-wider font-mono text-[var(--foreground)]">
+                <span className="text-xs font-bold text-[var(--foreground)]">
                   Latency Timeline Analysis View (Log Scale Details)
                 </span>
               </div>
@@ -844,7 +838,7 @@ export default function LiveStreamingPage() {
             </div>
             
             <div className="space-y-1">
-              <h3 className="text-sm font-bold text-[var(--foreground)] uppercase tracking-wider font-mono">
+              <h3 className="text-sm font-bold text-[var(--foreground)] ">
                 Still Monitoring Feed?
               </h3>
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">

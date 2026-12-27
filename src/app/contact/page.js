@@ -131,7 +131,7 @@ export default function ContactPage() {
       {/* ── Support Channels Grid ── */}
       <div className="space-y-4 sm:space-y-6">
         <div>
-          <h2 className="text-xs sm:text-sm font-bold uppercase tracking-widest font-mono text-[var(--primary)]">
+          <h2 className="text-base font-semibold text-[var(--foreground)]">
             Specialized Support Desks
           </h2>
           <p className="text-xs sm:text-xs text-[var(--text-muted)] mt-0.5">
@@ -152,14 +152,14 @@ export default function ContactPage() {
                        style={{ background: 'var(--primary-faint)', borderColor: 'var(--border)' }}>
                     <ch.icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" style={{ color: 'var(--primary)' }} />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider"
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold "
                         style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
                     {ch.badge}
                   </span>
                 </div>
 
                 <div className="space-y-1">
-                  <h3 className="text-xs sm:text-sm font-bold font-mono text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors">
+                  <h3 className="text-xs sm:text-sm font-bold text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors">
                     {ch.title}
                   </h3>
                   <p className="text-xs sm:text-xs leading-relaxed text-[var(--text-muted)]">
@@ -189,7 +189,7 @@ export default function ContactPage() {
       >
         {/* Card Header */}
         <div className="space-y-1 border-b pb-4" style={{ borderColor: 'var(--border-subtle)' }}>
-          <h3 className="text-xs sm:text-sm font-bold font-mono uppercase text-[var(--foreground)] tracking-wider flex items-center gap-2">
+          <h3 className="text-xs sm:text-sm font-bold text-[var(--foreground)] flex items-center gap-2">
             <Send className="h-4 w-4 text-[var(--primary)] shrink-0" />
             Quick Support Inquiry Dispatch
           </h3>
@@ -202,7 +202,7 @@ export default function ContactPage() {
         <form onSubmit={handleFormSubmit} className="space-y-4 sm:space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs sm:text-xs font-mono font-bold text-[var(--foreground)]">Inquiry Category</label>
+              <label className="text-xs sm:text-xs font-bold text-[var(--foreground)]">Inquiry Category</label>
               <select
                 value={formCategory}
                 onChange={e => setFormCategory(e.target.value)}
@@ -217,7 +217,7 @@ export default function ContactPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs sm:text-xs font-mono font-bold text-[var(--foreground)]">Subject</label>
+              <label className="text-xs sm:text-xs font-bold text-[var(--foreground)]">Subject</label>
               <input
                 type="text"
                 required
@@ -231,7 +231,7 @@ export default function ContactPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs sm:text-xs font-mono font-bold text-[var(--foreground)]">Message Details</label>
+            <label className="text-xs sm:text-xs font-bold text-[var(--foreground)]">Message Details</label>
             <textarea
               rows={4}
               required
@@ -256,7 +256,7 @@ export default function ContactPage() {
           <div className="space-y-2 sm:space-y-2.5">
             <div className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-[var(--primary)] shrink-0" />
-              <h4 className="text-xs sm:text-xs font-bold font-mono text-[var(--foreground)] uppercase">Primary Support Email</h4>
+              <h4 className="text-xs sm:text-xs font-bold text-[var(--foreground)] ">Primary Support Email</h4>
             </div>
             <div className="p-3 sm:p-3.5 rounded-xl border flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3"
                  style={{ background: 'var(--background)', borderColor: 'var(--border)' }}>
@@ -275,7 +275,7 @@ export default function ContactPage() {
           <div className="space-y-1.5 sm:space-y-2">
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-[var(--primary)] shrink-0" />
-              <h4 className="text-xs sm:text-xs font-bold font-mono text-[var(--foreground)] uppercase">Operating Hours</h4>
+              <h4 className="text-xs sm:text-xs font-bold text-[var(--foreground)] ">Operating Hours</h4>
             </div>
             <p className="text-xs sm:text-xs text-[var(--text-muted)] leading-relaxed">
               Support engineers monitor queues Monday through Friday during standard trading session hours (08:00 – 18:00 UTC). Emergency air-gapped deployment queries receive priority response.
@@ -287,7 +287,7 @@ export default function ContactPage() {
       {/* ── FAQ Accordion Section ── */}
       <div className="space-y-4 sm:space-y-6">
         <div>
-          <h2 className="text-xs sm:text-sm font-bold uppercase tracking-widest font-mono text-[var(--primary)]">
+          <h2 className="text-base font-semibold text-[var(--foreground)]">
             Frequently Asked Questions
           </h2>
           <p className="text-xs sm:text-xs text-[var(--text-muted)] mt-0.5">

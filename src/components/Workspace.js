@@ -130,13 +130,37 @@ export default function Workspace({
   );
 }
 
-/** What the results area says before there are any results. */
-export function EmptyState({ icon: Icon, title, children }) {
+/** A faint sketch of the results, so an empty screen shows what will be there. */
+function Preview() {
+  const line = 'rounded-full bg-[var(--shade-4)]';
   return (
-    <div className="flex h-full min-h-72 flex-col items-center justify-center gap-3 p-8 text-center">
-      {Icon && <Icon className="h-8 w-8 text-[var(--text-faint)]" aria-hidden="true" />}
-      <p className="text-sm font-semibold text-[var(--foreground)]">{title}</p>
+    <div aria-hidden="true" className="fx-preview pointer-events-none absolute inset-0 flex flex-col gap-3 p-4">
+      <div className="grid grid-cols-4 gap-3">
+        {[50, 70, 40, 60].map((w, i) => <div key={i} className="space-y-3 rounded-2xl border border-[var(--border)] p-4"><div className={`${line} h-2`} style={{ width: `${w}%` }} /><div className={`${line} h-5 w-1/3`} /></div>)}
+      </div>
+      <div className="grid min-h-0 flex-1 grid-cols-[3fr_2fr] gap-3">
+        <div className="flex items-end gap-[3%] rounded-2xl border border-[var(--border)] p-5">
+          {[38, 55, 46, 72, 60, 88, 64, 79, 52, 67, 43, 58].map((h, i) => <div key={i} className="flex-1 rounded-t-md bg-[var(--shade-4)]" style={{ height: `${h}%` }} />)}
+        </div>
+        <div className="space-y-5 rounded-2xl border border-[var(--border)] p-5">
+          {[80, 60, 90, 50, 70, 65].map((w, i) => <div key={i} className="flex items-center gap-3"><div className="h-6 w-6 shrink-0 rounded-lg bg-[var(--shade-4)]" /><div className={`${line} h-2`} style={{ width: `${w}%` }} /></div>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** What the results area says before there are any results. `onExample` offers to fill it with the sample. */
+export function EmptyState({ icon: Icon, title, children, onExample, preview = false }) {
+  return (
+    <div className="relative flex h-full min-h-72 flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 text-center">
+      {(preview || onExample) && <Preview />}
+      <div className="relative flex max-w-xl flex-col items-center gap-3 rounded-3xl bg-[var(--card)] px-8 py-7 shadow-[0_0_2.5rem_2rem_var(--card)]">
+      {Icon && <span className="mb-1 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-raised)]"><Icon className="h-6 w-6 text-[var(--primary)]" aria-hidden="true" /></span>}
+      <p className="text-lg font-semibold tracking-tight text-[var(--foreground)]">{title}</p>
       {children && <div className="max-w-md text-sm text-[var(--text-muted)]">{children}</div>}
+      {onExample && <button type="button" onClick={onExample} className="fx-btn-primary mt-2">See an example</button>}
+      </div>
     </div>
   );
 }
@@ -146,7 +170,7 @@ export function PaneSection({ title, actions, children }) {
   return (
     <section aria-label={title} className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xs font-semibold text-[var(--foreground)]">{title}</h2>
+        <h2 className="text-sm font-semibold text-[var(--foreground)]">{title}</h2>
         {actions}
       </div>
       {children}

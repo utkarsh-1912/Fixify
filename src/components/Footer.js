@@ -36,7 +36,7 @@ const Footer = () => {
       {!isOnline && !dismissedOffline && (
         <div 
           className="fixed top-0 left-0 right-0 py-2 px-4 text-center text-xs font-mono font-bold flex items-center justify-between gap-2 z-[9999] shadow-lg"
-          style={{ background: '#e80909', color: '#ffffff' }}
+          style={{ background: 'var(--bad)', color: 'var(--card)' }}
         >
           <div className="flex-1 text-center">
             <span>⚠️ Connection Lost: FIXify is running in offline mode.</span>
@@ -52,8 +52,8 @@ const Footer = () => {
       )}
 
       <footer
-        className="px-4 py-1.5 text-xs font-mono"
-        style={{ borderTop: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text-muted)' }}
+        className="px-5 pb-2 text-xs"
+        style={{ color: 'var(--text-muted)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <div className="flex items-center gap-2">
@@ -70,9 +70,9 @@ const Footer = () => {
             <span style={{ color: 'var(--border)' }}>|</span>
             <div className="flex items-center gap-1.5 ml-1 select-none">
               <span 
-                className={`h-2 w-2 rounded-full transition-all duration-300 ${isOnline ? 'bg-ok shadow-[0_0_8px_rgba(16,185,129,0.4)]' : 'bg-bad animate-pulse shadow-[0_0_8px_rgba(245,158,11,0.4)]'}`}
+                className={`h-2 w-2 rounded-full transition-all duration-300 ${isOnline ? 'bg-ok ' : 'bg-bad animate-pulse '}`}
               />
-              <span className="text-xs font-bold uppercase tracking-wider" style={{ color: isOnline ? 'var(--text-muted)' : '#e80909' }}>
+              <span className="text-xs font-medium" style={{ color: isOnline ? 'var(--text-muted)' : 'var(--bad)' }}>
                 {isOnline ? 'Online' : 'Offline'}
               </span>
             </div>

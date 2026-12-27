@@ -291,7 +291,7 @@ export default function BinaryDecoderPage() {
       value: encoding.toUpperCase(),
       icon: Cpu,
       color: 'var(--warn)',
-      bg: 'rgba(251,146,60,0.08)'
+      bg: 'var(--primary-faint)'
     },
     {
       label: 'Decoder Status',
@@ -473,7 +473,7 @@ export default function BinaryDecoderPage() {
       {!isDecoded ? (
         <div className="space-y-4">
           {parseErrors.length === 0 && !successMsg && (
-            <EmptyState icon={Cpu} title="Decode a binary message">Paste hex or open a file on the left. The bytes and the decoded fields appear here, linked to each other.</EmptyState>
+            <EmptyState preview icon={Cpu} title="Decode a binary message">Paste hex or open a file on the left. The bytes and the decoded fields appear here, linked to each other.</EmptyState>
           )}
 
           {parseErrors.length > 0 && (
@@ -523,11 +523,11 @@ export default function BinaryDecoderPage() {
                 {/* Interactive Hex Dump Inspector */}
                 <div className="p-5 rounded-xl border border-[var(--border)] bg-[var(--background)] shadow-xl space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-muted)] font-mono flex items-center gap-1.5">
+                    <span className="text-xs font-extrabold text-[var(--text-muted)] flex items-center gap-1.5">
                       <Hash className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
                       Hex Dump Inspector
                     </span>
-                    <span className="text-xs font-mono text-[var(--text-muted)] uppercase tracking-widest bg-[var(--card)] px-2.5 py-0.5 rounded border border-[var(--border)] font-semibold">
+                    <span className="text-xs text-[var(--text-muted)] bg-[var(--card)] px-2.5 py-0.5 rounded border border-[var(--border)] font-semibold">
                       Size: {payloadBytes.length} Bytes
                     </span>
                   </div>
@@ -592,12 +592,12 @@ export default function BinaryDecoderPage() {
                                       borderWidth: '1px'
                                     } : {}}
                                     className={`text-center rounded cursor-pointer transition-all duration-100 font-semibold ${
-                                      isHovered 
-                                        ? 'font-extrabold scale-110 shadow-sm' 
-                                        : isBytePresent 
-                                          ? 'text-[var(--foreground)] hover:bg-[var(--card-hover)]' 
-                                          : 'text-[var(--text-muted)] select-none'
-                                    }`}
+ isHovered 
+ ? 'font-extrabold scale-110 shadow-sm' 
+ : isBytePresent 
+ ? 'text-[var(--foreground)] hover:bg-[var(--card-hover)]' 
+ : 'text-[var(--text-muted)] select-none'
+ }`}
                                   >
                                     {editingByteIdx === byteIndex ? (
                                       <input
@@ -744,7 +744,7 @@ export default function BinaryDecoderPage() {
                     {activeTab === 'form' && (
                       <div className="space-y-4 animate-in fade-in duration-100">
                         <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border)]">
-                          <span className="text-xs font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">Form Editor Sandbox</span>
+                          <span className="text-xs font-bold text-[var(--text-muted)] ">Form Editor Sandbox</span>
                           <button
                             onClick={handleCompile}
                             className="fx-btn-secondary font-bold flex items-center gap-1.5 rounded-lg cursor-pointer"
@@ -806,7 +806,7 @@ export default function BinaryDecoderPage() {
                                   >
                                     <div className="text-xs text-[var(--text-muted)]">Bit {detail.bitIndex}</div>
                                     <div className="text-[12px] font-extrabold">{detail.isPresent ? '1' : '0'}</div>
-                                    <div className="text-xs truncate uppercase">{detail.field}</div>
+                                    <div className="text-xs truncate ">{detail.field}</div>
                                   </div>
                                 ))}
                               </div>
@@ -814,7 +814,7 @@ export default function BinaryDecoderPage() {
 
                             <div className="space-y-3.5 border-t border-[var(--border)] pt-3">
                               <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">FAST Operators History Context</span>
+                                <span className="text-xs font-bold text-[var(--text-muted)] ">FAST Operators History Context</span>
                                 <div className="flex items-center gap-1.5">
                                   <button
                                     onClick={() => {
@@ -853,7 +853,7 @@ export default function BinaryDecoderPage() {
 
                 {/* Reconstructed SOH Tag-Value Message */}
                 <div className="p-5 rounded-xl border border-[var(--border)] bg-[var(--background)] shadow-xl space-y-3.5">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-muted)] font-mono block">Reconstructed Tag=Value Message (SOH):</span>
+                  <span className="text-xs font-extrabold text-[var(--text-muted)] block">Reconstructed Tag=Value Message (SOH):</span>
                   <div className="p-3 bg-[var(--background)] border border-[var(--border)] rounded-xl overflow-x-auto">
                     <SohVisualizer content={buildFixString()} delimiter="\x01" />
                   </div>
@@ -878,7 +878,7 @@ export default function BinaryDecoderPage() {
             <div className="flex items-center justify-between border-b pb-4 mb-4" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
                 <Info className="h-5 w-5 text-[var(--primary)]" />
-                <h3 className="text-sm font-bold uppercase tracking-wider font-mono">Usage & Help Guide</h3>
+                <h3 className="text-sm font-bold ">Usage & Help Guide</h3>
               </div>
               <button
                 onClick={() => setInfoModalOpen(false)}
@@ -929,7 +929,7 @@ export default function BinaryDecoderPage() {
             <div className="flex items-center justify-between border-b pb-4 mb-4" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
                 <Database className="h-5 w-5" style={{ color: 'var(--primary)' }} />
-                <h3 className="text-sm font-bold uppercase tracking-wider font-mono">Payload Statistics Dashboard</h3>
+                <h3 className="text-sm font-bold ">Payload Statistics Dashboard</h3>
               </div>
               <button
                 onClick={() => setStatsModalOpen(false)}
@@ -969,7 +969,7 @@ export default function BinaryDecoderPage() {
                       <div className="text-base font-extrabold font-mono" style={{ color: card.color }}>
                         {card.value}
                       </div>
-                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                      <div className="text-xs font-bold text-[var(--text-muted)] ">
                         {card.label}
                       </div>
                     </div>

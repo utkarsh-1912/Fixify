@@ -4,8 +4,8 @@ import { useMemo, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { validateFIXMessage } from '@/lib/fixParser';
 
-/** One FIX message for a details pane: its fields with their names and meanings, then the raw text. */
-export default function MessageDetails({ text, delimiter }) {
+/** One FIX message for a details pane: its fields with their names and meanings, then (unless raw is false) the raw text. */
+export default function MessageDetails({ text, delimiter, raw = true }) {
   const [copied, setCopied] = useState('');
   const message = useMemo(() => validateFIXMessage(text, delimiter), [text, delimiter]);
   const copy = async () => {
@@ -31,7 +31,7 @@ export default function MessageDetails({ text, delimiter }) {
           </tbody>
         </table>
       </section>
-      <section aria-label="Raw message" className="space-y-2">
+      {raw && <section aria-label="Raw message" className="space-y-2">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-semibold">Raw message</h3>
           <button type="button" onClick={copy} className="fx-btn-secondary">
@@ -39,7 +39,7 @@ export default function MessageDetails({ text, delimiter }) {
           </button>
         </div>
         <p className="break-all font-mono text-xs leading-relaxed text-[var(--text-muted)]">{text}</p>
-      </section>
+      </section>}
     </>
   );
 }

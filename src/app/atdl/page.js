@@ -895,7 +895,7 @@ function ControlField({ control, param, value, onChange, errors, dirty, disabled
               const checked = (value || '').split(' ').includes(e.enumID);
               return (
                 <label key={e.enumID}
-                  className={`flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg border cursor-pointer select-none transition-all${disabled ? ' opacity-50 pointer-events-none' : ''}`}
+                  className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border cursor-pointer select-none transition-all${disabled ? ' opacity-50 pointer-events-none' : ''}`}
                   style={checked
                     ? { background: 'var(--primary-faint)', borderColor: 'var(--primary-border)', color: 'var(--foreground)' }
                     : { borderColor: 'var(--border)', color: 'var(--text-muted)', background: 'transparent' }
@@ -1294,7 +1294,7 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
                         </span>
                       )}
                       {strat.securityTypes && (
-                        <span className='px-1.5 py-0.5 rounded text-xs font-mono border border-sky-500/20 text-sky-400 bg-sky-500/5'>
+                        <span className='px-1.5 py-0.5 rounded text-xs font-mono border border-[var(--primary-border)] text-[var(--primary)] bg-[var(--primary-faint)]'>
                           Sec: {strat.securityTypes}
                         </span>
                       )}
@@ -1303,7 +1303,7 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
 
                   {strat.subStrategies && strat.subStrategies.length > 0 && (
                     <div className='space-y-1 pl-1'>
-                      <span className='text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]'>Sub-Strategies:</span>
+                      <span className='text-xs font-bold text-[var(--text-muted)]'>Sub-Strategies:</span>
                       <div className='flex flex-wrap gap-1.5'>
                         {strat.subStrategies.map(sub => (
                           <div key={sub.name} className='px-2 py-0.5 rounded border border-[var(--border)] text-xs font-mono bg-[var(--card)]' title={sub.description}>
@@ -1315,7 +1315,7 @@ function XmlContentModal({ isOpen, onClose, content, onChange, onParse, errors, 
                   )}
 
                   <div className='space-y-1.5 pt-1.5'>
-                    <span className='text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]'>Parameters Spec ({strat.parameters.length}):</span>
+                    <span className='text-xs font-bold text-[var(--text-muted)]'>Parameters Spec ({strat.parameters.length}):</span>
                     <div className='grid grid-cols-1 md:grid-cols-2 gap-2'>
                       {strat.parameters.map((param, pIdx) => {
                         const hasEnums = param.enumPairs && param.enumPairs.length > 0;
@@ -1521,7 +1521,7 @@ function ValidationTreeInspector({ rules, values }) {
 
             {isExpanded && (
               <div className='mt-2 pt-2 border-t border-[var(--border)]'>
-                <p className='text-xs font-mono text-[var(--text-muted)] uppercase tracking-wider mb-1'>Logical Condition Evaluation:</p>
+                <p className='text-xs text-[var(--text-muted)] mb-1'>Logical Condition Evaluation:</p>
                 {renderTelemetryNode(telemetry)}
               </div>
             )}
@@ -1538,7 +1538,7 @@ function TagAnalyticsView({ analytics }) {
     <div className='space-y-4 text-xs'>
       {/* Category 1: Mapped Tags */}
       <div className='space-y-1.5'>
-        <p className='text-xs font-mono uppercase tracking-wider font-bold text-ok'>
+        <p className='text-xs font-bold text-ok'>
           Mapped Tags ({mapped.length})
         </p>
         {mapped.length > 0 ? (
@@ -1558,7 +1558,7 @@ function TagAnalyticsView({ analytics }) {
 
       {/* Category 2: Inactive / Hidden Tags */}
       <div className='space-y-1.5'>
-        <p className='text-xs font-mono uppercase tracking-wider font-bold text-warn'>
+        <p className='text-xs font-bold text-warn'>
           Inactive / Hidden Tags ({inactive.length})
         </p>
         {inactive.length > 0 ? (
@@ -1578,7 +1578,7 @@ function TagAnalyticsView({ analytics }) {
 
       {/* Category 3: Unrecognized Tags */}
       <div className='space-y-1.5'>
-        <p className='text-xs font-mono uppercase tracking-wider font-bold text-bad'>
+        <p className='text-xs font-bold text-bad'>
           Unrecognized Tags ({unrecognized.length})
         </p>
         {unrecognized.length > 0 ? (
@@ -2144,7 +2144,7 @@ export default function ATDLRendererPage() {
                     background: isActive ? 'var(--primary-faint)' : 'var(--card)',
                     borderColor: isActive ? 'var(--primary)' : 'var(--border)',
                     color: isActive ? 'var(--primary)' : 'var(--text-muted)',
-                    boxShadow: isActive ? '0 0 12px rgba(139, 92, 246, 0.08)' : 'none'
+                    boxShadow: isActive ? '0 0 12px var(--primary-faint)' : 'none'
                   }}
                 >
                   <FileCode2 className='h-3.5 w-3.5' />
@@ -2475,7 +2475,7 @@ export default function ATDLRendererPage() {
                         {/* Warnings block (moved inside output tab for dynamic debugger access) */}
                         {renderWarnings.length > 0 && (
                           <div className='p-2 rounded bg-warn/5 border border-warn/10 text-xs text-warn font-mono max-h-[100px] overflow-y-auto'>
-                            <span className='font-bold block uppercase tracking-wider mb-1'>Specification warnings:</span>
+                            <span className='font-bold block mb-1'>Specification warnings:</span>
                             {renderWarnings.map((w, idx) => (
                               <div key={idx} className='flex items-start gap-1'>
                                 <span>•</span>
@@ -2520,7 +2520,7 @@ export default function ATDLRendererPage() {
 
                         {fixParts.length > 0 && (
                           <div className='pt-2.5 border-t border-[var(--border)]'>
-                            <p className='text-xs font-mono uppercase tracking-wider mb-1' style={{ color: 'var(--text-muted)' }}>
+                            <p className='text-xs mb-1' style={{ color: 'var(--text-muted)' }}>
                               Raw Wire Output ({fixDelimiter === '\\u0001' ? 'SOH → |' : fixDelimiter})
                             </p>
                             <p className='text-xs font-mono break-all leading-normal p-2 rounded border bg-[var(--background)] border-[var(--border)] text-[var(--foreground)]'
@@ -2594,7 +2594,7 @@ export default function ATDLRendererPage() {
           parsed={parsed}
         />
 
-        {!isValid && <EmptyState icon={UserCog} title="Load a strategy to render it">The order form appears here, and the FIX message it produces on the right.</EmptyState>}
+        {!isValid && <EmptyState preview icon={UserCog} title="Load a strategy to render it">The order form appears here, and the FIX message it produces on the right.</EmptyState>}
         {isValid && activeStrategy && (
               <div className='space-y-4'>
 

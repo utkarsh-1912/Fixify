@@ -35,24 +35,24 @@ function getPriorityBadgeStyles(priority) {
   switch (priority) {
     case "high":
       return {
-        bg: "rgba(239, 68, 68, 0.08)",
-        border: "1px solid rgba(239, 68, 68, 0.2)",
-        color: "#f87171",
+        bg: "color-mix(in srgb, var(--bad) 8%, transparent)",
+        border: "1px solid color-mix(in srgb, var(--bad) 25%, transparent)",
+        color: "var(--bad)",
         label: "High"
       };
     case "low":
       return {
-        bg: "rgba(59, 130, 246, 0.08)",
-        border: "1px solid rgba(59, 130, 246, 0.2)",
-        color: "#60a5fa",
+        bg: "transparent",
+        border: "1px solid var(--border)",
+        color: "var(--text-muted)",
         label: "Low"
       };
     case "medium":
     default:
       return {
-        bg: "rgba(245, 158, 11, 0.08)",
-        border: "1px solid rgba(245, 158, 11, 0.2)",
-        color: "#fbbf24",
+        bg: "var(--primary-faint)",
+        border: "1px solid var(--primary-border)",
+        color: "var(--foreground)",
         label: "Medium"
       };
   }
@@ -65,14 +65,14 @@ function DroppableCell({ rowId, colId, columnConfig, tasks, onTaskClick, allTask
   return (
     <div
       ref={setNodeRef}
-      className="flex-1 min-h-[160px] p-4 transition-colors duration-200 min-w-[280px] lg:min-w-0"
+      className="flex flex-1 flex-col min-h-[160px] p-4 transition-colors duration-200 min-w-[280px] lg:min-w-0"
       style={{
         background: isOver ? `${columnConfig.color}0a` : 'transparent',
       }}
     >
-      <div className="space-y-3">
+      <div className="flex flex-auto flex-col gap-3">
         {tasks.length === 0 && (
-          <div className="h-full min-h-[120px] flex items-center justify-center rounded-xl text-xs text-[var(--text-muted)] border border-dashed border-[var(--border)] bg-[var(--card)] select-none">
+          <div className="flex-auto min-h-[120px] flex items-center justify-center rounded-xl text-xs text-[var(--text-muted)] border border-dashed border-[var(--border)] bg-[var(--background)] select-none">
             Drop here
           </div>
         )}
@@ -177,7 +177,7 @@ function TaskCard({ task, onClick, allTasksList = [], doneId = "done" }) {
           <div className="flex items-center gap-1.5">
             {/* Priority tag */}
             <span
-              className="px-2 py-0.5 rounded text-xs font-bold tracking-wide uppercase border font-mono"
+              className="px-2 py-0.5 rounded text-xs font-bold border "
               style={{ background: prio.bg, borderColor: prio.border, color: prio.color }}
             >
               {prio.label}
@@ -393,8 +393,8 @@ function TaskModal({ isOpen, onClose, onSave, onDelete, task, allTasksList = [],
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`py-3 flex items-center gap-1.5 border-b-2 transition-all cursor-pointer font-semibold ${
-                  isActive ? "border-[var(--primary)] text-[var(--primary)]" : "border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]"
-                }`}
+ isActive ? "border-[var(--primary)] text-[var(--primary)]" : "border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]"
+ }`}
               >
                 <tab.icon className="h-3.5 w-3.5" />
                 {tab.label}
@@ -502,10 +502,10 @@ function TaskModal({ isOpen, onClose, onSave, onDelete, task, allTasksList = [],
                             }
                           }}
                           className={`px-2 py-0.5 text-xs rounded-lg border flex items-center gap-1 transition-all ${
-                            isSelected 
-                              ? "bg-bad/10 border-bad/30 text-bad font-bold font-mono" 
-                              : "bg-[var(--card)] border-[var(--border)] text-[var(--text-muted)] font-mono"
-                          }`}
+ isSelected 
+ ? "bg-bad/10 border-bad/30 text-bad font-bold font-mono" 
+ : "bg-[var(--card)] border-[var(--border)] text-[var(--text-muted)] font-mono"
+ }`}
                         >
                           {isSelected ? "⚠️" : ""} {ot.id}: {ot.title.slice(0, 20)}...
                         </button>
@@ -667,7 +667,7 @@ function TaskModal({ isOpen, onClose, onSave, onDelete, task, allTasksList = [],
             {isEditing && (
               <button
                 onClick={() => { onDelete(task.id, task.status); onClose(); }}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all"
                 style={{ color: 'var(--bad)', border: '1px solid color-mix(in srgb, var(--bad) 20%, transparent)', background: 'color-mix(in srgb, var(--bad) 6%, transparent)' }}
               >
                 <Trash2 className="h-3.5 w-3.5" /> Remove
@@ -829,7 +829,7 @@ export default function KanbanPage() {
 
         {/* Priority Filter */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider ">Priority:</span>
+          <span className="text-xs font-bold text-[var(--text-muted)] ">Priority:</span>
           <select
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
@@ -847,7 +847,7 @@ export default function KanbanPage() {
         {hasActiveFilters && (
           <button
             onClick={clearFilters}
-            className="text-xs font-bold font-mono px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--card-hover)] text-[var(--text-muted)] flex items-center gap-1 transition-colors cursor-pointer"
+            className="text-xs font-bold px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--card-hover)] text-[var(--text-muted)] flex items-center gap-1 transition-colors cursor-pointer"
             title="Clear Filters"
           >
             <Trash2 className="h-3 w-3" /> <span>Clear Filters</span>
@@ -860,11 +860,11 @@ export default function KanbanPage() {
 
       {/* Grid Canvas */}
       {/* Desktop Grid Board (hidden on mobile/tablet) */}
-      <div className="hidden lg:block">
+      <div className="hidden !flex-[1_0_auto] lg:flex lg:flex-col">
         <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-          <div className="w-full overflow-x-auto pb-4">
+          <div className="flex w-full !flex-[1_0_auto] flex-col overflow-x-auto">
             <div 
-              className="border rounded-xl bg-[var(--background)] overflow-hidden flex flex-col backdrop-blur-md min-w-[900px] lg:min-w-0 border-[var(--border)]"
+              className="border rounded-2xl bg-[var(--card)] overflow-hidden flex flex-auto flex-col min-w-[900px] lg:min-w-0 border-[var(--border)]"
             >
               {/* Top Header Row for Column Names */}
               <div className="flex border-b bg-[var(--card)] select-none border-[var(--border)]">
@@ -877,7 +877,7 @@ export default function KanbanPage() {
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: cfg.color }} />
-                        <span className="text-xs font-bold font-mono uppercase tracking-wider truncate" style={{ color: cfg.color }}>
+                        <span className="text-sm font-semibold truncate">
                           {cfg.label}
                         </span>
                       </div>
@@ -890,11 +890,11 @@ export default function KanbanPage() {
               </div>
 
               {/* Rows / Swimlanes */}
-              <div className="divide-y divide-[var(--border)] border-[var(--border)]">
+              <div className="flex flex-auto flex-col divide-y divide-[var(--border)] border-[var(--border)]">
                 {rows.map(row => {
                   const rowTasks = tasks.filter(t => (t.row || 'default') === row.id);
                   return (
-                    <div key={row.id} className="flex flex-col">
+                    <div key={row.id} className="ws-fill flex-auto">
                       {/* Swimlane Header (only if multiple rows exist) */}
                       {rows.length > 1 && (
                         <div 
@@ -963,7 +963,7 @@ export default function KanbanPage() {
               >
                 <div className="flex items-center gap-2">
                   <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: colConfig.color }} />
-                  <span className="text-xs font-bold font-mono uppercase tracking-wider" style={{ color: colConfig.color }}>
+                  <span className="text-xs font-bold " style={{ color: colConfig.color }}>
                     {colConfig.label}
                   </span>
                 </div>
@@ -975,7 +975,7 @@ export default function KanbanPage() {
               {/* Column Body - Tasks grouped by Swimlanes */}
               <div className="p-4 space-y-4">
                 {colTasks.length === 0 ? (
-                  <div className="py-6 flex items-center justify-center rounded-xl text-xs text-[var(--text-muted)] border border-dashed border-[var(--border)] bg-[var(--card)] select-none font-mono">
+                  <div className="py-6 flex items-center justify-center rounded-xl text-xs text-[var(--text-muted)] border border-dashed border-[var(--border)] bg-[var(--background)] select-none font-mono">
                     No tasks in this column
                   </div>
                 ) : (
@@ -1069,7 +1069,7 @@ function BoardSettingsModal({
 }) {
   const [activeTab, setActiveTab] = useState('columns'); // 'columns' | 'rows'
   const [newColName, setNewColName] = useState('');
-  const [newColColor, setNewColColor] = useState('#3b82f6');
+  const [newColColor, setNewColColor] = useState('#71717a');
   const [newRowName, setNewRowName] = useState('');
 
   if (!isOpen) return null;
@@ -1150,7 +1150,7 @@ function BoardSettingsModal({
       >
         {/* Modal Header */}
         <div className="px-6 py-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
-          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--foreground)] font-mono flex items-center gap-2">
+          <h2 className="text-sm font-bold text-[var(--foreground)] flex items-center gap-2">
             <Settings className="h-4 w-4 text-[var(--primary)]" />
             Board Settings
           </h2>
@@ -1163,17 +1163,17 @@ function BoardSettingsModal({
         <div className="flex border-b" style={{ borderColor: 'var(--border)' }}>
           <button
             onClick={() => setActiveTab('columns')}
-            className={`flex-1 py-3 text-center text-xs font-mono font-bold uppercase border-b-2 transition-all cursor-pointer ${
-              activeTab === 'columns' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'
-            }`}
+            className={`flex-1 py-3 text-center text-xs font-bold border-b-2 transition-all cursor-pointer ${
+ activeTab === 'columns' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'
+ }`}
           >
             Columns
           </button>
           <button
             onClick={() => setActiveTab('rows')}
-            className={`flex-1 py-3 text-center text-xs font-mono font-bold uppercase border-b-2 transition-all cursor-pointer ${
-              activeTab === 'rows' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'
-            }`}
+            className={`flex-1 py-3 text-center text-xs font-bold border-b-2 transition-all cursor-pointer ${
+ activeTab === 'rows' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'
+ }`}
           >
             Swimlane Rows
           </button>
@@ -1184,7 +1184,7 @@ function BoardSettingsModal({
           {activeTab === 'columns' ? (
             <div className="space-y-4">
               <div className="space-y-2">
-                <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono">Current Columns</span>
+                <span className="text-xs font-bold text-[var(--text-muted)] ">Current Columns</span>
                 <div className="space-y-2 max-h-[250px] overflow-y-auto pr-1">
                   {Object.keys(columns).map(colId => {
                     const col = columns[colId];
@@ -1192,7 +1192,7 @@ function BoardSettingsModal({
                       <div key={colId} className="flex items-center gap-3 p-2 rounded-xl bg-[var(--card)] border border-[var(--border)]">
                         <input
                           type="color"
-                          value={col.color.startsWith('var') ? '#00e676' : col.color}
+                          value={col.color.startsWith('var') ? '#71717a' : col.color}
                           onChange={(e) => handleColorChange(colId, e.target.value)}
                           className="w-6 h-6 rounded-lg cursor-pointer border-none bg-transparent"
                         />
@@ -1218,7 +1218,7 @@ function BoardSettingsModal({
               <div className="h-px bg-[var(--card-hover)]" />
 
               <div className="space-y-2">
-                <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono">Add New Column</span>
+                <span className="text-xs font-bold text-[var(--text-muted)] ">Add New Column</span>
                 <div className="flex gap-2">
                   <input
                     type="color"
@@ -1245,7 +1245,7 @@ function BoardSettingsModal({
           ) : (
             <div className="space-y-4">
               <div className="space-y-2">
-                <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono">Current Swimlanes</span>
+                <span className="text-xs font-bold text-[var(--text-muted)] ">Current Swimlanes</span>
                 <div className="space-y-2 max-h-[250px] overflow-y-auto pr-1">
                   {rows.map(row => (
                     <div key={row.id} className="flex items-center gap-3 p-2 rounded-xl bg-[var(--card)] border border-[var(--border)]">
@@ -1273,7 +1273,7 @@ function BoardSettingsModal({
               <div className="h-px bg-[var(--card-hover)]" />
 
               <div className="space-y-2">
-                <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono">Add New Swimlane</span>
+                <span className="text-xs font-bold text-[var(--text-muted)] ">Add New Swimlane</span>
                 <div className="flex gap-2">
                   <input
                     type="text"

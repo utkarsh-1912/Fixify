@@ -11,7 +11,7 @@ import SettingsModal, { applyGlobalSettings } from './SettingsModal';
 import { TOOL_GROUPS, findGroup, findTool } from '@/lib/tools';
 
 const iconButton =
-  'flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--card-hover)] hover:text-[var(--foreground)]';
+  'flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--card-hover)] hover:text-[var(--foreground)]';
 const activeLink = 'border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)]';
 const idleLink = 'border-transparent text-[var(--text-muted)] hover:bg-[var(--card-hover)] hover:text-[var(--foreground)]';
 
@@ -22,19 +22,19 @@ function GroupMenu({ group, current, tool, open, onToggle, onClose }) {
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${current ? activeLink : idleLink}`}
+        className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-[0.8125rem] font-medium ${current ? 'fx-pill-on border-transparent' : idleLink}`}
       >
         {group.title}
         <ChevronDown className={`h-3.5 w-3.5 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
-        <ul className="absolute left-0 top-full z-50 mt-2 w-80 space-y-0.5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2 shadow-2xl">
+        <ul className="absolute left-0 top-full z-50 mt-3 w-88 space-y-0.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-2 shadow-2xl">
           {group.tools.map((t) => (
             <li key={t.href}>
-              <Link href={t.href} onClick={onClose} aria-current={t === tool ? 'page' : undefined} className={`flex gap-3 rounded-lg border p-2.5 ${t === tool ? activeLink : idleLink}`}>
-                <t.icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <Link href={t.href} onClick={onClose} aria-current={t === tool ? 'page' : undefined} className={`flex gap-3 rounded-xl border p-2.5 ${t === tool ? activeLink : idleLink}`}>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--background)] text-[var(--primary)]"><t.icon className="h-4 w-4" aria-hidden="true" /></span>
                 <span>
-                  <span className="block text-xs font-bold text-[var(--foreground)]">{t.label}</span>
+                  <span className="block text-[0.8125rem] font-medium text-[var(--foreground)]">{t.label}</span>
                   <span className="block text-xs leading-snug text-[var(--text-muted)]">{t.desc}</span>
                 </span>
               </Link>
@@ -101,7 +101,7 @@ export default function Navbar() {
   // Apply saved settings, name the tab and count the visit (the search ranks by use).
   useEffect(() => {
     applyGlobalSettings({
-      theme: localStorage.getItem('fixify-theme') || 'dark',
+      theme: localStorage.getItem('fixify-theme') || 'light',
       fontScale: parseFloat(localStorage.getItem('fixify-font-scale') || '1.0'),
       fontFamily: localStorage.getItem('fixify-font-family') || 'sans',
     });
@@ -134,12 +134,12 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full select-none border-b border-[var(--border)] bg-[var(--card)]">
-        <div className="flex h-14 items-center gap-4 px-4">
+      <header className="sticky top-0 z-50 w-full select-none">
+        <div className="flex h-18 items-center gap-4 px-4 md:px-5">
           <Link href="/" className="logo-container shrink-0">
             <Image src="/logo-full.png" alt="FIXify" width={96} height={30} className="h-7 w-auto" priority />
           </Link>
-          <nav ref={navRef} aria-label="Tools" className="hidden flex-1 items-center gap-1 xl:flex">
+          <nav ref={navRef} aria-label="Tools" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] p-1 shadow-[var(--shadow-card)] xl:flex">
             {TOOL_GROUPS.map((g) => (
               <GroupMenu
                 key={g.title}
@@ -152,7 +152,7 @@ export default function Navbar() {
               />
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--background)] p-1">
+          <div className="ml-auto flex items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] p-1 shadow-[var(--shadow-card)]">
             <button type="button" onClick={() => setLayer('search')} title="Search Pages (Ctrl+K)" aria-label="Search tools" className={iconButton}><Search className="h-4 w-4" /></button>
             <button type="button" onClick={() => setLayer('settings')} title="Settings" aria-label="Settings" className={iconButton}><SettingsIcon className="h-4 w-4" /></button>
             <button type="button" onClick={() => setLayer('mobile')} aria-label="Toggle menu" className={`${iconButton} xl:hidden`}><Menu className="h-4 w-4" /></button>

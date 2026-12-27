@@ -118,9 +118,9 @@ const StartNode = ({ id, data }) => (
   <div className="px-4 py-2 bg-[var(--card)] border-2 border-ok rounded-full text-[var(--foreground)] text-xs shadow-md min-w-[140px] text-center"
     style={data.isActivePlayback ? { borderColor: 'var(--primary)', boxShadow: '0 0 15px var(--primary)', transform: 'scale(1.05)', transition: 'all 0.2s' } : {}}
   >
-    <Handle type="source" position={Position.Right} style={{ background: '#10b981' }} />
+    <Handle type="source" position={Position.Right} style={{ background: 'var(--primary)' }} />
     <InlineLabel node={{ id, data }} updateLabel={data.updateLabel} />
-    <Handle type="target" position={Position.Left} style={{ background: '#10b981' }} />
+    <Handle type="target" position={Position.Left} style={{ background: 'var(--primary)' }} />
   </div>
 );
 
@@ -128,8 +128,8 @@ const ProcessNode = ({ id, data }) => {
   const isCorrupted = data.meta?.errors?.length > 0;
   return (
     <div className={`px-4 py-2.5 bg-[var(--card)] border rounded-lg text-[var(--foreground)] text-xs shadow-md min-w-[150px] text-center ${
-        isCorrupted ? 'border-bad/80 shadow-red-500/10' : 'border-[var(--border)]'
-      }`}
+ isCorrupted ? 'border-bad/80 shadow-red-500/10' : 'border-[var(--border)]'
+ }`}
       style={data.isActivePlayback ? { borderColor: 'var(--primary)', boxShadow: '0 0 15px var(--primary)', transform: 'scale(1.05)', transition: 'all 0.2s' } : {}}
     >
       <Handle type="target" position={Position.Left} style={{ background: '#71717a' }} />
@@ -165,12 +165,12 @@ const DecisionNode = ({ id, data }) => (
 
 const MilestoneNode = ({ id, data }) => (
   <div 
-    className="px-4 py-2.5 bg-[var(--card)] border-t-4 border-cyan-500 border-x border-b border-[var(--border)] rounded text-[var(--foreground)] text-xs shadow-md min-w-[150px] text-center"
+    className="px-4 py-2.5 bg-[var(--card)] border-t-4 border-[var(--primary-border)] border-x border-b border-[var(--border)] rounded text-[var(--foreground)] text-xs shadow-md min-w-[150px] text-center"
     style={data.isActivePlayback ? { borderColor: 'var(--primary)', boxShadow: '0 0 15px var(--primary)', transform: 'scale(1.05)', transition: 'all 0.2s' } : {}}
   >
-    <Handle type="target" position={Position.Top} style={{ background: '#06b6d4' }} />
+    <Handle type="target" position={Position.Top} style={{ background: 'var(--shade-2)' }} />
     <InlineLabel node={{ id, data }} updateLabel={data.updateLabel} />
-    <Handle type="source" position={Position.Bottom} style={{ background: '#06b6d4' }} />
+    <Handle type="source" position={Position.Bottom} style={{ background: 'var(--shade-2)' }} />
   </div>
 );
 
@@ -179,7 +179,7 @@ const EndNode = ({ id, data }) => (
     className="px-4 py-2 bg-[var(--card)] border-2 border-bad rounded-full text-[var(--foreground)] text-xs shadow-md min-w-[140px] text-center"
     style={data.isActivePlayback ? { borderColor: 'var(--primary)', boxShadow: '0 0 15px var(--primary)', transform: 'scale(1.05)', transition: 'all 0.2s' } : {}}
   >
-    <Handle type="target" position={Position.Left} style={{ background: '#ef4444' }} />
+    <Handle type="target" position={Position.Left} style={{ background: 'var(--bad)' }} />
     <InlineLabel node={{ id, data }} updateLabel={data.updateLabel} />
   </div>
 );
@@ -208,7 +208,7 @@ const DecisionIcon = () => (
   </svg>
 );
 const MilestoneIcon = () => (
-  <svg className="w-4 h-4 text-cyan-405 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+  <svg className="w-4 h-4 text-[var(--primary)] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
     <path d="M4 6C4 3.8 7.6 2 12 2C16.4 2 20 3.8 20 6M4 6V18C4 20.2 7.6 22 12 22C16.4 22 20 20.2 20 18V6M4 6C4 8.2 7.6 10 12 10C16.4 10 20 8.2 20 6" />
   </svg>
 );
@@ -452,7 +452,7 @@ function FlowchartPage() {
           ...e,
           style: isActiveEdge 
             ? { stroke: 'var(--primary)', strokeWidth: 3 } 
-            : { stroke: e.id.includes('error') ? '#ef4444' : '#10b981', strokeWidth: 1 }
+            : { stroke: e.id.includes('error') ? 'var(--bad)' : 'var(--primary)', strokeWidth: 1 }
         };
       });
     });
@@ -681,7 +681,7 @@ function FlowchartPage() {
     const edge = {
       ...params,
       animated: true,
-      style: { stroke: '#10b981' }
+      style: { stroke: 'var(--primary)' }
     };
     setEdges((eds) => addEdge(edge, eds));
     setActiveScenario("");
@@ -825,7 +825,7 @@ function FlowchartPage() {
           target: nodeId,
           label: val.clOrdID ? `ClOrdID: ${val.clOrdID}` : (val.msgType ? `Msg: ${val.msgType}` : ""),
           animated: true,
-          style: { stroke: val.errors?.length > 0 ? '#ef4444' : '#10b981' },
+          style: { stroke: val.errors?.length > 0 ? 'var(--bad)' : 'var(--primary)' },
           labelStyle: { fill: '#a1a1aa', fontSize: '9px', fontFamily: 'monospace' }
         });
       }
@@ -991,7 +991,7 @@ function FlowchartPage() {
               target: nodeId,
               label: val.clOrdID ? `ClOrdID: ${val.clOrdID}` : (val.msgType ? `Type: ${val.msgType}` : ""),
               animated: true,
-              style: { stroke: val.errors?.length > 0 ? '#ef4444' : '#10b981' },
+              style: { stroke: val.errors?.length > 0 ? 'var(--bad)' : 'var(--primary)' },
               labelStyle: { fill: '#a1a1aa', fontSize: '9px', fontFamily: 'monospace' }
             });
           }
@@ -1068,7 +1068,7 @@ function FlowchartPage() {
             target: nodeId,
             label: val.clOrdID ? `ClOrdID: ${val.clOrdID}` : (val.msgType ? `Type: ${val.msgType}` : ""),
             animated: true,
-            style: { stroke: val.errors?.length > 0 ? '#ef4444' : '#10b981' },
+            style: { stroke: val.errors?.length > 0 ? 'var(--bad)' : 'var(--primary)' },
             labelStyle: { fill: '#a1a1aa', fontSize: '9px', fontFamily: 'monospace' }
           });
         }
@@ -1139,7 +1139,7 @@ function FlowchartPage() {
         <div className="space-y-4 flex flex-col flex-1 overflow-y-auto pr-1.5 scrollbar-thin">
           <div className="space-y-1">
             <span className="text-xs text-[var(--text-muted)] font-mono block">Node Type</span>
-            <span className="text-xs uppercase font-mono text-ok font-bold bg-ok/10 px-2 py-0.5 rounded border border-ok/20 w-fit">
+            <span className="text-xs text-ok font-bold bg-ok/10 px-2 py-0.5 rounded border border-ok/20 w-fit">
               {node.type || "default"}
             </span>
           </div>
@@ -1206,7 +1206,7 @@ function FlowchartPage() {
                         key={ft.tag}
                         onClick={() => { setTagSearchQuery(ft.tag); setTagPage(0); }}
                         className="text-xs font-mono font-bold px-1.5 py-0.5 rounded border transition-colors"
-                        style={{ background: 'color-mix(in srgb, var(--ok) 5%, transparent)', borderColor: 'color-mix(in srgb, var(--ok) 20%, transparent)', color: '#6ee7b7' }}
+                        style={{ background: 'color-mix(in srgb, var(--ok) 5%, transparent)', borderColor: 'color-mix(in srgb, var(--ok) 20%, transparent)', color: 'var(--foreground)' }}
                       >
                         {ft.tag} · {ft.label}
                       </button>
@@ -1309,7 +1309,7 @@ function FlowchartPage() {
           <span className="flex items-center gap-1"><BookOpen className="h-3 w-3 text-[var(--primary)]" /> Templates</span>
           <button 
             onClick={saveCurrentAsTemplate}
-            className="text-xs font-mono text-[var(--primary)] hover:underline"
+            className="text-xs text-[var(--primary)] hover:underline"
             title="Save current canvas as custom template"
           >
             + Save
@@ -1607,10 +1607,10 @@ function FlowchartPage() {
           <button
             onClick={() => setIsRightDrawerOpen(true)}
             className={`fx-btn-secondary relative ${
-              selectedNode || edges.some(e => e.selected)
-                ? 'border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)]'
-                : ''
-            }`}
+ selectedNode || edges.some(e => e.selected)
+ ? 'border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)]'
+ : ''
+ }`}
           >
             <Sliders className="h-4 w-4" />
             <span>Properties</span>
@@ -1727,7 +1727,7 @@ function FlowchartPage() {
                   className="fixed inset-y-0 left-0 z-50 w-[290px] max-w-[80vw] bg-[var(--background)] border-r border-[var(--border)] p-4 flex flex-col space-y-4 overflow-y-auto"
                 >
                   <div className="flex justify-between items-center pb-2 border-b border-[var(--border)] shrink-0">
-                    <span className="font-bold text-xs text-[var(--text-muted)] uppercase tracking-wider">Tools & Palette</span>
+                    <span className="font-bold text-xs text-[var(--text-muted)] ">Tools & Palette</span>
                     <button 
                       onClick={() => setIsLeftDrawerOpen(false)}
                       className="p-1 hover:text-[var(--primary)] text-[var(--text-muted)] transition-colors"
@@ -1751,7 +1751,7 @@ function FlowchartPage() {
                   className="fixed inset-y-0 right-0 z-50 w-[310px] max-w-[85vw] bg-[var(--background)] border-l border-[var(--border)] p-4 flex flex-col justify-start h-full overflow-hidden"
                 >
                   <div className="flex justify-between items-center pb-2 border-b border-[var(--border)] mb-3 shrink-0">
-                    <span className="font-bold text-xs text-[var(--text-muted)] uppercase tracking-wider">Properties & Layout</span>
+                    <span className="font-bold text-xs text-[var(--text-muted)] ">Properties & Layout</span>
                     <button 
                       onClick={() => setIsRightDrawerOpen(false)}
                       className="p-1 hover:text-[var(--primary)] text-[var(--text-muted)] transition-colors"

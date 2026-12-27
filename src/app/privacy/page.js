@@ -126,7 +126,7 @@ export default function PrivacyPage() {
       {/* ── Security Checkpoints Grid ── */}
       <div className="space-y-4 sm:space-y-6">
         <div>
-          <h2 className="text-xs sm:text-sm font-bold uppercase tracking-widest font-mono text-[var(--primary)]">
+          <h2 className="text-base font-semibold text-[var(--foreground)]">
             Security Checkpoints &amp; Protections
           </h2>
           <p className="text-xs sm:text-xs text-[var(--text-muted)] mt-0.5">
@@ -146,11 +146,11 @@ export default function PrivacyPage() {
                   <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl flex items-center justify-center border" style={{ background: 'var(--primary-faint)', borderColor: 'var(--border)' }}>
                     <pt.icon className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-[var(--primary)]" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider" style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold " style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
                     {pt.badge}
                   </span>
                 </div>
-                <h3 className="text-xs font-bold font-mono text-[var(--foreground)] uppercase tracking-wider group-hover:text-[var(--primary)] transition-colors">
+                <h3 className="text-xs font-bold text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors">
                   {pt.title}
                 </h3>
                 <p className="text-xs sm:text-xs leading-relaxed text-[var(--text-muted)]">
@@ -172,7 +172,7 @@ export default function PrivacyPage() {
             <CheckCircle2 className="h-4.5 w-4.5 sm:h-5 sm:w-5 text-[var(--primary)]" />
           </div>
           <div>
-            <h3 className="text-xs sm:text-sm font-bold font-mono uppercase text-[var(--foreground)]">Enterprise Compliance Checklist</h3>
+            <h3 className="text-xs sm:text-sm font-bold text-[var(--foreground)]">Enterprise Compliance Checklist</h3>
             <p className="text-xs sm:text-xs text-[var(--text-muted)]">Verified guarantees for info-sec and compliance teams</p>
           </div>
         </div>

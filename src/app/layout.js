@@ -20,6 +20,9 @@ export const metadata = {
   description: "High-performance log processor and diagnostics tools for the FIX protocol.",
 };
 
+// Runs before the first paint, so a dark theme never opens white. The same steps as applyGlobalSettings.
+const APPLY_THEME = `try{var g=function(k,d){return localStorage.getItem('fixify-'+k)||d};document.body.classList.add('theme-'+g('theme','light'),'font-family-'+g('font-family','sans'));document.documentElement.style.setProperty('--font-scale',g('font-scale','1'))}catch(e){}`;
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
@@ -27,11 +30,11 @@ export default function RootLayout({ children }) {
         suppressHydrationWarning
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen bg-[var(--background)] text-[var(--foreground)] flex flex-col overflow-x-hidden transition-colors duration-200`}
       >
+        <script dangerouslySetInnerHTML={{ __html: APPLY_THEME }} />
         <SafeStorage />
         <div className="ambient-glow" />
-        <div className="absolute inset-x-0 top-0 h-[450px] bg-grid-pattern pointer-events-none z-[-5]" />
         <Navbar />
-        <div className="flex-1 flex flex-col min-w-0 bg-[var(--background)] transition-colors duration-200">
+        <div className="flex-1 flex flex-col min-w-0">
           <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-screen-2xl mx-auto w-full">
             <TruncationNotice />
             {children}

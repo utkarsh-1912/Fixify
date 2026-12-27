@@ -148,6 +148,19 @@ Tag 35 ➔ D
 - Handle SOH (ASCII 0x01) as a delimiter.
 `;
 
+/** The code editor follows the app: light on a light theme, dark on the others. */
+function useEditorTheme() {
+  const [theme, setTheme] = useState('light');
+  useEffect(() => {
+    const read = () => setTheme(/theme-(dark|midnight|matrix)/.test(document.body.className) ? 'vs-dark' : 'light');
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+  return theme;
+}
+
 export default function CodeRunnerPage() {
   const [lang, setLang] = useState("python");
   const [code, setCode] = useState(templates["python"]);
@@ -250,6 +263,7 @@ export default function CodeRunnerPage() {
   
   // Resizable panel states (percentages)
   const [leftWidth, setLeftWidth] = useState(33); // Range: 15 to 80 (or 0 when collapsed)
+  const editorTheme = useEditorTheme();
   const [editorHeight, setEditorHeight] = useState(50); // Range: 15 to 85 (or 0 / 100 when collapsed)
   const [isDesktop, setIsDesktop] = useState(true);
 
@@ -382,7 +396,7 @@ export default function CodeRunnerPage() {
   };
 
   const inputStyle = {
-    background: 'var(--background)',
+    background: 'transparent',
     border: 'none',
     color: 'var(--foreground)',
     outline: 'none',
@@ -520,7 +534,7 @@ export default function CodeRunnerPage() {
             >
               <div
                 className="px-5 py-3 flex items-center justify-between"
-                style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
+                style={{ borderBottom: '1px solid var(--border)', background: 'var(--card)' }}
               >
                 <span className="fx-section-label flex items-center gap-1.5">
                   <BookOpen className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
@@ -543,7 +557,7 @@ export default function CodeRunnerPage() {
                   </button>
                 </div>
               </div>
-              <div className="flex-1 p-4 bg-[var(--background)] overflow-hidden h-full">
+              <div className="flex-1 p-4 bg-[var(--card)] overflow-hidden h-full">
                 <textarea
                   value={descriptionText}
                   onChange={(e) => setDescriptionText(e.target.value)}
@@ -591,7 +605,7 @@ export default function CodeRunnerPage() {
               >
                 <div
                   className="px-5 py-3 flex items-center justify-between shrink-0"
-                  style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
+                  style={{ borderBottom: '1px solid var(--border)', background: 'var(--card)' }}
                 >
                   <span className="fx-section-label flex items-center gap-1.5">
                     <Terminal className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
@@ -620,7 +634,7 @@ export default function CodeRunnerPage() {
                     language={lang === "cpp" ? "cpp" : lang}
                     value={code}
                     onChange={(val) => setCode(val || "")}
-                    theme="vs-dark"
+                    theme={editorTheme}
                     options={{
                       fontSize: 13,
                       minimap: { enabled: false },
@@ -662,7 +676,7 @@ export default function CodeRunnerPage() {
                 >
                   <div
                     className="px-5 py-3.5 flex items-center justify-between shrink-0"
-                    style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
+                    style={{ borderBottom: '1px solid var(--border)', background: 'var(--card)' }}
                   >
                     <span className="fx-section-label flex items-center gap-1.5">
                       <CornerDownLeft className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
@@ -708,7 +722,7 @@ export default function CodeRunnerPage() {
                 >
                   <div
                     className="px-5 py-3.5 flex items-center justify-between shrink-0"
-                    style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
+                    style={{ borderBottom: '1px solid var(--border)', background: 'var(--card)' }}
                   >
                     <span className="fx-section-label flex items-center gap-1.5">
                       <Cpu className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
@@ -742,9 +756,9 @@ export default function CodeRunnerPage() {
                   </div>
                   <div
                     className="p-4 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap font-mono flex-1 min-h-0"
-                    style={{ background: 'var(--background)', color: 'var(--foreground)' }}
+                    style={{ background: 'var(--card)', color: 'var(--foreground)' }}
                   >
-                    {output || <span className="italic" style={{ color: 'var(--text-faint)' }}>Execute program to view output…</span>}
+                    {output || <span className="italic" style={{ color: 'var(--text-muted)' }}>Execute program to view output…</span>}
                   </div>
                   {statusInfo && (
                     <div
@@ -808,7 +822,7 @@ export default function CodeRunnerPage() {
             >
               <div
                 className="px-5 py-3.5 flex items-center justify-between shrink-0"
-                style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
+                style={{ borderBottom: '1px solid var(--border)', background: 'var(--card)' }}
               >
                 <span className="fx-section-label flex items-center gap-1.5">
                   <Terminal className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
@@ -837,7 +851,7 @@ export default function CodeRunnerPage() {
                   language={lang === "cpp" ? "cpp" : lang}
                   value={code}
                   onChange={(val) => setCode(val || "")}
-                  theme="vs-dark"
+                  theme={editorTheme}
                   options={{
                     fontSize: 13,
                     minimap: { enabled: false },
@@ -888,7 +902,7 @@ export default function CodeRunnerPage() {
               >
                 <div
                   className="px-5 py-3.5 flex items-center justify-between shrink-0"
-                  style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
+                  style={{ borderBottom: '1px solid var(--border)', background: 'var(--card)' }}
                 >
                   <span className="fx-section-label flex items-center gap-1.5">
                     <Cpu className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
@@ -922,9 +936,9 @@ export default function CodeRunnerPage() {
                 </div>
                 <div
                   className="p-4 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap font-mono flex-1 min-h-0"
-                  style={{ background: 'var(--background)', color: 'var(--foreground)' }}
+                  style={{ background: 'var(--card)', color: 'var(--foreground)' }}
                 >
-                  {output || <span className="italic" style={{ color: 'var(--text-faint)' }}>Execute program to view output…</span>}
+                  {output || <span className="italic" style={{ color: 'var(--text-muted)' }}>Execute program to view output…</span>}
                 </div>
                 {statusInfo && (
                   <div
@@ -963,7 +977,7 @@ export default function CodeRunnerPage() {
               >
                 <div
                   className="px-5 py-3.5 flex items-center justify-between shrink-0"
-                  style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
+                  style={{ borderBottom: '1px solid var(--border)', background: 'var(--card)' }}
                 >
                   <span className="fx-section-label flex items-center gap-1.5">
                     <CornerDownLeft className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
@@ -1061,7 +1075,7 @@ export default function CodeRunnerPage() {
             {/* Modal Header */}
             <div
               className="px-6 py-4 flex justify-between items-center"
-              style={{ borderBottom: '1px solid var(--border)', background: 'var(--background)' }}
+              style={{ borderBottom: '1px solid var(--border)', background: 'var(--card)' }}
             >
               <span className="fx-section-label flex items-center gap-2">
                 {activeModal === 'description' && <BookOpen className="h-4 w-4 text-ok" />}
@@ -1099,7 +1113,7 @@ export default function CodeRunnerPage() {
                     language={lang === "cpp" ? "cpp" : lang}
                     value={code}
                     onChange={(val) => setCode(val || "")}
-                    theme="vs-dark"
+                    theme={editorTheme}
                     options={{
                       fontSize: 14,
                       minimap: { enabled: true },

@@ -238,7 +238,7 @@ export default function WhiteboardPage() {
       actions={<>
 <button
           onClick={toggleFullscreen}
-          className="flex items-center gap-1.5 px-4 py-2 bg-[var(--card-hover)] hover:bg-[var(--card-hover)] text-[var(--foreground)] font-semibold rounded-lg shadow text-xs font-mono transition-colors"
+          className="flex items-center gap-1.5 px-4 py-2 bg-[var(--card-hover)] hover:bg-[var(--card-hover)] text-[var(--foreground)] font-semibold rounded-lg shadow text-xs transition-colors"
         >
           {fullscreen ? (
             <>
@@ -299,10 +299,10 @@ export default function WhiteboardPage() {
           </div>
 
           <div className="flex items-center gap-1 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)]">
-            <button onClick={undo} className="p-1.5 hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-white rounded" title="Undo">
+            <button onClick={undo} className="p-1.5 hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] rounded" title="Undo">
               <ArrowUturnLeftIcon className="w-4 h-4" />
             </button>
-            <button onClick={redo} className="p-1.5 hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-white rounded" title="Redo">
+            <button onClick={redo} className="p-1.5 hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] rounded" title="Redo">
               <ArrowUturnRightIcon className="w-4 h-4" />
             </button>
           </div>
@@ -334,7 +334,7 @@ export default function WhiteboardPage() {
         onTouchMove={handleMove}
         onTouchEnd={handleEnd}
         data-fullscreen={fullscreen}
-        className={`block cursor-crosshair bg-[var(--background)] ${fullscreen ? "fixed inset-0 z-40 touch-none" : ""}`}
+        className={`block cursor-crosshair bg-[var(--card)] ${fullscreen ? "fixed inset-0 z-40 touch-none" : ""}`}
       />
       </div>
 
@@ -343,7 +343,7 @@ export default function WhiteboardPage() {
         <div className="absolute top-4 left-4 z-50 flex flex-col gap-3 bg-[var(--background)] border border-[var(--border)] p-3 rounded-xl shadow-2xl">
           <button
             onClick={() => setTool("pen")}
-            className={`p-2 rounded-lg text-[var(--text-muted)] hover:text-white ${tool === "pen" ? "bg-[var(--card)] border border-[var(--border)]" : ""}`}
+            className={`p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--foreground)] ${tool === "pen" ? "bg-[var(--card)] border border-[var(--border)]" : ""}`}
             title="Pen"
           >
             <PencilIcon className="w-5 h-5" />
@@ -365,20 +365,20 @@ export default function WhiteboardPage() {
             title="Line Width"
           />
           <hr className="border-[var(--border)]" />
-          <button onClick={undo} className="p-2 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-white" title="Undo">
+          <button onClick={undo} className="p-2 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]" title="Undo">
             <ArrowUturnLeftIcon className="w-5 h-5" />
           </button>
-          <button onClick={redo} className="p-2 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-white" title="Redo">
+          <button onClick={redo} className="p-2 rounded hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)]" title="Redo">
             <ArrowUturnRightIcon className="w-5 h-5" />
           </button>
           <hr className="border-[var(--border)]" />
           <button onClick={clearCanvas} className="p-2 rounded text-bad hover:bg-bad/10" title="Clear Canvas">
             <TrashIcon className="w-5 h-5" />
           </button>
-          <button onClick={downloadCanvas} className="p-2 rounded text-[var(--text-muted)] hover:text-white hover:bg-[var(--card-hover)]" title="Download Canvas">
+          <button onClick={downloadCanvas} className="p-2 rounded text-[var(--text-muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]" title="Download Canvas">
             <ArrowPathIcon className="w-5 h-5" />
           </button>
-          <button onClick={toggleFullscreen} className="p-2 rounded text-[var(--text-muted)] hover:text-white hover:bg-[var(--card-hover)]" title="Exit Fullscreen">
+          <button onClick={toggleFullscreen} className="p-2 rounded text-[var(--text-muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]" title="Exit Fullscreen">
             <XMarkIcon className="w-5 h-5" />
           </button>
         </div>

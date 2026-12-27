@@ -39,6 +39,8 @@ import LogTextarea from "@/components/LogTextarea";
 import RowPager from "@/components/RowPager";
 import Overlay from '@/components/Overlay';
 import { FileCog } from 'lucide-react';
+import Link from 'next/link';
+import { TOOLS } from '@/lib/tools';
 import Workspace, { EmptyState } from '@/components/Workspace';
 import DropArea from '@/components/DropArea';
 import MessagePreview from '@/components/MessagePreview';
@@ -98,6 +100,14 @@ function evaluateFQL(lineContent, query, delimiter = "|") {
 }
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
+
+const START_HINTS = {
+  '/latency': 'Find slow messages',
+  '/twin': 'Learn why orders are rejected',
+  '/security-auditor': 'Grade a log and fix it',
+  '/payload-generator': 'Build any FIX message',
+};
+const START_TOOLS = TOOLS.filter((t) => START_HINTS[t.href]).map((t) => ({ ...t, hint: START_HINTS[t.href] }));
 
 export default function LogsProcessorPage() {
   const [files, setFiles] = useState([]);
@@ -1117,7 +1127,7 @@ export default function LogsProcessorPage() {
           </div>
         )}
 
-        <div className="space-y-6 relative pl-4 border-l border-[var(--border)]  ml-2 py-2">
+        <div className="space-y-6 relative pl-4 border-l border-[var(--border)] ml-2 py-2">
           {paginatedMsgs.map((msg, index) => {
             const isCurrent = msg.id === selectedLineInfo.id;
             const msgType = msg.validation?.msgTypeName || "Message";
@@ -1169,7 +1179,7 @@ export default function LogsProcessorPage() {
               if (lowerStatus.includes('new') || lowerStatus === '0' || lowerStatus === 'a') {
                 statusColor = "var(--primary)";
               } else if (lowerStatus.includes('partial') || lowerStatus === '1' || lowerStatus === 'b') {
-                statusColor = "#60a5fa";
+                statusColor = "var(--shade-2)";
               } else if (lowerStatus.includes('fill') || lowerStatus === '2') {
                 statusColor = "var(--ok)";
               } else if (
@@ -1234,7 +1244,7 @@ export default function LogsProcessorPage() {
                   }}
                 >
                   <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                    <span className="font-extrabold uppercase" style={{ color: isCurrent ? 'var(--primary)' : 'var(--foreground)' }}>
+                    <span className="font-extrabold " style={{ color: isCurrent ? 'var(--primary)' : 'var(--foreground)' }}>
                       {msgType} ({msg.msgType})
                     </span>
                     {latencyStr && (
@@ -1272,7 +1282,7 @@ export default function LogsProcessorPage() {
                       </>
                     )}
                   </div>
-                <div className="text-xs font-mono text-[var(--text-muted)]  flex justify-between items-center pt-1 border-t border-[var(--border)]">
+                <div className="text-xs font-mono text-[var(--text-muted)] flex justify-between items-center pt-1 border-t border-[var(--border)]">
                   <span className="truncate max-w-[150px]">
                     {(() => {
                       if (msg.validation?.tags?.['70']) {
@@ -2017,19 +2027,19 @@ export default function LogsProcessorPage() {
           {(selectedLineInfo.clOrdID || selectedLineInfo.validation?.tags?.['37'] || selectedLineInfo.validation?.tags?.['70'] || selectedLineInfo.validation?.tags?.['72'] || selectedLineInfo.validation?.tags?.['23'] || selectedLineInfo.validation?.tags?.['26']) && (
             <div className="flex border-b border-[var(--border)] shrink-0 bg-[var(--background)]">
               <button
-                className={`flex-1 py-3 text-xs sm:text-xs font-semibold font-mono border-b-2 transition-all ${inspectorTab === 'details' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
+                className={`flex-1 py-3 text-xs sm:text-xs font-semibold border-b-2 transition-all ${inspectorTab === 'details' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
                 onClick={() => setInspectorTab('details')}
               >
                 Details
               </button>
               <button
-                className={`flex-1 py-3 text-xs sm:text-xs font-semibold font-mono border-b-2 transition-all ${inspectorTab === 'lifecycle' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
+                className={`flex-1 py-3 text-xs sm:text-xs font-semibold border-b-2 transition-all ${inspectorTab === 'lifecycle' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
                 onClick={() => setInspectorTab('lifecycle')}
               >
                 Timeline
               </button>
               <button
-                className={`flex-1 py-3 text-xs sm:text-xs font-semibold font-mono border-b-2 transition-all ${inspectorTab === 'sequence' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
+                className={`flex-1 py-3 text-xs sm:text-xs font-semibold border-b-2 transition-all ${inspectorTab === 'sequence' ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'}`}
                 onClick={() => setInspectorTab('sequence')}
               >
                 Sequence Flow
@@ -2290,7 +2300,16 @@ export default function LogsProcessorPage() {
       onCloseRight={() => setSelectedLineInfo(null)}
     >
 
-      {!isProcessed && <EmptyState icon={FileCog} title={isProcessing || isRestoring ? 'Reading messages…' : 'Load a log to begin'}>Messages are checked and put in order. Click one to see its fields, its order and the message flow.</EmptyState>}
+      {!isProcessed && <EmptyState preview icon={FileCog} title={isProcessing || isRestoring ? 'Reading messages…' : 'Load a log to begin'}>Messages are checked and put in order. Click one to see its fields, its order and the message flow.
+        <span className="mt-6 grid gap-2 text-left sm:grid-cols-2">
+          {START_TOOLS.map(({ href, label, icon: Icon, hint }) => (
+            <Link key={href} href={href} className="flex items-center gap-3 rounded-2xl border border-[var(--border)] px-3.5 py-3 text-[var(--foreground)] hover:bg-[var(--card-hover)]">
+              <Icon className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+              <span className="min-w-0"><span className="block truncate text-sm font-medium">{label}</span><span className="block truncate text-xs text-[var(--text-muted)]">{hint}</span></span>
+            </Link>
+          ))}
+        </span>
+      </EmptyState>}
 
       {isProcessed && (
         <>
@@ -2483,7 +2502,7 @@ export default function LogsProcessorPage() {
                       <p className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>
                         No log files uploaded yet
                       </p>
-                      <p className="text-xs mt-1 text-center max-w-xs" style={{ color: 'var(--text-faint)' }}>
+                      <p className="text-xs mt-1 text-center max-w-xs" style={{ color: 'var(--text-muted)' }}>
                         Drag and drop a FIX trading session log or paste raw messages in the panel on the left.
                       </p>
                     </div>
@@ -2547,7 +2566,7 @@ function ClOrdIdChainModal({ isOpen, onClose, chain: sessionsData }) {
       >
         <div className="px-6 py-4 flex items-center justify-between border-b" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--foreground)]">Order ID Transitions</h3>
+            <h3 className="text-sm font-bold text-[var(--foreground)]">Order ID Transitions</h3>
             <p className="text-xs text-[var(--text-muted)] font-mono mt-0.5">Segregated by trading session</p>
           </div>
           <button
@@ -2594,7 +2613,7 @@ function ClOrdIdChainModal({ isOpen, onClose, chain: sessionsData }) {
                           />
                           <div className="space-y-1">
                             <div className="flex items-center justify-between text-xs font-mono">
-                              <span className="font-extrabold uppercase text-[var(--primary)]">{step.msgTypeName} ({step.msgType})</span>
+                              <span className="font-extrabold text-[var(--primary)]">{step.msgTypeName} ({step.msgType})</span>
                               <span style={{ color: 'var(--text-muted)' }}>Seq: {step.seq}</span>
                             </div>
                             <div className="text-xs font-mono p-2.5 rounded-lg border space-y-1" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>

@@ -1043,7 +1043,7 @@ export default function AirSharePage() {
                   {/* Staged Files List */}
                   {stagedFiles.length > 0 && (
                     <div className="space-y-2">
-                      <div className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Queued Files ({stagedFiles.length})</div>
+                      <div className="text-xs font-bold " style={{ color: "var(--text-muted)" }}>Queued Files ({stagedFiles.length})</div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {stagedFiles.map((file, idx) => (
                           <div key={file.id} className="p-3 rounded-xl border flex items-center justify-between gap-3" style={{ background: "var(--background)", borderColor: "var(--border)" }}>
@@ -1102,7 +1102,7 @@ export default function AirSharePage() {
       leftTitle="Payload"
     >
 
-      {stage === 1 && <EmptyState icon={Shredder} title="Share a file or text">Add it on the left, or join a room with its PIN. Shared items appear here.</EmptyState>}
+      {stage === 1 && <EmptyState preview icon={Shredder} title="Share a file or text">Add it on the left, or join a room with its PIN. Shared items appear here.</EmptyState>}
 
       {stage === 2 && (
         <div className="p-6 rounded-xl border space-y-6 animate-fadeIn" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
@@ -1135,7 +1135,7 @@ export default function AirSharePage() {
 
             {/* Payload Preview */}
             <div className="space-y-2">
-              <div className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Payload Summary</div>
+              <div className="text-xs font-bold " style={{ color: "var(--text-muted)" }}>Payload Summary</div>
               {inputMode === "paste" ? (
                 <div className="p-4 rounded-xl border font-mono text-xs break-all max-h-32 overflow-y-auto fx-custom-scroll" style={{ background: "var(--background)", borderColor: "var(--border)", color: "var(--foreground)" }}>
                   {autoSanitize ? sanitizeText(payloadText) : payloadText}
@@ -1180,7 +1180,7 @@ export default function AirSharePage() {
           
           <div className="flex flex-row sm:items-center justify-between gap-3 px-1">
             <div className="flex items-center gap-2">
-              <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2" style={{ color: "var(--text-muted)" }}>
+              <h2 className="text-xs font-bold flex items-center gap-2" style={{ color: "var(--text-muted)" }}>
                 <CheckCircle2 className="h-4 w-4" style={{ color: "var(--primary)" }} /> Active Payload Stream ({sharedItems.length})
               </h2>
               <button
@@ -1317,7 +1317,7 @@ export default function AirSharePage() {
                                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-ok opacity-75"></span>
                                       <span className="relative inline-flex rounded-full h-2 w-2 bg-ok"></span>
                                     </span>
-                                    <span className="font-semibold uppercase tracking-wider text-xs" style={{ color: "var(--primary)" }}>
+                                    <span className="font-semibold text-xs" style={{ color: "var(--primary)" }}>
                                       {p2pTransfer.status === "connecting" ? "Connecting..." : "Handshaking..."}
                                     </span>
                                   </>
@@ -1592,7 +1592,7 @@ export default function AirSharePage() {
               {p2pTransfer.speed && p2pTransfer.status === "transferring" && ` • ${p2pTransfer.speed} (${p2pTransfer.eta})`}
             </span>
             <span
-              className="font-mono font-bold px-1.5 py-0.2 rounded border uppercase text-xs"
+              className=" font-bold px-1.5 py-0.2 rounded border text-xs"
               style={{
                 background:
                   p2pTransfer.status === "completed"
@@ -1671,8 +1671,8 @@ export default function AirSharePage() {
               <button
                 onClick={() => setInputMode("paste")}
                 className={`flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                  inputMode === "paste" ? "bg-card shadow-sm" : ""
-                }`}
+ inputMode === "paste" ? "bg-card shadow-sm" : ""
+ }`}
                 style={{
                   color: inputMode === "paste" ? "var(--primary)" : "var(--text-muted)",
                   background: inputMode === "paste" ? "var(--card)" : "transparent"
@@ -1683,8 +1683,8 @@ export default function AirSharePage() {
               <button
                 onClick={() => setInputMode("file")}
                 className={`flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                  inputMode === "file" ? "bg-card shadow-sm" : ""
-                }`}
+ inputMode === "file" ? "bg-card shadow-sm" : ""
+ }`}
                 style={{
                   color: inputMode === "file" ? "var(--primary)" : "var(--text-muted)",
                   background: inputMode === "file" ? "var(--card)" : "transparent"

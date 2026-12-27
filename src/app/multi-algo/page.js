@@ -785,7 +785,7 @@ export default function MultiAlgoStudio() {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono font-bold text-xs" style={{ color: 'var(--foreground)' }}>{item.symbol}</span>
-                          <span className="text-xs font-mono font-bold px-1 py-0.2 rounded bg-[var(--card-hover)] text-[var(--text-muted)] uppercase">
+                          <span className="text-xs font-bold px-1 py-0.2 rounded bg-[var(--card-hover)] text-[var(--text-muted)] ">
                             {item.type}
                           </span>
                         </div>
@@ -811,9 +811,9 @@ export default function MultiAlgoStudio() {
                     <span className="font-bold">{sym}</span>
                     {analyzedResults[sym]?.signals?.sentiment && (
                       <span className={`text-xs px-1.5 py-0.5 rounded font-bold ${
-                        (analyzedResults[sym].signals.sentiment || '').includes('BUY') ? 'bg-ok/10 text-ok' :
-                        (analyzedResults[sym].signals.sentiment || '').includes('SELL') ? 'bg-bad/10 text-bad' : 'bg-[var(--card-hover)] text-[var(--text-muted)]'
-                      }`}>
+ (analyzedResults[sym].signals.sentiment || '').includes('BUY') ? 'bg-ok/10 text-ok' :
+ (analyzedResults[sym].signals.sentiment || '').includes('SELL') ? 'bg-bad/10 text-bad' : 'bg-[var(--card-hover)] text-[var(--text-muted)]'
+ }`}>
                         {analyzedResults[sym].signals.sentiment}
                       </span>
                     )}
@@ -918,7 +918,7 @@ export default function MultiAlgoStudio() {
               {/* SMA lengths */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">SMA Short</label>
+                  <label className="text-xs font-bold text-[var(--text-muted)] block">SMA Short</label>
                   <input
                     type="number"
                     min="5"
@@ -930,7 +930,7 @@ export default function MultiAlgoStudio() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">SMA Long</label>
+                  <label className="text-xs font-bold text-[var(--text-muted)] block">SMA Long</label>
                   <input
                     type="number"
                     min="25"
@@ -1089,12 +1089,12 @@ export default function MultiAlgoStudio() {
                         </td>
                         <td className="text-center">
                           <span className={`px-2 py-0.5 rounded font-mono font-bold text-xs ${
-                            sig.sentiment === 'STRONG BUY' ? 'bg-ok text-[var(--background)]' :
-                            sig.sentiment === 'BUY' ? 'bg-ok/10 text-ok border border-ok/30' :
-                            sig.sentiment === 'STRONG SELL' ? 'bg-bad text-[var(--background)]' :
-                            sig.sentiment === 'SELL' ? 'bg-bad/10 text-bad border border-bad/30' :
-                            'bg-[var(--card-hover)] text-[var(--text-muted)]'
-                          }`}>
+ sig.sentiment === 'STRONG BUY' ? 'bg-ok text-[var(--background)]' :
+ sig.sentiment === 'BUY' ? 'bg-ok/10 text-ok border border-ok/30' :
+ sig.sentiment === 'STRONG SELL' ? 'bg-bad text-[var(--background)]' :
+ sig.sentiment === 'SELL' ? 'bg-bad/10 text-bad border border-bad/30' :
+ 'bg-[var(--card-hover)] text-[var(--text-muted)]'
+ }`}>
                             {sig.tooShort ? 'TOO LITTLE DATA' : sig.sentiment || 'HOLD'}
                           </span>
                         </td>
@@ -1140,31 +1140,31 @@ export default function MultiAlgoStudio() {
                 <div className="fx-tab-group flex items-center overflow-x-auto max-w-full pb-1 scrollbar-none shrink-0">
                   <button
                     onClick={() => setChartViewMode('price')}
-                    className={`fx-tab text-xs font-bold uppercase tracking-wider shrink-0${chartMode === 'price' ? ' active' : ''}`}
+                    className={`fx-tab text-xs font-bold shrink-0${chartMode === 'price' ? ' active' : ''}`}
                   >
                     Overlay Price
                   </button>
                   <button
                     onClick={() => setChartViewMode('rsi')}
-                    className={`fx-tab text-xs font-bold uppercase tracking-wider shrink-0${chartMode === 'rsi' ? ' active' : ''}`}
+                    className={`fx-tab text-xs font-bold shrink-0${chartMode === 'rsi' ? ' active' : ''}`}
                   >
                     RSI Wave
                   </button>
                   <button
                     onClick={() => setChartViewMode('macd')}
-                    className={`fx-tab text-xs font-bold uppercase tracking-wider shrink-0${chartMode === 'macd' ? ' active' : ''}`}
+                    className={`fx-tab text-xs font-bold shrink-0${chartMode === 'macd' ? ' active' : ''}`}
                   >
                     MACD Bars
                   </button>
                   <button
                     onClick={() => setChartViewMode('backtest')}
-                    className={`fx-tab text-xs font-bold uppercase tracking-wider shrink-0${chartMode === 'backtest' ? ' active' : ''}`}
+                    className={`fx-tab text-xs font-bold shrink-0${chartMode === 'backtest' ? ' active' : ''}`}
                   >
                     Backtest Report
                   </button>
                   <button
                     onClick={() => setChartViewMode('unseen')}
-                    className={`fx-tab text-xs font-bold uppercase tracking-wider shrink-0${chartMode === 'unseen' ? ' active' : ''}`}
+                    className={`fx-tab text-xs font-bold shrink-0${chartMode === 'unseen' ? ' active' : ''}`}
                   >
                     Unseen data
                   </button>
@@ -1178,25 +1178,25 @@ export default function MultiAlgoStudio() {
                 <div className="space-y-5 animate-in fade-in duration-150">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] text-center">
-                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Total Simulated Trades</div>
+                      <div className="text-xs font-bold text-[var(--text-muted)] mb-1">Total Simulated Trades</div>
                       <div className="text-lg font-mono font-bold" style={{ color: 'var(--foreground)' }}>
                         {selectedDetails.backtest?.totalTrades || 0}
                       </div>
                     </div>
                     <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] text-center">
-                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Win Rate</div>
+                      <div className="text-xs font-bold text-[var(--text-muted)] mb-1">Win Rate</div>
                       <div className="text-lg font-mono font-bold text-ok">
                         {selectedDetails.backtest?.winRate || 0}%
                       </div>
                     </div>
                     <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] text-center">
-                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Profit Factor</div>
-                      <div className="text-lg font-mono font-bold text-blue-400">
+                      <div className="text-xs font-bold text-[var(--text-muted)] mb-1">Profit Factor</div>
+                      <div className="text-lg font-mono font-bold text-[var(--primary)]">
                         {selectedDetails.backtest?.profitFactor === Infinity ? 'No losses' : selectedDetails.backtest?.profitFactor || 0}
                       </div>
                     </div>
                     <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] text-center">
-                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Net Profit / Loss</div>
+                      <div className="text-xs font-bold text-[var(--text-muted)] mb-1">Net Profit / Loss</div>
                       <div className={`text-lg font-mono font-bold ${(selectedDetails.backtest?.netProfit || 0) >= 0 ? 'text-ok' : 'text-bad'}`}>
                         {(selectedDetails.backtest?.netProfit || 0) >= 0 ? '+' : ''}${(selectedDetails.backtest?.netProfit || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                       </div>
@@ -1248,10 +1248,10 @@ export default function MultiAlgoStudio() {
                                 </td>
                                 <td>
                                   <span className={`px-1.5 py-0.2 rounded text-xs font-bold ${
-                                    t.reason === 'Take Profit' ? 'bg-ok/10 text-ok' :
-                                    t.reason === 'Stop Loss' ? 'bg-bad/10 text-bad' :
-                                    'bg-[var(--card-hover)] text-[var(--text-muted)]'
-                                  }`}>
+ t.reason === 'Take Profit' ? 'bg-ok/10 text-ok' :
+ t.reason === 'Stop Loss' ? 'bg-bad/10 text-bad' :
+ 'bg-[var(--card-hover)] text-[var(--text-muted)]'
+ }`}>
                                     {t.reason}
                                   </span>
                                 </td>
@@ -1346,8 +1346,8 @@ export default function MultiAlgoStudio() {
                           {config.activeAlgos.bb && chartProps.bbArea && (
                             <>
                               <polygon points={chartProps.bbArea} fill="url(#bbShadedGradient)" />
-                              <polyline points={chartProps.bbUpperPoints} fill="none" stroke="rgba(59,130,246,0.3)" strokeWidth="1" strokeDasharray="3,3" />
-                              <polyline points={chartProps.bbLowerPoints} fill="none" stroke="rgba(59,130,246,0.3)" strokeWidth="1" strokeDasharray="3,3" />
+                              <polyline points={chartProps.bbUpperPoints} fill="none" stroke="var(--shade-4)" strokeWidth="1" strokeDasharray="3,3" />
+                              <polyline points={chartProps.bbLowerPoints} fill="none" stroke="var(--shade-4)" strokeWidth="1" strokeDasharray="3,3" />
                             </>
                           )}
 
@@ -1356,7 +1356,7 @@ export default function MultiAlgoStudio() {
                             <polyline points={chartProps.smaShortPoints} fill="none" stroke="var(--warn)" strokeWidth="1.2" className="opacity-80" />
                           )}
                           {config.activeAlgos.sma && chartProps.smaLongPoints && (
-                            <polyline points={chartProps.smaLongPoints} fill="none" stroke="#60a5fa" strokeWidth="1.2" className="opacity-80" />
+                            <polyline points={chartProps.smaLongPoints} fill="none" stroke="var(--shade-3)" strokeWidth="1.2" className="opacity-80" />
                           )}
 
                           {/* Suggested plan targets overlays */}
@@ -1368,8 +1368,8 @@ export default function MultiAlgoStudio() {
                                 y={Math.min(chartProps.getY(selectedDetails.signals.recommendation.entryMin), chartProps.getY(selectedDetails.signals.recommendation.entryMax))}
                                 width={chartProps.plotWidth}
                                 height={Math.abs(chartProps.getY(selectedDetails.signals.recommendation.entryMin) - chartProps.getY(selectedDetails.signals.recommendation.entryMax))}
-                                fill="rgba(96,165,250,0.06)"
-                                stroke="rgba(96,165,250,0.3)"
+                                fill="var(--primary-faint)"
+                                stroke="var(--primary-border)"
                                 strokeWidth="0.8"
                                 strokeDasharray="3,3"
                               />
@@ -1490,14 +1490,14 @@ export default function MultiAlgoStudio() {
                               y={bar.y}
                               width={bar.w}
                               height={bar.h}
-                              fill={bar.positive ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.45)'}
+                              fill={bar.positive ? 'var(--shade-2)' : 'var(--shade-4)'}
                               stroke={bar.positive ? 'var(--ok)' : 'var(--bad)'}
                               strokeWidth="0.5"
                             />
                           ))}
                           {/* MACD and Signal lines */}
                           {chartProps.macdPoints && (
-                            <polyline points={chartProps.macdPoints} fill="none" stroke="#60a5fa" strokeWidth="1.5" />
+                            <polyline points={chartProps.macdPoints} fill="none" stroke="var(--shade-3)" strokeWidth="1.5" />
                           )}
                           {chartProps.signalPoints && (
                             <polyline points={chartProps.signalPoints} fill="none" stroke="var(--warn)" strokeWidth="1.5" />
@@ -1564,7 +1564,7 @@ export default function MultiAlgoStudio() {
                               </div>
                             )}
                             {config.activeAlgos.bb && selectedDetails.signals?.historyArrays?.bb && (
-                              <div className="flex justify-between gap-4 text-blue-400">
+                              <div className="flex justify-between gap-4 text-[var(--primary)]">
                                 <span>BB bands (L/U):</span>
                                 <span>
                                   {selectedDetails.signals.historyArrays.bb.lower[hoverIndex]
@@ -1589,7 +1589,7 @@ export default function MultiAlgoStudio() {
 
                         {chartMode === 'macd' && selectedDetails.signals?.historyArrays?.macd && (
                           <>
-                            <div className="flex justify-between gap-4 text-blue-400">
+                            <div className="flex justify-between gap-4 text-[var(--primary)]">
                               <span>MACD:</span>
                               <span>
                                 {selectedDetails.signals.historyArrays.macd.macdLine[hoverIndex]
@@ -1623,19 +1623,19 @@ export default function MultiAlgoStudio() {
                   
                   <div className="grid grid-cols-3 gap-4 text-center">
                     <div className="p-3.5 rounded-lg bg-[var(--background)]">
-                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Recommended Entry</div>
+                      <div className="text-xs font-bold text-[var(--text-muted)] mb-1">Recommended Entry</div>
                       <div className="text-xs font-mono font-bold text-[var(--foreground)]">
                         ${selectedDetails?.signals?.recommendation?.entryMin || 0} - ${selectedDetails?.signals?.recommendation?.entryMax || 0}
                       </div>
                     </div>
                     <div className="p-3.5 rounded-lg bg-[var(--background)]">
-                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Stop Loss</div>
+                      <div className="text-xs font-bold text-[var(--text-muted)] mb-1">Stop Loss</div>
                       <div className="text-xs font-mono font-bold text-bad">
                         ${selectedDetails?.signals?.recommendation?.sl || 0}
                       </div>
                     </div>
                     <div className="p-3.5 rounded-lg bg-[var(--background)]">
-                      <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Take Profit Target</div>
+                      <div className="text-xs font-bold text-[var(--text-muted)] mb-1">Take Profit Target</div>
                       <div className="text-xs font-mono font-bold text-ok">
                         ${selectedDetails?.signals?.recommendation?.tp || 0}
                       </div>
@@ -1646,7 +1646,7 @@ export default function MultiAlgoStudio() {
                 {/* FIX Trade Dispatch Assistant box */}
                 <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] flex flex-col justify-between gap-3">
                   <div>
-                    <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider block mb-1">FIX Execution Assistant</span>
+                    <span className="text-xs font-bold text-[var(--primary)] block mb-1">FIX Execution Assistant</span>
                     <p className="text-xs text-[var(--text-muted)] leading-tight">
                       Convert signal parameters into a valid FIX 35=D wire payload ready to copy or dispatch.
                     </p>
@@ -1681,7 +1681,7 @@ export default function MultiAlgoStudio() {
               <div className="flex items-center gap-2">
                 <Briefcase className="h-5 w-5 text-[var(--primary)]" />
                 <div>
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)] font-mono">
+                  <h2 className="text-xs font-bold text-[var(--foreground)] ">
                     Real Portfolio &amp; Execution Ledger (35=8 Fills)
                   </h2>
                   <p className="text-xs text-[var(--text-muted)]">
@@ -1692,17 +1692,17 @@ export default function MultiAlgoStudio() {
 
               <div className="flex items-center gap-2 text-xs font-mono">
                 <div className="px-3 py-1.5 rounded-lg border bg-[var(--background)]" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span className="text-xs text-[var(--text-muted)] block uppercase font-bold">Total Portfolio Value</span>
+                  <span className="text-xs text-[var(--text-muted)] block font-bold">Total Portfolio Value</span>
                   <span className="text-sm font-bold text-[var(--foreground)]">${(portfolioData?.totalPortfolioValue || 0).toFixed(2)}</span>
                 </div>
                 <div className="px-3 py-1.5 rounded-lg border bg-[var(--background)]" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span className="text-xs text-[var(--text-muted)] block uppercase font-bold">Unrealized MTM PnL</span>
+                  <span className="text-xs text-[var(--text-muted)] block font-bold">Unrealized MTM PnL</span>
                   <span className={`text-sm font-bold ${(portfolioData?.totalUnrealizedPnL || 0) >= 0 ? 'text-ok' : 'text-bad'}`}>
                     {(portfolioData?.totalUnrealizedPnL || 0) >= 0 ? '+' : ''}${(portfolioData?.totalUnrealizedPnL || 0).toFixed(2)}
                   </span>
                 </div>
                 <div className="px-3 py-1.5 rounded-lg border bg-[var(--background)]" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span className="text-xs text-[var(--text-muted)] block uppercase font-bold">Realized PnL</span>
+                  <span className="text-xs text-[var(--text-muted)] block font-bold">Realized PnL</span>
                   <span className={`text-sm font-bold ${(portfolioData?.totalRealizedPnL || 0) >= 0 ? 'text-ok' : 'text-bad'}`}>
                     {(portfolioData?.totalRealizedPnL || 0) >= 0 ? '+' : ''}${(portfolioData?.totalRealizedPnL || 0).toFixed(2)}
                   </span>
@@ -1710,7 +1710,7 @@ export default function MultiAlgoStudio() {
                 {portfolioExecutions.length > 0 && (
                   <button
                     onClick={handleClearPortfolio}
-                    className="text-xs font-mono font-bold hover:underline cursor-pointer text-bad p-1.5 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)]">
+                    className="text-xs font-bold hover:underline cursor-pointer text-bad p-1.5 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)]">
                     <Trash2 className="h-4 w-4" />
                  </button>
                 )}
@@ -1720,7 +1720,7 @@ export default function MultiAlgoStudio() {
             {/* Active Positions Table */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold font-mono uppercase text-[var(--foreground)]">Active Net Positions</span>
+                <span className="text-xs font-bold text-[var(--foreground)]">Active Net Positions</span>
                 <span className="text-xs font-mono text-[var(--text-muted)]">{(portfolioData?.positions || []).length} Active Assets</span>
               </div>
 
@@ -1771,7 +1771,7 @@ export default function MultiAlgoStudio() {
 
             {/* Ingest Raw FIX Execution Reports Box */}
             <div className="pt-2 space-y-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-              <span className="text-xs font-mono font-bold uppercase text-[var(--text-muted)]">Import Raw FIX Execution Reports (35=8)</span>
+              <span className="text-xs font-bold text-[var(--text-muted)]">Import Raw FIX Execution Reports (35=8)</span>
               <div className="flex gap-2">
                 <textarea
                   rows={2}
@@ -1810,7 +1810,7 @@ export default function MultiAlgoStudio() {
                   <Send className="h-4.5 w-4.5 text-[var(--primary)]" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold font-mono text-[var(--foreground)] uppercase">
+                  <h3 className="text-sm font-bold text-[var(--foreground)] ">
                     FIX Trade Execution Assistant — {assistantOrderParams.symbol}
                   </h3>
                   <p className="text-xs text-[var(--text-muted)]">Configure order parameters to generate valid FIX 35=D wire payload.</p>
@@ -1825,7 +1825,7 @@ export default function MultiAlgoStudio() {
             <div className="p-6 overflow-y-auto space-y-5">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="text-xs font-mono font-bold text-[var(--text-muted)] uppercase">Symbol (55)</label>
+                  <label className="text-xs font-bold text-[var(--text-muted)] ">Symbol (55)</label>
                   <input
                     type="text"
                     value={assistantOrderParams.symbol}
@@ -1836,7 +1836,7 @@ export default function MultiAlgoStudio() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-mono font-bold text-[var(--text-muted)] uppercase">Side (54)</label>
+                  <label className="text-xs font-bold text-[var(--text-muted)] ">Side (54)</label>
                   <select
                     value={assistantOrderParams.side}
                     onChange={e => setAssistantOrderParams(prev => ({ ...prev, side: e.target.value }))}
@@ -1849,7 +1849,7 @@ export default function MultiAlgoStudio() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-mono font-bold text-[var(--text-muted)] uppercase">Order Qty (38)</label>
+                  <label className="text-xs font-bold text-[var(--text-muted)] ">Order Qty (38)</label>
                   <input
                     type="number"
                     value={assistantOrderParams.qty}
@@ -1860,7 +1860,7 @@ export default function MultiAlgoStudio() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-mono font-bold text-[var(--text-muted)] uppercase">Price (44)</label>
+                  <label className="text-xs font-bold text-[var(--text-muted)] ">Price (44)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -1872,7 +1872,7 @@ export default function MultiAlgoStudio() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-mono font-bold text-[var(--text-muted)] uppercase">OrdType (40)</label>
+                  <label className="text-xs font-bold text-[var(--text-muted)] ">OrdType (40)</label>
                   <select
                     value={assistantOrderParams.ordType}
                     onChange={e => setAssistantOrderParams(prev => ({ ...prev, ordType: e.target.value }))}
@@ -1886,7 +1886,7 @@ export default function MultiAlgoStudio() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-mono font-bold text-[var(--text-muted)] uppercase">ClOrdID (11)</label>
+                  <label className="text-xs font-bold text-[var(--text-muted)] ">ClOrdID (11)</label>
                   <input
                     type="text"
                     value={assistantOrderParams.clOrdId}
@@ -1910,7 +1910,7 @@ export default function MultiAlgoStudio() {
                 return (
                   <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase">Generated FIX Payload (35=D NewOrderSingle)</span>
+                      <span className="text-xs font-bold text-[var(--primary)] ">Generated FIX Payload (35=D NewOrderSingle)</span>
                       <span className="text-xs font-mono text-[var(--text-muted)]">BodyLength: {generated.bodyLength} | CheckSum: {generated.checksum}</span>
                     </div>
                     <div className="p-3 rounded-xl border bg-[var(--background)] font-mono text-xs text-ok break-all select-all shadow-inner">
@@ -1963,7 +1963,7 @@ export default function MultiAlgoStudio() {
             <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2 text-[var(--primary)]">
                 <Info className="h-5 w-5" />
-                <h3 className="text-sm font-bold uppercase tracking-wider font-mono">Multi-Algo Studio Guide</h3>
+                <h3 className="text-sm font-bold ">Multi-Algo Studio Guide</h3>
               </div>
               <button
                 onClick={() => setInfoModalOpen(false)}
@@ -1979,7 +1979,7 @@ export default function MultiAlgoStudio() {
               </p>
 
               <div className="space-y-2">
-                <p className="font-bold border-b border-[var(--border)] pb-1 uppercase tracking-wider font-mono text-[var(--text-muted)]">Supported Indicators</p>
+                <p className="font-bold border-b border-[var(--border)] pb-1 text-[var(--text-muted)]">Supported Indicators</p>
                 <ul className="list-disc pl-5 space-y-2">
                   <li>
                     <span className="font-bold text-[var(--primary)]">SMA Cross Crossover</span>: Golden Cross (when short SMA crosses above long SMA) triggers buy; Death Cross (short crosses below long) triggers sell.
@@ -1997,7 +1997,7 @@ export default function MultiAlgoStudio() {
               </div>
 
               <div className="space-y-2">
-                <p className="font-bold border-b border-[var(--border)] pb-1 uppercase tracking-wider font-mono text-[var(--text-muted)]">Trade Target Calculations</p>
+                <p className="font-bold border-b border-[var(--border)] pb-1 text-[var(--text-muted)]">Trade Target Calculations</p>
                 <ul className="list-disc pl-5 space-y-1.5">
                   <li>
                     **Suggested Entry**: Clamped within a 0.2% variance of the current market price.
@@ -2012,7 +2012,7 @@ export default function MultiAlgoStudio() {
               </div>
 
               <div className="space-y-2">
-                <p className="font-bold border-b border-[var(--border)] pb-1 uppercase tracking-wider font-mono text-[var(--text-muted)]">Consensus &amp; Paper Portfolios</p>
+                <p className="font-bold border-b border-[var(--border)] pb-1 text-[var(--text-muted)]">Consensus &amp; Paper Portfolios</p>
                 <p>
                   The aggregate **Sentiment** requires agreement among active indicators. If a symbol yields a signal, you can enter a simulated trade into the portfolio ledger to track unrealized gains and closed trade metrics.
                 </p>

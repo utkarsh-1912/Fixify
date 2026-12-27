@@ -37,7 +37,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
   };
 
   const title = errorType === 'checksum' ? 'Checksum Errors Diagnostic Report' : 'Body Length Errors Diagnostic Report';
-  const color = errorType === 'checksum' ? '#f87171' : '#fb923c';
+  const color = errorType === 'checksum' ? 'var(--bad)' : 'var(--shade-2)';
 
   return (
     <Overlay onClose={onClose} className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -88,7 +88,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                       <div className="flex items-center gap-2">
-                        <span className="font-extrabold uppercase px-1.5 py-0.5 rounded" style={{ background: `${color}15`, color }}>
+                        <span className="font-extrabold px-1.5 py-0.5 rounded" style={{ background: `${color}15`, color }}>
                           {line.validation?.msgTypeName || 'Unknown'} (35={line.msgType || '?'})
                         </span>
                         <span className="text-[var(--text-muted)]">
@@ -114,7 +114,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
                         </button>
                         <button
                           onClick={() => onInspect(line)}
-                          className="px-2 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)] hover:text-white transition-all flex items-center gap-1 select-none font-bold"
+                          className="px-2 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)] hover:text-[var(--foreground)] transition-all flex items-center gap-1 select-none font-bold"
                           style={{ borderColor: 'var(--primary-border)' }}
                         >
                           <Eye className="h-3 w-3" />
@@ -125,7 +125,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
 
                     {/* Error Messages */}
                     <div className="bg-bad/10 border border-bad/30 rounded-lg p-3 space-y-1">
-                      <p className="text-xs font-bold text-bad font-mono uppercase tracking-wider">Validation Errors</p>
+                      <p className="text-xs font-bold text-bad ">Validation Errors</p>
                       <ul className="text-xs space-y-1 font-mono text-bad">
                         {line.validation.errors
                           .filter(err => {
@@ -144,7 +144,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
 
                     {/* Raw FIX Message */}
                     <div className="space-y-1">
-                      <p className="text-xs font-bold text-[var(--text-muted)] font-mono uppercase tracking-wider">Raw Payload</p>
+                      <p className="text-xs font-bold text-[var(--text-muted)] ">Raw Payload</p>
                       <div className="p-3 rounded-lg text-xs break-all font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--text-muted)] max-h-16 overflow-y-auto">
                         {line.content}
                       </div>
@@ -164,7 +164,7 @@ export default function ErrorAnalyticsModal({ errorType, files, isOpen, onClose,
         >
           <button
             onClick={onClose}
-            className="fx-btn-secondary font-mono"
+            className="fx-btn-secondary "
           >
             Close Report
           </button>

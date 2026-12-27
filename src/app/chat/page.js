@@ -178,7 +178,7 @@ export default function ChatLobbyPage() {
 
             {activeRooms.length > 0 && (
               <div className="space-y-2.5 pt-4 border-t border-[var(--border)]">
-                <p className="text-xs uppercase font-bold tracking-wider font-mono text-[var(--text-muted)]">
+                <p className="text-xs font-bold text-[var(--text-muted)]">
                   Or join an active channel
                 </p>
                 <div className="flex flex-wrap gap-1.5">

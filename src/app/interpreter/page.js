@@ -18,7 +18,7 @@ import {
   Bot,
   Zap,
   CloudLightning,
-  Globe2,
+  Globe2, BookText, CircleAlert, ListChecks, ScanLine
 } from 'lucide-react';
 import { validateFIXMessage } from "@/lib/fixParser";
 import TagDetailsModal from "@/components/TagDetailsModal";
@@ -26,6 +26,13 @@ import SohVisualizer from "@/components/SohVisualizer";
 import { getWorkspaceSession } from "@/lib/workspaceSession";
 import Overlay from '@/components/Overlay';
 import Workspace from '@/components/Workspace';
+
+const STARTERS = [
+  { icon: BookText, title: 'Look up a tag', query: 'What is tag 150?' },
+  { icon: ListChecks, title: 'Required fields', query: 'what tags are mandatory in a New Order Single 35=D?' },
+  { icon: CircleAlert, title: 'Understand a reject', query: 'execution reject reason codes 103 lookup' },
+  { icon: ScanLine, title: 'Read a message', query: '8=FIX.4.4|9=63|35=0|49=CLIENT|56=BROKER|34=12|52=20261201-09:30:00.000|10=000|' },
+];
 
 export default function InterpreterPage() {
   const [messages, setMessages] = useState([
@@ -232,7 +239,7 @@ export default function InterpreterPage() {
           <span 
             key={`${keyPrefix}-aura-${idx}`} 
             onClick={() => setModelDetails('aura')}
-            className="font-extrabold bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent inline-block cursor-pointer hover:opacity-80 transition-all duration-200 active:scale-95 select-none animate-gradient-text"
+            className="font-extrabold bg-gradient-to-r from-[var(--foreground)] via-[var(--foreground)] to-[var(--text-muted)] bg-clip-text text-transparent inline-block cursor-pointer hover:opacity-80 transition-all duration-200 active:scale-95 select-none animate-gradient-text"
             title="Click to view AURA details"
           >
             {origWord}
@@ -243,7 +250,7 @@ export default function InterpreterPage() {
           <span 
             key={`${keyPrefix}-gemini-${idx}`} 
             onClick={() => setModelDetails('gemini')}
-            className="font-extrabold bg-gradient-to-r from-blue-400 via-cyan-400 to-teal-400 bg-clip-text text-transparent inline-block cursor-pointer hover:opacity-80 transition-all duration-200 active:scale-95 select-none animate-gradient-text"
+            className="font-extrabold bg-gradient-to-r from-[var(--foreground)] via-[var(--foreground)] to-[var(--text-muted)] bg-clip-text text-transparent inline-block cursor-pointer hover:opacity-80 transition-all duration-200 active:scale-95 select-none animate-gradient-text"
             title="Click to view Gemini details"
           >
             {origWord}
@@ -280,7 +287,7 @@ export default function InterpreterPage() {
           elements.push(
             isFix ? (
               <div key={`codeblock-${i}`} className="my-2 p-3.5 rounded-xl border select-all" style={{ background: 'var(--background)', borderColor: 'var(--border)' }}>
-                <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-2 font-mono">FIX Message (SOH Visualizer)</div>
+                <div className="text-xs font-bold text-[var(--text-muted)] mb-2 ">FIX Message (SOH Visualizer)</div>
                 <SohVisualizer content={codeText} />
               </div>
             ) : (
@@ -383,7 +390,7 @@ export default function InterpreterPage() {
       const key = `line-${i}`;
 
       if (isHeader) {
-        if (headerLevel === 1) elements.push(<h1 key={key} className="text-sm font-extrabold mt-4 mb-2 uppercase tracking-wider">{parts}</h1>);
+        if (headerLevel === 1) elements.push(<h1 key={key} className="text-sm font-extrabold mt-4 mb-2 ">{parts}</h1>);
         else if (headerLevel === 2) elements.push(<h2 key={key} className="text-xs font-bold mt-3 mb-1.5">{parts}</h2>);
         else elements.push(<h3 key={key} className="text-xs font-semibold mt-2 mb-1" style={{ color: 'var(--foreground)' }}>{parts}</h3>);
       } else if (isBullet) {
@@ -556,7 +563,7 @@ export default function InterpreterPage() {
                 style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
               >
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
-                  <div className="flex items-center gap-2 text-xs font-bold font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)]">
                     <Sparkles className="h-4 w-4 text-[var(--primary)]" />
                     <span>Prompt Assistant</span>
                   </div>
@@ -578,11 +585,11 @@ export default function InterpreterPage() {
                         key={algo}
                         type="button"
                         onClick={() => setSuggestionAlgo(algo)}
-                        className={`flex-1 py-1 text-xs font-mono font-bold uppercase rounded transition-all ${
-                          suggestionAlgo === algo 
-                            ? 'bg-[var(--primary)] text-[var(--background)] font-extrabold shadow-sm' 
-                            : 'text-[var(--text-muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]'
-                        }`}
+                        className={`flex-1 py-1 text-xs font-bold rounded transition-all ${
+ suggestionAlgo === algo 
+ ? 'bg-[var(--primary)] text-[var(--background)] font-extrabold shadow-sm' 
+ : 'text-[var(--text-muted)] hover:text-[var(--foreground)] hover:bg-[var(--card-hover)]'
+ }`}
                       >
                         {algo}
                       </button>
@@ -641,7 +648,7 @@ export default function InterpreterPage() {
               </div>
               <button
                 onClick={() => setInput("Explain current global market hours impact on FIX order routing and execution latency")}
-                className="text-xs uppercase tracking-wider font-bold underline hover:text-ok ml-2 shrink-0"
+                className="text-xs font-bold underline hover:text-ok ml-2 shrink-0"
               >
                 Analyze Market Impact
               </button>
@@ -660,11 +667,11 @@ export default function InterpreterPage() {
                     className="h-8 w-8 rounded-full flex items-center justify-center shrink-0 select-none"
                     style={{
                       background: isUser
-                        ? 'linear-gradient(135deg, #6366f1, #8b5cf6)'
+                        ? 'var(--action)'
                         : 'var(--primary)',
-                      color: isUser ? '#ffffff' : 'var(--background)',
+                      color: isUser ? 'var(--on-action)' : 'var(--background)',
                       boxShadow: isUser
-                        ? '0 0 0 2px rgba(99,102,241,0.1)'
+                        ? '0 0 0 2px var(--primary-faint)'
                         : '0 0 0 2px var(--primary-faint)',
                     }}
                   >
@@ -676,9 +683,9 @@ export default function InterpreterPage() {
                     className="max-w-[85vw] sm:max-w-xl md:max-w-2xl space-y-3"
                     style={{
                       background: isUser
-                        ? 'linear-gradient(135deg, rgba(99,102,241,0.06), rgba(139,92,246,0.03))'
+                        ? 'var(--primary-faint)'
                         : 'var(--background)',
-                      border: `1px solid ${isUser ? 'rgba(99,102,241,0.2)' : 'var(--border)'}`,
+                      border: `1px solid ${isUser ? 'var(--primary-border)' : 'var(--border)'}`,
                       borderRadius: isUser ? '1rem 0.25rem 1rem 1rem' : '0.25rem 1rem 1rem 1rem',
                       padding: '0.875rem 1.25rem',
                     }}
@@ -686,7 +693,7 @@ export default function InterpreterPage() {
                     {isUser ? (
                       (/^8=FIX\./i.test(msg.text.trim()) || msg.text.includes('\x01') || msg.text.includes('\u0001') || (msg.text.includes('|') && msg.text.includes('8=FIX'))) ? (
                         <div className="space-y-1.5 select-all">
-                          <div className="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1 font-mono">Pasted FIX Message:</div>
+                          <div className="text-xs font-bold text-[var(--primary)] mb-1 ">Pasted FIX Message:</div>
                           <SohVisualizer content={msg.text} />
                         </div>
                       ) : (
@@ -773,6 +780,17 @@ export default function InterpreterPage() {
               );
             })}
 
+            {messages.length === 1 && !loading && (
+              <div className="grid gap-3 pt-2 sm:grid-cols-2 lg:ml-10 lg:max-w-3xl">
+                {STARTERS.map(({ icon: Icon, title, query }) => (
+                  <button key={title} type="button" onClick={() => setInput(query)} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[var(--border)] p-4 text-left hover:bg-[var(--card-hover)]">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-faint)]"><Icon className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" /></span>
+                    <span className="min-w-0"><span className="block text-sm font-semibold">{title}</span><span className="mt-0.5 block break-words text-xs text-[var(--text-muted)]">{query}</span></span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             {loading && (
               <div className="flex items-start gap-2.5">
                 <div
@@ -810,10 +828,10 @@ export default function InterpreterPage() {
           type="button"
           onClick={() => setShowSidebar(!showSidebar)}
           className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono transition-all border shrink-0 ${
-            showSidebar
-              ? 'bg-[var(--primary)] border-[var(--primary-border)] text-[var(--background)] font-bold shadow-md'
-              : 'hover:bg-[var(--card-hover)] border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)]'
-          }`}
+ showSidebar
+ ? 'bg-[var(--primary)] border-[var(--primary-border)] text-[var(--background)] font-bold shadow-md'
+ : 'hover:bg-[var(--card-hover)] border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)]'
+ }`}
           style={{
             borderColor: showSidebar ? 'transparent' : 'var(--border)',
             background: showSidebar ? 'var(--primary)' : 'var(--background)'
@@ -884,7 +902,7 @@ export default function InterpreterPage() {
                   />
                 </div>
                 <div className="space-y-0.5">
-                  <h3 className={`text-sm font-extrabold bg-gradient-to-r bg-clip-text text-transparent font-sans ${modelDetails === 'aura' ? 'from-indigo-400 via-purple-400 to-pink-400' : 'from-blue-400 via-cyan-400 to-teal-400'}`}>
+                  <h3 className={`text-sm font-extrabold bg-gradient-to-r bg-clip-text text-transparent font-sans ${modelDetails === 'aura' ? 'from-[var(--foreground)] via-[var(--foreground)] to-[var(--text-muted)]' : 'from-[var(--foreground)] via-[var(--foreground)] to-[var(--text-muted)]'}`}>
                     {modelDetails === 'aura' ? "AURA" : "Gemini 2.5 Flash"}
                   </h3>
                   <p className="text-xs leading-none" style={{ color: 'var(--text-muted)' }}>
@@ -894,7 +912,7 @@ export default function InterpreterPage() {
               </div>
               <button
                 onClick={() => setModelDetails(null)}
-                className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)]  mt-1"
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-sm transition-all hover:bg-[var(--card-hover)] mt-1"
                 style={{ color: 'var(--text-muted)' }}
               >
                 <X className="h-4 w-4" />
@@ -948,7 +966,7 @@ export default function InterpreterPage() {
                   </div>
 
                   <div className="rounded-lg p-2.5 border" style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)' }}>
-                    <p className="text-xs font-semibold flex items-center gap-1.5 text-cyan-400">
+                    <p className="text-xs font-semibold flex items-center gap-1.5 text-[var(--primary)]">
                       <CloudLightning className="h-3.5 w-3.5" /> API Key Integration Required
                     </p>
                     <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>

@@ -170,8 +170,8 @@ export default function LogSanitizerPage() {
   const renderSetupPanel = () => (
     <Panel title="What to mask">
       <div className="space-y-4">
-        <div className={isProcessed ? "space-y-3" : "grid gap-3 md:grid-cols-2"}>
-          <label className="flex items-center justify-between p-3 rounded-lg border text-xs cursor-pointer hover:bg-[var(--card-hover)]  transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
+        <div className="space-y-2">
+          <label className="flex items-center justify-between gap-3 p-3 rounded-xl border text-xs cursor-pointer hover:bg-[var(--card-hover)] transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
             <div className="flex items-center gap-2">
               <Lock className="h-4 w-4 text-warn" />
               <div>
@@ -187,7 +187,7 @@ export default function LogSanitizerPage() {
             />
           </label>
 
-          <label className="flex items-center justify-between p-3 rounded-lg border text-xs cursor-pointer hover:bg-[var(--card-hover)]  transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
+          <label className="flex items-center justify-between gap-3 p-3 rounded-xl border text-xs cursor-pointer hover:bg-[var(--card-hover)] transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-[var(--primary)]" />
               <div>
@@ -203,7 +203,7 @@ export default function LogSanitizerPage() {
             />
           </label>
 
-          <label className="flex items-center justify-between p-3 rounded-lg border text-xs cursor-pointer hover:bg-[var(--card-hover)]  transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
+          <label className="flex items-center justify-between gap-3 p-3 rounded-xl border text-xs cursor-pointer hover:bg-[var(--card-hover)] transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-ok" />
               <div>
@@ -219,9 +219,9 @@ export default function LogSanitizerPage() {
             />
           </label>
 
-          <label className="flex items-center justify-between p-3 rounded-lg border text-xs cursor-pointer hover:bg-[var(--card-hover)]  transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
+          <label className="flex items-center justify-between gap-3 p-3 rounded-xl border text-xs cursor-pointer hover:bg-[var(--card-hover)] transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-indigo-500" />
+              <Layers className="h-4 w-4 text-[var(--primary)]" />
               <div>
                 <p className="font-bold text-[var(--foreground)]">Mask Quantities &amp; Order Sizes</p>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">OrderQty (38), LastQty (32), CumQty (14)</p>
@@ -251,9 +251,9 @@ export default function LogSanitizerPage() {
             />
           </div>
 
-          <label className="flex items-center justify-between p-3 rounded-lg border text-xs cursor-pointer hover:bg-[var(--card-hover)]  transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
+          <label className="flex items-center justify-between gap-3 p-3 rounded-xl border text-xs cursor-pointer hover:bg-[var(--card-hover)] transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
             <div className="flex items-center gap-2">
-              <Lock className="h-4 w-4 text-cyan-500" />
+              <Lock className="h-4 w-4 text-[var(--primary)]" />
               <div className="text-left">
                 <p className="font-bold text-[var(--foreground)]">Enable Cryptographic Hashing</p>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">Use salted SHA-256 (cyrb128) tokenization instead of static replacement text.</p>
@@ -342,7 +342,7 @@ export default function LogSanitizerPage() {
     >
 
       {!isProcessed ? (
-        <EmptyState icon={ScanEyeIcon} title={inputText.trim() ? 'Ready to sanitize' : 'Load a log to sanitize'}>
+        <EmptyState preview icon={ScanEyeIcon} title={inputText.trim() ? 'Ready to sanitize' : 'Load a log to sanitize'}>
           {inputText.trim() ? 'Check what to mask on the left, then press Sanitize Raw Logs.' : 'The masked copy appears here. Checksums and lengths are recalculated.'}
         </EmptyState>
       ) : (
@@ -413,7 +413,7 @@ export default function LogSanitizerPage() {
             <div className="flex items-center justify-between border-b pb-4 mb-4" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
                 <Info className="h-5 w-5 text-[var(--primary)]" />
-                <h3 className="text-sm font-bold uppercase tracking-wider font-mono">Usage & Help Guide</h3>
+                <h3 className="text-sm font-bold ">Usage & Help Guide</h3>
               </div>
               <button
                 onClick={() => setInfoModalOpen(false)}
