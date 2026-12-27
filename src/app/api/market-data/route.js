@@ -128,7 +128,9 @@ export async function GET(request) {
       '1mo': 30,
       '3mo': 90,
       '6mo': 180,
-      '1y': 365
+      '1y': 365,
+      '2y': 730,
+      '5y': 1826
     };
     const daysCount = rangeDays[range] || 30;
 
@@ -152,6 +154,7 @@ export async function GET(request) {
         if (quoteResult && historyResult && historyResult.length > 0) {
           // Format history data to ensure consistent date fields
           const formattedHistory = historyResult
+            .filter((candle) => candle.close > 0) // a day without a price would break every average after it
             .map(candle => ({
               date: new Date(candle.date).toISOString().split('T')[0],
               open: candle.open,

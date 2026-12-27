@@ -20,14 +20,13 @@ import {
   ArrowBigUpDashIcon,
   Trash2,
 } from 'lucide-react';
-import { analyzeTickerSignals, backtestStrategy } from '@/lib/indicators';
+import { analyzeTicker, backtest, hitRates, walkForward, HORIZON, MIN_SAMPLE } from '@/lib/strategyEngine';
 import { 
   parseFixExecutionReport, 
   calculatePortfolioPositions, 
   generateFixNewOrderSingle, 
   previewFixNewOrderSingle,
-  mergeExecutions,
-  runParameterSweep 
+  mergeExecutions
 } from '@/lib/portfolioEngine';
 import { getWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
 import Overlay from '@/components/Overlay';
@@ -37,10 +36,45 @@ import Stats from '@/components/Stats';
 // Default list of symbols to scanner
 const DEFAULT_SYMBOLS = ['AAPL', 'MSFT', 'TSLA', 'NVDA', 'BTC-USD'];
 
+/** Settings picked on earlier days, traded on later days they never saw. */
+function UnseenResults({ result }) {
+  if (!result) return <p className="p-6 text-center text-xs text-[var(--text-muted)]">This needs about a year of prices or more. Choose a longer history above.</p>;
+  const pct = (n) => `${n > 0 ? '+' : ''}${n}%`;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-[var(--foreground)]">
+        On days it had not seen, the strategy returned <strong>{pct(result.testPct)}</strong>. Simply holding returned <strong>{pct(result.buyHoldPct)}</strong>.
+      </p>
+      <p className="text-xs text-[var(--text-muted)]">
+        For each period, the best settings on all earlier days were chosen and then traded on that period. A good result on earlier days and a poor one afterwards means the settings only fitted the past.
+        {result.trades < 20 && ` There were only ${result.trades} trades, too few to conclude much.`}
+      </p>
+      <div className="overflow-x-auto">
+        <table className="fx-table">
+          <thead><tr><th>Period</th><th>Averages</th><th>RSI limits</th><th className="text-right">Earlier days</th><th className="text-right">This period</th><th className="text-right">Holding</th><th className="text-right">Trades</th></tr></thead>
+          <tbody>
+            {result.rows.map((r) => (
+              <tr key={r.from}>
+                <td className="whitespace-nowrap">{r.from} to {r.to}</td>
+                <td>{r.settings.smaShortPeriod} / {r.settings.smaLongPeriod}</td>
+                <td>{r.settings.rsiOversold} / {r.settings.rsiOverbought}</td>
+                <td className="text-right">{pct(r.trainPct)}</td>
+                <td className={`text-right font-semibold ${r.testPct >= 0 ? 'text-ok' : 'text-bad'}`}>{pct(r.testPct)}</td>
+                <td className="text-right">{pct(r.buyHoldPct)}</td>
+                <td className="text-right">{r.trades}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 export default function MultiAlgoStudio() {
   // Page states
   const [symbols, setSymbols] = useState(DEFAULT_SYMBOLS);
-  const [range, setRange] = useState('3mo'); // 3mo is better for backtests
+  const [range, setRange] = useState('1y'); // long enough for the slow averages and a fair number of signals
   const [marketData, setMarketData] = useState({});
   const [loading, setLoading] = useState(true);
   const [dataError, setDataError] = useState('');
@@ -81,7 +115,6 @@ export default function MultiAlgoStudio() {
   const [rawExecutionReportInput, setRawExecutionReportInput] = useState('');
 
   // Strategy Configurations
-  const [compareMode, setCompareMode] = useState(false);
   const [config, setConfig] = useState({
     rsiPeriod: 14,
     rsiOverbought: 70,
@@ -92,25 +125,6 @@ export default function MultiAlgoStudio() {
     bBandsStdDev: 2,
     macdFast: 12,
     macdSlow: 26,
-    macdSignal: 9,
-    activeAlgos: {
-      sma: true,
-      rsi: true,
-      macd: true,
-      bb: true
-    }
-  });
-
-  const [configB, setConfigB] = useState({
-    rsiPeriod: 10,
-    rsiOverbought: 75,
-    rsiOversold: 25,
-    smaShortPeriod: 5,
-    smaLongPeriod: 20,
-    bBandsPeriod: 15,
-    bBandsStdDev: 2,
-    macdFast: 8,
-    macdSlow: 17,
     macdSignal: 9,
     activeAlgos: {
       sma: true,
@@ -257,14 +271,19 @@ export default function MultiAlgoStudio() {
       if (symbolInfo && symbolInfo.history && symbolInfo.history.length > 0) {
         results[symbol] = {
           ...symbolInfo,
-          signals: analyzeTickerSignals(symbolInfo.history, config),
-          backtest: backtestStrategy(symbolInfo.history, config),
-          backtestB: backtestStrategy(symbolInfo.history, configB)
+          signals: analyzeTicker(symbolInfo.history, config),
+          backtest: backtest(symbolInfo.history, config)
         };
       }
     });
     return results;
-  }, [marketData, config, configB]);
+  }, [marketData, config]);
+
+  // How often past signals were right, over every watched symbol with real prices.
+  const pastHits = useMemo(
+    () => hitRates(Object.values(marketData).filter((d) => d?.history?.length && !d.isMock).map((d) => d.history), config),
+    [marketData, config]
+  );
 
   // Fetch quote summaries
   const signalsSummary = useMemo(() => {
@@ -407,6 +426,10 @@ export default function MultiAlgoStudio() {
 
   // Selected Ticker Details
   const selectedDetails = analyzedResults[selectedSymbol];
+  const unseen = useMemo(
+    () => (chartMode === 'unseen' && selectedDetails ? walkForward(selectedDetails.history, config) : null),
+    [chartMode, selectedDetails, config]
+  );
 
   // SVG Chart Plotting Helper
   const chartProps = useMemo(() => {
@@ -675,6 +698,13 @@ export default function MultiAlgoStudio() {
     };
   }, [portfolioData]);
 
+  const hitText = (sentiment = 'HOLD', isMock) => {
+    if (isMock || sentiment === 'HOLD') return '–';
+    const past = pastHits[sentiment.includes('BUY') ? 'BUY' : 'SELL'];
+    if (past.rate === null) return <span title={`At least ${MIN_SAMPLE} past signals are needed`}>Only {past.count} signals</span>;
+    return <span title={`Right ${past.hits} of ${past.count} times. Likely range: ${past.low}% to ${past.high}%`}>{past.rate}% of {past.count}</span>;
+  };
+
   const mockSymbols = Object.values(marketData).filter((d) => d && d.isMock).map((d) => d.symbol);
 
   return (
@@ -693,6 +723,8 @@ export default function MultiAlgoStudio() {
             <option value="3mo">3 Months History</option>
             <option value="6mo">6 Months History</option>
             <option value="1y">1 Year History</option>
+            <option value="2y">2 Years History</option>
+            <option value="5y">5 Years History</option>
           </select>
           <button
             onClick={() => fetchMarketData(symbols, range)}
@@ -911,6 +943,19 @@ export default function MultiAlgoStudio() {
                 </div>
               </div>
 
+              <div className="space-y-1.5">
+                <label htmlFor="trading-cost" className="text-xs font-semibold text-[var(--text-muted)] block">Slippage per trade side (0.01% steps)</label>
+                <input
+                  id="trading-cost"
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={config.slippageBps ?? 5}
+                  onChange={(e) => handleConfigChange('slippageBps', Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+                  className="fx-input w-full"
+                />
+              </div>
+
               {/* BB stdDev */}
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs font-semibold text-[var(--text-muted)]">
@@ -994,6 +1039,7 @@ export default function MultiAlgoStudio() {
                     <th className="text-right">Price</th>
                     <th className="text-right">24H Change</th>
                     <th className="text-center">Sentiment Signal</th>
+                    <th className="text-center" title={`How often past signals like this one were right ${HORIZON} trading days later, after costs`}>Past hit rate</th>
                     <th className="text-center">Algo Votes (SMA / RSI / MACD / BB)</th>
                     <th className="text-right">Entry Range</th>
                     <th className="text-right">Target (SL / TP)</th>
@@ -1006,7 +1052,7 @@ export default function MultiAlgoStudio() {
                       return (
                         <tr key={sym}>
                           <td className="font-bold">{sym}</td>
-                          <td colSpan="6" className="p-3 text-[var(--text-muted)] text-center">Loading market data...</td>
+                          <td colSpan="7" className="p-3 text-[var(--text-muted)] text-center">Loading market data...</td>
                         </tr>
                       );
                     }
@@ -1039,7 +1085,7 @@ export default function MultiAlgoStudio() {
                           ${(data.price || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
                         <td className={`text-right ${changeColor}`}>
-                          {(data.changePercent || 0) >= 0 ? '+' : ''}${(data.changePercent || 0).toFixed(2)}%
+                          {(data.changePercent || 0) >= 0 ? '+' : ''}{(data.changePercent || 0).toFixed(2)}%
                         </td>
                         <td className="text-center">
                           <span className={`px-2 py-0.5 rounded font-mono font-bold text-xs ${
@@ -1049,9 +1095,10 @@ export default function MultiAlgoStudio() {
                             sig.sentiment === 'SELL' ? 'bg-bad/10 text-bad border border-bad/30' :
                             'bg-[var(--card-hover)] text-[var(--text-muted)]'
                           }`}>
-                            {sig.sentiment || 'HOLD'} ({sig.confidence || 50}%)
+                            {sig.tooShort ? 'TOO LITTLE DATA' : sig.sentiment || 'HOLD'}
                           </span>
                         </td>
+                        <td className="text-center whitespace-nowrap">{hitText(sig.sentiment, data.isMock)}</td>
                         <td>
                           <div className="flex items-center justify-center gap-3">
                             {getVoteDot('sma')}
@@ -1115,11 +1162,18 @@ export default function MultiAlgoStudio() {
                   >
                     Backtest Report
                   </button>
+                  <button
+                    onClick={() => setChartViewMode('unseen')}
+                    className={`fx-tab text-xs font-bold uppercase tracking-wider shrink-0${chartMode === 'unseen' ? ' active' : ''}`}
+                  >
+                    Unseen data
+                  </button>
                 </div>
               </div>
 
+              {chartMode === 'unseen' && <UnseenResults result={unseen} />}
               {/* Conditionally render chart vs backtesting report details */}
-              {chartMode === 'backtest' ? (
+              {chartMode === 'unseen' ? null : chartMode === 'backtest' ? (
                 /* BACKTEST REPORT VIEW */
                 <div className="space-y-5 animate-in fade-in duration-150">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -1138,16 +1192,21 @@ export default function MultiAlgoStudio() {
                     <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] text-center">
                       <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Profit Factor</div>
                       <div className="text-lg font-mono font-bold text-blue-400">
-                        {selectedDetails.backtest?.profitFactor || 0}
+                        {selectedDetails.backtest?.profitFactor === Infinity ? 'No losses' : selectedDetails.backtest?.profitFactor || 0}
                       </div>
                     </div>
                     <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] text-center">
                       <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Net Profit / Loss</div>
                       <div className={`text-lg font-mono font-bold ${(selectedDetails.backtest?.netProfit || 0) >= 0 ? 'text-ok' : 'text-bad'}`}>
-                        {(selectedDetails.backtest?.netProfit || 0) >= 0 ? '+' : ''}${selectedDetails.backtest?.netProfit?.toLocaleString() || 0}
+                        {(selectedDetails.backtest?.netProfit || 0) >= 0 ? '+' : ''}${(selectedDetails.backtest?.netProfit || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                       </div>
                     </div>
                   </div>
+
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Return {selectedDetails.backtest.returnPct}%, against {selectedDetails.backtest.buyHoldPct}% for simply holding over the same {selectedDetails.backtest.days} days.
+                    Largest fall from a high: {selectedDetails.backtest.maxDrawdownPct}%. Each signal trades at the next day&apos;s open, with trading costs included.
+                  </p>
 
                   {/* Backtest trades list */}
                   <div className="border border-[var(--border)] rounded-xl overflow-hidden">

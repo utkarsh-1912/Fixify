@@ -1,7 +1,6 @@
 'use client';
 
 import { validateFIXMessage } from './fixParser';
-import { backtestStrategy } from './indicators';
 import { buildFixMessage, fixTimestamp, SOH } from './fixWire';
 
 const FILL_EXEC_TYPES = new Set(['F', '1', '2']); // Trade (4.3+), Partial fill / Fill (4.2)
@@ -195,37 +194,6 @@ export function generateFixNewOrderSingle(params = {}) {
     bodyLength,
     checksum,
   };
-}
-
-/**
- * Real parameter sweep: runs the full backtest engine for every valid SMA
- * short/long pair and ranks by net profit.
- */
-export function runParameterSweep(history = [], baseConfig = {}) {
-  if (!history || history.length < 60) return [];
-
-  const results = [];
-  [5, 10, 15, 20].forEach((smaShort) => {
-    [20, 30, 50].forEach((smaLong) => {
-      if (smaShort >= smaLong) return;
-      const bt = backtestStrategy(history, {
-        ...baseConfig,
-        smaShortPeriod: smaShort,
-        smaLongPeriod: smaLong,
-        activeAlgos: { ...(baseConfig.activeAlgos || { sma: true, rsi: true, macd: true, bb: true }), sma: true },
-      });
-      results.push({
-        smaShort,
-        smaLong,
-        tradeCount: bt.totalTrades,
-        pnl: bt.netProfit,
-        winRatePct: bt.winRate,
-        profitFactor: bt.profitFactor,
-        maxDrawdownPct: bt.maxDrawdownPct,
-      });
-    });
-  });
-  return results.sort((a, b) => b.pnl - a.pnl);
 }
 
 /** Non-throwing variant for live previews while the user is still typing. */

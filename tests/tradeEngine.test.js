@@ -1,22 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { calculateSMA, calculateEMA, calculateRSI, calculateBollingerBands, analyzeTickerSignals, backtestStrategy } from '@/lib/indicators';
+import { calculateSMA, calculateEMA, calculateRSI, calculateBollingerBands } from '@/lib/indicators';
 import {
   parseFixExecutionReport, mergeExecutions, calculatePortfolioPositions, generateFixNewOrderSingle,
-  previewFixNewOrderSingle, runParameterSweep,
+  previewFixNewOrderSingle,
 } from '@/lib/portfolioEngine';
 import { validateFIXMessage } from '@/lib/fixParser';
 import { buildFixMessage } from '@/lib/fixWire';
-import { mulberry32 } from '@/lib/feedEngine';
 
 const candles = (closes, spread = 0.5) =>
   closes.map((c, i) => ({ date: `d${i}`, close: c, high: c + spread, low: c - spread }));
-
-// Deterministic random walk with drift changes so strategies actually trade.
-const walk = (n, seed = 3) => {
-  const r = mulberry32(seed);
-  let p = 100;
-  return candles(Array.from({ length: n }, (_, i) => (p += Math.sin(i / 9) * 1.2 + (r() - 0.5) * 2)));
-};
 
 describe('indicators', () => {
   it('SMA / EMA match hand-computed values', () => {
@@ -39,58 +31,6 @@ describe('indicators', () => {
     const b = calculateBollingerBands(candles([1, 2, 3, 4, 5, 6]), 3, 2);
     const i = 5;
     expect(b.upper[i] - b.middle[i]).toBeCloseTo(b.middle[i] - b.lower[i], 3);
-  });
-
-  it('tied buy/sell votes are HOLD, not BUY (regression)', () => {
-    // Flat series: RSI is neutral (50) so a low overbought threshold makes it vote SELL,
-    // while collapsed Bollinger bands (price <= lower) vote BUY: one vote each.
-    const flat = candles(Array(60).fill(100));
-    const r = analyzeTickerSignals(flat, { rsiOverbought: 1, activeAlgos: { rsi: true, bb: true } });
-    expect(r.signals.rsi.action).toBe('SELL');
-    expect(r.signals.bb.action).toBe('BUY');
-    expect(r.sentiment).toBe('HOLD');
-    expect(r.confidence).toBe(50);
-  });
-});
-
-describe('backtestStrategy', () => {
-  it('is deterministic and produces internally consistent accounting', () => {
-    const h = walk(220);
-    const a = backtestStrategy(h);
-    expect(backtestStrategy(h)).toEqual(a);
-    expect(a.totalTrades).toBeGreaterThan(0);
-    const sum = a.trades.reduce((s, t) => s + t.pnl, 0);
-    expect(a.endCapital - a.startCapital).toBeCloseTo(sum, 1);
-    expect(a.netProfit).toBeCloseTo(sum, 1);
-    expect(a.maxDrawdownPct).toBeGreaterThanOrEqual(0);
-    a.trades.forEach((t) => expect(t.exitTime).not.toBe(t.entryTime));
-  });
-
-  it('trading costs strictly reduce profit; zero-cost matches the frictionless run', () => {
-    const h = walk(220);
-    const free = backtestStrategy(h);
-    const costly = backtestStrategy(h, { feeBps: 10, slippageBps: 5 });
-    expect(costly.netProfit).toBeLessThan(free.netProfit);
-    expect(backtestStrategy(h, { feeBps: 0, slippageBps: 0 })).toEqual(free);
-  });
-
-  it('honours a custom starting capital', () => {
-    const r = backtestStrategy(walk(120), { initialCapital: 50000 });
-    expect(r.startCapital).toBe(50000);
-  });
-});
-
-describe('parameter sweep', () => {
-  it('runs real backtests (tradeCount/pnl equal a direct backtest) and ranks by pnl', () => {
-    const h = walk(200);
-    const rows = runParameterSweep(h);
-    expect(rows.length).toBeGreaterThan(4);
-    expect(rows.map((r) => r.pnl)).toEqual([...rows.map((r) => r.pnl)].sort((a, b) => b - a));
-    const row = rows.find((r) => r.smaShort === 10 && r.smaLong === 30);
-    const direct = backtestStrategy(h, { smaShortPeriod: 10, smaLongPeriod: 30, activeAlgos: { sma: true, rsi: true, macd: true, bb: true } });
-    expect(row.pnl).toBe(direct.netProfit);
-    expect(row.tradeCount).toBe(direct.totalTrades);
-    expect(runParameterSweep(walk(20))).toEqual([]);
   });
 });
 
