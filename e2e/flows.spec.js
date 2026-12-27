@@ -58,12 +58,12 @@ test('compare shows the fields that differ', async ({ page }) => {
 test('sanitizer removes party names from its output', async ({ page }) => {
   await page.goto('/log-sanitizer');
   await page.getByRole('button', { name: /paste/i }).first().click();
-  await page.getByPlaceholder('Paste raw FIX logs here...').fill(tradeLog());
+  await page.getByPlaceholder('Paste FIX messages, one per line…').fill(tradeLog());
   await page.getByRole('button', { name: 'Use this log' }).click();
-  const maskParties = page.locator('label', { hasText: 'Mask Session CompIDs' }).getByRole('checkbox');
+  const maskParties = page.getByRole('checkbox', { name: /^Firms and users/ });
   await maskParties.check();
-  await page.getByRole('button', { name: 'Sanitize Raw Logs' }).click();
-  await expect(page.getByText('Sanitized Log Stream')).toBeVisible();
+  await page.getByRole('button', { name: 'Sanitize', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Sanitized log' })).toBeVisible();
   const output = page.locator('pre, textarea[readonly]').filter({ hasText: '8=FIX.4.4' }).first();
   await expect(output).toContainText('55=AAPL');
   await expect(output).not.toContainText('BANKA');
@@ -93,6 +93,35 @@ test('chat stores only ciphertext on the server', async ({ page }) => {
   const stored = async () => (await page.request.get(`/chat/api/messages?roomId=${room}`)).text();
   await expect.poll(stored).toContain('v2.'); // the message has arrived, so the next line means something
   expect(await stored()).not.toContain('hello from e2e');
+});
+
+test('chat keeps a message that could not be sent, and asks before replacing your data', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('fixify-custom-dialect', JSON.stringify({ version: 'FIX.4.4-custom', fields: { 5001: { name: 'DeskCode', type: 'STRING' } } }));
+  });
+  const room = `e2e-b-${Date.now()}`;
+  await page.goto(`/chat/${room}`);
+  await page.getByLabel('Your name').fill('tester');
+  await page.getByLabel('Room passphrase').fill('correct horse battery');
+  await page.getByRole('button', { name: 'Join room' }).click();
+  await expect(page.getByRole('status').first()).toHaveText('Connected');
+
+  let refuse = true;
+  await page.route('**/chat/api/messages', (route) => (refuse && route.request().method() === 'POST' ? route.fulfill({ status: 503, json: { error: 'Too many active rooms' } }) : route.continue()));
+  const log = page.getByRole('log');
+  await page.getByRole('textbox', { name: 'Message' }).fill('8=FIX.4.4|35=0|34=1|10=000|');
+  await page.keyboard.press('Enter');
+  await expect(log.getByRole('alert')).toContainText('Not sent. Too many active rooms');
+  refuse = false;
+  await log.getByRole('button', { name: 'Try again' }).click();
+  await expect(log.getByRole('alert')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Share parts of your workspace' }).click();
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await log.getByRole('button', { name: 'Use these here' }).click();
+  await page.getByRole('button', { name: 'Replace mine' }).click();
+  await log.getByRole('button', { name: 'Bring my own data back' }).click();
+  await expect(log.getByRole('button', { name: 'Use these here' })).toBeVisible();
 });
 
 test('the shared loading box takes a file, a sample and pasted text, and explains bad input', async ({ page }) => {
