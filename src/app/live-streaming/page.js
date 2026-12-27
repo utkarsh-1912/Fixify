@@ -1,823 +1,246 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import {
-  Radio,
-  Play,
-  Square,
-  Pause,
-  ShieldAlert,
-  Activity,
-  ChevronRight,
-  RotateCcw,
-  X,
-  Maximize2,
-  AlertCircle,
-} from 'lucide-react';
-import { validateFIXMessage } from '@/lib/fixParser';
-import {
-  LatencyStats, SequenceTracker, compileAlertPattern, computeLatencyMs, createFeedGenerator,
-  evaluateAlerts, parseWsUrl, splitFixMessages,
-} from '@/lib/feedEngine';
-
-const EMPTY_STATS = { receivedCount: 0, gapDetections: 0, avgLatency: 0, p95: 0, p99: 0 };
+import { useEffect, useRef, useState } from 'react';
+import { Activity, Download, Maximize2, Pause, Play, Radio, RotateCcw, Square } from 'lucide-react';
 import Dialog from '@/components/Dialog';
+import Facts from '@/components/Facts';
 import MessageDetails from '@/components/MessageDetails';
-import Workspace, { PaneSection } from '@/components/Workspace';
+import Option, { Field } from '@/components/Option';
+import Panel from '@/components/Panel';
+import SearchBox from '@/components/SearchBox';
+import Stats from '@/components/Stats';
+import Tabs from '@/components/Tabs';
+import Workspace, { EmptyState, PaneSection } from '@/components/Workspace';
+import { LatencyStats, SequenceTracker, compileAlertPattern, computeLatencyMs, createFeedGenerator, evaluateAlerts, parseWsUrl, splitFixMessages } from '@/lib/feedEngine';
+import { validateFIXMessage } from '@/lib/fixParser';
+import { useStoredState } from '@/lib/useStoredState';
+import LatencyChart from './LatencyChart';
 
-export default function LiveStreamingPage() {
-  const [isRunning, setIsRunning] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const [feedLogs, setFeedLogs] = useState([]);
-  const [sessionState, setSessionState] = useState("DISCONNECTED");
-  const [profile, setProfile] = useState("order-gateway");
-  const [stats, setStats] = useState(EMPTY_STATS);
-  const [timelinePoints, setTimelinePoints] = useState([]);
-  
-  // Real-time WebSocket connection states
-  const [connectionMode, setConnectionMode] = useState("simulated"); // "simulated" | "websocket"
-  const [wsUrl, setWsUrl] = useState("ws://localhost:8080");
-  const wsRef = useRef(null);
-  const sequenceTrackerRef = useRef(new SequenceTracker());
-  const latencyStatsRef = useRef(new LatencyStats());
-  const confirmOpenRef = useRef(false);
-  
-  // Custom states for modals, hover tooltips, and timeout stop safeguard
-  const [hoveredPoint, setHoveredPoint] = useState(null);
-  const [chartExpanded, setChartExpanded] = useState(false);
-  const [selectedLogMsg, setSelectedLogMsg] = useState(null);
-  
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [confirmCountdown, setConfirmCountdown] = useState(10);
+const KEEP = 1000; // messages held in memory
+const CHART = 60;
+const CHECK_AFTER_MS = 5 * 60 * 1000;
+const NO_STATS = { count: 0, gaps: 0, avg: 0, p95: 0, p99: 0 };
+const STATE = {
+  off: ['Not connected', ''], connecting: ['Connecting', 'text-warn'], open: ['Connected', 'text-ok'], error: ['Connection failed', 'text-bad'], idle: ['Stopped: nobody was watching', 'text-warn'],
+};
+const FLAG = { parse: (text) => text === 'true' };
+const count = (n) => n.toLocaleString('en-US');
 
-  // Alert Rules Engine configuration states
-  const [latencyThreshold, setLatencyThreshold] = useState("20");
-  const [regexPattern, setRegexPattern] = useState("35=8|35=3");
-  const [isAlertSoundEnabled, setIsAlertSoundEnabled] = useState(false);
-  const [isAlertNotifyEnabled, setIsAlertNotifyEnabled] = useState(false);
-  const [activeAlerts, setActiveAlerts] = useState([]);
+function beep() {
+  try {
+    const audio = new (window.AudioContext || window.webkitAudioContext)();
+    const tone = audio.createOscillator();
+    const volume = audio.createGain();
+    tone.frequency.value = 600;
+    volume.gain.value = 0.05;
+    tone.connect(volume).connect(audio.destination);
+    tone.start();
+    tone.stop(audio.currentTime + 0.1);
+    tone.onended = () => audio.close();
+  } catch { /* no sound on this device */ }
+}
 
-  // Live Stream Log Filters
-  const [filterMsgType, setFilterMsgType] = useState("ALL");
-  const [filterQuery, setFilterQuery] = useState("");
-  const [filterAlertsOnly, setFilterAlertsOnly] = useState(false);
-  
-  // 5-minute activity check — wall-clock timer (not message-count based)
-  const ACTIVITY_CHECK_MS = 5 * 60 * 1000; // 300 000 ms
-  const timerRef = useRef(null);
-  const activityTimerRef = useRef(null); // fires after ACTIVITY_CHECK_MS
-  const countdownIntervalRef = useRef(null);
-  const isPausedRef = useRef(false); // mirrors isPaused state for use inside setInterval
-  const logsEndRef = useRef(null);
+export default function LiveFeedPage() {
+  const [source, setSource] = useStoredState('fixify-live-source', 'simulated');
+  const [profile, setProfile] = useStoredState('fixify-live-profile', 'order-gateway');
+  const [url, setUrl] = useStoredState('fixify-live-url', 'ws://localhost:8080');
+  const [limit, setLimit] = useStoredState('fixify-live-limit', '20');
+  const [pattern, setPattern] = useStoredState('fixify-live-pattern', '35=3|35=9|39=8');
+  const [sound, setSound] = useStoredState('fixify-live-sound', false, FLAG);
+  const [notify, setNotify] = useStoredState('fixify-live-notify', false, FLAG);
+  const [state, setState] = useState('off');
+  const [running, setRunning] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [messages, setMessages] = useState([]); // newest last
+  const [stats, setStats] = useState(NO_STATS);
+  const [error, setError] = useState('');
+  const [type, setType] = useState('');
+  const [query, setQuery] = useState('');
+  const [alertsOnly, setAlertsOnly] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [large, setLarge] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [countdown, setCountdown] = useState(10);
 
-  useEffect(() => {
-    return () => {
-      stopFeed();
-      if (activityTimerRef.current) clearTimeout(activityTimerRef.current);
-      if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
-    };
-  }, []);
+  const feed = useRef({ timer: null, socket: null, check: null, sequence: new SequenceTracker(), latency: new LatencyStats(), next: 0 });
+  const held = useRef(false); // paused, or asking whether anyone is watching
+  held.current = paused || asking;
 
-  // Sync scrolling of logs console
-  useEffect(() => {
-    const list = logsEndRef.current?.parentElement; // only the list, not the page
-    list?.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
-  }, [feedLogs]);
-
-  // Keep isPausedRef in sync so setInterval closures always read the latest value
-  useEffect(() => {
-    isPausedRef.current = isPaused;
-  }, [isPaused]);
-
-  // Handle countdown timer for auto-stop confirm modal
-  useEffect(() => {
-    confirmOpenRef.current = showConfirmModal;
-    if (showConfirmModal) {
-      setConfirmCountdown(10);
-      countdownIntervalRef.current = setInterval(() => {
-        setConfirmCountdown(prev => {
-          if (prev <= 1) {
-            // Timeout reached! Auto stop the feed
-            clearInterval(countdownIntervalRef.current);
-            setShowConfirmModal(false);
-            stopFeed();
-            setSessionState("INACTIVE_TIMEOUT");
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    } else {
-      if (countdownIntervalRef.current) {
-        clearInterval(countdownIntervalRef.current);
-        countdownIntervalRef.current = null;
-      }
-    }
-    return () => {
-      if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
-    };
-  }, [showConfirmModal]);
-
-  // Schedule the 5-minute activity check
-  const scheduleActivityCheck = () => {
-    if (activityTimerRef.current) clearTimeout(activityTimerRef.current);
-    activityTimerRef.current = setTimeout(() => {
-      setShowConfirmModal(true);
-    }, ACTIVITY_CHECK_MS);
-  };
-
-  const handleIncomingRawMessage = (rawMsg, customLatency = null) => {
-    if (!rawMsg || !rawMsg.trim()) return;
-    const parsed = validateFIXMessage(rawMsg);
+  const receive = (raw, given = null) => {
+    const parsed = raw?.trim() && validateFIXMessage(raw);
     if (!parsed) return;
-
-    const tags = parsed.tags;
-    const msgType = tags['35'] || '0';
-    const msgName = parsed.msgTypeName || 'Unknown';
-    const seqNum = parseInt(tags['34'] || '0', 10);
-
-    // Latency: synthetic feeds supply their own; real feeds are measured from SendingTime (52).
-    const latency = customLatency ?? computeLatencyMs(tags['52'], Date.now(), { skewToleranceMs: 1000 }) ?? 0;
-
-    // Sequence tracking is per sending CompID (each direction has its own MsgSeqNum stream).
-    const seqStatus = sequenceTrackerRef.current.observe(tags['49'], tags);
+    const { tags } = parsed;
+    // The simulation supplies a latency; a real feed is measured from SendingTime (52).
+    const latency = given ?? computeLatencyMs(tags['52'], Date.now(), { skewToleranceMs: 1000 }) ?? 0;
+    const seqStatus = feed.current.sequence.observe(tags['49'], tags);
+    const threshold = parseFloat(limit);
+    const reasons = evaluateAlerts({ raw, latency, seqStatus }, { latencyThresholdMs: Number.isFinite(threshold) ? threshold : null, rx: compileAlertPattern(pattern).rx });
     const isGap = seqStatus.status === 'gap';
-
-    const threshold = parseFloat(latencyThreshold);
-    const { rx } = compileAlertPattern(regexPattern);
-    const reasons = evaluateAlerts(
-      { raw: rawMsg, latency, seqStatus },
-      { latencyThresholdMs: Number.isFinite(threshold) ? threshold : null, rx }
-    );
-    const alertTriggered = reasons.length > 0;
-    const alertReason = reasons.join(' & ');
-
-    if (alertTriggered) {
-      const alertItem = {
-        id: `alert-${Date.now()}-${Math.random()}`,
-        time: new Date().toLocaleTimeString(),
-        seqNum,
-        msgType,
-        reason: alertReason,
-        raw: rawMsg
-      };
-      setActiveAlerts(prev => [alertItem, ...prev.slice(0, 19)]);
-
-      // Audio notification (beep)
-      if (isAlertSoundEnabled && typeof window !== 'undefined') {
-        try {
-          const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(600, audioCtx.currentTime);
-          gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start();
-          osc.stop(audioCtx.currentTime + 0.1);
-          osc.onended = () => audioCtx.close();
-        } catch (e) {}
-      }
-
-      // Browser Desktop Notification
-      if (isAlertNotifyEnabled && typeof window !== 'undefined' && 'Notification' in window) {
-        if (Notification.permission === 'granted') {
-          new Notification("FIXify Alert Warning", {
-            body: `SeqNum: ${seqNum} | ${alertReason}`,
-            icon: "/favicon.ico"
-          });
-        } else if (Notification.permission !== 'denied') {
-          Notification.requestPermission();
-        }
-      }
+    if (reasons.length) {
+      if (sound) beep();
+      if (notify && 'Notification' in window && Notification.permission === 'granted') new Notification('FIXify alert', { body: `Message ${tags['34'] || ''}: ${reasons.join(', ')}` });
     }
-
-    const logItem = {
-      time: new Date().toLocaleTimeString(),
-      seqNum,
-      msgType,
-      msgName,
-      latency,
-      isGap,
-      isAlert: alertTriggered,
-      alertReason,
-      raw: rawMsg
-    };
-
-    latencyStatsRef.current.add(latency);
-    const snap = latencyStatsRef.current.snapshot();
-
-    setFeedLogs(prev => [...prev.slice(-29), logItem]);
-    setTimelinePoints(prev => {
-      const lastX = prev.length > 0 ? prev[prev.length - 1].x : 0;
-      return [...prev.slice(-29), { x: lastX + 1, y: latency, isGap, msgType, isAlert: alertTriggered }];
-    });
-    setStats(prev => ({
-      receivedCount: snap.count,
-      gapDetections: prev.gapDetections + (isGap ? 1 : 0),
-      avgLatency: snap.avg,
-      p95: snap.p95,
-      p99: snap.p99
-    }));
+    feed.current.latency.add(latency);
+    const { count: total, avg, p95, p99 } = feed.current.latency.snapshot();
+    feed.current.next += 1;
+    const item = { id: feed.current.next, time: new Date().toLocaleTimeString(), seq: tags['34'] || '', sender: tags['49'], target: tags['56'], msgType: tags['35'] || '', msgName: parsed.msgTypeName || 'Unknown', latency, isGap, reasons, raw };
+    setMessages((all) => [...all.slice(1 - KEEP), item]);
+    setStats((s) => ({ count: total, gaps: s.gaps + (isGap ? 1 : 0), avg, p95, p99 }));
   };
+  // Timers and sockets outlive a render, so they always call the newest version, with the current alert settings.
+  const latest = useRef(receive);
+  latest.current = receive;
 
-  // Always call the latest handler: the interval / socket callbacks outlive the render
-  // that created them, so reading the handler directly would freeze alert settings at start time.
-  const handlerRef = useRef(null);
-  handlerRef.current = handleIncomingRawMessage;
-
-  const startFeed = () => {
-    let socketUrl = null;
-    if (connectionMode === "websocket") {
-      const checked = parseWsUrl(wsUrl, { pageProtocol: window.location.protocol });
-      if (checked.error) {
-        setSessionState("ERROR");
-        alert(checked.error);
-        return;
-      }
-      socketUrl = checked.url;
-    }
-
-    setIsRunning(true);
-    setIsPaused(false);
-    setFeedLogs([]);
-    setTimelinePoints([]);
-    setStats(EMPTY_STATS);
-    sequenceTrackerRef.current.reset();
-    latencyStatsRef.current = new LatencyStats();
-
-    scheduleActivityCheck();
-
-    if (socketUrl) {
-      setSessionState("CONNECTING");
-      try {
-        const ws = new WebSocket(socketUrl);
-        wsRef.current = ws;
-
-        ws.onopen = () => {
-          setSessionState("ESTABLISHED");
-        };
-
-        ws.onmessage = (event) => {
-          if (isPausedRef.current || confirmOpenRef.current) return;
-          const payload = typeof event.data === 'string' ? event.data : '';
-          splitFixMessages(payload).forEach((msg) => handlerRef.current(msg));
-        };
-
-        ws.onerror = () => {
-          setSessionState("ERROR");
-        };
-
-        ws.onclose = () => {
-          setSessionState((s) => (s === "ERROR" ? s : "DISCONNECTED"));
-          setIsRunning(false);
-        };
-      } catch (err) {
-        setSessionState("ERROR");
-        setIsRunning(false);
-        alert("WebSocket Connection Failed: " + err.message);
-      }
+  const stop = (next = 'off') => {
+    clearInterval(feed.current.timer);
+    clearTimeout(feed.current.check);
+    const { socket } = feed.current;
+    feed.current.socket = null;
+    socket?.close();
+    setRunning(false);
+    setPaused(false);
+    setAsking(false);
+    setState(next);
+  };
+  const watch = () => {
+    clearTimeout(feed.current.check);
+    feed.current.check = setTimeout(() => { setCountdown(10); setAsking(true); }, CHECK_AFTER_MS);
+  };
+  const clear = () => {
+    setMessages([]);
+    setStats(NO_STATS);
+    setSelected(null);
+    setError('');
+    feed.current.sequence.reset();
+    feed.current.latency = new LatencyStats();
+  };
+  const start = () => {
+    clear();
+    if (source === 'websocket') {
+      const checked = parseWsUrl(url, { pageProtocol: window.location.protocol });
+      if (checked.error) { setError(checked.error); setState('error'); return; }
+      let socket;
+      try { socket = new WebSocket(checked.url); } catch (e) { setError(e.message); setState('error'); return; }
+      feed.current.socket = socket;
+      setState('connecting');
+      const mine = () => feed.current.socket === socket;
+      socket.onopen = () => mine() && setState('open');
+      socket.onmessage = (e) => { if (mine() && !held.current && typeof e.data === 'string') splitFixMessages(e.data).forEach((m) => latest.current(m)); };
+      socket.onclose = (e) => {
+        if (!mine()) return;
+        if (!e.wasClean) setError(`No connection to ${checked.url}. Check the address, and that the server is running.`);
+        stop(e.wasClean ? 'off' : 'error');
+      };
     } else {
-      setSessionState("CONNECTING");
+      setState('connecting');
       const generator = createFeedGenerator({ profile, seed: Date.now() & 0xffffffff });
-      timerRef.current = setInterval(() => {
-        if (isPausedRef.current || confirmOpenRef.current) return;
-        const msg = generator.next();
-        setSessionState(msg.state);
-        handlerRef.current(msg.raw, msg.latency);
+      feed.current.timer = setInterval(() => {
+        if (held.current) return;
+        const m = generator.next();
+        setState(m.state === 'ESTABLISHED' ? 'open' : 'connecting');
+        latest.current(m.raw, m.latency);
       }, 1500);
     }
+    setRunning(true);
+    watch();
   };
 
-  const stopFeed = () => {
-    setIsRunning(false);
-    setIsPaused(false);
-    setSessionState("DISCONNECTED");
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    if (wsRef.current) {
-      wsRef.current.close();
-      wsRef.current = null;
-    }
-    if (activityTimerRef.current) {
-      clearTimeout(activityTimerRef.current);
-      activityTimerRef.current = null;
-    }
+  useEffect(() => {
+    const open = feed.current;
+    return () => { clearInterval(open.timer); clearTimeout(open.check); const { socket } = open; open.socket = null; socket?.close(); };
+  }, []);
+  useEffect(() => {
+    if (!asking) return undefined;
+    const timer = setInterval(() => setCountdown((n) => n - 1), 1000);
+    return () => clearInterval(timer);
+  }, [asking]);
+  useEffect(() => {
+    if (asking && countdown <= 0) stop('idle');
+    // `stop` only touches refs and setters.
+  }, [asking, countdown]);
+
+  const save = () => {
+    const link = URL.createObjectURL(new Blob([messages.map((m) => m.raw).join('\n')], { type: 'text/plain;charset=utf-8' }));
+    Object.assign(document.createElement('a'), { href: link, download: 'live-feed.log' }).click();
+    setTimeout(() => URL.revokeObjectURL(link), 1000);
   };
-
-  const togglePause = () => {
-    setIsPaused(!isPaused);
-  };
-
-  const handleReset = () => {
-    stopFeed();
-    setFeedLogs([]);
-    setTimelinePoints([]);
-    sequenceTrackerRef.current.reset();
-    latencyStatsRef.current = new LatencyStats();
-    setStats(EMPTY_STATS);
-  };
-
-  const handleConfirmContinue = () => {
-    setShowConfirmModal(false);
-    // Reset the 5-min watchdog so the user gets a fresh window
-    scheduleActivityCheck();
-  };
-
-  const renderSVGChart = (w = 500, h = 80) => {
-    const paddingLeft = 35;
-    const paddingRight = 10;
-    const paddingTop = 10;
-    const paddingBottom = 20;
-    const chartWidth = w - paddingLeft - paddingRight;
-    const chartHeight = h - paddingTop - paddingBottom;
-
-    return (
-      <svg width="100%" height="100%" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="overflow-visible select-none">
-        {/* Grid background lines & Y axis ticks */}
-        {[0, 10, 20, 30, 40, 50].map((val) => {
-          const y = (h - paddingBottom) - (val / 50) * chartHeight;
-          return (
-            <g key={val}>
-              <line x1={paddingLeft} y1={y} x2={w - paddingRight} y2={y} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />
-              <text x={paddingLeft - 5} y={y + 3} textAnchor="end" fill="var(--text-muted)" className="text-[8px] font-mono font-semibold">
-                {val}ms
-              </text>
-            </g>
-          );
-        })}
-        
-        {/* X Axis line */}
-        <line x1={paddingLeft} y1={h - paddingBottom} x2={w - paddingRight} y2={h - paddingBottom} stroke="var(--border)" strokeWidth="1.5" />
-        
-        {timelinePoints.length > 0 ? (
-          <>
-            {/* SVG Path representing latency curve */}
-            <path
-              d={`M ${timelinePoints.map((pt, i) => `${paddingLeft + (i / Math.max(1, timelinePoints.length - 1)) * chartWidth},${(h - paddingBottom) - (pt.y / 50) * chartHeight}`).join(' L ')}`}
-              fill="none"
-              stroke="var(--primary)"
-              strokeWidth="2"
-              className="transition-all duration-300"
-            />
-
-            {/* Scatter dots */}
-            {timelinePoints.map((pt, i) => {
-              const xPos = paddingLeft + (i / Math.max(1, timelinePoints.length - 1)) * chartWidth;
-              const yPos = (h - paddingBottom) - (pt.y / 50) * chartHeight;
-              return (
-                <circle
-                  key={i}
-                  cx={xPos}
-                  cy={yPos}
-                  r={pt.isGap ? "3.5" : "2.5"}
-                  fill={pt.isGap ? "var(--bad)" : "var(--background)"}
-                  stroke={pt.isGap ? "var(--bad)" : "var(--primary)"}
-                  strokeWidth="1.5"
-                  className="transition-all cursor-pointer hover:scale-150"
-                  onMouseEnter={() => {
-                    setHoveredPoint({
-                      x: xPos,
-                      y: yPos,
-                      latency: pt.y,
-                      msgType: pt.msgType
-                    });
-                  }}
-                  onMouseLeave={() => setHoveredPoint(null)}
-                />
-              );
-            })}
-          </>
-        ) : null}
-        
-        <text x={paddingLeft + chartWidth / 2} y={h - 3} textAnchor="middle" fill="var(--text-muted)" className="text-[8px] font-semibold ">
-          Chronological Message Sequence Timeline (Last 30)
-        </text>
-      </svg>
-    );
-  };
+  const q = query.trim().toLowerCase();
+  const shown = messages.filter((m) => (!type || m.msgType === type) && (!alertsOnly || m.reasons.length > 0 || m.isGap) && (!q || `${m.seq} ${m.msgName} ${m.raw}`.toLowerCase().includes(q))).slice(-200).reverse();
+  const seenTypes = [...new Map(messages.map((m) => [m.msgType, m.msgName]))].sort((a, b) => a[1].localeCompare(b[1]));
+  const alerts = messages.filter((m) => m.reasons.length > 0).length;
+  const patternError = compileAlertPattern(pattern).error;
+  const chart = <LatencyChart points={messages.slice(-CHART)} limit={parseFloat(limit)} />;
 
   return (
     <Workspace
-      id="live"
-      icon={Radio} title="Live FIX Feed" description="Watch simulated or real FIX traffic and get told about gaps, rejects and slow messages." extra={<div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-bold ml-1.5 transition-all "
-              style={{
-                borderColor: sessionState === "ESTABLISHED" ? 'color-mix(in srgb, var(--ok) 30%, transparent)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'color-mix(in srgb, var(--warn) 30%, transparent)' : 'var(--border)',
-                background: sessionState === "ESTABLISHED" ? 'color-mix(in srgb, var(--ok) 8%, transparent)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'color-mix(in srgb, var(--warn) 8%, transparent)' : 'var(--background)',
-                color: sessionState === "ESTABLISHED" ? 'var(--ok)' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'var(--warn)' : sessionState === "INACTIVE_TIMEOUT" ? 'var(--bad)' : 'var(--text-muted)'
-              }}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${sessionState === "ESTABLISHED" ? 'bg-ok animate-pulse' : sessionState === "CONNECTING" || sessionState === "LOGON_SENT" ? 'bg-warn animate-pulse' : sessionState === "INACTIVE_TIMEOUT" ? 'bg-bad animate-ping' : 'bg-[var(--border)]'}`} />
-              {sessionState === "INACTIVE_TIMEOUT" ? "STOPPED (TIMEOUT)" : sessionState}
-            </div>}
-      left={<>
-          {/* Connection Control Console */}
-          <div
-            className="p-5 rounded-xl border space-y-4"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            {/* Connection Mode Toggle */}
-            <div className="space-y-2">
-              <span className="fx-section-label block">Connection Mode:</span>
-              <div className="fx-tab-group grid grid-cols-2">
-                <button
-                  disabled={isRunning}
-                  onClick={() => setConnectionMode("simulated")}
-                  aria-pressed={connectionMode === "simulated"}
-                  className={`fx-tab justify-center ${connectionMode === "simulated" ? "active" : ""}`}
-                >
-                  Simulation
-                </button>
-                <button
-                  disabled={isRunning}
-                  onClick={() => setConnectionMode("websocket")}
-                  aria-pressed={connectionMode === "websocket"}
-                  className={`fx-tab justify-center ${connectionMode === "websocket" ? "active" : ""}`}
-                >
-                  WebSocket
-                </button>
-              </div>
-            </div>
-
-            {connectionMode === "simulated" ? (
-              /* Presets Profile Selector */
-              <div className="space-y-2">
-                <span className="fx-section-label block">Session Profile:</span>
-                <select
-                  value={profile}
-                  onChange={(e) => setProfile(e.target.value)}
-                  disabled={isRunning}
-                  className="fx-input w-full font-mono"
-                >
-                  <option value="order-gateway">Order Routing (Balanced)</option>
-                  <option value="market-data">Market Data Feed (Fast)</option>
-                  <option value="drop-copy">Drop Copy Allocation (Spiky)</option>
-                </select>
-              </div>
-            ) : (
-              /* WebSocket Connection Config */
-              <div className="space-y-2 animate-fade-in">
-                <span className="fx-section-label block">WebSocket URL:</span>
-                <input
-                  type="text"
-                  value={wsUrl}
-                  onChange={(e) => setWsUrl(e.target.value)}
-                  disabled={isRunning}
-                  className="fx-input w-full font-mono"
-                  placeholder="ws://localhost:8080"
-                />
-              </div>
-            )}
-
-            <div className="flex flex-col gap-2 pt-2">
-              {!isRunning ? (
-                <button
-                  onClick={startFeed}
-                  className="fx-btn-primary w-full justify-center py-2"
-                >
-                  <Play className="h-4 w-4" /> Start
-                </button>
-              ) : (
-                <div className="flex gap-2">
-                  <button
-                    onClick={togglePause}
-                    className="fx-btn-secondary flex-1 justify-center py-2 text-xs font-semibold"
-                  >
-                    {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />} {isPaused ? "Resume" : "Pause"}
-                  </button>
-                  <button
-                    onClick={stopFeed}
-                    className="fx-btn-secondary flex-1 justify-center py-2 border-bad/30 text-bad bg-bad/10 hover:bg-bad/10 text-xs font-semibold"
-                  >
-                    <Square className="h-4 w-4" /> Stop
-                  </button>
-                </div>
-              )}
-              <button
-                onClick={handleReset}
-                className="fx-btn-secondary w-full justify-center py-2 border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] text-xs font-semibold"
-              >
-                <RotateCcw className="h-4 w-4" /> Reset
-              </button>
-            </div>
-
-            {/* Stats Summary */}
-            <PaneSection collapsible title="Session details">
-              <div className="space-y-1.5 text-xs font-mono text-[var(--text-muted)]">
-                <div className="flex justify-between"><span>Received count:</span> <span className="font-bold text-[var(--foreground)]">{stats.receivedCount}</span></div>
-                <div className="flex justify-between"><span>Sequence gaps:</span> <span className="font-bold text-bad">{stats.gapDetections}</span></div>
-                <div className="flex justify-between"><span>Avg latency:</span> <span className="font-bold text-[var(--primary)]">{stats.avgLatency} ms</span></div>
-                <div className="flex justify-between"><span>p95 / p99 latency:</span> <span className="font-bold text-[var(--foreground)]">{stats.p95} / {stats.p99} ms</span></div>
-              </div>
-            </PaneSection>
-          </div>
-
-          {/* Alert Rules Engine Card */}
-          <PaneSection collapsible title="Alerts">
-            
-            {/* Latency Threshold */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-[var(--text-muted)] block">Latency Threshold (ms):</label>
-              <input
-                type="number"
-                value={latencyThreshold}
-                onChange={(e) => setLatencyThreshold(e.target.value)}
-                className="fx-input w-full font-mono"
-                placeholder="e.g. 25"
-              />
-            </div>
-
-            {/* Regex Pattern Match */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-[var(--text-muted)] block">Message Regex Pattern:</label>
-              <input
-                type="text"
-                value={regexPattern}
-                onChange={(e) => setRegexPattern(e.target.value)}
-                className="fx-input w-full font-mono"
-                placeholder="e.g. 39=8"
-              />
-            </div>
-
-            {/* Toggles */}
-            <div className="space-y-2.5 pt-2 border-t border-[var(--border)]">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono text-[var(--text-muted)]">Audio Warning:</span>
-                <input
-                  type="checkbox"
-                  checked={isAlertSoundEnabled}
-                  onChange={(e) => setIsAlertSoundEnabled(e.target.checked)}
-                  className="rounded border-[var(--border)] bg-[var(--background)] accent-[var(--primary)] text-[var(--primary)] focus:ring-0 cursor-pointer"
-                />
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono text-[var(--text-muted)]">Desktop Notifications:</span>
-                <input
-                  type="checkbox"
-                  checked={isAlertNotifyEnabled}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setIsAlertNotifyEnabled(checked);
-                    if (checked && typeof window !== 'undefined' && 'Notification' in window) {
-                      Notification.requestPermission();
-                    }
-                  }}
-                  className="rounded border-[var(--border)] bg-[var(--background)] accent-[var(--primary)] text-[var(--primary)] focus:ring-0 cursor-pointer"
-                />
-              </div>
-            </div>
-
-            {/* Recent Alerts List */}
-            {activeAlerts.length > 0 && (
-              <div className="space-y-2 pt-3 border-t border-[var(--border)]">
-                <span className="text-xs font-bold text-bad block ">Recent Alerts ({activeAlerts.length}):</span>
-                <div className="max-h-24 overflow-y-auto space-y-1.5 scrollbar-thin">
-                  {activeAlerts.map((alert) => (
-                    <div key={alert.id} className="p-1.5 bg-bad/10 border border-bad/30 rounded text-xs font-mono text-bad space-y-0.5">
-                      <div className="flex justify-between text-[var(--text-muted)]">
-                        <span>{alert.time}</span>
-                        <span>Seq #{alert.seqNum}</span>
-                      </div>
-                      <p className="truncate text-[var(--foreground)]">{alert.reason}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </PaneSection>
+      id="live" icon={Radio} title="Live FIX Feed" description="Watch simulated or real FIX traffic and get told about gaps, rejects and slow messages."
+      extra={<span role="status" className={`text-sm font-medium ${paused ? 'text-warn' : STATE[state][1] || 'text-[var(--text-muted)]'}`}>{paused ? 'Paused' : STATE[state][0]}</span>}
+      actions={messages.length > 0 && <>
+        <button type="button" title="Save these messages as a log" aria-label="Save these messages as a log" onClick={save} className="fx-icon-btn"><Download aria-hidden="true" /></button>
+        <button type="button" title="Reset" aria-label="Reset" onClick={() => { stop(); clear(); }} className="fx-icon-btn"><RotateCcw aria-hidden="true" /></button>
       </>}
-      right={selectedLogMsg && (
-        <>
-          <section aria-label="Message" className="grid grid-cols-2 gap-3 text-xs text-[var(--text-muted)]">
-            <div>Name: <span className="font-semibold text-[var(--foreground)]">{selectedLogMsg.msgName}</span></div>
-            <div>Time: <span className="text-[var(--foreground)]">{selectedLogMsg.time}</span></div>
-            <div>MsgType: <span className="text-[var(--foreground)]">{selectedLogMsg.msgType}</span></div>
-            <div>Latency: <span className="font-semibold text-[var(--foreground)]">+{selectedLogMsg.latency}ms</span></div>
-          </section>
-          <MessageDetails text={selectedLogMsg.raw} />
-        </>
-      )}
-      leftTitle="Connection" leftWidth={300} rightTitle={selectedLogMsg && `Message #${selectedLogMsg.seqNum}`}
-      onCloseRight={() => setSelectedLogMsg(null)}
-    >
-      <div>
-        
-        {/* Real-time Streaming Graph and Console Panel */}
-        <div className="ws-fill w-full gap-3">
-          
-          {/* Real-time latency chart */}
-          <div
-            className="p-5 rounded-xl border space-y-3 relative overflow-visible"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-          >
-            <div className="flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold">Live Processing Latency Timeline</span>
-                <button
-                  onClick={() => setChartExpanded(true)}
-                  title="Expand Chart View"
-                  className="fx-icon-btn"
-                >
-                  <Maximize2 className="h-3 w-3" />
-                </button>
-              </div>
-              <div className="flex items-center gap-3 text-xs font-mono text-[var(--text-muted)]">
-                <div className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" /> Latency</div>
-                <div className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-bad" /> Sequence Gap</div>
-              </div>
-            </div>
-
-            {/* Line chart timeline visualizer */}
-            <div className="h-36 bg-[var(--background)] rounded-lg border border-[var(--border)] flex items-center justify-center p-2 relative overflow-visible" style={{ borderColor: 'var(--border-subtle)' }}>
-              {timelinePoints.length > 0 ? (
-                renderSVGChart(500, 110)
-              ) : (
-                <span className="text-sm text-[var(--text-muted)]">The latency of each message is drawn here.</span>
-              )}
-
-              {/* Floating Tooltip inside SVG container */}
-              {hoveredPoint && (
-                <div 
-                  className="absolute z-30 p-2.5 rounded-xl border text-xs font-mono shadow-2xl bg-[var(--background)] backdrop-blur-md pointer-events-none"
-                  style={{
-                    left: `${(hoveredPoint.x / 500) * 100}%`,
-                    top: `${(hoveredPoint.y / 110) * 100 - 32}%`,
-                    transform: 'translateX(-50%)',
-                    borderColor: 'var(--primary-border)',
-                    color: 'var(--text-muted)'
-                  }}
-                >
-                  <div className="font-bold text-[var(--foreground)]">Latency: <span className="text-[var(--primary)]">{hoveredPoint.latency}ms</span></div>
-                  <div>Type: <span className="text-[var(--text-muted)]">{
-                    hoveredPoint.msgType === 'A' ? 'Logon (35=A)' :
-                    hoveredPoint.msgType === '0' ? 'Heartbeat (35=0)' :
-                    hoveredPoint.msgType === 'D' ? 'NewOrder (35=D)' :
-                    hoveredPoint.msgType === '8' ? 'ExecReport (35=8)' :
-                    hoveredPoint.msgType === 'X' ? 'MarketData (35=X)' : `Type=${hoveredPoint.msgType}`
-                  }</span></div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Scrolling log console */}
-          <div
-            className="p-5 rounded-xl border space-y-3 flex flex-col animate-in fade-in duration-300"
-            style={{ background: 'var(--card)', borderColor: 'var(--border)', height: 'max(20rem, calc(100dvh - 25rem))' }}
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold">Live Feed Log Stream</span>
-                <span className="text-xs font-mono text-[var(--text-muted)] italic">({feedLogs.length} total)</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={filterMsgType}
-                  onChange={e => setFilterMsgType(e.target.value)}
-                  className="fx-input font-mono"
-                >
-                  <option value="ALL">All Types</option>
-                  <option value="D">35=D (New Order)</option>
-                  <option value="8">35=8 (Exec Report)</option>
-                  <option value="A">35=A (Logon)</option>
-                  <option value="0">35=0 (Heartbeat)</option>
-                </select>
-
-                <input
-                  type="text"
-                  value={filterQuery}
-                  onChange={e => setFilterQuery(e.target.value)}
-                  placeholder="Filter string..."
-                  className="fx-input font-mono w-28 sm:w-36"
-                 
-                />
-
-                <label className="flex items-center gap-1 text-xs cursor-pointer" style={{ color: 'var(--text-muted)' }}>
-                  <input
-                    type="checkbox"
-                    checked={filterAlertsOnly}
-                    onChange={e => setFilterAlertsOnly(e.target.checked)}
-                    className="h-3 w-3"
-                  />
-                  Alerts Only
-                </label>
-              </div>
-            </div>
-            
-            <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs font-mono text-[var(--text-muted)] scrollbar-thin">
-              {feedLogs.filter(log => {
-                if (filterMsgType !== "ALL" && log.msgType !== filterMsgType) return false;
-                if (filterAlertsOnly && !log.isAlert && !log.isGap) return false;
-                if (filterQuery.trim()) {
-                  const q = filterQuery.toLowerCase();
-                  return (log.raw || '').toLowerCase().includes(q) || (log.msgTypeName || '').toLowerCase().includes(q) || (log.seqNum || '').includes(q);
-                }
-                return true;
-              }).length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center gap-1 text-center font-sans">
-                  <p className="text-lg font-semibold tracking-tight text-[var(--foreground)]">{feedLogs.length === 0 ? 'No messages yet' : 'No message matches'}</p>
-                  <p className="text-sm text-[var(--text-muted)]">{feedLogs.length === 0 ? 'Press Start to watch a session live.' : 'Change the filters to see more.'}</p>
-                </div>
-              ) : (
-                feedLogs.filter(log => {
-                  if (filterMsgType !== "ALL" && log.msgType !== filterMsgType) return false;
-                  if (filterAlertsOnly && !log.isAlert && !log.isGap) return false;
-                  if (filterQuery.trim()) {
-                    const q = filterQuery.toLowerCase();
-                    return (log.raw || '').toLowerCase().includes(q) || (log.msgTypeName || '').toLowerCase().includes(q) || (log.seqNum || '').includes(q);
-                  }
-                  return true;
-                }).map((log, idx) => (
-                  <div 
-                    key={idx} 
-                    onClick={() => { setSelectedLogMsg(log); }}
-                    className={`space-y-0.5 border-b pb-1 last:border-0 hover:bg-[var(--card-hover)] p-1.5 rounded-lg transition-all cursor-pointer border-transparent ${log.isAlert ? 'bg-bad/10 border-l-2 border-l-bad' : ''}`} 
-                    style={{ borderColor: 'var(--border-subtle)' }}
-                    title="Show this message's fields"
-                  >
-                    <div className="flex items-center justify-between text-[var(--text-muted)] text-xs">
-                      <span>{log.time}</span>
-                      <div className="flex gap-2">
-                        {log.isAlert && (
-                          <span className="text-xs px-1 bg-bad/10 text-bad border border-bad/30 rounded font-bold animate-pulse flex items-center gap-0.5" title={log.alertReason}>
-                            <AlertCircle className="h-2.5 w-2.5" /> Alert Rule
-                          </span>
-                        )}
-                        {log.isGap && (
-                          <span className="text-xs px-1 bg-bad/10 text-bad border border-bad/30 rounded font-bold animate-pulse flex items-center gap-0.5">
-                            <ShieldAlert className="h-2.5 w-2.5" /> Gap Alert
-                          </span>
-                        )}
-                        <span>Seq #{log.seqNum}</span>
-                        <span style={{ color: log.latency > 25 ? 'var(--bad)' : log.latency > 12 ? 'var(--warn)' : 'var(--primary)' }}>+{log.latency}ms</span>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-1">
-                      <ChevronRight className="h-3 w-3 shrink-0 text-[var(--text-muted)] mt-0.5" />
-                      <span className="text-[var(--foreground)] font-semibold">{log.msgName}</span>
-                    </div>
-                    <p className="text-xs text-[var(--text-muted)] break-all pl-4 truncate">{log.raw}</p>
-                  </div>
-                ))
-              )}
-              <div ref={logsEndRef} />
-            </div>
-          </div>
-
+      left={<>
+        <PaneSection title="Source">
+          <Tabs label="Source" value={source} onChange={setSource} disabled={running} options={[{ id: 'simulated', label: 'Simulated' }, { id: 'websocket', label: 'WebSocket' }]} />
+          {source === 'simulated' ? (
+            <Field label="Kind of session"><select value={profile} disabled={running} onChange={(e) => setProfile(e.target.value)} className="fx-input w-full"><option value="order-gateway">Order routing</option><option value="market-data">Market data (fast)</option><option value="drop-copy">Drop copy (uneven)</option></select></Field>
+          ) : <Field label="Address" hint="A server that sends FIX messages as text"><input value={url} disabled={running} onChange={(e) => setUrl(e.target.value)} placeholder="ws://localhost:8080" className="fx-input w-full" /></Field>}
+          {error && <p role="alert" className="break-words text-sm text-bad">{error}</p>}
+        </PaneSection>
+        <PaneSection collapsible title="Tell me about">
+          <Field label="Messages slower than (ms)"><input type="number" min="0" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="Never" className="fx-input w-full" /></Field>
+          <Field label="Messages that contain" hint={patternError || 'Separate choices with |. 35=3 is a reject, 39=8 a rejected order.'}><input value={pattern} onChange={(e) => setPattern(e.target.value)} placeholder="39=8" className={`fx-input w-full font-mono ${patternError ? '!border-[var(--bad)]' : ''}`} /></Field>
+          <p className="text-xs text-[var(--text-muted)]">Gaps in the sequence numbers are always reported.</p>
+          <Option label="With a sound" checked={sound} onChange={setSound} />
+          <Option label="With a desktop notification" checked={notify} onChange={async (on) => setNotify(on && 'Notification' in window && (await Notification.requestPermission()) === 'granted')} />
+        </PaneSection>
+      </>}
+      leftFooter={running ? (
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setPaused(!paused)} className="fx-btn-secondary">{paused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />} {paused ? 'Resume' : 'Pause'}</button>
+          <button type="button" onClick={() => stop()} className="fx-btn-secondary"><Square className="h-4 w-4" aria-hidden="true" /> Stop</button>
         </div>
-      </div>
-
-
-      {/* ─── MODAL 2: Expanded Chart Overlay ────────────────────────── */}
-      {chartExpanded && (
-        <Dialog title="Latency timeline" icon={Activity} size="lg" onClose={() => setChartExpanded(false)}>
-          <div className="h-72 bg-[var(--background)] rounded-xl border border-[var(--border)] flex items-center justify-center p-4 relative overflow-visible">
-            {renderSVGChart(800, 240)}
-            
-            {/* Detailed floating hover tooltip in expanded modal */}
-            {hoveredPoint && (
-              <div 
-                className="absolute z-30 p-2.5 rounded-xl border text-xs font-mono shadow-2xl bg-[var(--background)]"
-                style={{
-                  left: `${(hoveredPoint.x / 800) * 100}%`,
-                  top: `${(hoveredPoint.y / 240) * 100 - 24}%`,
-                  transform: 'translateX(-50%)',
-                  borderColor: 'var(--primary-border)',
-                  color: 'var(--text-muted)'
-                }}
-              >
-                <div className="font-bold text-[var(--foreground)]">Latency Value: <span className="text-[var(--primary)]">{hoveredPoint.latency}ms</span></div>
-                <div>Message Type: <span className="text-[var(--text-muted)]">{
-                  hoveredPoint.msgType === 'A' ? 'Logon (35=A)' :
-                  hoveredPoint.msgType === '0' ? 'Heartbeat (35=0)' :
-                  hoveredPoint.msgType === 'D' ? 'NewOrder (35=D)' :
-                  hoveredPoint.msgType === '8' ? 'ExecReport (35=8)' :
-                  hoveredPoint.msgType === 'X' ? 'MarketData (35=X)' : `Type=${hoveredPoint.msgType}`
-                }</span></div>
-              </div>
-            )}
-          </div>
-          
-          <div className="p-3 text-xs font-mono text-[var(--text-muted)] bg-[var(--background)] rounded-lg flex justify-between">
-            <span>Timeline displays the latency points of the last 30 socket messages.</span>
-            <span>Average Session Latency: {stats.avgLatency} ms</span>
-          </div>
-        </Dialog>
-      )}
-
-      {/* ─── MODAL 3: Overuse / Activity Stopper Safeguard Prompt ───────── */}
-      {showConfirmModal && (
-        <Dialog title="Still watching?" size="sm" dismissable={false} onClose={handleConfirmContinue}
-          footer={<>
-            <button type="button" onClick={() => { setShowConfirmModal(false); stopFeed(); }} className="fx-btn-secondary">Stop</button>
-            <button type="button" onClick={handleConfirmContinue} className="fx-btn-primary">Keep watching</button>
-          </>}>
-          <p className="text-[var(--text-muted)]">The feed stops by itself when nobody is watching, to save memory. It stops in <strong className="tabular-nums text-[var(--foreground)]">{confirmCountdown}</strong> seconds.</p>
-        </Dialog>
+      ) : <button type="button" onClick={start} className="fx-btn-primary w-full"><Play className="h-4 w-4" aria-hidden="true" /> Start</button>}
+      leftTitle="Connection" leftWidth={300}
+      right={selected && <>
+        <section aria-label="Message"><Facts rows={[['Message', selected.msgName], ['Received', selected.time], ['Latency', `${selected.latency} ms`], ['Alert', selected.reasons.join(', ')]]} /></section>
+        <MessageDetails text={selected.raw} />
+      </>}
+      rightTitle={selected && `Message ${selected.seq}`} onCloseRight={() => setSelected(null)}
+    >
+      {messages.length === 0 ? <EmptyState preview busy={running} icon={Radio} title={running ? 'Waiting for the first message…' : 'Nothing received yet'}>{!running && 'Press Start to watch a session live.'}</EmptyState> : <>
+        <Stats items={[
+          { label: 'Messages', value: count(stats.count) },
+          { label: 'Alerts', value: count(alerts), tone: alerts ? 'bad' : undefined, active: alertsOnly, onClick: () => setAlertsOnly(!alertsOnly), title: 'Show only these' },
+          { label: 'Sequence gaps', value: count(stats.gaps), tone: stats.gaps ? 'bad' : undefined },
+          { label: 'Average latency', value: `${stats.avg} ms` },
+          { label: '95% are faster than', value: `${stats.p95} ms`, hint: `99% are faster than ${stats.p99} ms` },
+        ]} />
+        <Panel collapsible icon={Activity} title="Latency" actions={<button type="button" title="Show it larger" aria-label="Show the chart larger" onClick={() => setLarge(true)} className="fx-icon-btn"><Maximize2 aria-hidden="true" /></button>}>{chart}</Panel>
+        <Panel flush title="Messages" actions={<>
+          <select aria-label="Type of message" value={type} onChange={(e) => setType(e.target.value)} className="fx-input"><option value="">All types</option>{seenTypes.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+          <SearchBox label="Find a message" placeholder="Number, type or text" value={query} onChange={setQuery} className="w-56" />
+        </>}>
+          <div className="overflow-x-auto"><table className="fx-table">
+            <thead><tr><th>Received</th><th>Number</th><th>Message</th><th>From</th><th className="!text-right">Latency</th><th>Alert</th></tr></thead>
+            <tbody>
+              {shown.length === 0 && <tr><td colSpan={6} className="!py-6 text-center text-[var(--text-muted)]">No message matches.</td></tr>}
+              {shown.map((m) => (
+                <tr key={m.id} onClick={() => setSelected(m)} aria-selected={selected?.id === m.id} className={`cursor-pointer ${selected?.id === m.id ? 'bg-[var(--primary-faint)]' : 'hover:bg-[var(--card-hover)]'}`}>
+                  <td className="whitespace-nowrap tabular-nums text-[var(--text-muted)]">{m.time}</td><td className="tabular-nums">{m.seq}</td>
+                  <td><button type="button" className="cursor-pointer text-left font-medium hover:underline">{m.msgName}</button></td><td className="text-[var(--text-muted)]">{m.sender}</td>
+                  <td className="whitespace-nowrap text-right tabular-nums">{m.latency} ms</td><td className="text-bad">{m.reasons.join(', ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        </Panel>
+      </>}
+      {large && <Dialog title="Latency" subtitle={`The last ${Math.min(CHART, messages.length)} messages`} icon={Activity} size="lg" onClose={() => setLarge(false)}>{chart}</Dialog>}
+      {asking && (
+        <Dialog title="Still watching?" size="sm" dismissable={false} onClose={() => { setAsking(false); watch(); }}
+          footer={<><button type="button" onClick={() => stop()} className="fx-btn-secondary">Stop</button><button type="button" onClick={() => { setAsking(false); watch(); }} className="fx-btn-primary">Keep watching</button></>}
+        ><p className="text-sm text-[var(--text-muted)]">The feed stops by itself when nobody is watching. It stops in <strong className="tabular-nums text-[var(--foreground)]">{Math.max(0, countdown)}</strong> seconds.</p></Dialog>
       )}
     </Workspace>
   );
