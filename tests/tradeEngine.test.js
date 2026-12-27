@@ -91,6 +91,15 @@ describe('portfolio positions', () => {
     expect(flat.positions[0]).toMatchObject({ netQty: 0, avgEntryPrice: 0, totalCost: 0 });
   });
 
+  it('works fills out in the order they happened, however they are stored', () => {
+    const buy = { ...fill('BUY', 100, 10), timestamp: '20260102-09:30:00' };
+    const sell = { ...fill('SELL', 100, 12), timestamp: '2026-01-02T10:00:00.000Z' };
+    const more = { ...fill('BUY', 50, 20), timestamp: '20260102-11:00:00.500' };
+    const r = calculatePortfolioPositions([more, sell, buy], { XYZ: { currentPrice: 21 } });
+    expect(r.totalRealizedPnL).toBe(200);
+    expect(r.positions[0]).toMatchObject({ netQty: 50, avgEntryPrice: 20, unrealizedPnL: 50 });
+  });
+
   it('keeps symbols separate', () => {
     const r = calculatePortfolioPositions([fill('BUY', 1, 1, 'A'), fill('SELL', 1, 1, 'B')]);
     expect(r.positions.map((p) => [p.symbol, p.netQty])).toEqual([['A', 1], ['B', -1]]);

@@ -69,10 +69,13 @@ export function mergeExecutions(existing = [], incoming = []) {
  * position at the fill price and opens the remainder in the other direction.
  */
 export function calculatePortfolioPositions(executionsList = [], marketQuotes = {}) {
+  // Average price and closed profit depend on the order of the fills, and the saved list is newest first.
+  const when = (e) => String(e.timestamp || '').replace(/\D/g, '').padEnd(17, '0').slice(0, 17);
+  const inOrder = executionsList.every((e) => e.timestamp) ? [...executionsList].sort((a, b) => (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0)) : executionsList;
   const positionsMap = {};
   let totalRealizedPnL = 0;
 
-  executionsList.forEach((exec) => {
+  inOrder.forEach((exec) => {
     const symbol = exec.symbol;
     const pos = (positionsMap[symbol] ||= {
       symbol, netQty: 0, buyQty: 0, sellQty: 0, totalCost: 0, avgEntryPrice: 0, realizedPnL: 0, executionsCount: 0, tradesHistory: [],

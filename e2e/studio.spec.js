@@ -21,9 +21,23 @@ test('the studio reports results on unseen data and a measured hit rate', async 
   });
   await page.goto('/multi-algo');
   await expect(page.getByRole('columnheader', { name: 'Past hit rate' })).toBeVisible();
-  await page.getByRole('button', { name: 'Backtest Report' }).click();
+  await page.getByRole('button', { name: 'Past trades' }).click();
   await expect(page.getByText(/for simply holding over the same \d+ days/)).toBeVisible();
-  await page.getByRole('button', { name: 'Out of sample' }).click();
+  await page.getByRole('button', { name: 'Unseen days' }).click();
   await expect(page.getByText(/On days it had not seen, the strategy returned/)).toBeVisible();
   await expect(page.locator('tr', { hasText: ' to 20' })).toHaveCount(4);
+
+  // An order is recorded at a lower price than now, so the open position shows a profit.
+  await page.getByRole('button', { name: 'Buy order' }).click();
+  await page.getByLabel('Price (44)').fill('1');
+  await page.getByRole('button', { name: 'Record as filled' }).click();
+  const ledger = page.getByRole('region', { name: 'Your ledger' });
+  await expect(ledger.locator('tbody tr')).toContainText('Long 100');
+  await expect(ledger.locator('tbody tr')).toContainText('+$');
+  await page.reload();
+  await expect(ledger.locator('tbody tr')).toContainText('Long 100');
+  await ledger.getByRole('button', { name: 'Empty the ledger' }).click();
+  await expect(ledger.locator('tbody tr')).toHaveCount(0);
+  await ledger.getByRole('button', { name: 'Bring the ledger back' }).click();
+  await expect(ledger.locator('tbody tr')).toHaveCount(1);
 });
