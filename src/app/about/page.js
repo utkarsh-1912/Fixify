@@ -1,172 +1,23 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  Shield,
-  Zap,
-  Package,
-  Activity,
-  Terminal,
-  Code,
-  ArrowRightLeft,
-  ShieldAlert,
-  ScanEyeIcon,
-  Layers,
-  TrendingUp,
-  FileCode,
-  MessageSquare,
-  Cpu,
-  GitBranch,
-  Columns,
-  Lock,
-  Sparkles,
-  Radio,
-  ArrowUpRight,
-  Search,
-  Globe2,
-  Shredder,
-} from 'lucide-react';
-import Link from "next/link";
+import { ArrowUpRight, HardDrive, Lock, Search, Shield, Sparkles } from 'lucide-react';
+import Link from 'next/link';
+import { TOOLS, TOOL_GROUPS } from '@/lib/tools';
+
+const stats = [
+  { label: 'Tools', value: String(TOOLS.length) },
+  { label: 'FIX versions', value: '4.0 to 5.0, FIXT 1.1' },
+  { label: 'Log analysis', value: 'In your browser' },
+  { label: 'Trackers', value: 'None' },
+];
+const categories = [{ id: 'all', label: 'All tools' }, ...TOOL_GROUPS.map((g) => ({ id: g.title, label: g.title }))];
+// The same list as the menus and search, so this page always shows what the app has.
+const features = TOOL_GROUPS.flatMap((g) => g.tools.map((t) => ({ category: g.title, badge: g.title, icon: t.icon, title: t.label, desc: t.desc, href: t.href })));
 
 export default function AboutPage() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-
-  const stats = [
-    { label: 'Integrated Toolsets', value: '20+' },
-    { label: 'FIX Specifications', value: '4.0 → 5.0SP2' },
-    { label: 'Data Persistence', value: '0% Cloud' },
-    { label: 'Processing Speed', value: 'Client Web Workers' },
-  ];
-
-  const categories = [
-    { id: 'all', label: 'All Capabilities' },
-    { id: 'analysis', label: 'Log Analysis & Latency' },
-    { id: 'security', label: 'Security & Compliance' },
-    { id: 'tools', label: 'Generators & Tools' },
-  ];
-
-  const features = [
-    {
-      category: 'analysis',
-      icon: Globe2,
-      title: 'Global Market Hours Globe',
-      badge: 'Real-Time',
-      desc: 'Interactive orthographic 3D SVG globe with solar terminator shading, DST tracking, 28 global stock exchanges, local time countdowns, and knowledgebase specs.',
-    },
-    {
-      category: 'analysis',
-      icon: Columns,
-      title: 'Logs Comparator & Parser',
-      badge: 'Core Engine',
-      desc: 'Compare FIX session logs side-by-side with automatic field-level difference highlighting, FQL query filtering, and tag-by-tag deep inspection drawers.',
-    },
-    {
-      category: 'analysis',
-      icon: Activity,
-      title: 'Real-Time Latency Dashboard',
-      badge: 'Diagnostics',
-      desc: 'Hop-by-hop latency breakdown and RTT transit duration tracking using high-resolution microsecond timestamps, percentile distributions (p50/p95/p99), and SLA budget alerts.',
-    },
-    {
-      category: 'analysis',
-      icon: ArrowRightLeft,
-      title: 'Missing Fills Analyzer',
-      badge: 'Reconciliation',
-      desc: 'Reconcile raw FIX Execution Reports against blotter CSV/Excel sheets. Features auto-delimiter detection, fuzzy matching, and investigation cross-routing.',
-    },
-    {
-      category: 'analysis',
-      icon: GitBranch,
-      title: 'Multi-Hop Order Correlation',
-      badge: 'Tracking',
-      desc: 'Correlate transaction flows across multiple system layers (Client Gateway ➔ OMS ➔ Exchange) using ClOrdID, OrigClOrdID, OrderID, and ExecID chain resolution.',
-    },
-    {
-      category: 'security',
-      icon: ShieldAlert,
-      title: 'FIX Security Auditor',
-      badge: 'Compliance',
-      desc: 'Audit logs for credential leakage (35=A/554/553), sequence reset attacks, SOH delimiter injection, and session hijacking with automated remediation guides.',
-    },
-    {
-      category: 'security',
-      icon: ScanEyeIcon,
-      title: 'Log Sanitizer & Anonymizer',
-      badge: 'GDPR Shield',
-      desc: 'Mask sensitive fields (passwords, CompIDs, prices, sizes) with salaried hashing or custom replacements. Auto-recomputes Tag 9 BodyLength and Tag 10 Checksum.',
-    },
-    {
-      category: 'tools',
-      icon: Layers,
-      title: 'Interactive Payload Generator',
-      badge: 'Testing',
-      desc: 'Compose valid test FIX message wire payloads with automatic length calculation, checksum validation, and sequence building (New Order ➔ Fill ➔ Cancel).',
-    },
-    {
-      category: 'tools',
-      icon: TrendingUp,
-      title: 'Multi-Algo Technical Studio',
-      badge: 'Quantitative',
-      desc: 'Backtest technical indicators (SMA, RSI, MACD, Bollinger Bands) on market data, run dual-strategy comparisons, and simulate paper trading ledgers.',
-    },
-    {
-      category: 'tools',
-      icon: FileCode,
-      title: 'Custom Dialect Manager',
-      badge: 'Dictionary',
-      desc: 'Upload QuickFIX XML data dictionaries to parse custom proprietary tags (5000-9999) seamlessly integrated across all tools in the platform.',
-    },
-    {
-      category: 'tools',
-      icon: MessageSquare,
-      title: 'Encrypted Desk Chat',
-      badge: 'P2P Team',
-      desc: 'Collaborate with team members inside end-to-end encrypted rooms. Transcripts are client-side decrypted in browser memory with zero server logging.',
-    },
-    {
-      category: 'tools',
-      icon: Shredder,
-      title: 'FixDrop Instant Transfer',
-      badge: 'P2P AirBridge',
-      desc: 'Staged cross-device sharing for FIX logs, Word, PDF, Excel, and PCAP captures over local Wi-Fi & WebRTC with 4-digit PINs and camera QR pairing.',
-    },
-    {
-      category: 'tools',
-      icon: Terminal,
-      title: 'FIXi AI Protocol Interpreter',
-      badge: 'Intelligence',
-      desc: 'Diagnose protocol session errors, inspect checksum anomalies, and query FIX specification details via offline AURA rules or LLM integration.',
-    },
-    {
-      category: 'tools',
-      icon: Code,
-      title: 'XML Formatter & Schemas',
-      badge: 'Formatter',
-      desc: 'Format, pretty-print, and sanitize XML dictionaries and ATDL files using DOM Parser or Regex engines with instant SOH-to-pipe conversions.',
-    },
-    {
-      category: 'tools',
-      icon: Radio,
-      title: 'Live Stream Monitor',
-      badge: 'Simulation',
-      desc: 'Simulate live FIX session socket streaming with dynamic timelines, customizable latency spike triggers, sequence gap alerts, and replay controls.',
-    },
-    {
-      category: 'tools',
-      icon: Cpu,
-      title: 'Code Sandbox Playground',
-      badge: 'Developer',
-      desc: 'Test custom FIX parser code in Python, C++, and Java inside a sandboxed client environment pre-loaded with QuickFIX template snippets.',
-    },
-    {
-      category: 'tools',
-      icon: Package,
-      title: 'Kanban Conformance Tasks',
-      badge: 'Workflow',
-      desc: 'Manage onboarding milestones with drag-and-drop Kanban boards, subtask checklists, priority badges, and slide-over dependency drawers.',
-    },
-  ];
 
   const filteredFeatures = features.filter(f => {
     const matchesCategory = activeCategory === 'all' || f.category === activeCategory;
@@ -195,15 +46,15 @@ export default function AboutPage() {
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-xs sm:text-xs font-mono font-semibold border"
                style={{ background: 'var(--card)', borderColor: 'var(--primary-border)', color: 'var(--primary)' }}>
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">Next-Gen Protocol Operations</span>
+            <span className="truncate">FIX protocol workbench</span>
           </div>
 
           <div className="space-y-2 sm:space-y-3 max-w-3xl">
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight" style={{ color: 'var(--foreground)' }}>
-              About <span style={{ color: 'var(--primary)' }}>FIXify™</span> Diagnostics Platform
+              About <span style={{ color: 'var(--primary)' }}>FIXify™</span>
             </h1>
             <p className="text-xs sm:text-sm md:text-base leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              FIXify is a local-first, high-performance web console for financial systems integration engineers, support analysts, and quant traders. Designed from the ground up to unify session log analysis, multi-hop correlation, latency auditing, and compliance testing in a single desktop-grade environment.
+              FIXify brings the everyday work of FIX integration into one place: reading session logs, finding what went wrong, building test messages and working with your team. It is made for integration engineers, support analysts and algorithmic traders.
             </p>
           </div>
 
@@ -224,10 +75,10 @@ export default function AboutPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div>
             <h2 className="text-base font-semibold text-[var(--foreground)]">
-              Integrated Toolsets &amp; Workspaces
+              What you can do
             </h2>
             <p className="text-xs sm:text-xs text-[var(--text-muted)] mt-0.5">
-              Explore the complete suite of diagnostics and productivity utilities built into FIXify.
+              Every tool in FIXify. Choose one to open it.
             </p>
           </div>
 
@@ -238,7 +89,8 @@ export default function AboutPage() {
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search capabilities..."
+              placeholder="Search tools"
+              aria-label="Filter tools"
               className="fx-input w-full !pl-8 font-mono"
              
             />
@@ -265,9 +117,10 @@ export default function AboutPage() {
 
         {/* Feature Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {filteredFeatures.map((f, i) => (
-            <div
-              key={i}
+          {filteredFeatures.map((f) => (
+            <Link
+              key={f.href}
+              href={f.href}
               className="p-5 sm:p-6 rounded-xl border flex flex-col justify-between transition-all hover:scale-[1.01] hover:shadow-xl group"
               style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
             >
@@ -296,8 +149,9 @@ export default function AboutPage() {
                   </p>
                 </div>
               </div>
-            </div>
+            </Link>
           ))}
+          {!filteredFeatures.length && <p role="status" className="text-sm text-[var(--text-muted)]">No tool matches “{searchQuery}”.</p>}
         </div>
       </div>
 
@@ -305,10 +159,10 @@ export default function AboutPage() {
       <div className="space-y-4 sm:space-y-6">
         <div>
           <h2 className="text-base font-semibold text-[var(--foreground)]">
-            Architectural Guarantees
+            How it works
           </h2>
           <p className="text-xs sm:text-xs text-[var(--text-muted)] mt-0.5">
-            Engineered for high-throughput enterprise environments with zero data leakage.
+            What happens to your data, in short. The privacy page has the details.
           </p>
         </div>
 
@@ -317,19 +171,19 @@ export default function AboutPage() {
             <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--primary-faint)' }}>
               <Lock className="h-4 w-4 text-[var(--primary)]" />
             </div>
-            <h4 className="text-xs font-bold text-[var(--foreground)] ">Local-First Sandbox</h4>
+            <h4 className="text-xs font-bold text-[var(--foreground)] ">Logs stay in your browser</h4>
             <p className="text-xs sm:text-xs text-[var(--text-muted)] leading-relaxed">
-              All parsed logs, CSV blotters, and calculated timeline nodes exist strictly in volatile browser RAM. Closing the tab immediately destroys all state.
+              Logs and trade blotters are read and analysed on your device. The last log you load is kept in this browser so every tool can use it, until you clear or replace it.
             </p>
           </div>
 
           <div className="p-5 sm:p-6 rounded-xl border space-y-2.5 sm:space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--primary-faint)' }}>
-              <Zap className="h-4 w-4 text-[var(--primary)]" />
+              <HardDrive className="h-4 w-4 text-[var(--primary)]" />
             </div>
-            <h4 className="text-xs font-bold text-[var(--foreground)] ">Background Web Workers</h4>
+            <h4 className="text-xs font-bold text-[var(--foreground)] ">Built for large logs</h4>
             <p className="text-xs sm:text-xs text-[var(--text-muted)] leading-relaxed">
-              Log parsing and multi-hop latency analytics execute asynchronously on isolated Web Worker threads, ensuring zero UI thread lag even on 100,000+ line logs.
+              The log tools read files up to 100 MB in full, not a cut-off copy. The largest take a little while, and tell you if they had to leave anything out.
             </p>
           </div>
 
@@ -337,9 +191,9 @@ export default function AboutPage() {
             <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--primary-faint)' }}>
               <Shield className="h-4 w-4 text-[var(--primary)]" />
             </div>
-            <h4 className="text-xs font-bold text-[var(--foreground)] ">Zero Telemetry</h4>
+            <h4 className="text-xs font-bold text-[var(--foreground)] ">Encrypted when you share</h4>
             <p className="text-xs sm:text-xs text-[var(--text-muted)] leading-relaxed">
-              No tracking cookies, third-party analytics scripts, or hidden external API calls. Your trade data and passwords never leave your workstation.
+              Team Chat messages and FixDrop room and link transfers are encrypted in your browser before they are sent. There are no tracking cookies or analytics scripts.
             </p>
           </div>
         </div>
@@ -351,8 +205,8 @@ export default function AboutPage() {
         style={{ background: 'var(--card)', borderColor: 'var(--primary-border)' }}
       >
         <div className="space-y-0.5 text-left">
-          <p className="text-xs sm:text-sm font-bold text-[var(--foreground)]">Ready to audit your FIX logs?</p>
-          <p className="text-xs sm:text-xs text-[var(--text-muted)]">Get started by loading a session log into the Processor workspace.</p>
+          <p className="text-xs sm:text-sm font-bold text-[var(--foreground)]">Ready to look at a log?</p>
+          <p className="text-xs sm:text-xs text-[var(--text-muted)]">Load a FIX session log, or start with the sample.</p>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
           <Link 
@@ -360,20 +214,20 @@ export default function AboutPage() {
             className="w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs font-mono font-semibold border transition-all flex items-center justify-center gap-1.5"
             style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
           >
-            <Shield className="h-3.5 w-3.5 text-[var(--primary)]" /> Privacy Policy
+            <Shield className="h-3.5 w-3.5 text-[var(--primary)]" /> Privacy
           </Link>
           <Link 
             href="/contact" 
             className="w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs font-mono font-semibold border transition-all flex items-center justify-center gap-1.5"
             style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
           >
-            Support Desk
+            Contact
           </Link>
           <Link 
             href="/" 
             className="w-full sm:w-auto fx-btn-primary"
           >
-            Launch Console <ArrowUpRight className="h-3.5 w-3.5" />
+            Open FIXify <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>

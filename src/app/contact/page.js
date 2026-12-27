@@ -29,25 +29,25 @@ export default function ContactPage() {
   const supportChannels = [
     {
       icon: Mail,
-      title: "Integration & Desk Support",
-      badge: "General Desk",
-      desc: "For general inquiries, account setup help, or onboarding assistance with complex FIX session logs.",
+      title: "General support",
+      badge: "General",
+      desc: "For general questions and help with the tools or a FIX session log.",
       email: "support@fixify.4u",
       subject: "[FIXify Support Inquiry]"
     },
     {
       icon: Terminal,
-      title: "Developer & Schema Desk",
+      title: "Dialects and schemas",
       badge: "XML & Dialects",
-      desc: "For submitting custom QuickFIX XML data dictionaries, reporting tag mapping issues, or requesting ATDL specs.",
+      desc: "For custom QuickFIX XML dictionaries, wrong tag names and FIXatdl questions.",
       email: "schema@fixify.4u",
       subject: "[FIXify Custom Dialect Request]"
     },
     {
       icon: ShieldCheck,
-      title: "Security & Compliance Desk",
+      title: "Security",
       badge: "Audit & InfoSec",
-      desc: "For security inquiries, self-hosting guides, zero-persistence verifications, or compliance audit reports.",
+      desc: "For security questions, reporting a vulnerability, or running FIXify on your own server.",
       email: "security@fixify.4u",
       subject: "[FIXify Security Verification]"
     }
@@ -56,7 +56,7 @@ export default function ContactPage() {
   const faqs = [
     {
       q: "Are my uploaded FIX logs or messages sent to your support servers?",
-      a: "No. All FIX log processing, latency calculations, and sanitization execute 100% inside your browser environment. Support tickets do not automatically transmit log data unless you explicitly attach an anonymized snippet."
+      a: "No. Logs are analysed in your browser, and nothing is attached to a support message unless you add it. Mask a log with the Log Sanitizer before you send any of it."
     },
     {
       q: "How do I request support for a custom QuickFIX XML dialect?",
@@ -64,11 +64,11 @@ export default function ContactPage() {
     },
     {
       q: "Can FIXify be deployed on-premise in an air-gapped corporate environment?",
-      a: "Yes! Because FIXify runs as a client-side bundle without external database dependencies, it can be compiled and deployed locally on internal enterprise servers or air-gapped workstations."
+      a: "Yes. FIXify is a Node.js app that needs no database. Without internet access, the log tools, message tools and AURA answers work. Live market prices, Gemini and the Code Sandbox don’t, unless you host those services too."
     },
     {
       q: "What protocols and FIX versions are natively supported?",
-      a: "FIXify natively supports standard FIX 4.0, 4.1, 4.2, 4.3, 4.4, 5.0, 5.0SP2, FIXT 1.1, CME iLink, NASDAQ FIX Gateway, ICE FIX, MDP 3.0 SBE, and custom QuickFIX XML dictionaries."
+      a: "The built-in dictionaries cover FIX 4.0, 4.1, 4.2, 4.3, 4.4, 5.0 and FIXT 1.1. For a venue’s own tags, upload its QuickFIX XML dictionary. The Binary Decoder reads SBE and FAST messages."
     }
   ];
 
@@ -102,27 +102,27 @@ export default function ContactPage() {
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-xs sm:text-xs font-mono font-semibold border"
                style={{ background: 'var(--card)', borderColor: 'var(--primary-border)', color: 'var(--primary)' }}>
             <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">Dedicated Tech Support &amp; Integration Desks</span>
+            <span className="truncate">Help and support</span>
           </div>
 
           <div className="space-y-2 max-w-3xl">
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight" style={{ color: 'var(--foreground)' }}>
-              Support Desk &amp; <span style={{ color: 'var(--primary)' }}>Inquiry Hub</span>
+              Contact <span style={{ color: 'var(--primary)' }}>FIXify</span>
             </h1>
             <p className="text-xs sm:text-sm md:text-base leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              Get in touch with our specialized support engineering teams. Whether you need custom dialect mapping, compliance verifications, or integration help, we are here to assist.
+              Ask about a tool, a custom dialect, security, or running FIXify yourself.
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs sm:text-xs font-mono pt-1 sm:pt-2" style={{ color: 'var(--text-muted)' }}>
             <div className="flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5 text-[var(--primary)] shrink-0" />
-              <span>Response Latency: &lt; 24-48 Hours</span>
+              <span>Replies usually within 24 to 48 hours</span>
             </div>
             <span className="hidden sm:inline text-[var(--text-muted)]">•</span>
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-ok shrink-0" />
-              <span>Zero-Data Transmit Guarantee</span>
+              <span>Logs are never attached automatically</span>
             </div>
           </div>
         </div>
@@ -132,10 +132,10 @@ export default function ContactPage() {
       <div className="space-y-4 sm:space-y-6">
         <div>
           <h2 className="text-base font-semibold text-[var(--foreground)]">
-            Specialized Support Desks
+            Email us
           </h2>
           <p className="text-xs sm:text-xs text-[var(--text-muted)] mt-0.5">
-            Direct dispatch addresses categorized by inquiry type.
+            Choose the address that fits your question.
           </p>
         </div>
 
@@ -174,7 +174,7 @@ export default function ContactPage() {
                   className="w-full py-2 px-3 rounded-xl border text-center text-xs sm:text-xs font-mono font-semibold transition-all flex items-center justify-center gap-1.5 hover:bg-[var(--primary-faint)]"
                   style={{ borderColor: 'var(--border)', color: 'var(--primary)' }}
                 >
-                  <Send className="h-3.5 w-3.5" /> Direct Email Dispatch
+                  <Send className="h-3.5 w-3.5" /> Send an email
                 </a>
               </div>
             </div>
@@ -182,7 +182,7 @@ export default function ContactPage() {
         </div>
       </div>
 
-      {/* ── Consolidated Single Card: Quick Support Inquiry Dispatch ── */}
+      {/* ── Consolidated Single Card: Write a message ── */}
       <div
         className="rounded-xl sm:rounded-3xl p-5 sm:p-8 border space-y-5 sm:space-y-6 shadow-xl"
         style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
@@ -191,10 +191,10 @@ export default function ContactPage() {
         <div className="space-y-1 border-b pb-4" style={{ borderColor: 'var(--border-subtle)' }}>
           <h3 className="text-xs sm:text-sm font-bold text-[var(--foreground)] flex items-center gap-2">
             <Send className="h-4 w-4 text-[var(--primary)] shrink-0" />
-            Quick Support Inquiry Dispatch
+            Write a message
           </h3>
           <p className="text-xs sm:text-xs text-[var(--text-muted)]">
-            Draft an inquiry ticket directly to our engineering desk.
+            Write your message here. It opens in your email app, ready to send.
           </p>
         </div>
 
@@ -202,7 +202,7 @@ export default function ContactPage() {
         <form onSubmit={handleFormSubmit} className="space-y-4 sm:space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs sm:text-xs font-bold text-[var(--foreground)]">Inquiry Category</label>
+              <label className="text-xs sm:text-xs font-bold text-[var(--foreground)]">Topic</label>
               <select
                 value={formCategory}
                 onChange={e => setFormCategory(e.target.value)}
@@ -236,7 +236,7 @@ export default function ContactPage() {
               required
               value={message}
               onChange={e => setMessage(e.target.value)}
-              placeholder="Describe your inquiry or attach anonymized tag specs..."
+              placeholder="What do you need help with? Leave out real client data."
               className="fx-input w-full font-mono resize-none"
              
             />
@@ -246,7 +246,7 @@ export default function ContactPage() {
             type="submit"
             className="w-full fx-btn-primary py-2.5 sm:py-3 px-4 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-md hover:scale-[1.005] transition-all"
           >
-            <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Open Email Client with Pre-filled Inquiry
+            <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Open in my email app
           </button>
         </form>
 
@@ -289,7 +289,7 @@ export default function ContactPage() {
             Frequently Asked Questions
           </h2>
           <p className="text-xs sm:text-xs text-[var(--text-muted)] mt-0.5">
-            Quick answers regarding privacy, custom dialects, and compliance.
+            Privacy, custom dialects and running FIXify yourself.
           </p>
         </div>
 

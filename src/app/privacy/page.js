@@ -1,84 +1,26 @@
 'use client';
 
-import {
-  Shield,
-  ScanEyeIcon,
-  Lock,
-  ServerOff,
-  Database,
-  RefreshCw,
-  Key,
-  Cloud,
-  FileCode,
-  Terminal,
-  CheckCircle2,
-  ArrowUpRight,
-} from 'lucide-react';
-import Link from "next/link";
+import { ArrowUpRight, Brain, CheckCircle2, Code, HardDrive, LineChart, Lock, MessageSquare, ScanEyeIcon, Server, Shredder } from 'lucide-react';
+import Link from 'next/link';
 
 export default function PrivacyPage() {
   const securityCheckpoints = [
-    {
-      icon: ServerOff,
-      title: "No Remote Storage",
-      badge: "Zero Persistence",
-      desc: "All session transcripts, message lists, and XML uploads stay strictly within your browser context. No remote server logs or tracks your logs."
-    },
-    {
-      icon: Database,
-      title: "Volatile Memory Sandbox",
-      badge: "In-Memory",
-      desc: "Your data resides strictly in volatile RAM. Closing the browser tab or clicking 'Clear Logs' wipes out all calculated states and caches instantly."
-    },
-    {
-      icon: RefreshCw,
-      title: "Client-Side Processing",
-      badge: "Web Workers",
-      desc: "FIX validations, RTT hop offsets, checksum calculations, and chart generators execute locally as static browser worker threads."
-    },
-    {
-      icon: Key,
-      title: "End-to-End P2P Encryption",
-      badge: "AES-256",
-      desc: "Chat rooms utilize local shared keys to encrypt messages in the browser before socket relay. The server cannot inspect chat transcripts."
-    },
-    {
-      icon: Cloud,
-      title: "Opt-In Intelligence",
-      badge: "Offline AI",
-      desc: "Conversational diagnostics run offline by default (AURA engine). External API integrations are strictly opt-in and store keys locally."
-    },
-    {
-      icon: ScanEyeIcon,
-      title: "Local Sanitization Shield",
-      badge: "PII Masking",
-      desc: "Masking of credentials, names, CompIDs, and prices runs client-side inside the browser sandbox before any sanitised files are saved."
-    },
-    {
-      icon: FileCode,
-      title: "Isolated Custom Schemas",
-      badge: "QuickFIX XML",
-      desc: "Uploaded custom QuickFIX XML dialect schemas reside exclusively in local browser storage and are never uploaded to external servers."
-    },
-    {
-      icon: Database,
-      title: "In-Memory Blotter Audits",
-      badge: "Reconciliation",
-      desc: "Blotter database files (CSV/TSV/Excel) parsed in the Missing Fills analyzer are held only in temporary variables and wiped on page refresh."
-    },
-    {
-      icon: Terminal,
-      title: "Sandboxed Code Execution",
-      badge: "Developer",
-      desc: "Script templates in the Code Sandbox run entirely inside your browser sandbox, without executing arbitrary commands on your host system."
-    }
+    { icon: HardDrive, title: 'Logs and files', badge: 'On your device', desc: 'Logs, trade blotters, XML and dialect files are read and analysed in your browser. They are not uploaded.' },
+    { icon: Lock, title: 'What this browser keeps', badge: 'On your device', desc: 'Your last log, settings, tasks, drawings and dialect are saved in this browser until you clear them or its site data. On a shared computer, clear them when you finish.' },
+    { icon: ScanEyeIcon, title: 'Masking', badge: 'On your device', desc: 'The Log Sanitizer masks credentials, IDs, accounts, prices and sizes in your browser. It can also replace values with salted HMAC-SHA256 pseudonyms.' },
+    { icon: MessageSquare, title: 'Team Chat', badge: 'Encrypted', desc: 'Messages are encrypted in your browser with AES-256-GCM, using a key made from your room passphrase. The server can see user names, room names and times, but not the messages.' },
+    { icon: Shredder, title: 'FixDrop', badge: 'Encrypted', desc: 'Room and link transfers are encrypted before they leave your browser, and the server never gets the key. Direct transfers go between the two devices, which can see each other’s network address. Nearby sharing uses your device’s own share menu.' },
+    { icon: Brain, title: 'FIXi AI', badge: 'Sent to the server', desc: 'Questions about your loaded log are answered in your browser. Other questions go to the FIXify server. They go on to Google Gemini only when a Gemini key is set up, by you or by whoever runs the server.' },
+    { icon: Code, title: 'Code Sandbox', badge: 'Sent to a service', desc: 'Code and input you run are sent through the FIXify server to a Judge0 code execution service. Don’t include real credentials or client data.' },
+    { icon: LineChart, title: 'Market data', badge: 'Sent to a service', desc: 'Multi-Algo Studio asks the FIXify server for prices, and the server asks Yahoo Finance. Only the symbols you look up are sent.' },
+    { icon: Server, title: 'Server memory', badge: 'Temporary', desc: 'The server holds encrypted chat messages and FixDrop links. FixDrop links expire after at most 24 hours. With the standard setup everything is in memory and disappears when the server restarts.' },
   ];
 
   const complianceGuarantees = [
-    { title: "Zero Tracking Cookies & Third-Party Telemetry", detail: "We do not embed Google Analytics, Mixpanel, or advertising trackers." },
-    { title: "Zero Database Infrastructure", detail: "FIXify backend operates without any database storing trading messages." },
-    { title: "Client-Side Cryptographic Hashing", detail: "Salaried cyrb128 hashing runs 100% inside your browser environment." },
-    { title: "Enterprise Firewall Friendly", detail: "Runs completely offline inside air-gapped corporate environments." },
+    { title: 'No trackers', detail: 'There are no analytics scripts, advertising or tracking cookies.' },
+    { title: 'No accounts', detail: 'You don’t sign up, so there is no profile of you. It also means FIXify has no company sign-in or admin roles.' },
+    { title: 'Outside connections', detail: 'Gemini, Judge0 and Yahoo Finance as described above. The code editor loads from cdn.jsdelivr.net, and FixDrop asks public STUN servers how to connect two devices.' },
+    { title: 'Run it yourself', detail: 'FIXify is open source under GPL-3.0. On your own server the log tools work without internet access; the services above need it.' },
   ];
 
   return (
@@ -98,27 +40,16 @@ export default function PrivacyPage() {
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-xs sm:text-xs font-mono font-semibold border"
                style={{ background: 'var(--card)', borderColor: 'var(--primary-border)', color: 'var(--primary)' }}>
             <Lock className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">Local-First Zero-Persistence Architecture</span>
+            <span className="truncate">Where your data goes</span>
           </div>
 
           <div className="space-y-2 max-w-3xl">
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight" style={{ color: 'var(--foreground)' }}>
-              Data Privacy &amp; <span style={{ color: 'var(--primary)' }}>Security Shield</span>
+              Privacy and <span style={{ color: 'var(--primary)' }}>security</span>
             </h1>
             <p className="text-xs sm:text-sm md:text-base leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              Financial institutions process highly confidential trading logs and order execution reports. FIXify is designed from the ground up so that your logs **never leave your local workstation**.
+              Trading logs are confidential, so FIXify analyses them in your browser. A few tools need a server or an outside service to work. This page lists each one and what it sends.
             </p>
-          </div>
-
-          {/* Environment Status Badge */}
-          <div 
-            className="inline-flex flex-wrap items-center gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-xl border text-xs sm:text-xs font-mono w-full sm:w-auto"
-            style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-          >
-            <div className="h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full bg-ok animate-pulse shrink-0" />
-            <span style={{ color: 'var(--foreground)' }}>
-              Current Status: <strong className="text-[var(--primary)]">Local Memory Isolated</strong> — 0 bytes sent remotely
-            </span>
           </div>
         </div>
       </div>
@@ -127,10 +58,10 @@ export default function PrivacyPage() {
       <div className="space-y-4 sm:space-y-6">
         <div>
           <h2 className="text-base font-semibold text-[var(--foreground)]">
-            Security Checkpoints &amp; Protections
+            What each part does with your data
           </h2>
           <p className="text-xs sm:text-xs text-[var(--text-muted)] mt-0.5">
-            How FIXify guarantees confidentiality across every toolset in the suite.
+            The label on each card shows where the data goes.
           </p>
         </div>
 
@@ -172,8 +103,8 @@ export default function PrivacyPage() {
             <CheckCircle2 className="h-4.5 w-4.5 sm:h-5 sm:w-5 text-[var(--primary)]" />
           </div>
           <div>
-            <h3 className="text-xs sm:text-sm font-bold text-[var(--foreground)]">Enterprise Compliance Checklist</h3>
-            <p className="text-xs sm:text-xs text-[var(--text-muted)]">Verified guarantees for info-sec and compliance teams</p>
+            <h3 className="text-xs sm:text-sm font-bold text-[var(--foreground)]">For security and compliance teams</h3>
+            <p className="text-xs sm:text-xs text-[var(--text-muted)]">Facts to check before you approve FIXify</p>
           </div>
         </div>
 
@@ -196,14 +127,14 @@ export default function PrivacyPage() {
         style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)' }}
       >
         <div className="space-y-0.5 text-left">
-          <p className="text-xs sm:text-sm font-bold text-[var(--primary)]">Have compliance or security auditing questions?</p>
-          <p className="text-xs sm:text-xs text-[var(--text-muted)]">Contact our security desk for self-hosting or air-gapped deployment guides.</p>
+          <p className="text-xs sm:text-sm font-bold text-[var(--primary)]">Questions about security?</p>
+          <p className="text-xs sm:text-xs text-[var(--text-muted)]">Ask about running FIXify on your own server, or report a problem.</p>
         </div>
         <Link 
           href="/contact" 
           className="w-full sm:w-auto fx-btn-primary shrink-0"
         >
-          Contact Security Desk <ArrowUpRight className="h-3.5 w-3.5" />
+          Contact us <ArrowUpRight className="h-3.5 w-3.5" />
         </Link>
       </div>
 

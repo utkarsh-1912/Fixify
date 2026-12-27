@@ -256,7 +256,7 @@ export default function LogSanitizerPage() {
               <Lock className="h-4 w-4 text-[var(--primary)]" />
               <div className="text-left">
                 <p className="font-bold text-[var(--foreground)]">Enable Cryptographic Hashing</p>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">Use salted SHA-256 (cyrb128) tokenization instead of static replacement text.</p>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">Replace values with salted HMAC-SHA256 pseudonyms, so the same value always looks the same.</p>
               </div>
             </div>
             <input
