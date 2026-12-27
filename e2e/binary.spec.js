@@ -54,7 +54,7 @@ test('FAST shows its presence map; files, broken bytes and a wrong schema are ex
   await expect(row(page, 'MsgSeqNum').getByRole('cell').nth(2)).toHaveText('3');
 
   await page.getByRole('button', { name: PRESETS.fix_nos.name }).click();
-  await expect(page.getByRole('region', { name: 'The same message as FIX' })).toContainText('ORD_001');
+  await expect(page.getByRole('region', { name: 'The same message as FIX' })).toContainText('ORD_1001');
   await page.getByLabel('Encoding').selectOption('sbe');
   await expect(page.getByRole('alert').first()).toContainText('does not contain a message');
 

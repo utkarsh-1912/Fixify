@@ -2,7 +2,9 @@
 
 import { loadRemembered, useRememberLog } from '@/lib/rememberedLog';
 import { useEffect, useMemo, useState } from 'react';
-import { ClipboardList, Download, RotateCcw, Search } from 'lucide-react';
+import { ClipboardList, Download, RotateCcw } from 'lucide-react';
+import Chips from '@/components/Chips';
+import SearchBox from '@/components/SearchBox';
 import LogSource from '@/components/LogSource';
 import MessageDetails from '@/components/MessageDetails';
 import Panel from '@/components/Panel';
@@ -87,10 +89,8 @@ function Orders({ orders, filter, onFilter, selected, onSelect }) {
     return orders.filter((o) => passes(o) && (!q || [o.id, o.brokerId, o.symbol, o.client, o.broker, o.side, o.status].some((v) => v?.toLowerCase().includes(q))));
   }, [orders, filter, query]);
   return (
-    <Panel flush title={`Orders (${count(shown.length)})`} actions={<label className="relative block"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" /><input type="search" aria-label="Find an order" placeholder="Order, symbol, party or status" value={query} onChange={(e) => setQuery(e.target.value)} className="fx-input w-64 !pl-9" /></label>}>
-      <div className="flex flex-wrap gap-1.5 px-3.5 pb-2.5 pt-1">
-        {FILTERS.map(([key, label, test]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => onFilter(key)} className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium ${filter === key ? 'border-[var(--primary)] bg-[var(--primary-faint)]' : 'border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-hover)]'}`}>{label} <span className="tabular-nums">{count(orders.filter(test).length)}</span></button>)}
-      </div>
+    <Panel flush title={`Orders (${count(shown.length)})`} actions={<SearchBox label="Find an order" placeholder="Order, symbol, party or status" value={query} onChange={setQuery} />}>
+      <div className="px-3.5 pb-2.5 pt-1"><Chips label="Which orders" value={filter} onChange={onFilter} options={FILTERS.map(([id, label, test]) => ({ id, label, count: orders.filter(test).length }))} /></div>
       <div className="overflow-x-auto">
         <table className="fx-table">
           <thead><tr><th>Order</th><th>Symbol</th><th>Side</th><th className="!text-right">Quantity</th><th className="!text-right">Filled</th><th className="!text-right">Average price</th><th>Status</th><th>Last message</th><th>Problems</th></tr></thead>

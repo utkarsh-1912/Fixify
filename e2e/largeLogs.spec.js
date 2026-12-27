@@ -79,8 +79,8 @@ test('a large log loaded once is analysed in full by every tool', async ({ page 
   await timed('sanitizer', async () => {
     await page.goto('/log-sanitizer');
     await page.getByRole('button', { name: 'Use loaded log' }).click();
-    await page.getByRole('button', { name: 'Sanitize Raw Logs' }).click();
-    await expect(page.getByText('Sanitized Log Stream')).toBeVisible(wait);
+    await page.getByRole('button', { name: 'Sanitize', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Sanitized log' })).toBeVisible(wait);
     await expect(page.getByText(String(LINES), { exact: true }).or(page.getByText(total, { exact: true })).first()).toBeVisible(wait);
   });
 

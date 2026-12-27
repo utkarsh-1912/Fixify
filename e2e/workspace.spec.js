@@ -77,8 +77,8 @@ test('a drawing survives resizing the window', async ({ page }) => {
 test('the live feed shows the message that was clicked', async ({ page }) => {
   await page.goto('/live-streaming');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByTitle("Show this message's fields").first().click();
-  await expect(page.locator('.ws-right').getByRole('region', { name: 'Fields' })).toContainText('SenderCompID');
+  await page.locator('tbody tr').first().click();
+  await expect(page.locator('.ws-right')).toContainText('SenderCompID');
   await page.getByRole('button', { name: 'Close details' }).click();
   await expect(page.locator('.ws-right')).toHaveCount(0);
 });
