@@ -14,7 +14,7 @@ const post = (url, body, ip = '10.0.0.1', headers = {}) =>
   });
 const get = (url, ip = '10.0.0.2') => new Request(`http://localhost${url}`, { headers: { 'x-forwarded-for': ip } });
 
-describe('AirShare preview whitelist', () => {
+describe('FixDrop preview whitelist', () => {
   it('never previews script-capable types', () => {
     ['x.html', 'x.htm', 'x.svg', 'x.js', 'x.xhtml', 'x.SVG', 'x', 'x.html.txt.exe', '__proto__', 'constructor'].forEach((n) =>
       expect(previewMimeFor(n), n).toBeNull()

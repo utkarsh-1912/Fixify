@@ -1,18 +1,17 @@
-// In-memory relay store for FixDrop rooms + WebRTC signalling.
-// Pure and clock-injectable so it can be unit tested; the Next.js route is a thin HTTP adapter.
+// What the server keeps for FixDrop: mailboxes that let two devices find each other, and sealed bundles waiting
+// behind secure links. All of it is encrypted in the browser. Each function changes one plain state object, so the
+// same rules run on this process's memory and on shared storage (see sharedRooms.js).
 
 export const LIMITS = {
-  maxItemsPerRoom: 50,
-  maxItemBytes: 6 * 1024 * 1024,
-  maxTextBytes: 1024 * 1024,
-  maxRoomBytes: 24 * 1024 * 1024,
-  maxTotalBytes: 128 * 1024 * 1024,
-  maxRooms: 500,
-  maxSignalsPerRoom: 200,
   roomTtlMs: 30 * 60 * 1000,
-  signalTtlMs: 2 * 60 * 1000,
-  maxNameLength: 255,
-  maxSenderLength: 64,
+  maxMail: 60,
+  maxMailBytes: 32 * 1024,
+  maxLinkBytes: 6 * 1024 * 1024,
+  maxTotalBytes: 128 * 1024 * 1024,
+  maxEntries: 2000,
+  maxWrongTries: 10,
+  linkHours: [1, 8, 24],
+  linkDownloads: [1, 5, 25],
 };
 
 export class StoreError extends Error {
@@ -22,206 +21,125 @@ export class StoreError extends Error {
   }
 }
 
-export const isValidPin = (pin) => typeof pin === 'string' && /^\d{4,8}$/.test(pin.trim());
+const ADDRESS = /^[\w-]{43}$/; // a SHA-256 in base64url
+export const isRoom = (id) => typeof id === 'string' && /^[\w-]{22}$/.test(id);
+export const isLink = isRoom;
+const needAddress = (value, name) => {
+  if (typeof value !== 'string' || !ADDRESS.test(value)) throw new StoreError(`${name} is missing or malformed.`);
+  return value;
+};
 
-export const sanitizeFileName = (name) =>
-  String(name ?? 'file')
-    .replace(/[\x00-\x1f\x7f]/g, '')
-    .replace(/[\\/]+/g, '_')
-    .replace(/^[._]+/, '')
-    .slice(0, LIMITS.maxNameLength) || 'file';
+// ── Rooms ────────────────────────────────────────────────────────────────────
+// `me` is the caller's address, already proven by its secret.
 
-const SAFE_MIME = /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i;
-const DATA_URL = /^data:([a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+)?(;[a-z0-9=._+-]+)*;base64,([A-Za-z0-9+/]*={0,2})$/i;
+export const openRoom = (state, me) => {
+  if (state && state.host !== me) throw new StoreError('This room is already open.', 409);
+  return { state: state || { host: me, mail: [], touched: 0 }, result: {} };
+};
 
-export const safeMime = (mime) => (SAFE_MIME.test(mime || '') ? mime.toLowerCase() : 'application/octet-stream');
+const inRoom = (state) => {
+  if (!state) throw new StoreError('There is no open room with this code.', 404);
+  return state;
+};
 
-/** Decoded size in bytes of a base64 data URL, or throws if it is malformed. */
-export function dataUrlBytes(dataUrl) {
-  const m = DATA_URL.exec(dataUrl);
-  if (!m) throw new StoreError('dataUrl must be a base64 data: URL.');
-  const b64 = m[3];
-  return Math.floor((b64.length * 3) / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0);
-}
+export const sendMail = (state, me, { to, data }) => {
+  inRoom(state);
+  const target = to === 'host' ? state.host : needAddress(to, 'Receiver');
+  if (typeof data !== 'string' || !data || data.length > LIMITS.maxMailBytes) throw new StoreError('The message is empty or too large.', 413);
+  if (state.mail.length >= LIMITS.maxMail) throw new StoreError('The room is busy. Try again in a moment.', 429);
+  return { state: { ...state, mail: [...state.mail, { from: me, to: target, data }] }, result: {} };
+};
 
-export const formatBytes = (n) => (n > 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(2)} MB` : `${(n / 1024).toFixed(1)} KB`);
+export const takeMail = (state, me, now) => {
+  inRoom(state);
+  const mine = state.mail.filter((m) => m.to === me);
+  const minute = Math.floor(now / 60_000); // written once a minute while in use, which is what keeps the room open
+  const next = mine.length || (state.host === me && state.touched !== minute)
+    ? { ...state, touched: minute, mail: state.mail.filter((m) => m.to !== me) }
+    : state;
+  return { state: next, result: { mail: mine.map(({ from, data }) => ({ from, data })) } };
+};
 
-const itemBytes = (item) => item.bytes || 0;
+export const closeRoom = (state, me) => {
+  if (state && state.host !== me) throw new StoreError('Only the device that opened the room can close it.', 403);
+  return { state: null, result: {} };
+};
 
-export class RoomStore {
-  constructor({ now = () => Date.now(), limits = {} } = {}) {
-    this.now = now;
-    this.limits = { ...LIMITS, ...limits };
-    this.rooms = new Map(); // pin -> items[] (newest first)
-    this.signals = new Map(); // pin -> signal[]
+// ── Secure links ─────────────────────────────────────────────────────────────
+
+export const createLink = ({ data, bytes, proof, owner, passcode, hours, downloads }, now) => {
+  needAddress(proof, 'Proof');
+  needAddress(owner, 'Owner');
+  if (!bytes) throw new StoreError('There is nothing to share.');
+  if (!LIMITS.linkHours.includes(hours)) throw new StoreError(`A link can last ${LIMITS.linkHours.join(', ')} hours.`);
+  if (!LIMITS.linkDownloads.includes(downloads)) throw new StoreError(`A link can allow ${LIMITS.linkDownloads.join(', ')} downloads.`);
+  return { data, bytes, proof, owner, passcode: Boolean(passcode), downloads, used: [], wrong: 0, expires: now + hours * 3_600_000 };
+};
+
+const ready = (state, now) => {
+  if (!state || state.expires <= now) throw new StoreError('This link has expired, was deleted, or never existed.', 404);
+  if (!state.data) throw new StoreError(state.wrong >= LIMITS.maxWrongTries ? 'This link was locked after too many wrong passcodes.' : 'This link has already been used.', 410);
+  return state;
+};
+
+export const describeLink = (state, now) => {
+  const s = ready(state, now);
+  return { state, result: { bytes: s.bytes, passcode: s.passcode, left: s.downloads - s.used.length, expires: s.expires } };
+};
+
+/** Hands out the bundle to someone who proves they hold the link (and passcode). The last download deletes the data. */
+export const collectLink = (state, proof, now) => {
+  const s = ready(state, now);
+  if (s.proof !== proof) {
+    const wrong = s.wrong + 1;
+    const locked = wrong >= LIMITS.maxWrongTries;
+    return { state: { ...s, wrong, data: locked ? null : s.data }, result: { denied: true, triesLeft: LIMITS.maxWrongTries - wrong } };
+  }
+  const used = [...s.used, now];
+  return { state: { ...s, used, data: used.length >= s.downloads ? null : s.data }, result: { data: s.data } };
+};
+
+export const linkStatus = (state, owner, now) => {
+  if (!state || state.expires <= now) return { state: null, result: { gone: true } };
+  if (state.owner !== owner) throw new StoreError('Only the device that made this link can manage it.', 403);
+  return { state, result: { used: state.used, downloads: state.downloads, expires: state.expires, locked: state.wrong >= LIMITS.maxWrongTries } };
+};
+
+export const deleteLink = (state, owner, now) => {
+  linkStatus(state, owner, now);
+  return { state: null, result: {} };
+};
+
+// ── This process's memory ────────────────────────────────────────────────────
+
+const weight = (state) => (state.data?.length || 0) + (state.mail || []).reduce((n, m) => n + m.data.length, 0) + 512;
+
+/** Same contract as updateSharedRoom: `change(state)` gives { state, result, ttlMs? }; a null state deletes. */
+export class MemoryRooms {
+  constructor({ now = Date.now, limits = LIMITS } = {}) {
+    Object.assign(this, { now, limits, entries: new Map(), bytes: 0 });
   }
 
-  /** One room as plain data, for shared storage. Null when there is nothing to keep. */
-  exportRoom(pin) {
-    const items = this.rooms.get(pin);
-    const signals = this.signals.get(pin)?.map((s) => ({ ...s, readBy: [...s.readBy] }));
-    return items || signals ? { items, signals } : null;
-  }
-
-  importRoom(pin, { items, signals }) {
-    if (items) this.rooms.set(pin, items);
-    if (signals) this.signals.set(pin, signals.map((s) => ({ ...s, readBy: new Set(s.readBy) })));
-  }
-
-  totalBytes() {
-    let n = 0;
-    this.rooms.forEach((items) => items.forEach((i) => { n += itemBytes(i); }));
-    return n;
-  }
-
-  prune() {
-    const t = this.now();
-    for (const [pin, items] of this.rooms) {
-      const valid = items.filter((i) => t - i.createdTimestamp < this.limits.roomTtlMs);
-      if (valid.length) this.rooms.set(pin, valid); else this.rooms.delete(pin);
-    }
-    for (const [pin, list] of this.signals) {
-      const valid = list.filter((s) => t - s.timestamp < this.limits.signalTtlMs);
-      if (valid.length) this.signals.set(pin, valid); else this.signals.delete(pin);
-    }
-  }
-
-  assertPin(pin) {
-    if (!isValidPin(pin)) throw new StoreError('Invalid PIN format: must be 4 to 8 digits.');
-    return pin.trim();
-  }
-
-  list(pin) {
-    pin = this.assertPin(pin);
-    this.prune();
-    return this.rooms.get(pin) || [];
-  }
-
-  /** input: { type, content, name, dataUrl, bytes, sender, senderId, isP2P, fileId, id, ip } */
-  add(pinIn, input) {
-    const pin = this.assertPin(pinIn);
-    this.prune();
-    const L = this.limits;
-    const type = input.type === 'file' ? 'file' : 'text';
-    const content = String(input.content ?? '');
-    let bytes = 0;
-    let dataUrl = null;
-
-    if (input.dataUrl) {
-      bytes = dataUrlBytes(input.dataUrl);
-      dataUrl = input.dataUrl;
-    } else if (input.bytes) {
-      bytes = Number(input.bytes) || 0;
-    }
-    const textBytes = new TextEncoder().encode(content).length;
-    if (textBytes > L.maxTextBytes) throw new StoreError('Text payload is too large.', 413);
-    if (bytes > L.maxItemBytes) {
-      throw new StoreError(`File is too large for server relay (${formatBytes(bytes)} > ${formatBytes(L.maxItemBytes)}); use peer-to-peer transfer.`, 413);
-    }
-    if (!content && !input.name && !dataUrl) throw new StoreError('Payload content or filename required.');
-    const total = bytes + textBytes;
-
-    if (!this.rooms.has(pin) && this.rooms.size >= L.maxRooms) throw new StoreError('Too many active rooms; try again later.', 503);
-
-    const sender = String(input.sender || 'Device_Peer').slice(0, L.maxSenderLength);
-    const ip = input.ip || '127.0.0.1';
-    const item = {
-      id: String(input.id || input.fileId || `${this.now()}_${Math.random().toString(36).slice(2, 6)}`).slice(0, 64),
-      type,
-      sender: sender.includes('(') ? sender : `${sender} (${ip})`,
-      senderId: input.senderId ? String(input.senderId).slice(0, 64) : null,
-      createdTimestamp: this.now(),
-      timestamp: new Date(this.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      content,
-      name: input.name ? sanitizeFileName(input.name) : null,
-      size: dataUrl ? formatBytes(bytes) : input.size ? String(input.size).slice(0, 32) : null,
-      dataUrl,
-      isP2P: !!input.isP2P,
-      fileId: input.fileId ? String(input.fileId).slice(0, 64) : null,
-      bytes: total,
-    };
-
-    // Evict the oldest items until this one fits the per-room item/byte caps and the global cap.
-    let items = [item, ...(this.rooms.get(pin) || []).filter((i) => i.id !== item.id)];
-    const roomBytes = () => items.reduce((n, i) => n + itemBytes(i), 0);
-    while (items.length > 1 && (items.length > L.maxItemsPerRoom || roomBytes() > L.maxRoomBytes)) items.pop();
-    if (this.totalBytes() - (this.rooms.get(pin) || []).reduce((n, i) => n + itemBytes(i), 0) + roomBytes() > L.maxTotalBytes) {
-      throw new StoreError('Server relay is full; use peer-to-peer transfer.', 507);
-    }
-    this.rooms.set(pin, items);
-    return { item, totalCount: items.length };
-  }
-
-  remove(pinIn, itemId, senderId) {
-    const pin = this.assertPin(pinIn);
-    const items = this.rooms.get(pin) || [];
-    const item = items.find((i) => i.id === itemId);
-    if (!item) throw new StoreError('Item not found.', 404);
-    if (item.senderId && item.senderId !== senderId) throw new StoreError('Unauthorized: you can only delete your own items.', 403);
-    const rest = items.filter((i) => i.id !== itemId);
-    if (rest.length) this.rooms.set(pin, rest); else this.rooms.delete(pin);
-    return rest.length;
-  }
-
-  reset(pinIn) {
-    const pin = this.assertPin(pinIn);
-    this.rooms.delete(pin);
-    this.signals.delete(pin);
-  }
-
-  addSignal(pinIn, { signal, sender }) {
-    const pin = this.assertPin(pinIn);
-    if (!signal || typeof signal !== 'object') throw new StoreError('Signal payload required.');
-    if (JSON.stringify(signal).length > 32 * 1024) throw new StoreError('Signal payload too large.', 413);
-    this.prune();
-    const list = this.signals.get(pin) || [];
-    list.push({ signal, sender: String(sender || 'Device_Peer').slice(0, this.limits.maxSenderLength), timestamp: this.now(), readBy: new Set() });
-    this.signals.set(pin, list.slice(-this.limits.maxSignalsPerRoom));
-  }
-
-  /**
-   * Returns signals for `peerId`: targeted ones are consumed on read; broadcast
-   * ones (no targetPeerId) are delivered once to each other peer until they expire.
-   */
-  takeSignals(pinIn, peerId = '') {
-    const pin = this.assertPin(pinIn);
-    this.prune();
-    const list = this.signals.get(pin) || [];
-    const mine = [];
-    const keep = [];
-    list.forEach((s) => {
-      const target = s.signal.targetPeerId;
-      if (target) {
-        if (target === peerId) mine.push(s); else keep.push(s);
-      } else {
-        if (s.sender !== peerId && !s.readBy.has(peerId)) {
-          s.readBy.add(peerId);
-          mine.push(s);
-        }
-        keep.push(s);
+  update(key, ttlMs, change) {
+    const now = this.now();
+    for (const [k, e] of this.entries) if (e.until <= now) this.#drop(k);
+    const old = this.entries.get(key);
+    const { state, result, ttlMs: ttl = ttlMs } = change(old?.state ?? null);
+    if (!state) this.#drop(key);
+    else if (state !== old?.state) {
+      const size = weight(state);
+      if (this.bytes - (old?.size || 0) + size > this.limits.maxTotalBytes || (!old && this.entries.size >= this.limits.maxEntries)) {
+        throw new StoreError('FixDrop is full right now. Try again later, or connect the devices directly.', 507);
       }
-    });
-    if (keep.length) this.signals.set(pin, keep); else this.signals.delete(pin);
-    return mine.map(({ signal, sender, timestamp }) => ({ signal, sender, timestamp }));
-  }
-}
-
-/** Fixed-window per-key rate limiter. */
-export class RateLimiter {
-  constructor({ limit = 240, windowMs = 60_000, now = () => Date.now() } = {}) {
-    Object.assign(this, { limit, windowMs, now });
-    this.hits = new Map();
-  }
-
-  allow(key) {
-    const t = this.now();
-    if (this.hits.size > 5000) for (const [k, v] of this.hits) if (t - v.start >= this.windowMs) this.hits.delete(k);
-    const h = this.hits.get(key);
-    if (!h || t - h.start >= this.windowMs) {
-      this.hits.set(key, { start: t, count: 1 });
-      return true;
+      this.#drop(key);
+      this.entries.set(key, { state, size, until: now + ttl });
+      this.bytes += size;
     }
-    h.count += 1;
-    return h.count <= this.limit;
+    return result;
+  }
+
+  #drop(key) {
+    this.bytes -= this.entries.get(key)?.size || 0;
+    this.entries.delete(key);
   }
 }

@@ -1,6 +1,6 @@
 import { test, expect } from './helpers';
 
-const TOOLS = ['', 'compare', 'latency', 'twin', 'security-auditor', 'correlation', 'missing-fills', 'log-sanitizer', 'flowchart', 'interpreter', 'payload-generator', 'binary-decoder', 'atdl', 'custom-dialect', 'xml', 'fixtags', 'coderunner', 'airshare', 'tasks', 'draw', 'market-hours', 'live-streaming', 'multi-algo'];
+const TOOLS = ['', 'compare', 'latency', 'twin', 'security-auditor', 'correlation', 'missing-fills', 'log-sanitizer', 'flowchart', 'interpreter', 'payload-generator', 'binary-decoder', 'atdl', 'custom-dialect', 'xml', 'fixtags', 'coderunner', 'fixdrop', 'tasks', 'draw', 'market-hours', 'live-streaming', 'multi-algo'];
 
 test('every tool fills the window on a desktop and fits a phone', async ({ page }) => {
   test.setTimeout(120_000);

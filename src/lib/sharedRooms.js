@@ -41,18 +41,18 @@ export async function redis(...command) {
 
 /**
  * Loads a room, lets `change(state)` work on it and saves the outcome, retrying when another request
- * saved in between. `change` gets null for a new room and returns { state, result }; a null state deletes.
+ * saved in between. `change` gets null for a new room and returns { state, result }; a null state deletes, and `ttlMs` replaces the default.
  */
 export async function updateSharedRoom(key, ttlMs, change) {
   for (let attempt = 0; attempt < 8; attempt++) {
     if (attempt) await new Promise((r) => setTimeout(r, Math.random() * 40 * attempt));
     const saved = await redis('GET', PREFIX + key);
     const json = saved ? saved.slice(VERSION_LENGTH) : '';
-    const { state, result } = await change(json ? JSON.parse(json) : null);
+    const { state, result, ttlMs: ttl = ttlMs } = await change(json ? JSON.parse(json) : null);
     const next = state ? JSON.stringify(state) : '';
     if (next === json) return result;
     const value = next && crypto.randomUUID() + next;
-    if (await redis('EVAL', SAVE, 1, PREFIX + key, saved ? saved.slice(0, VERSION_LENGTH) : '', value, ttlMs)) return result;
+    if (await redis('EVAL', SAVE, 1, PREFIX + key, saved ? saved.slice(0, VERSION_LENGTH) : '', value, ttl)) return result;
   }
   throw unavailable('busy');
 }

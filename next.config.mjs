@@ -34,6 +34,10 @@ const nextConfig = {
     ];
     return config;
   },
+  // FixDrop's old address. The query is kept, so old PIN links can be explained there.
+  async redirects() {
+    return [{ source: '/airshare', destination: '/fixdrop', permanent: true }];
+  },
   async headers() {
     return [
       {

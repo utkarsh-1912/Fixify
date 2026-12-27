@@ -1,6 +1,24 @@
 // Small helpers shared by API routes: client IP, per-route rate limiting and JSON errors.
 
-import { RateLimiter } from './fixdropStore';
+/** Fixed-window per-key rate limiter. */
+export class RateLimiter {
+  constructor({ limit = 240, windowMs = 60_000, now = () => Date.now() } = {}) {
+    Object.assign(this, { limit, windowMs, now });
+    this.hits = new Map();
+  }
+
+  allow(key) {
+    const t = this.now();
+    if (this.hits.size > 5000) for (const [k, v] of this.hits) if (t - v.start >= this.windowMs) this.hits.delete(k);
+    const h = this.hits.get(key);
+    if (!h || t - h.start >= this.windowMs) {
+      this.hits.set(key, { start: t, count: 1 });
+      return true;
+    }
+    h.count += 1;
+    return h.count <= this.limit;
+  }
+}
 
 const buckets = (globalThis.__rateBuckets ??= new Map());
 

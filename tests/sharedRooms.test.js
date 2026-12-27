@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as chat from '@/app/chat/api/messages/route';
 import * as fixdrop from '@/app/api/fixdrop/route';
+import * as links from '@/app/api/fixdrop/link/route';
 import * as health from '@/app/api/health/route';
+import { newIdentity } from '@/lib/fixdrop/crypto';
 
 // A stand-in for the Redis REST service. EVAL runs the save script's rule: write only if unchanged.
 let data, sets, down;
@@ -67,14 +69,29 @@ describe('chat in shared storage', () => {
 });
 
 describe('FixDrop in shared storage', () => {
-  it('shares items and delivers a broadcast signal once per device', async () => {
-    await post(fixdrop, { pin: '4821', type: 'text', content: 'hello' });
-    await post(fixdrop, { pin: '4821', action: 'signal', sender: 'A', signal: { kind: 'offer' } });
-    expect((await get(fixdrop, { pin: '4821' })).items.map((i) => i.content)).toEqual(['hello']);
-    const signals = async (peerId) => (await get(fixdrop, { pin: '4821', action: 'signal', peerId })).signals.length;
-    expect([await signals('B'), await signals('B'), await signals('C'), await signals('A')]).toEqual([1, 0, 1, 0]);
-    await fixdrop.DELETE(new Request(`${url}?pin=4821`, { method: 'DELETE' }));
+  const call = async (route, method, q, who, body, headers) => {
+    const res = await route[method](new Request(`${url}?${new URLSearchParams(q)}`, { method, body, headers: { 'x-fixdrop-secret': who.secret, ...headers } }));
+    return res.headers.get('content-type').includes('json') ? res.json() : new Uint8Array(await res.arrayBuffer());
+  };
+
+  it('passes messages between devices and leaves nothing behind', async () => {
+    const [host, guest] = [await newIdentity(), await newIdentity()];
+    const room = 'B'.repeat(22);
+    const say = (who, message) => call(fixdrop, 'POST', {}, who, JSON.stringify({ room, ...message }));
+    await say(host, { action: 'open' });
+    await Promise.all(['a', 'b', 'c'].map((data) => say(guest, { action: 'send', to: 'host', data })));
+    expect((await call(fixdrop, 'GET', { room }, host)).mail.map((m) => m.data).sort()).toEqual(['a', 'b', 'c']);
+    expect((await call(fixdrop, 'GET', { room }, host)).mail).toEqual([]);
+    await call(fixdrop, 'DELETE', { room }, host);
     expect(data.size).toBe(0);
+  });
+
+  it('gives a one-time link to only one of two people asking at once', async () => {
+    const who = await newIdentity();
+    const proof = { 'x-fixdrop-proof': 'p'.repeat(43) };
+    const { id } = await call(links, 'PUT', { hours: 8, downloads: 1 }, who, new Uint8Array([7, 8]), proof);
+    const got = await Promise.all([1, 2].map(() => call(links, 'POST', { id }, who, undefined, proof)));
+    expect(got.filter((g) => g instanceof Uint8Array)).toEqual([new Uint8Array([7, 8])]);
   });
 });
 
