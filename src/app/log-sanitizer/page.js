@@ -1,434 +1,177 @@
 'use client';
 
-import { useStoredState } from '@/lib/useStoredState';
-import { copyText } from '@/lib/copyText';
-import React, { useState, useEffect } from 'react';
-import {
-  ScanEyeIcon,
-  Clipboard,
-  Check,
-  RotateCcw,
-  FileText,
-  Upload,
-  Layers,
-  Lock,
-  Download,
-  Info,
-} from 'lucide-react';
-import { sanitizeLog } from '@/lib/sanitizer';
+import { useEffect, useState } from 'react';
+import { AlertTriangle, Check, Copy, Download, FileText, Info, RotateCcw, ScanEye } from 'lucide-react';
+import Dialog from '@/components/Dialog';
 import LogSource from '@/components/LogSource';
+import Option, { Field } from '@/components/Option';
 import Panel from '@/components/Panel';
 import Stats from '@/components/Stats';
-import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
-import Dialog from '@/components/Dialog';
-import Workspace, { EmptyState } from '@/components/Workspace';
+import Tabs from '@/components/Tabs';
+import Workspace, { EmptyState, PaneSection } from '@/components/Workspace';
+import { copyText } from '@/lib/copyText';
+import { sanitizeLog } from '@/lib/sanitizer';
+import { useStoredState } from '@/lib/useStoredState';
+import { isWorkspaceSharingEnabled, loadWorkspaceSession, setWorkspaceSession } from '@/lib/workspaceSession';
 
-// Browsers choke on rendering / copying giant strings in the DOM, so large results are previewed
-// and only the download / copy actions touch the full text.
+// A browser slows down on giant texts, so a large result is previewed; Download and Copy use all of it.
 const PREVIEW_CHARS = 200000;
-
 const SAMPLE_LOG = `8=FIX.4.4|9=122|35=A|49=SENDER_A|56=TARGET_B|34=1|52=20260716-12:00:00|554=MySecretPassword99|10=188|
 8=FIX.4.4|9=154|35=D|49=SENDER_A|56=TARGET_B|34=2|52=20260716-12:00:05|11=CLORD_7788|55=MSFT|54=1|38=500|44=182.25|60=20260716-12:00:05|10=210|`;
 
 const FLAG = { parse: (text) => text === 'true' };
+const GROUPS = [
+  ['credentials', 'Passwords and keys', 'Password (554), RawData (96), Signature (89)'],
+  ['compIds', 'Firms and users', 'Sender (49), Target (56), OnBehalfOf (115) and their sub IDs'],
+  ['accounts', 'Accounts and order IDs', 'Account (1), PartyID (448), ClOrdID (11), OrderID (37)'],
+  ['ips', 'IP addresses', 'Anywhere in a message'],
+  ['pii', 'Card numbers', 'Anywhere in a message'],
+  ['prices', 'Prices', 'Price (44), StopPx (99), LastPx (31), AvgPx (6)'],
+  ['sizes', 'Quantities', 'OrderQty (38), LastQty (32), CumQty (14)'],
+];
+const count = (n) => n.toLocaleString('en-US');
+const size = (chars) => (chars < 1048576 ? `${Math.ceil(chars / 1024)} KB` : `${(chars / 1048576).toFixed(1)} MB`);
 
-export default function LogSanitizerPage() {
-  const [inputText, setInputText] = useState('');
-  const [outputText, setOutputText] = useState('');
-  const [useHashing, setUseHashing] = useStoredState('fixify-sanitizer-useHashing', false, FLAG);
-  const [saltVal, setSaltVal] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [progress, setProgress] = useState(0);
-  const [fileName, setFileName] = useState('');
-  const [infoModalOpen, setInfoModalOpen] = useState(false);
-
-  // Masking configuration
-  const [maskCredentials, setMaskCredentials] = useState(true); // never remembered as off
-  const [maskCompIds, setMaskCompIds] = useStoredState('fixify-sanitizer-maskCompIds', true, FLAG);
-  const [maskAccounts, setMaskAccounts] = useStoredState('fixify-sanitizer-maskAccounts', true, FLAG);
-  const [maskIpAddress, setMaskIpAddress] = useStoredState('fixify-sanitizer-maskIpAddress', true, FLAG);
-  const [maskFinancialPii, setMaskFinancialPii] = useStoredState('fixify-sanitizer-maskFinancialPii', true, FLAG);
-  const [maskPrices, setMaskPrices] = useStoredState('fixify-sanitizer-maskPrices', false, FLAG);
-  const [maskSizes, setMaskSizes] = useStoredState('fixify-sanitizer-maskSizes', false, FLAG);
-  const [customTagsStr, setCustomTagsStr] = useStoredState('fixify-sanitizer-customTagsStr', '');
-  const [tagRemapsStr, setTagRemapsStr] = useStoredState('fixify-sanitizer-tagRemapsStr', '');
-  const [replacementStr, setReplacementStr] = useStoredState('fixify-sanitizer-replacementStr', '[MASKED]');
-
-  // Stats
-  const [stats, setStats] = useState({
-    messageCount: 0,
-    fieldsMasked: 0,
-    byteReduction: 0
-  });
-
-  const handleReset = () => {
-    setInputText('');
-    setOutputText('');
-    setMaskCredentials(true);
-    setMaskCompIds(true);
-    setMaskPrices(false);
-    setMaskSizes(false);
-    setCustomTagsStr('');
-    setReplacementStr('[MASKED]');
-    setUseHashing(false);
-    setSaltVal('');
-    setStats({ messageCount: 0, fieldsMasked: 0, byteReduction: 0 });
-    setCopied(false);
-    setFileName('');
-    setErrorMsg('');
-  };
-
-  const handleLoad = (text, name) => {
-    setInputText(text);
-    setFileName(name);
-    setOutputText('');
-    setErrorMsg('');
-  };
-
-  const handleSanitize = () => {
-    performSanitize(inputText);
-  };
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (isWorkspaceSharingEnabled()) {
-      let active = true;
-      loadWorkspaceSession().then((session) => {
-        if (!active || !session?.rawText) return;
-        setInputText(session.rawText);
-      });
-      return () => {
-        active = false;
-      };
-    }
-  }, []);
-
-  const performSanitize = async (text) => {
-    if (!text.trim()) return;
-    setIsProcessing(true);
-    setErrorMsg('');
-    setProgress(0);
-
-    if (isWorkspaceSharingEnabled()) {
-      setWorkspaceSession({ rawText: text, source: 'sanitizer' });
-    }
-
-    try {
-      const { output, stats: result, warnings } = await sanitizeLog(text, {
-        groups: {
-          credentials: maskCredentials,
-          compIds: maskCompIds,
-          accounts: maskAccounts,
-          ips: maskIpAddress,
-          pii: maskFinancialPii,
-          prices: maskPrices,
-          sizes: maskSizes,
-        },
-        customTags: customTagsStr,
-        remaps: tagRemapsStr,
-        replacement: replacementStr,
-        useHashing,
-        salt: saltVal,
-        onProgress: setProgress,
-      });
-      setOutputText(output);
-      setStats({
-        messageCount: result.messageCount,
-        fieldsMasked: result.fieldsMasked,
-        byteReduction: result.byteReduction,
-      });
-      const notes = [...warnings];
-      if (result.skippedLines > 0) {
-        notes.push(`${result.skippedLines} line(s) were not FIX messages and were passed through unchanged.`);
-      }
-      setErrorMsg(notes.join(' '));
-    } catch (err) {
-      setErrorMsg(err.message);
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleCopy = () => {
-    if (!outputText) return;
-    copyText(outputText);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleDownload = () => {
-    if (!outputText) return;
-    const blob = new Blob([outputText], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'sanitized_fix_logs.log';
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const isProcessed = !!outputText;
-
-  const renderSetupPanel = () => (
-    <Panel title="What to mask">
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <label className="flex items-center justify-between gap-3 p-3 rounded-xl border text-xs cursor-pointer hover:bg-[var(--card-hover)] transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
-            <div className="flex items-center gap-2">
-              <Lock className="h-4 w-4 text-warn" />
-              <div>
-                <p className="font-bold text-[var(--foreground)]">Mask passwords and keys</p>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">Password (554), RawData (96), Signature (89)</p>
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={maskCredentials}
-              onChange={(e) => setMaskCredentials(e.target.checked)}
-              className="accent-[var(--primary)] h-4 w-4 cursor-pointer"
-            />
-          </label>
-
-          <label className="flex items-center justify-between gap-3 p-3 rounded-xl border text-xs cursor-pointer hover:bg-[var(--card-hover)] transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
-            <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[var(--primary)]" />
-              <div>
-                <p className="font-bold text-[var(--foreground)]">Mask Session CompIDs</p>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">Sender (49), Target (56), OnBehalfOf (115)</p>
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={maskCompIds}
-              onChange={(e) => setMaskCompIds(e.target.checked)}
-              className="accent-[var(--primary)] h-4 w-4 cursor-pointer"
-            />
-          </label>
-
-          <label className="flex items-center justify-between gap-3 p-3 rounded-xl border text-xs cursor-pointer hover:bg-[var(--card-hover)] transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
-            <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-ok" />
-              <div>
-                <p className="font-bold text-[var(--foreground)]">Mask Prices &amp; Execution Yields</p>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">Price (44), StopPx (99), LastPx (31), AvgPx (6)</p>
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={maskPrices}
-              onChange={(e) => setMaskPrices(e.target.checked)}
-              className="accent-[var(--primary)] h-4 w-4 cursor-pointer"
-            />
-          </label>
-
-          <label className="flex items-center justify-between gap-3 p-3 rounded-xl border text-xs cursor-pointer hover:bg-[var(--card-hover)] transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
-            <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[var(--primary)]" />
-              <div>
-                <p className="font-bold text-[var(--foreground)]">Mask Quantities &amp; Order Sizes</p>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">OrderQty (38), LastQty (32), CumQty (14)</p>
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={maskSizes}
-              onChange={(e) => setMaskSizes(e.target.checked)}
-              className="accent-[var(--primary)] h-4 w-4 cursor-pointer"
-            />
-          </label>
-        </div>
-
-        <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-          <div className="space-y-1">
-            <label className="fx-section-label">
-              Custom Tags to Mask (Comma separated)
-            </label>
-            <input
-              type="text"
-              value={customTagsStr}
-              onChange={(e) => setCustomTagsStr(e.target.value)}
-              placeholder="e.g. 11, 37, 58"
-              className="w-full fx-input"
-              style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-            />
-          </div>
-
-          <label className="flex items-center justify-between gap-3 p-3 rounded-xl border text-xs cursor-pointer hover:bg-[var(--card-hover)] transition-colors" style={{ borderColor: 'var(--border)', background: 'var(--background)' }}>
-            <div className="flex items-center gap-2">
-              <Lock className="h-4 w-4 text-[var(--primary)]" />
-              <div className="text-left">
-                <p className="font-bold text-[var(--foreground)]">Enable Cryptographic Hashing</p>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">Replace values with salted HMAC-SHA256 pseudonyms, so the same value always looks the same.</p>
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={useHashing}
-              onChange={(e) => setUseHashing(e.target.checked)}
-              className="accent-[var(--primary)] h-4 w-4 cursor-pointer"
-            />
-          </label>
-
-          {useHashing ? (
-            <div className="space-y-1">
-              <label className="fx-section-label">
-                Cryptographic Salt Key
-              </label>
-              <input
-                type="text"
-                value={saltVal}
-                onChange={(e) => setSaltVal(e.target.value)}
-                placeholder="secret salt (required)"
-                className="w-full fx-input font-mono"
-                style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-              />
-            </div>
-          ) : (
-            <div className="space-y-1">
-              <label className="fx-section-label">
-                Mask Replacement Text
-              </label>
-              <input
-                type="text"
-                value={replacementStr}
-                onChange={(e) => setReplacementStr(e.target.value)}
-                placeholder="[MASKED]"
-                className="w-full fx-input"
-                style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-              />
-            </div>
-          )}
-        </div>
-
-        <button
-          onClick={handleSanitize}
-          disabled={isProcessing || !inputText.trim()}
-          className="w-full fx-btn-primary justify-center font-bold py-2.5 px-4 rounded-xl text-xs flex items-center gap-2 cursor-pointer mt-4"
-        >
-          <ScanEyeIcon className="h-4 w-4" />
-          <span>{isProcessing ? `Processing... ${Math.round(progress * 100)}%` : 'Sanitize Raw Logs'}</span>
-        </button>
-        {errorMsg && (
-          <p role="status" className="text-xs font-mono mt-3 text-warn">{errorMsg}</p>
-        )}
-      </div>
-    </Panel>
-  );
-
+function Help({ onClose }) {
   return (
-    <Workspace
-      id="sanitizer"
-      icon={ScanEyeIcon} title="Log Sanitizer &amp; Anonymizer" description="Mask credentials, client identifiers, prices, and sizes in raw logs. Auto-recalculates checksums and lengths." onInfo={() => setInfoModalOpen(true)}
-      actions={<>
-<div className="flex items-center gap-2 shrink-0">
-          {(inputText || isProcessed) && (
-            <button title="Reset" onClick={handleReset} className="fx-btn-secondary">
-              <RotateCcw className="h-3.5 w-3.5" /> <span>Reset</span>
-            </button>
-          )}
-        </div>
-      </>}
-      left={<>
-      <LogSource
-        log={inputText.trim() ? { text: inputText, name: fileName || 'Loaded log' } : null}
-        detail={inputText.length < 1024 * 1024 ? `${Math.ceil(inputText.length / 1024)} KB` : `${(inputText.length / (1024 * 1024)).toFixed(1)} MB`}
-        onLoad={handleLoad}
-        sample={SAMPLE_LOG}
-        busy={isProcessing}
-        action="Use this log"
-        placeholder="Paste raw FIX logs here..."
-      />
-
-        {renderSetupPanel()}
-      </>}
-    >
-
-      {!isProcessed ? (
-        <EmptyState preview icon={ScanEyeIcon} title={inputText.trim() ? 'Ready to sanitize' : 'Load a log to sanitize'}>
-          {inputText.trim() ? 'Check what to mask on the left, then press Sanitize Raw Logs.' : 'The masked copy appears here. Checksums and lengths are recalculated.'}
-        </EmptyState>
-      ) : (
-        <div className="space-y-4">
-          <div className="space-y-4">
-            {/* Card 3: Anonymization stats */}
-            <Stats
-              items={[
-                { label: 'Messages Sanitized', value: stats.messageCount.toLocaleString('en-US') },
-                { label: 'Fields Masked', value: stats.fieldsMasked.toLocaleString('en-US') },
-                { label: 'Size Change', value: stats.byteReduction > 0 ? `-${stats.byteReduction} B` : `${Math.abs(stats.byteReduction)} B` },
-              ]}
-            />
-
-            {/* Card 4: Output Container */}
-            <div
-              className="rounded-xl border overflow-hidden"
-              style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              {/* Toolbar */}
-              <div
-                className="px-5 py-3.5 flex items-center justify-between border-b"
-                style={{ borderColor: 'var(--border)', background: 'var(--background)' }}
-              >
-                <div className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-[var(--primary)]" />
-                  <span className="text-xs font-bold font-mono text-[var(--foreground)]">Sanitized Log Stream</span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button onClick={handleDownload} className="fx-btn-secondary" title="Download log file">
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Download</span>
-                  </button>
-                  <button onClick={handleCopy} className="fx-btn-primary">
-                    {copied ? <Check className="h-3.5 w-3.5" /> : <Clipboard className="h-3.5 w-3.5" />}
-                    <span>{copied ? 'Copied!' : 'Copy'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Content Textarea */}
-              <div className="p-5">
-                <pre
-                  className="w-full min-h-[300px] p-4 rounded-xl border font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-all"
-                  style={{ background: 'var(--background)', borderColor: 'var(--border)', color: 'var(--foreground)' }}
-                >
-                  {outputText.length > PREVIEW_CHARS ? outputText.slice(0, PREVIEW_CHARS) : outputText}
-                </pre>
-                {outputText.length > PREVIEW_CHARS && (
-                  <p className="text-xs font-mono mt-2 text-warn">
-                    Preview shows the first {PREVIEW_CHARS.toLocaleString()} of {outputText.length.toLocaleString()} characters. Download or Copy gives the full result.
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {infoModalOpen && (
-        <Dialog title="Usage & Help Guide" icon={Info} onClose={() => setInfoModalOpen(false)}>
-          <div className="space-y-2">
-            <p className="font-bold text-[var(--foreground)]">What is the Log Sanitizer &amp; Anonymizer?</p>
-            <p className="text-[var(--text-muted)] text-xs leading-relaxed">
-              Raw FIX logs often contain sensitive client identifiers, passwords, transaction prices, or sizes. The Sanitizer masks these fields using customizable substitution tokens while automatically recalculating the standard MsgLength (9) and CheckSum (10) headers to ensure the parsed logs remain compatible with external test systems or debuggers.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <p className="font-bold text-[var(--foreground)]">How to use:</p>
-            <ul className="list-disc pl-4 space-y-1 text-[var(--text-muted)] text-xs leading-relaxed">
-              <li><strong>Upload / Paste Logs:</strong> Choose a file or select Paste tab to insert your raw FIX log stream.</li>
-              <li><strong>Select Masking Rules:</strong> Toggle rules to mask Credentials (e.g. tag 554), CompIDs (e.g. tag 49), Prices (e.g. tag 44), and Sizes (e.g. tag 38).</li>
-              <li><strong>Custom Tags:</strong> Enter additional custom tag numbers separated by commas (e.g., <code>115,120</code>) to mask counterparty-specific tags.</li>
-              <li><strong>Mask replacement:</strong> Specify your replacement string (defaults to <code>[MASKED]</code>).</li>
-              <li><strong>Download & Copy:</strong> Retrieve the sanitized logs, review stats detailing byte reductions, and copy or download the anonymized stream.</li>
-            </ul>
-          </div>
-        </Dialog>
-      )}
-    </Workspace>
+    <Dialog title="How the Log Sanitizer works" icon={Info} onClose={onClose}>
+      <div className="space-y-3 text-sm text-[var(--text-muted)]">
+        <p>It makes a copy of your log that you can share. The fields you choose are replaced, and the length (9) and checksum (10) of every message are worked out again, so other tools still accept it. The log never leaves your browser.</p>
+        <p><strong className="text-[var(--foreground)]">One text</strong> replaces every hidden value with the same words.</p>
+        <p><strong className="text-[var(--foreground)]">Stand-ins</strong> turn each value into a code made with your secret. The same value always gets the same code, so orders can still be followed.</p>
+        <p><strong className="text-[var(--foreground)]">Rename tags</strong> writes another name for a tag, for example 55=SYM.</p>
+        <p>Read the result before you share it: free text (58) can hold names that no rule knows.</p>
+      </div>
+    </Dialog>
   );
 }
 
+export default function LogSanitizerPage() {
+  const [log, setLog] = useState(null); // { text, name }
+  const [output, setOutput] = useState(null); // { text, stats, notes }
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [help, setHelp] = useState(false);
+
+  const [credentials, setCredentials] = useState(true); // never remembered as off
+  const [compIds, setCompIds] = useStoredState('fixify-sanitizer-maskCompIds', true, FLAG);
+  const [accounts, setAccounts] = useStoredState('fixify-sanitizer-maskAccounts', true, FLAG);
+  const [ips, setIps] = useStoredState('fixify-sanitizer-maskIpAddress', true, FLAG);
+  const [pii, setPii] = useStoredState('fixify-sanitizer-maskFinancialPii', true, FLAG);
+  const [prices, setPrices] = useStoredState('fixify-sanitizer-maskPrices', false, FLAG);
+  const [sizes, setSizes] = useStoredState('fixify-sanitizer-maskSizes', false, FLAG);
+  const [customTags, setCustomTags] = useStoredState('fixify-sanitizer-customTagsStr', '');
+  const [remaps, setRemaps] = useStoredState('fixify-sanitizer-tagRemapsStr', '');
+  const [replacement, setReplacement] = useStoredState('fixify-sanitizer-replacementStr', '[MASKED]');
+  const [useHashing, setUseHashing] = useStoredState('fixify-sanitizer-useHashing', false, FLAG);
+  const [salt, setSalt] = useState(''); // a secret: not kept
+  const groups = { credentials, compIds, accounts, ips, pii, prices, sizes };
+  const setters = { credentials: setCredentials, compIds: setCompIds, accounts: setAccounts, ips: setIps, pii: setPii, prices: setPrices, sizes: setSizes };
+
+  useEffect(() => {
+    if (!isWorkspaceSharingEnabled()) return undefined;
+    let active = true;
+    loadWorkspaceSession().then((session) => {
+      if (active && session?.rawText) setLog({ text: session.rawText, name: 'Loaded log' });
+    });
+    return () => { active = false; };
+  }, []);
+
+  const load = (text, name) => {
+    setLog(text.trim() ? { text, name } : null);
+    setOutput(null);
+    setError('');
+  };
+  const reset = () => {
+    load('', '');
+    Object.entries(setters).forEach(([key, set]) => set(key !== 'prices' && key !== 'sizes'));
+    setCustomTags('');
+    setRemaps('');
+    setReplacement('[MASKED]');
+    setUseHashing(false);
+    setSalt('');
+  };
+
+  const sanitize = async () => {
+    setBusy(true);
+    setError('');
+    setProgress(0);
+    if (isWorkspaceSharingEnabled()) setWorkspaceSession({ rawText: log.text, source: 'sanitizer' });
+    try {
+      const { output: text, stats, warnings } = await sanitizeLog(log.text, { groups, customTags, remaps, replacement, useHashing, salt, onProgress: setProgress });
+      setOutput({ text, stats, notes: stats.skippedLines ? [...warnings, `${count(stats.skippedLines)} ${stats.skippedLines === 1 ? 'line is' : 'lines are'} not FIX and stayed as they were. Check them before sharing.`] : warnings });
+    } catch (e) {
+      setOutput(null);
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const copy = async () => {
+    if (!(await copyText(output.text))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([output.text], { type: 'text/plain;charset=utf-8' }));
+    Object.assign(document.createElement('a'), { href: url, download: 'sanitized_fix_logs.log' }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const notes = error ? [error] : output?.notes || [];
+  const change = output?.stats.byteReduction || 0;
+
+  return (
+    <Workspace
+      id="sanitizer" icon={ScanEye} title="Log Sanitizer" description="Make a copy of a log that is safe to share. Lengths and checksums stay valid." onInfo={() => setHelp(true)}
+      actions={<>
+        {output && <button type="button" title="Download the sanitized log" onClick={download} className="fx-btn-primary"><Download className="h-4 w-4" /> Download</button>}
+        {log && <button type="button" title="Reset" aria-label="Reset" onClick={reset} className="fx-icon-btn"><RotateCcw aria-hidden="true" /></button>}
+      </>}
+      left={<>
+        <LogSource log={log} detail={log ? size(log.text.length) : ''} onLoad={load} sample={SAMPLE_LOG} busy={busy} action="Use this log" placeholder="Paste FIX messages, one per line…" />
+        <PaneSection collapsible title="What to hide">
+          <div className="space-y-3">{GROUPS.map(([key, label, hint]) => <Option key={key} label={label} hint={hint} checked={groups[key]} onChange={setters[key]} />)}</div>
+          <div className="pt-1"><Field label="Other tags, separated by commas"><input value={customTags} onChange={(e) => setCustomTags(e.target.value)} placeholder="58, 5001" className="fx-input w-full" /></Field></div>
+        </PaneSection>
+        <PaneSection collapsible title="What to put instead">
+          <Tabs label="What to put instead" value={useHashing ? 'codes' : 'text'} onChange={(id) => setUseHashing(id === 'codes')} options={[{ id: 'text', label: 'One text' }, { id: 'codes', label: 'Stand-ins' }]} />
+          {useHashing
+            ? <Field label="Secret" hint="The same secret gives the same codes. It is not saved."><input value={salt} onChange={(e) => setSalt(e.target.value)} placeholder="Needed to make the codes" autoComplete="off" className="fx-input w-full font-mono" /></Field>
+            : <Field label="Text"><input value={replacement} onChange={(e) => setReplacement(e.target.value)} placeholder="[MASKED]" className="fx-input w-full" /></Field>}
+          <Field label="Rename tags"><input value={remaps} onChange={(e) => setRemaps(e.target.value)} placeholder="55=SYM, 1=ACCT" className="fx-input w-full" /></Field>
+        </PaneSection>
+      </>}
+      leftFooter={<button type="button" onClick={sanitize} disabled={busy || !log || (useHashing && !salt)} className="fx-btn-primary w-full"><ScanEye className="h-4 w-4" aria-hidden="true" /> {busy ? `Sanitizing… ${Math.round(progress * 100)}%` : 'Sanitize'}</button>}
+      leftTitle="Log and rules"
+    >
+      {notes.length > 0 && (
+        <div role="status" className="flex items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-sm">
+          <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${error ? 'text-bad' : 'text-warn'}`} aria-hidden="true" />
+          <div className="space-y-1">{notes.map((note) => <p key={note}>{note}</p>)}</div>
+        </div>
+      )}
+      {!output ? (
+        <EmptyState preview icon={ScanEye} title={log ? 'Ready to sanitize' : 'Load a log to sanitize'} onExample={log ? undefined : () => load(SAMPLE_LOG, 'Sample log')}>
+          {log ? 'Choose what to hide on the left, then press Sanitize.' : 'The safe copy appears here.'}
+        </EmptyState>
+      ) : <>
+        <Stats items={[
+          { label: 'Messages', value: count(output.stats.messageCount) },
+          { label: 'Values hidden', value: count(output.stats.fieldsMasked) },
+          { label: 'Change in size', value: change === 0 ? 'None' : `${change > 0 ? '−' : '+'}${count(Math.abs(change))} bytes` },
+        ]} />
+        <Panel
+          icon={FileText} title="Sanitized log" className="ws-fill"
+          actions={<button type="button" onClick={copy} className="fx-btn-secondary fx-btn-sm">{copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copied ? 'Copied' : 'Copy'}</button>}
+        >
+          {output.text.length > PREVIEW_CHARS && <p className="mb-2 text-xs text-[var(--text-muted)]">The first {count(PREVIEW_CHARS)} of {count(output.text.length)} characters. Download and Copy give all of it.</p>}
+          <pre className="whitespace-pre-wrap break-all font-mono text-xs leading-relaxed">{output.text.slice(0, PREVIEW_CHARS)}</pre>
+        </Panel>
+      </>}
+      {help && <Help onClose={() => setHelp(false)} />}
+    </Workspace>
+  );
+}

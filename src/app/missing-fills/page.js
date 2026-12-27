@@ -1,1672 +1,290 @@
 'use client';
 
-import SampleButton from '@/components/SampleButton';
-import { useState, useCallback, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import {
-  Search,
-  Download,
-  AlertCircle,
-  X,
-  ArrowRightLeft,
-  RefreshCw,
-  Sliders,
-  ChevronRight,
-  ChevronDown,
-  HelpCircle,
-  ExternalLink,
-  RotateCcw,
-} from 'lucide-react';
-import { validateFIXMessage, getValueMeaning, getTagName } from "@/lib/fixParser";
-import { loadSharedLog, savePastedLog } from "@/lib/sharedLog";
-import LogTextarea from "@/components/LogTextarea";
-import SohVisualizer from "@/components/SohVisualizer";
-import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
-import Dialog from '@/components/Dialog';
-import Overlay from '@/components/Overlay';
-import Workspace, { EmptyState } from '@/components/Workspace';
-import Pager from '@/components/Pager';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { ArrowRightLeft, Download, Network, RotateCcw, Search, Timer } from 'lucide-react';
+import Chips from '@/components/Chips';
 import DropArea from '@/components/DropArea';
 import LogSource from '@/components/LogSource';
+import Option, { Field } from '@/components/Option';
+import Pager from '@/components/Pager';
+import Panel from '@/components/Panel';
+import SampleButton from '@/components/SampleButton';
+import SearchBox from '@/components/SearchBox';
 import SourceBox, { SourceSummary } from '@/components/SourceBox';
 import Stats from '@/components/Stats';
+import Workspace, { EmptyState, PaneSection } from '@/components/Workspace';
+import { TARGET_FIELDS, detectColumns, findSessions, parseCSV, reconcile, resultsCsv } from '@/lib/missingFills';
 import { readTextFile } from '@/lib/readTextFile';
-import Loader from '@/components/Loader';
+import { loadRemembered, useRememberLog } from '@/lib/rememberedLog';
+import { loadSharedLog, savePastedLog } from '@/lib/sharedLog';
+import { isWorkspaceSharingEnabled, loadWorkspaceSession, setWorkspaceSession } from '@/lib/workspaceSession';
+import FillDetails from './FillDetails';
 
-// Standard CSV/TSV Parser with double-quote handling
-function parseCSV(text) {
-  if (!text || !text.trim()) return { headers: [], rows: [], delimiter: ',' };
-
-  // Detect delimiter: check tabs first (often pasted from Excel), then commas, then semicolons
-  let delimiter = ',';
-  const firstLine = text.split('\n')[0];
-  if (firstLine.includes('\t')) {
-    delimiter = '\t';
-  } else if (firstLine.includes(';')) {
-    delimiter = ';';
-  }
-
-  const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
-  if (lines.length === 0) return { headers: [], rows: [], delimiter };
-
-  const parseLine = (line) => {
-    const result = [];
-    let curVal = '';
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i];
-      if (char === '"') {
-        inQuotes = !inQuotes;
-      } else if (char === delimiter && !inQuotes) {
-        result.push(curVal.trim());
-        curVal = '';
-      } else {
-        curVal += char;
-      }
-    }
-    result.push(curVal.trim());
-    return result;
-  };
-
-  const headers = parseLine(lines[0]).map(h => h.replace(/^["']|["']$/g, '').trim());
-  const rows = [];
-
-  for (let i = 1; i < lines.length; i++) {
-    const values = parseLine(lines[i]);
-    if (values.length === 0 || (values.length === 1 && values[0] === '')) continue;
-
-    const rowObj = {};
-    headers.forEach((header, idx) => {
-      const val = values[idx] !== undefined ? values[idx].replace(/^["']|["']$/g, '').trim() : '';
-      rowObj[header] = val;
-    });
-    rows.push(rowObj);
-  }
-
-  return { headers, rows, delimiter };
-}
-
-// Robust FIX Timestamp parser to correctly parse UTC SendingTime (Tag 52) or TransactTime (Tag 60)
-function parseFixTimestamp(timeStr) {
-  if (!timeStr) return null;
-  const cleanStr = timeStr.trim();
-
-  // Try to parse standard FIX format: YYYYMMDD-HH:MM:SS.sss or YYYYMMDD-HH:MM:SS
-  const fixPattern = /^(\d{4})(\d{2})(\d{2})-(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?$/;
-  const match = cleanStr.match(fixPattern);
-  if (match) {
-    const year = match[1];
-    const month = match[2];
-    const day = match[3];
-    const hh = match[4];
-    const mm = match[5];
-    const ss = match[6];
-    const ms = match[7] || '000';
-    // Construct ISO string explicitly in UTC (appending 'Z')
-    const iso = `${year}-${month}-${day}T${hh}:${mm}:${ss}.${ms.padEnd(3, '0').substring(0, 3)}Z`;
-    const d = new Date(iso);
-    if (!isNaN(d.getTime())) return d;
-  }
-
-  // Fallback to native parsing, but treat as UTC if it looks like ISO without offset
-  const nativeParsed = new Date(cleanStr);
-  if (!isNaN(nativeParsed.getTime())) {
-    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(cleanStr) && !cleanStr.endsWith('Z') && !/[+-]\d{2}/.test(cleanStr)) {
-      const utcParsed = new Date(cleanStr + 'Z');
-      if (!isNaN(utcParsed.getTime())) return utcParsed;
-    }
-    return nativeParsed;
-  }
-
-  return null;
-}
-
-// Robust Blotter Timestamp parser supporting various formats (e.g. "19:12:00 +0530 05/06/26" or "Mon May 25 10:23:03 EDT 2026")
-function parseBlotterTimestamp(str, referenceDate) {
-  if (!str) return null;
-  const cleanStr = str.trim();
-
-  // 1. Check format: HH:MM:SS +offset MM/DD/YY (or DD/MM/YY) e.g., "19:12:00 +0530 05/06/26"
-  // Regexp matches e.g. "19:12:00 +0530 05/06/26" or "19:12:00.000 -0400 2026/05/25"
-  const hhmmssWithOffsetPattern = /^(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?\s+([+-]\d{4})\s+(\d{2,4})[/-](\d{2,4})[/-](\d{2,4})$/;
-  const match1 = cleanStr.match(hhmmssWithOffsetPattern);
-  if (match1) {
-    const hh = match1[1];
-    const mm = match1[2];
-    const ss = match1[3];
-    const ms = match1[4] || '0';
-    const offsetRaw = match1[5]; // e.g. "+0530" or "-0400"
-    const valA = match1[6]; // could be year or month
-    const valB = match1[7]; // could be day or month
-    const valC = match1[8]; // could be year or day
-    
-    let year, month, day;
-    if (valA.length === 4) {
-      // YYYY-MM-DD
-      year = valA;
-      month = valB;
-      day = valC;
-    } else {
-      // MM/DD/YY or DD/MM/YY
-      const yearVal = valC.length === 2 ? `20${valC}` : valC;
-      
-      const monthA = parseInt(valA, 10);
-      const dayA = parseInt(valB, 10);
-      const monthB = parseInt(valB, 10);
-      const dayB = parseInt(valA, 10);
-      
-      if (referenceDate) {
-        // Disambiguate using reference month from FIX logs
-        const refMonthLocal = referenceDate.getMonth() + 1;
-        const refMonthUTC = referenceDate.getUTCMonth() + 1;
-        const refYearLocal = referenceDate.getFullYear();
-        const refYearUTC = referenceDate.getUTCFullYear();
-
-        if ((monthB === refMonthLocal && String(refYearLocal) === yearVal) || (monthB === refMonthUTC && String(refYearUTC) === yearVal)) {
-          year = yearVal;
-          month = String(monthB);
-          day = String(dayB);
-        } else {
-          year = yearVal;
-          month = String(monthA);
-          day = String(dayA);
-        }
-      } else {
-        year = yearVal;
-        month = String(monthA);
-        day = String(dayA);
-      }
-    }
-    
-    // Format offset as "+HH:MM"
-    const offsetSign = offsetRaw[0];
-    const offsetHh = offsetRaw.substring(1, 3);
-    const offsetMm = offsetRaw.substring(3, 5);
-    const formattedOffset = `${offsetSign}${offsetHh}:${offsetMm}`;
-    
-    const isoString = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}T${hh}:${mm}:${ss}.${ms.padEnd(3, '0')}${formattedOffset}`;
-    const parsed = new Date(isoString);
-    if (!isNaN(parsed.getTime())) return parsed;
-  }
-
-  // 2. Map common timezone names (EDT, EST, etc.) to offsets
-  const tzMap = {
-    'EDT': '-04:00',
-    'EST': '-05:00',
-    'PDT': '-07:00',
-    'PST': '-08:00',
-    'CDT': '-05:00',
-    'CST': '-06:00',
-    'MDT': '-06:00',
-    'MST': '-07:00',
-    'GMT': '+00:00',
-    'BST': '+01:00',
-    'IST': '+05:30',
-    'UTC': '+00:00'
-  };
-
-  let processedStr = cleanStr;
-  let tzOffset = "";
-  Object.entries(tzMap).forEach(([tz, offset]) => {
-    const regex = new RegExp(`\\b${tz}\\b`, 'g');
-    if (regex.test(processedStr)) {
-      tzOffset = offset;
-      processedStr = processedStr.replace(regex, ''); // remove it so native parser doesn't choke
-    }
-  });
-
-  // Try parsing Mon May 25 10:23:03 EDT 2026 -> Mon May 25 10:23:03 2026 with EDT offset
-  const words = processedStr.replace(/\s+/g, ' ').trim().split(' ');
-  if (words.length >= 5) {
-    const monthName = words[1];
-    const day = words[2];
-    const time = words[3];
-    const year = words[4];
-    
-    if (monthName && day && time && year) {
-      const reordered = `${monthName} ${day} ${year} ${time} ${tzOffset || 'GMT'}`;
-      const reorderedParsed = new Date(reordered);
-      if (!isNaN(reorderedParsed.getTime())) return reorderedParsed;
-    }
-  }
-
-  // Try standard native parser last (as fallback)
-  const nativeParsed = new Date(cleanStr);
-  if (!isNaN(nativeParsed.getTime())) return nativeParsed;
-
-  return null;
-}
-
-
-// Helper to format Date object cleanly as UTC YYYY-MM-DD HH:mm:ss.SSS
-function formatUTC(date) {
-  if (!date || isNaN(date.getTime())) return 'N/A';
-  const iso = date.toISOString(); // e.g. "2026-05-25T14:23:03.000Z"
-  const datePart = iso.split('T')[0];
-  const timePart = iso.split('T')[1].replace('Z', '');
-  return `${datePart} ${timePart}`;
-}
-
-// Map standard missing fills data columns
-const TARGET_FIELDS = [
-  { key: 'execId', label: 'Exec ID (Tag 17)', aliases: ['exec id', 'execid', 'execution id', 'id', 'tag 17', '17', 'exec_id'] },
-  { key: 'qty', label: 'Last Qty (Tag 32)', aliases: ['qty', 'quantity', 'lastqty', 'last qty', 'shares', 'vol', 'volume', 'tag 32', '32', 'last_qty'] },
-  { key: 'price', label: 'Last Px (Tag 31)', aliases: ['price', 'px', 'lastpx', 'last px', 'rate', 'price', 'tag 31', '31', 'last_px'] },
-  { key: 'symbol', label: 'Symbol (Tag 55)', aliases: ['symbol', 'sym', 'ticker', 'security', 'tag 55', '55', 'sec'] },
-  { key: 'timestamp', label: 'Timestamp (Tag 52/60)', aliases: ['timestamp', 'time', 'date', 'sendingtime', 'transacttime', 'created', 'tag 52', '52', 'tag 60', '60'] },
-  { key: 'lastMkt', label: 'LastMkt (Tag 30)', aliases: ['lastmkt', 'market', 'exch', 'exchange', 'mkt', 'tag 30', '30', 'last_mkt'] },
-  { key: 'logicNode', label: 'LogicNode', aliases: ['logicnode', 'node', 'server', 'engine', 'logic_node'] },
-  { key: 'logicNodeTime', label: 'LogicNodeTime', aliases: ['logicnodetime', 'nodetime', 'servertime', 'logic_node_time'] },
-];
-
-export default function MissingFillsPage() {
-  const router = useRouter();
-  const [blotterInputMode, setBlotterInputMode] = useState("file"); // 'file' | 'paste'
-  const [blotterRawText, setBlotterRawText] = useState("");
-  const [blotterFileName, setBlotterFileName] = useState("");
-  const [blotterRows, setBlotterRows] = useState([]);
-  const [blotterHeaders, setBlotterHeaders] = useState([]);
-  const [blotterDelimiter, setBlotterDelimiter] = useState(",");
-  const [columnMappings, setColumnMappings] = useState({
-    execId: "",
-    qty: "",
-    price: "",
-    symbol: "",
-    timestamp: "",
-    lastMkt: "",
-    logicNode: "",
-    logicNodeTime: "",
-  });
-
-  const [fixRawText, setFixRawText] = useState("");
-  const [fixFileName, setFixFileName] = useState("");
-  
-  const [matchedResults, setMatchedResults] = useState([]);
-  const [fixFillsList, setFixFillsList] = useState([]);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [activeTab, setActiveTab] = useState("missing"); // 'missing' | 'unmapped' | 'matched' | 'all'
-  const [selectedResultItem, setSelectedResultItem] = useState(null);
-  const [matchTolerance, setMatchTolerance] = useState(5); // in seconds
-  const [searchQuery, setSearchQuery] = useState("");
-  const [execIdMatchType, setExecIdMatchType] = useState("partial"); // 'exact' | 'partial' | 'disabled'
-  const [allowFuzzyMatch, setAllowFuzzyMatch] = useState(true);
-
-  // Advanced filters and execution report criteria
-  const [execTypesToConsider, setExecTypesToConsider] = useState({
-    '1': true, // Partial Fill
-    '2': true, // Fill
-    'F': true, // Trade
-    '0': false, // New
-    '4': false, // Canceled
-    '5': false, // Replaced
-    '8': false, // Rejected
-  });
-  const [ordStatusesToConsider, setOrdStatusesToConsider] = useState({
-    '1': true, // Partial Fill
-    '2': true, // Fill
-    '0': false, // New
-    '4': false, // Canceled
-    '8': false, // Rejected
-  });
-  const [availableSessions, setAvailableSessions] = useState([]);
-  const [selectedSessions, setSelectedSessions] = useState([]);
-  const [filterOrderId, setFilterOrderId] = useState("");
-  const [isCriteriaModalOpen, setIsCriteriaModalOpen] = useState(false);
-  const [showDetailPayload, setShowDetailPayload] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(25);
-
-  // Auto-detect columns when headers load
-  useEffect(() => {
-    if (blotterHeaders.length === 0) return;
-    
-    const newMappings = {};
-    TARGET_FIELDS.forEach(field => {
-      // Find matching header by alias
-      const matchedHeader = blotterHeaders.find(header => {
-        const lowerHeader = header.toLowerCase();
-        return field.aliases.some(alias => lowerHeader === alias || lowerHeader.includes(alias));
-      });
-      if (matchedHeader) {
-        newMappings[field.key] = matchedHeader;
-      } else {
-        // Fallback to exact or close match if no alias matches
-        const closeHeader = blotterHeaders.find(h => h.toLowerCase().replace(/[^a-z0-9]/g, '') === field.key.toLowerCase());
-        if (closeHeader) {
-          newMappings[field.key] = closeHeader;
-        }
-      }
-    });
-    setColumnMappings((current) => ({ ...current, ...newMappings }));
-  }, [blotterHeaders]);
-
-  // Session auto-discovery from raw FIX text
-  useEffect(() => {
-    if (!fixRawText.trim()) {
-      setAvailableSessions([]);
-      setSelectedSessions([]);
-      return;
-    }
-    const lines = fixRawText.split(/\r?\n/).filter(l => l.includes("8=FIX"));
-    const sessionsMap = new Set();
-    lines.forEach(line => {
-      const startIdx = line.indexOf("8=FIX");
-      if (startIdx === -1) return;
-      const cleanMsg = line.substring(startIdx);
-      let delimiterChar = '\x01';
-      if (!cleanMsg.includes(delimiterChar) && cleanMsg.includes('|')) {
-        delimiterChar = '|';
-      } else if (!cleanMsg.includes(delimiterChar) && cleanMsg.includes('^A')) {
-        delimiterChar = '^A';
-      }
-      
-      const parts = cleanMsg.split(delimiterChar);
-      let sender = '';
-      let target = '';
-      for (const part of parts) {
-        if (part.startsWith('49=')) sender = part.substring(3).trim();
-        if (part.startsWith('56=')) target = part.substring(3).trim();
-        if (sender && target) break;
-      }
-      if (sender && target) {
-        // Group bidirectionally by sorting sender and target alphabetically
-        const sessionKey = [sender, target].sort().join(' ↔ ');
-        sessionsMap.add(sessionKey);
-      }
-    });
-    const sessionsList = Array.from(sessionsMap);
-    setAvailableSessions(sessionsList);
-    setSelectedSessions(sessionsList); // default select all
-  }, [fixRawText]);
-
-  // Load cached settings and raw data on initial mount
-  useEffect(() => {
-    try {
-      const cachedBlotterRaw = localStorage.getItem("fixify_blotter_raw");
-      const cachedBlotterName = localStorage.getItem("fixify_blotter_name");
-      const cachedMappings = localStorage.getItem("fixify_column_mappings");
-      
-      const cachedFixRaw = localStorage.getItem("fixify_fix_raw");
-      const cachedFixName = localStorage.getItem("fixify_fix_name");
-      
-      const cachedTolerance = localStorage.getItem("fixify_match_tolerance");
-      const cachedMatchType = localStorage.getItem("fixify_match_type");
-      const cachedFuzzy = localStorage.getItem("fixify_allow_fuzzy");
-      const cachedOrderId = localStorage.getItem("fixify_filter_order_id");
-      const cachedSelectedSessions = localStorage.getItem("fixify_selected_sessions");
-      
-      const cachedExecTypes = localStorage.getItem("fixify_exec_types_to_consider");
-      const cachedOrdStatuses = localStorage.getItem("fixify_ord_statuses_to_consider");
-
-      if (cachedBlotterRaw) {
-        setBlotterRawText(cachedBlotterRaw);
-        const parsed = parseCSV(cachedBlotterRaw);
-        setBlotterRows(parsed.rows);
-        setBlotterHeaders(parsed.headers);
-        setBlotterDelimiter(parsed.delimiter);
-      }
-      if (cachedBlotterName) setBlotterFileName(cachedBlotterName);
-      if (cachedMappings) setColumnMappings(JSON.parse(cachedMappings));
-      
-      if (isWorkspaceSharingEnabled()) {
-        loadWorkspaceSession().then((session) => {
-          if (session?.rawText) {
-            setFixRawText(session.rawText);
-            setFixFileName("Shared Workspace Logs");
-          } else if (cachedFixRaw) {
-            setFixRawText(cachedFixRaw);
-          }
-        });
-      } else if (cachedFixRaw) {
-        setFixRawText(cachedFixRaw);
-      }
-      if (cachedFixName && !isWorkspaceSharingEnabled()) setFixFileName(cachedFixName);
-      
-      if (cachedTolerance) setMatchTolerance(Number(cachedTolerance));
-      if (cachedMatchType) setExecIdMatchType(cachedMatchType);
-      if (cachedFuzzy) setAllowFuzzyMatch(cachedFuzzy === "true");
-      if (cachedOrderId) setFilterOrderId(cachedOrderId);
-      
-      if (cachedExecTypes) setExecTypesToConsider(JSON.parse(cachedExecTypes));
-      if (cachedOrdStatuses) setOrdStatusesToConsider(JSON.parse(cachedOrdStatuses));
-
-      if (cachedSelectedSessions) setSelectedSessions(JSON.parse(cachedSelectedSessions));
-    } catch (err) {
-      console.warn("Failed to load cached Missing Fills settings:", err);
-    }
-  }, []);
-
-  // Save settings to localStorage when they change
-  useEffect(() => {
-    try {
-      localStorage.setItem("fixify_blotter_raw", blotterRawText || "");
-      localStorage.setItem("fixify_blotter_name", blotterFileName || "");
-      localStorage.setItem("fixify_column_mappings", JSON.stringify(columnMappings));
-      localStorage.setItem("fixify_fix_raw", fixRawText || "");
-      localStorage.setItem("fixify_fix_name", fixFileName || "");
-      if (isWorkspaceSharingEnabled() && fixRawText) {
-        setWorkspaceSession({ rawText: fixRawText, source: 'missing-fills' });
-      }
-      localStorage.setItem("fixify_match_tolerance", String(matchTolerance));
-      localStorage.setItem("fixify_match_type", execIdMatchType);
-      localStorage.setItem("fixify_allow_fuzzy", String(allowFuzzyMatch));
-      localStorage.setItem("fixify_filter_order_id", filterOrderId || "");
-      localStorage.setItem("fixify_selected_sessions", JSON.stringify(selectedSessions));
-      localStorage.setItem("fixify_exec_types_to_consider", JSON.stringify(execTypesToConsider));
-      localStorage.setItem("fixify_ord_statuses_to_consider", JSON.stringify(ordStatusesToConsider));
-    } catch (err) {
-      console.warn("Failed to cache Missing Fills settings:", err);
-    }
-  }, [
-    blotterRawText,
-    blotterFileName,
-    columnMappings,
-    fixRawText,
-    fixFileName,
-    matchTolerance,
-    execIdMatchType,
-    allowFuzzyMatch,
-    filterOrderId,
-    selectedSessions,
-    execTypesToConsider,
-    ordStatusesToConsider
-  ]);
-
-  // Handle CSV/TSV File Upload
-  const loadBlotter = (text, name) => {
-    setBlotterRawText(text);
-    setBlotterFileName(name);
-    const parsed = parseCSV(text);
-    setBlotterRows(parsed.rows);
-    setBlotterHeaders(parsed.headers);
-    setBlotterDelimiter(parsed.delimiter);
-  };
-
-  const handleLoadDemo = () => {
-    const demoBlotter = `OrderID,ClientOrdID,ExecID,Symbol,Side,OrderQty,Price,CumQty,AvgPx,OrderStatus,ExecType
+const SAMPLE_BLOTTER = `OrderID,ClientOrdID,ExecID,Symbol,Side,OrderQty,Price,CumQty,AvgPx,OrderStatus,ExecType
 ORD_1001,CLORD_1001,EXEC_1001,AAPL,Buy,500,180.50,500,180.50,Filled,Filled
 ORD_1002,CLORD_1002,EXEC_1002,MSFT,Sell,200,420.00,100,420.00,PartiallyFilled,PartiallyFilled
 ORD_1003,CLORD_1003,EXEC_1003,GOOG,Buy,300,175.20,300,175.20,Filled,Filled
 ORD_1004,CLORD_1004,EXEC_1004,AMZN,Buy,400,185.00,0,0,New,New`;
-    
-    const demoFix = `8=FIX.4.4|9=145|35=8|34=2|49=SERVER|56=CLIENT|11=CLORD_1001|37=ORD_1001|17=EXEC_1001|150=2|39=2|55=AAPL|54=1|38=500|44=180.50|32=500|31=180.50|151=0|60=20260716-12:00:00|10=088|
+const SAMPLE_LOG = `8=FIX.4.4|9=145|35=8|34=2|49=SERVER|56=CLIENT|11=CLORD_1001|37=ORD_1001|17=EXEC_1001|150=2|39=2|55=AAPL|54=1|38=500|44=180.50|32=500|31=180.50|151=0|60=20260716-12:00:00|10=088|
 8=FIX.4.4|9=145|35=8|34=3|49=SERVER|56=CLIENT|11=CLORD_1002|37=ORD_1002|17=EXEC_1002|150=1|39=1|55=MSFT|54=2|38=200|44=420.00|32=100|31=420.00|151=100|60=20260716-12:00:05|10=092|`;
 
-    setBlotterRawText(demoBlotter);
-    const parsed = parseCSV(demoBlotter);
-    setBlotterRows(parsed.rows);
-    setBlotterHeaders(parsed.headers);
-    setBlotterDelimiter(parsed.delimiter);
-    setBlotterFileName("Demo Blotter Data");
+const LABELS = {
+  execId: 'Execution ID', qty: 'Quantity', price: 'Price', symbol: 'Symbol', timestamp: 'Time', lastMkt: 'Market', logicNode: 'Logic node', logicNodeTime: 'Logic node time',
+};
+const EXEC_TYPES = [['1', 'Partial fill (1)'], ['2', 'Fill (2)'], ['F', 'Trade (F)'], ['0', 'New (0)'], ['4', 'Canceled (4)'], ['5', 'Replaced (5)'], ['8', 'Rejected (8)']];
+const STATUSES = [['1', 'Partially filled (1)'], ['2', 'Filled (2)'], ['0', 'New (0)'], ['4', 'Canceled (4)'], ['8', 'Rejected (8)']];
+const DEFAULTS = {
+  tolerance: 5, matchType: 'partial', fuzzy: true, orderFilter: '',
+  execTypes: { 1: true, 2: true, F: true, 0: false, 4: false, 5: false, 8: false },
+  ordStatuses: { 1: true, 2: true, 0: false, 4: false, 8: false },
+};
+// Where each setting is kept between visits.
+const SAVED = {
+  tolerance: ['fixify_match_tolerance', Number], matchType: ['fixify_match_type', String], fuzzy: ['fixify_allow_fuzzy', (t) => t === 'true'], orderFilter: ['fixify_filter_order_id', String],
+  execTypes: ['fixify_exec_types_to_consider', JSON.parse], ordStatuses: ['fixify_ord_statuses_to_consider', JSON.parse],
+};
+const VIEWS = [['missing', 'Not in the blotter'], ['unmapped', 'Not in the log'], ['matched', 'Matched'], ['all', 'All']];
+const TYPE = { missing: ['Not in the blotter', 'text-bad'], unmapped: ['Not in the log', 'text-warn'], matched: ['Matched', 'text-ok'] };
+const count = (n) => n.toLocaleString('en-US');
+const clock = (item) => (item.fix?.timestamp || item.blotter?.timestampObj)?.toISOString().slice(11, 23) || item.blotter?.timestamp || '';
 
-    setFixRawText(demoFix);
-    setFixFileName("Demo Execution Reports");
+const readBlotter = (text, name) => (text.trim() ? { text, name, ...parseCSV(text) } : null);
+
+function CheckList({ title, options, values, onChange }) {
+  return (
+    <fieldset className="space-y-1.5">
+      <legend className="mb-1 text-xs font-medium text-[var(--text-muted)]">{title}</legend>
+      {options.map(([key, label]) => (
+        <label key={key} className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+          <span className="min-w-0 truncate" title={label}>{label}</span>
+          <input type="checkbox" checked={!!values[key]} onChange={(e) => onChange({ ...values, [key]: e.target.checked })} />
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+export default function MissingFillsPage() {
+  const router = useRouter();
+  const [ready, setReady] = useState(false);
+  const [mode, setMode] = useState('file');
+  const [blotter, setBlotter] = useState(null); // { text, name, headers, rows, delimiter }
+  const [mappings, setMappings] = useState({});
+  const [log, setLog] = useState(null); // { text, name }
+  const [settings, setSettings] = useState(DEFAULTS);
+  const [hidden, setHidden] = useState({}); // sessions left out, by name
+  const [found, setFound] = useState(null); // { fills, results }
+  const [busy, setBusy] = useState(false);
+  const [view, setView] = useState('missing');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [selected, setSelected] = useState(null);
+
+  const sessions = useMemo(() => findSessions(log?.text || ''), [log]);
+  const messages = useMemo(() => (log ? log.text.split('\n').filter((l) => l.includes('8=FIX')).length : 0), [log]);
+  const set = (changes) => setSettings((s) => ({ ...s, ...changes }));
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const read = (key, parse = String) => {
+        try {
+          const text = localStorage.getItem(key);
+          return text ? parse(text) : undefined;
+        } catch { return undefined; }
+      };
+      const session = isWorkspaceSharingEnabled() ? await loadWorkspaceSession() : null;
+      const older = read('fixify_fix_raw'); // where the log was kept before it could be large
+      const kept = session?.rawText ? { text: session.rawText, name: 'Loaded log' } : (await loadRemembered('missing-fills')) || (older ? { text: older, name: read('fixify_fix_name') || 'Loaded log' } : null);
+      if (!active) return;
+      const saved = readBlotter(read('fixify_blotter_raw') || '', read('fixify_blotter_name') || 'Blotter');
+      setLog(kept);
+      setBlotter(saved);
+      if (saved) setMappings(read('fixify_blotter_columns', JSON.parse) || detectColumns(saved.headers));
+      set(Object.fromEntries(Object.entries(SAVED).map(([key, [name, parse]]) => [key, read(name, parse) ?? DEFAULTS[key]])));
+      setReady(true);
+    })();
+    return () => { active = false; };
+  }, []);
+
+  useRememberLog('missing-fills', log, ready);
+  useEffect(() => {
+    if (!ready) return;
+    localStorage.setItem('fixify_blotter_raw', blotter?.text || '');
+    localStorage.setItem('fixify_blotter_name', blotter?.name || '');
+    localStorage.setItem('fixify_blotter_columns', JSON.stringify(mappings));
+    ['fixify_fix_raw', 'fixify_fix_name', 'fixify_column_mappings', 'fixify_selected_sessions'].forEach((key) => localStorage.removeItem(key));
+  }, [ready, blotter, mappings]);
+  useEffect(() => {
+    if (ready) Object.entries(SAVED).forEach(([key, [name]]) => localStorage.setItem(name, typeof settings[key] === 'object' ? JSON.stringify(settings[key]) : String(settings[key])));
+  }, [ready, settings]);
+  useEffect(() => {
+    if (ready && log && isWorkspaceSharingEnabled()) setWorkspaceSession({ rawText: log.text, source: 'missing-fills' });
+  }, [ready, log]);
+
+  const clearResults = () => { setFound(null); setSelected(null); };
+  const loadBlotter = (text, name) => {
+    const next = readBlotter(text, name);
+    setBlotter(next);
+    setMappings(next ? detectColumns(next.headers) : {});
+    clearResults();
+  };
+  const loadLog = (text, name) => {
+    setLog(text.trim() ? { text, name } : null);
+    setHidden({});
+    clearResults();
+  };
+  const loadSample = () => { loadBlotter(SAMPLE_BLOTTER, 'Sample blotter'); loadLog(SAMPLE_LOG, 'Sample log'); };
+  const reset = () => { loadBlotter('', ''); loadLog('', ''); setSettings(DEFAULTS); setQuery(''); setMode('file'); };
+
+  const search = () => {
+    setBusy(true);
+    setSelected(null);
+    setPage(1);
+    // Let the button show that it is working before a large log takes over.
+    setTimeout(() => {
+      setFound(reconcile({ fixText: log.text, rows: blotter.rows, mappings, sessions: sessions.filter((s) => !hidden[s]), ...settings }));
+      setBusy(false);
+    }, 30);
   };
 
-  // Open another tool on this order, with the log being reconciled here.
-  const investigate = async (clOrdId, route) => {
-    if (!clOrdId) return;
-    localStorage.setItem("fixify_investigate_clordid", clOrdId);
-    const logs = fixRawText || (await loadSharedLog()).text;
-    if (logs) {
-      localStorage.setItem("fixify-correlation-raw-logs", logs);
-      await savePastedLog(logs);
-    }
+  const byType = useMemo(() => {
+    const groups = { missing: [], unmapped: [], matched: [], all: found?.results || [] };
+    groups.all.forEach((item) => groups[item.type].push(item));
+    return groups;
+  }, [found]);
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return byType[view];
+    return byType[view].filter(({ fix, blotter: row }) => [fix?.symbol || row?.symbol, fix?.execId || row?.execId, fix?.orderId, fix?.clOrdId, row?.logicNode].some((v) => String(v || '').toLowerCase().includes(q)));
+  }, [byType, view, query]);
+  const perPage = pageSize === 'all' ? Math.max(1, shown.length) : pageSize;
+  const pageCount = Math.max(1, Math.ceil(shown.length / perPage));
+  const current = Math.min(page, pageCount);
+
+  const show = (id) => { setView(id); setSelected(null); setPage(1); };
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([resultsCsv(view, shown)], { type: 'text/csv;charset=utf-8' }));
+    Object.assign(document.createElement('a'), { href: url, download: `fills_${view}.csv` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  // Open another tool on this order, with the log being compared here.
+  const investigate = async (event, item, route) => {
+    event.stopPropagation();
+    localStorage.setItem('fixify_investigate_clordid', item.fix?.clOrdId || item.fix?.execId || item.blotter?.execId);
+    const text = log?.text || (await loadSharedLog()).text;
+    if (text) await savePastedLog(text);
     router.push(route);
   };
-
-  // Reset all
-  const handleClear = () => {
-    setBlotterInputMode("file");
-    setBlotterRawText("");
-    setBlotterFileName("");
-    setBlotterRows([]);
-    setBlotterHeaders([]);
-    setColumnMappings({
-      execId: "",
-      qty: "",
-      price: "",
-      symbol: "",
-      timestamp: "",
-      lastMkt: "",
-      logicNode: "",
-      logicNodeTime: "",
-    });
-    setFixRawText("");
-    setFixFileName("");
-    setMatchedResults([]);
-    setFixFillsList([]);
-    setSelectedResultItem(null);
-    setExecTypesToConsider({
-      '1': true,
-      '2': true,
-      'F': true,
-      '0': false,
-      '4': false,
-      '5': false,
-      '8': false,
-    });
-    setOrdStatusesToConsider({
-      '1': true,
-      '2': true,
-      '0': false,
-      '4': false,
-      '8': false,
-    });
-    setAvailableSessions([]);
-    setSelectedSessions([]);
-    setFilterOrderId("");
-
-    // Clear localStorage cache
-    try {
-      localStorage.removeItem("fixify_blotter_raw");
-      localStorage.removeItem("fixify_blotter_name");
-      localStorage.removeItem("fixify_column_mappings");
-      localStorage.removeItem("fixify_fix_raw");
-      localStorage.removeItem("fixify_fix_name");
-      localStorage.removeItem("fixify_match_tolerance");
-      localStorage.removeItem("fixify_match_type");
-      localStorage.removeItem("fixify_allow_fuzzy");
-      localStorage.removeItem("fixify_filter_order_id");
-      localStorage.removeItem("fixify_selected_sessions");
-      localStorage.removeItem("fixify_exec_types_to_consider");
-      localStorage.removeItem("fixify_ord_statuses_to_consider");
-    } catch (err) {
-      console.warn("Failed to clear cached Missing Fills settings:", err);
-    }
-  };
-
-  // Run matching logic
-  const handleAnalyze = () => {
-    if (!fixRawText.trim()) return;
-    setIsAnalyzing(true);
-    setSelectedResultItem(null);
-
-    // 1. Parse FIX messages to find Fills
-    const fixLines = fixRawText.split(/\r?\n/).filter(l => l.includes("8=FIX"));
-    const parsedFills = [];
-
-    fixLines.forEach((line, lineIdx) => {
-      // Clean prefix (e.g. timestamps or headers in raw logs)
-      const startIdx = line.indexOf("8=FIX");
-      if (startIdx === -1) return;
-      const cleanMsg = line.substring(startIdx);
-      
-      // Split by SOH or |
-      let delimiterChar = '\x01';
-      if (!cleanMsg.includes(delimiterChar) && cleanMsg.includes('|')) {
-        delimiterChar = '|';
-      } else if (!cleanMsg.includes(delimiterChar) && cleanMsg.includes('^A')) {
-        delimiterChar = '^A';
-      }
-      
-      const parts = cleanMsg.split(delimiterChar);
-      const tags = {};
-      const tagList = [];
-      parts.forEach(part => {
-        const eqIdx = part.indexOf('=');
-        if (eqIdx === -1) return;
-        const tag = part.substring(0, eqIdx).trim();
-        const val = part.substring(eqIdx + 1).trim();
-        if (tag) {
-          tags[tag] = val;
-          tagList.push({ tag, val, name: getTagName(tag) || `Tag_${tag}`, meaning: getValueMeaning(tag, val) || val });
-        }
-      });
-
-      const msgType = tags['35'];
-      const execType = tags['150'];
-      const ordStatus = tags['39'];
-      const lastQty = tags['32'];
-      const lastPx = tags['31'];
-
-      // Session Filter Check
-      const sender = tags['49'] || '';
-      const target = tags['56'] || '';
-      const sessionKey = [sender, target].sort().join(' ↔ ');
-      if (selectedSessions.length > 0 && !selectedSessions.includes(sessionKey)) {
-        return;
-      }
-
-      // Order ID Filter Check
-      const orderId = tags['37'] || '';
-      const clOrdId = tags['11'] || '';
-      if (filterOrderId.trim()) {
-        const filterIds = filterOrderId.split(',').map(id => id.trim().toLowerCase()).filter(Boolean);
-        if (filterIds.length > 0) {
-          const matchOrder = filterIds.some(id => 
-            orderId.toLowerCase().includes(id) || 
-            clOrdId.toLowerCase().includes(id)
-          );
-          if (!matchOrder) return;
-        }
-      }
-
-      // Determine if ExecutionReport is a fill based on configuration
-      const isExecReport = msgType === '8';
-      if (!isExecReport) return;
-
-      const matchExecType = execType && execTypesToConsider[execType];
-      const matchOrdStatus = ordStatus && ordStatusesToConsider[ordStatus];
-      
-      // Fallback: if no criteria checks are enabled, default to LastQty > 0
-      const noCriteriaEnabled = Object.values(execTypesToConsider).every(v => !v) && Object.values(ordStatusesToConsider).every(v => !v);
-      const isFill = matchExecType || matchOrdStatus || (noCriteriaEnabled && lastQty && parseFloat(lastQty) > 0);
-
-      if (isFill) {
-        const execId = tags['17'] || '';
-        const symbol = tags['55'] || '';
-        const qty = lastQty ? parseFloat(lastQty) : 0;
-        const price = lastPx ? parseFloat(lastPx) : 0;
-        const lastMkt = tags['30'] || '';
-        
-        // Parse FIX Timestamp using robust parseFixTimestamp
-        const timeStr = tags['52'] || tags['60'] || '';
-        const timestamp = parseFixTimestamp(timeStr);
-
-        parsedFills.push({
-          id: `fix-fill-${lineIdx}`,
-          lineIndex: lineIdx + 1,
-          rawMessage: cleanMsg,
-          tags,
-          tagList,
-          execId,
-          orderId,
-          clOrdId,
-          symbol,
-          qty,
-          price,
-          lastMkt,
-          timestamp,
-          timeStr
-        });
-      }
-    });
-
-    setFixFillsList(parsedFills);
-
-    // 2. Perform Match
-    const results = [];
-    const matchedBlotterIndices = new Set();
-
-    // Map helpers to retrieve values from CSV rows
-    const getBlotterValue = (row, key) => {
-      const header = columnMappings[key];
-      return header ? row[header] : undefined;
-    };
-
-    // Find reference date from FIX fills
-    let fixReferenceDate = null;
-    for (const fixFill of parsedFills) {
-      if (fixFill.timestamp && !isNaN(fixFill.timestamp.getTime())) {
-        fixReferenceDate = fixFill.timestamp;
-        break;
-      }
-    }
-
-    // Pre-parse blotter row timestamps and logic node times using the FIX reference date
-    const blotterParsedRows = blotterRows.map(row => {
-      const timeStr = getBlotterValue(row, 'timestamp');
-      const nodeTimeStr = getBlotterValue(row, 'logicNodeTime');
-      const timestampObj = timeStr ? parseBlotterTimestamp(timeStr, fixReferenceDate) : null;
-      const logicNodeTimeObj = nodeTimeStr ? parseBlotterTimestamp(nodeTimeStr, fixReferenceDate) : null;
-      return {
-        row,
-        timestampObj,
-        logicNodeTimeObj
-      };
-    });
-
-    parsedFills.forEach(fixFill => {
-      let bestMatchIdx = -1;
-      let matchReason = "";
-
-      // A. Match by Exec ID
-      const fixExecId = fixFill.execId.trim().toLowerCase();
-      if (execIdMatchType !== "disabled" && fixExecId && columnMappings.execId) {
-        bestMatchIdx = blotterParsedRows.findIndex((pRow, idx) => {
-          if (matchedBlotterIndices.has(idx)) return false;
-          const blotterExecId = String(getBlotterValue(pRow.row, 'execId') || '').trim().toLowerCase();
-          if (!blotterExecId) return false;
-          
-          if (execIdMatchType === 'exact') {
-            return blotterExecId === fixExecId;
-          } else { // partial
-            return blotterExecId === fixExecId || blotterExecId.includes(fixExecId) || fixExecId.includes(blotterExecId);
-          }
-        });
-        if (bestMatchIdx !== -1) {
-          matchReason = execIdMatchType === 'exact' ? "Matched by Exec ID (Exact)" : "Matched by Exec ID (Partial/Drop)";
-        }
-      }
-
-      // B. Fallback Fuzzy Match (Symbol + Price + Qty + Timestamp)
-      if (allowFuzzyMatch && bestMatchIdx === -1) {
-        bestMatchIdx = blotterParsedRows.findIndex((pRow, idx) => {
-          if (matchedBlotterIndices.has(idx)) return false;
-          const row = pRow.row;
-          
-          // Verify Ticker (if mapped)
-          if (columnMappings.symbol) {
-            const blotterSym = String(getBlotterValue(row, 'symbol') || '').trim().toLowerCase();
-            if (blotterSym !== fixFill.symbol.trim().toLowerCase()) return false;
-          }
-
-          // Verify Quantity (if mapped)
-          if (columnMappings.qty) {
-            const blotterQty = parseFloat(getBlotterValue(row, 'qty') || '0');
-            if (Math.abs(blotterQty - fixFill.qty) > 0.001) return false;
-          }
-
-          // Verify Price (if mapped)
-          if (columnMappings.price) {
-            const blotterPx = parseFloat(getBlotterValue(row, 'price') || '0');
-            if (Math.abs(blotterPx - fixFill.price) > 0.0001) return false;
-          }
-
-          // Verify Timestamp if mapped and tolerance is set
-          if (columnMappings.timestamp && fixFill.timestamp instanceof Date && !isNaN(fixFill.timestamp.getTime())) {
-            const blotterTime = pRow.timestampObj;
-            if (blotterTime && !isNaN(blotterTime.getTime())) {
-              const diffSec = Math.abs(blotterTime.getTime() - fixFill.timestamp.getTime()) / 1000;
-              if (matchTolerance !== -1 && diffSec > matchTolerance) return false;
-            } else {
-              return false; // If time is mapped but can't be parsed, fail the check
-            }
-          }
-
-          return true;
-        });
-
-        if (bestMatchIdx !== -1) {
-          matchReason = "Matched by Fuzzy Attributes";
-        }
-      }
-
-      // Save match result
-      if (bestMatchIdx !== -1) {
-        matchedBlotterIndices.add(bestMatchIdx);
-        const pMatched = blotterParsedRows[bestMatchIdx];
-        const matchedRow = pMatched.row;
-        results.push({
-          type: "matched",
-          fix: fixFill,
-          blotter: {
-            row: matchedRow,
-            execId: getBlotterValue(matchedRow, 'execId') || '',
-            qty: parseFloat(getBlotterValue(matchedRow, 'qty') || '0'),
-            price: parseFloat(getBlotterValue(matchedRow, 'price') || '0'),
-            symbol: getBlotterValue(matchedRow, 'symbol') || '',
-            timestamp: getBlotterValue(matchedRow, 'timestamp') || '',
-            timestampObj: pMatched.timestampObj,
-            lastMkt: getBlotterValue(matchedRow, 'lastMkt') || '',
-            logicNode: getBlotterValue(matchedRow, 'logicNode') || '',
-            logicNodeTime: getBlotterValue(matchedRow, 'logicNodeTime') || '',
-            logicNodeTimeObj: pMatched.logicNodeTimeObj,
-          },
-          matchReason
-        });
-      } else {
-        results.push({
-          type: "missing",
-          fix: fixFill,
-          blotter: null,
-          matchReason: "No corresponding execution found in blotter"
-        });
-      }
-    });
-
-    // 3. Add Unmapped Blotter Fills
-    blotterParsedRows.forEach((pRow, idx) => {
-      if (!matchedBlotterIndices.has(idx)) {
-        const row = pRow.row;
-        results.push({
-          type: "unmapped",
-          fix: null,
-          blotter: {
-            row,
-            execId: getBlotterValue(row, 'execId') || '',
-            qty: parseFloat(getBlotterValue(row, 'qty') || '0'),
-            price: parseFloat(getBlotterValue(row, 'price') || '0'),
-            symbol: getBlotterValue(row, 'symbol') || '',
-            timestamp: getBlotterValue(row, 'timestamp') || '',
-            timestampObj: pRow.timestampObj,
-            lastMkt: getBlotterValue(row, 'lastMkt') || '',
-            logicNode: getBlotterValue(row, 'logicNode') || '',
-            logicNodeTime: getBlotterValue(row, 'logicNodeTime') || '',
-            logicNodeTimeObj: pRow.logicNodeTimeObj,
-          },
-          matchReason: "Blotter record has no matching FIX message"
-        });
-      }
-    });
-
-    setMatchedResults(results);
-    setIsAnalyzing(false);
-  };
-
-  // Filter matched results
-  const filteredResults = matchedResults.filter(item => {
-    // 1. Tab Filter
-    if (activeTab === "missing" && item.type !== "missing") return false;
-    if (activeTab === "unmapped" && item.type !== "unmapped") return false;
-    if (activeTab === "matched" && item.type !== "matched") return false;
-
-    // 2. Text Search Filter
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      const symbolMatch = (item.fix?.symbol || item.blotter?.symbol || '').toLowerCase().includes(q);
-      const execIdMatch = (item.fix?.execId || item.blotter?.execId || '').toLowerCase().includes(q);
-      const orderIdMatch = (item.fix?.orderId || '').toLowerCase().includes(q);
-      const clOrdIdMatch = (item.fix?.clOrdId || '').toLowerCase().includes(q);
-      const nodeMatch = (item.blotter?.logicNode || '').toLowerCase().includes(q);
-      return symbolMatch || execIdMatch || orderIdMatch || clOrdIdMatch || nodeMatch;
-    }
-
-    return true;
-  });
-
-  // Summary Metrics
-  const summary = {
-    fixFills: fixFillsList.length,
-    blotterFills: blotterRows.length,
-    matched: matchedResults.filter(r => r.type === "matched").length,
-    missing: matchedResults.filter(r => r.type === "missing").length,
-    unmapped: matchedResults.filter(r => r.type === "unmapped").length,
-  };
-
-  // Export active results CSV
-  const handleExportCSV = () => {
-    let itemsToExport = [];
-    let filename = "";
-    let headers = [];
-    let rows = [];
-
-    if (activeTab === "missing") {
-      itemsToExport = matchedResults.filter(r => r.type === "missing");
-      filename = `missing_fills_${Date.now()}.csv`;
-      headers = ["FIX Line", "ExecID", "OrderID", "ClOrdID", "Symbol", "Qty", "Price", "LastMkt", "Timestamp"];
-      rows = itemsToExport.map(item => [
-        item.fix.lineIndex,
-        `"${item.fix.execId}"`,
-        `"${item.fix.orderId || ''}"`,
-        `"${item.fix.clOrdId || ''}"`,
-        `"${item.fix.symbol}"`,
-        item.fix.qty,
-        item.fix.price,
-        `"${item.fix.lastMkt || ''}"`,
-        item.fix.timestamp ? item.fix.timestamp.toISOString() : item.fix.timeStr
-      ]);
-    } else if (activeTab === "unmapped") {
-      itemsToExport = matchedResults.filter(r => r.type === "unmapped");
-      filename = `unmapped_blotter_${Date.now()}.csv`;
-      headers = ["ExecID", "Symbol", "Qty", "Price", "Timestamp", "LogicNode", "LogicNodeTime"];
-      rows = itemsToExport.map(item => [
-        `"${item.blotter.execId || ''}"`,
-        `"${item.blotter.symbol || ''}"`,
-        item.blotter.qty,
-        item.blotter.price,
-        item.blotter.timestamp || '',
-        `"${item.blotter.logicNode || ''}"`,
-        item.blotter.logicNodeTime || ''
-      ]);
-    } else if (activeTab === "matched") {
-      itemsToExport = matchedResults.filter(r => r.type === "matched");
-      filename = `matched_fills_${Date.now()}.csv`;
-      headers = [
-        "ExecID", "Symbol", 
-        "Qty (FIX)", "Qty (Blotter)", 
-        "Price (FIX)", "Price (Blotter)", 
-        "Timestamp (FIX)", "Timestamp (Blotter)", 
-        "LogicNode", "Match Reason"
-      ];
-      rows = itemsToExport.map(item => [
-        `"${item.fix.execId}"`,
-        `"${item.fix.symbol}"`,
-        item.fix.qty,
-        item.blotter.qty,
-        item.fix.price,
-        item.blotter.price,
-        item.fix.timestamp ? item.fix.timestamp.toISOString() : item.fix.timeStr,
-        item.blotter.timestamp || '',
-        `"${item.blotter.logicNode || ''}"`,
-        `"${item.matchReason}"`
-      ]);
-    } else {
-      // "all"
-      itemsToExport = filteredResults;
-      filename = `all_comparison_results_${Date.now()}.csv`;
-      headers = ["Type", "ExecID", "Symbol", "Qty", "Price", "Timestamp", "Match Details"];
-      rows = itemsToExport.map(item => {
-        const type = item.type;
-        const execId = item.fix?.execId || item.blotter?.execId || '';
-        const symbol = item.fix?.symbol || item.blotter?.symbol || '';
-        const qty = item.fix?.qty || item.blotter?.qty || '';
-        const price = item.fix?.price || item.blotter?.price || '';
-        const timestamp = item.fix?.timestamp 
-          ? item.fix.timestamp.toISOString() 
-          : item.blotter?.timestampObj
-            ? item.blotter.timestampObj.toISOString()
-            : item.blotter?.timestamp || item.fix?.timeStr || '';
-        const details = item.matchReason || '';
-        return [
-          `"${type}"`,
-          `"${execId}"`,
-          `"${symbol}"`,
-          qty,
-          price,
-          `"${timestamp}"`,
-          `"${details}"`
-        ];
-      });
-    }
-
-    if (rows.length === 0) return;
-
-    const csvContent = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", filename);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
+  const missingId = settings.matchType !== 'disabled' && !mappings.execId;
 
   return (
     <Workspace
-      id="fills"
-      icon={ArrowRightLeft} title="Missing Fills Analyzer" description="Compare a FIX log with a blotter (CSV or Excel) to find executions that were never booked."
+      id="fills" icon={ArrowRightLeft} title="Missing Fills" description="Compare the fills in a FIX log with a blotter (a CSV or Excel export) and see what was never booked."
       actions={<>
-<div className="flex items-center gap-2">
-          {matchedResults.length === 0 && (
-            <SampleButton onClick={handleLoadDemo} />
-          )}
-          {matchedResults.length > 0 && filteredResults.length > 0 && (
-            <button title="Export CSV"
-              onClick={handleExportCSV}
-              className="fx-btn-primary"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export {activeTab === 'all' ? 'All' : activeTab === 'missing' ? 'Missing' : activeTab === 'unmapped' ? 'Unmapped' : 'Matched'} CSV
-            </button>
-          )}
-          <button
-            onClick={handleClear}
-            className="fx-btn-secondary"
-            title="Reset all imported data, column mappings, and results"
-          >
-            <RotateCcw className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-            Clear
-          </button>
-        </div>
+        {!found && <SampleButton onClick={loadSample} />}
+        {shown.length > 0 && <button type="button" title="Download these results as CSV" onClick={download} className="fx-btn-primary"><Download className="h-4 w-4" /> Export</button>}
+        {(log || blotter) && <button type="button" title="Reset" aria-label="Reset" onClick={reset} className="fx-icon-btn"><RotateCcw aria-hidden="true" /></button>}
       </>}
       left={<>
-          {/* Column 1: Blotter Data */}
-          {blotterRows.length === 0 ? (
-            <SourceBox label="Blotter" title="1. Blotter" mode={blotterInputMode} onMode={setBlotterInputMode}>
-              {blotterInputMode === 'file' ? (
-                <DropArea
-                  label="Blotter file"
-                  title="Drop a blotter here, or click to choose one"
-                  hint=".csv, .tsv or .txt exported from Excel"
-                  extensions={['.csv', '.tsv', '.txt']}
-                  onFiles={async ([file]) => loadBlotter(await readTextFile(file), file.name)}
-                />
-              ) : (
-                <textarea
-                  placeholder="Paste the header row and data copied from Excel (tab or comma separated)…"
-                  onChange={(e) => loadBlotter(e.target.value, 'Pasted blotter')}
-                  aria-label="Pasted blotter"
-                  className="fx-input block h-64 w-full resize-y !p-4"
-                />
-              )}
-            </SourceBox>
-          ) : (
-              <div className="ws-group">
-                <SourceSummary label="Blotter" name={blotterFileName} detail={`${blotterRows.length.toLocaleString('en-US')} rows`} onChange={() => loadBlotter('', '')} />
-                {/* Column Mappings */}
-                <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-semibold text-[var(--foreground)] flex items-center gap-1.5">
-                      <Sliders className="h-3.5 w-3.5" />
-                      Verify Column Mappings
-                    </h3>
-                    <span className="text-xs text-[var(--text-muted)]">
-                      Auto-detected delimiter: <strong className="font-mono">{blotterDelimiter === '\t' ? 'TAB' : blotterDelimiter}</strong>
-                    </span>
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    {TARGET_FIELDS.map(field => (
-                      <div key={field.key} className="flex flex-col gap-1">
-                        <span className="text-[var(--text-muted)] font-medium">{field.label}:</span>
-                        <select
-                          value={columnMappings[field.key]}
-                          onChange={(e) => setColumnMappings(prev => ({ ...prev, [field.key]: e.target.value }))}
-                          className="fx-input font-mono"
-                        >
-                          <option value="">-- Skip Field --</option>
-                          {blotterHeaders.map(header => (
-                            <option key={header} value={header}>{header}</option>
-                          ))}
-                        </select>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+        {blotter ? (
+          <SourceSummary label="Blotter" name={blotter.name} detail={`${count(blotter.rows.length)} rows`} onChange={() => loadBlotter('', '')} />
+        ) : (
+          <SourceBox label="Blotter" mode={mode} onMode={setMode}>
+            {mode === 'file'
+              ? <DropArea label="Blotter file" title="Drop a blotter here, or click to choose one" hint=".csv, .tsv or .txt exported from Excel" extensions={['.csv', '.tsv', '.txt']} onFiles={async ([file]) => loadBlotter(await readTextFile(file), file.name)} />
+              : <textarea aria-label="Pasted blotter" placeholder="Paste the header row and the data from Excel…" onChange={(e) => loadBlotter(e.target.value, 'Pasted blotter')} className="fx-input block h-40 w-full resize-y !p-3" />}
+          </SourceBox>
+        )}
+        <LogSource label="FIX log" log={log} detail={`${count(messages)} messages`} onLoad={loadLog} action="Use this log" placeholder="Paste FIX messages, one per line…" />
+        {blotter && (
+          <PaneSection collapsible title="Blotter columns">
+            <div className="grid grid-cols-2 gap-2.5">
+              {TARGET_FIELDS.map(({ key }) => (
+                <Field key={key} label={LABELS[key] || key}>
+                  <select value={mappings[key] || ''} onChange={(e) => { setMappings({ ...mappings, [key]: e.target.value }); clearResults(); }} className="fx-input w-full">
+                    <option value="">Not used</option>
+                    {blotter.headers.map((header) => <option key={header}>{header}</option>)}
+                  </select>
+                </Field>
+              ))}
+            </div>
+          </PaneSection>
+        )}
+        <PaneSection collapsible title="How to match">
+          <Field label="Execution ID (17)" hint={missingId && blotter ? 'No blotter column is chosen for it.' : undefined}>
+            <select value={settings.matchType} onChange={(e) => set({ matchType: e.target.value })} className="fx-input w-full">
+              <option value="partial">The same, or one contains the other</option>
+              <option value="exact">Exactly the same</option>
+              <option value="disabled">Do not use it</option>
+            </select>
+          </Field>
+          <Option label="Also match by symbol, quantity, price and time" hint="For fills whose execution ID is not found" checked={settings.fuzzy} onChange={(fuzzy) => set({ fuzzy })} />
+          {settings.fuzzy && (
+            <Field label="Times may differ by">
+              <select value={settings.tolerance} onChange={(e) => set({ tolerance: Number(e.target.value) })} className="fx-input w-full">
+                {[[0, 'Nothing'], [2, '2 seconds'], [5, '5 seconds'], [30, '30 seconds'], [60, '1 minute'], [300, '5 minutes'], [-1, 'Any amount']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </Field>
           )}
-
-          {/* Column 2: FIX Log Data */}
-          <div className="ws-group">
-            <LogSource
-              label="FIX log"
-              title="2. FIX log"
-              log={fixRawText.trim() ? { text: fixRawText, name: fixFileName || 'Loaded log' } : null}
-              detail={`${fixRawText.split('\n').filter((l) => l.includes('8=FIX')).length.toLocaleString('en-US')} messages`}
-              onLoad={(text, name) => { setFixRawText(text); setFixFileName(name); }}
-              action="Use this log"
-              placeholder="Paste raw FIX messages here, one per line…"
-            />
-
-            {fixRawText.trim() && (
-              <div className="ws-group">
-                {/* Match Engine Settings */}
-                <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
-                  <h3 className="text-xs font-semibold text-[var(--foreground)] flex items-center gap-1.5">
-                    <Sliders className="h-3.5 w-3.5" />
-                    Matching Parameters
-                  </h3>
-                  <div className="space-y-3 text-xs">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-[var(--text-muted)] font-medium shrink-0">Exec ID Matching:</span>
-                      <select
-                        value={execIdMatchType}
-                        onChange={(e) => setExecIdMatchType(e.target.value)}
-                        className="fx-input font-mono"
-                      >
-                        <option value="partial">Partial Match (Drop Copy / Substring)</option>
-                        <option value="exact">Exact Match (Strict)</option>
-                        <option value="disabled">Disabled (Fuzzy Only)</option>
-                      </select>
-                    </div>
-                    
-                    <div className="flex items-center justify-between">
-                      <span className="text-[var(--text-muted)] font-medium">Fuzzy Attribute Fallback:</span>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          id="allowFuzzyMatch"
-                          checked={allowFuzzyMatch}
-                          onChange={(e) => setAllowFuzzyMatch(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded bg-[var(--background)] text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
-                          style={{ borderColor: 'var(--border)' }}
-                        />
-                        <label htmlFor="allowFuzzyMatch" className="text-xs font-bold text-[var(--text-muted)] cursor-pointer">
-                          Enabled (Sym + Qty + Px)
-                        </label>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-[var(--text-muted)] font-medium shrink-0">Time Drift Tolerance:</span>
-                      <select
-                        value={matchTolerance}
-                        onChange={(e) => setMatchTolerance(Number(e.target.value))}
-                        disabled={!allowFuzzyMatch}
-                        className="fx-input font-mono disabled:cursor-not-allowed"
-                      >
-                        <option value={0}>Exact Second</option>
-                        <option value={2}>Within 2s</option>
-                        <option value={5}>Within 5s (Default)</option>
-                        <option value={30}>Within 30s</option>
-                        <option value={60}>Within 1 Minute</option>
-                        <option value={300}>Within 5 Minutes</option>
-                        <option value={-1}>Disable Timestamp Check</option>
-                      </select>
-                    </div>
-
-                    <div className="flex items-center justify-between border-t pt-2 border-[var(--border-subtle)] mt-2">
-                      <span className="text-[var(--text-muted)] font-medium shrink-0">Pass-Through / Criteria:</span>
-                      <button
-                        onClick={() => setIsCriteriaModalOpen(true)}
-                        className="fx-btn-secondary fx-btn-sm"
-                      >
-                        Filters ({selectedSessions.length === availableSessions.length ? 'All' : `${selectedSessions.length}/${availableSessions.length}`} Sessions)
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4">
-                  <button
-                    onClick={handleAnalyze}
-                    disabled={isAnalyzing || blotterRows.length === 0}
-                    className="fx-btn-primary"
-                  >
-                    {isAnalyzing ? (
-                      <>
-                        <Loader /> Searching…
-                      </>
-                    ) : (
-                      <>
-                        Find missing fills
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            )}
+        </PaneSection>
+        <PaneSection collapsible title="Which messages count">
+          <Field label="Only these orders" hint="OrderID (37) or ClOrdID (11), separated by commas"><input value={settings.orderFilter} onChange={(e) => set({ orderFilter: e.target.value })} placeholder="All orders" className="fx-input w-full" /></Field>
+          <div className="grid grid-cols-2 gap-4">
+            <CheckList title="ExecType (150)" options={EXEC_TYPES} values={settings.execTypes} onChange={(execTypes) => set({ execTypes })} />
+            <CheckList title="OrdStatus (39)" options={STATUSES} values={settings.ordStatuses} onChange={(ordStatuses) => set({ ordStatuses })} />
           </div>
+          {sessions.length > 1 && <CheckList title="Sessions" options={sessions.map((s) => [s, s])} values={Object.fromEntries(sessions.map((s) => [s, !hidden[s]]))} onChange={(on) => setHidden(Object.fromEntries(sessions.map((s) => [s, !on[s]])))} />}
+        </PaneSection>
       </>}
-      right={selectedResultItem && (
-        <Overlay docked>
-          <div
-            className="fixed inset-y-0 right-0 w-full sm:w-[500px] shadow-2xl z-50 flex flex-col bg-[var(--card)] border-l"
-            style={{
-              borderColor: 'var(--border)',
-            }}
-          >
-            {/* Inspector header */}
-            <div
-              className="flex items-center justify-between px-4 py-4 border-b shrink-0"
-              style={{ borderColor: 'var(--border)' }}
-            >
-              <div>
-                <h3 className="text-base font-bold text-[var(--foreground)]">
-                  Execution Details
-                </h3>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5 font-mono">
-                  {selectedResultItem.matchReason}
-                </p>
-              </div>
-              <button 
-                onClick={() => setSelectedResultItem(null)} 
-                className="fx-icon-btn"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
-              
-              {/* Comparisons */}
-              <div className="space-y-4">
-                
-                {selectedResultItem.type === "matched" && (
-                  <div className="space-y-3.5">
-                    <span className="text-xs font-bold text-[var(--primary)] block">Comparison Matrix</span>
-                    
-                    <div className="space-y-2 text-xs sm:text-xs font-mono">
-                      <div className="grid grid-cols-3 pb-1 text-[var(--text-muted)] border-b text-xs sm:text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
-                        <span>Field</span>
-                        <span>FIX Log</span>
-                        <span>Blotter</span>
-                      </div>
-                      {[
-                        { label: "Exec ID", fix: selectedResultItem.fix.execId, blotter: selectedResultItem.blotter.execId },
-                        { label: "Symbol", fix: selectedResultItem.fix.symbol, blotter: selectedResultItem.blotter.symbol },
-                        { label: "Qty", fix: selectedResultItem.fix.qty, blotter: selectedResultItem.blotter.qty },
-                        { label: "Price", fix: selectedResultItem.fix.price, blotter: selectedResultItem.blotter.price },
-                        { label: "Market", fix: selectedResultItem.fix.lastMkt, blotter: selectedResultItem.blotter.lastMkt },
-                        { 
-                          label: "Time (UTC)", 
-                          fix: selectedResultItem.fix.timestamp ? formatUTC(selectedResultItem.fix.timestamp) : 'N/A', 
-                          blotter: selectedResultItem.blotter.timestampObj ? formatUTC(selectedResultItem.blotter.timestampObj) : 'N/A' 
-                        },
-                        { 
-                          label: "Time (Raw)", 
-                          fix: selectedResultItem.fix.timeStr, 
-                          blotter: selectedResultItem.blotter.timestamp 
-                        },
-                        { label: "LogicNode", fix: 'N/A', blotter: selectedResultItem.blotter.logicNode },
-                        { 
-                          label: "NodeTime (UTC)", 
-                          fix: 'N/A', 
-                          blotter: selectedResultItem.blotter.logicNodeTimeObj ? formatUTC(selectedResultItem.blotter.logicNodeTimeObj) : 'N/A' 
-                        },
-                        { 
-                          label: "NodeTime (Raw)", 
-                          fix: 'N/A', 
-                          blotter: selectedResultItem.blotter.logicNodeTime 
-                        }
-                      ].map((row, idx) => {
-                        const isDiscrepancy = row.fix !== 'N/A' && row.blotter !== 'N/A' && String(row.fix).toLowerCase() !== String(row.blotter).toLowerCase();
-                        return (
-                          <div key={idx} className="grid grid-cols-3 py-1 font-mono items-center text-xs sm:text-xs">
-                            <span className="text-[var(--text-muted)]">{row.label}</span>
-                            <span className="text-[var(--foreground)] truncate pr-2">{row.fix}</span>
-                            <span className={`truncate ${isDiscrepancy ? 'text-warn font-bold' : 'text-[var(--text-muted)]'}`}>
-                              {row.blotter || 'N/A'}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {selectedResultItem.type === "missing" && (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-1.5 text-xs text-bad font-semibold bg-bad/10 p-2.5 rounded border border-bad/30">
-                      <AlertCircle className="h-4 w-4 shrink-0" />
-                      This fill is missing in your blotter database.
-                    </div>
-
-                    <div className="space-y-2 text-xs font-mono">
-                      <span className="text-xs font-bold text-[var(--text-muted)] block">Extracted FIX Tags</span>
-                      <div className="p-3 rounded-lg text-[var(--foreground)] space-y-1 bg-[var(--background)]">
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">ExecID (17):</span> <span>{selectedResultItem.fix.execId}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Symbol (55):</span> <span>{selectedResultItem.fix.symbol}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">LastQty (32):</span> <span>{selectedResultItem.fix.qty}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">LastPx (31):</span> <span>{selectedResultItem.fix.price}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">OrderID (37):</span> <span>{selectedResultItem.fix.orderId || 'N/A'}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">ClOrdID (11):</span> <span>{selectedResultItem.fix.clOrdId || 'N/A'}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">LastMkt (30):</span> <span>{selectedResultItem.fix.lastMkt || 'N/A'}</span></div>
-                        <div className="flex justify-between"><span className="text-[var(--text-muted)]">Time (52):</span> <span className="truncate max-w-[180px]">{selectedResultItem.fix.timeStr}</span></div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 text-xs">
-                      <button
-                        className="flex items-center gap-1.5 w-full text-left"
-                        onClick={() => setShowDetailPayload(p => !p)}
-                      >
-                        {showDetailPayload
-                          ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
-                          : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                        }
-                        <span className="text-xs font-bold text-[var(--text-muted)] ">Raw FIX Message (Line {selectedResultItem.fix.lineIndex})</span>
-                      </button>
-                      {showDetailPayload && (
-                        <div className="p-3 rounded-lg text-xs font-mono break-all max-h-36 overflow-y-auto bg-[var(--background)]">
-                          <SohVisualizer content={selectedResultItem.fix.rawMessage} />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {selectedResultItem.type === "unmapped" && (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-1.5 text-xs text-warn font-semibold bg-warn/10 p-2.5 rounded border border-warn/30">
-                      <HelpCircle className="h-4 w-4 shrink-0" />
-                      Blotter record has no matching FIX message.
-                    </div>
-
-                    <div className="space-y-2 text-xs font-mono">
-                      <span className="text-xs font-bold text-[var(--text-muted)] block">Imported Blotter Values</span>
-                      <div className="p-3 rounded-lg text-[var(--foreground)] space-y-1.5 bg-[var(--background)]">
-                        {Object.entries(selectedResultItem.blotter.row).map(([key, val]) => (
-                          <div key={key} className="flex justify-between gap-4 font-mono">
-                            <span className="text-[var(--text-muted)] truncate max-w-[120px]">{key}:</span> 
-                            <span className="text-[var(--foreground)] break-all">{String(val)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-              </div>
-            </div>
-          </div>
-        </Overlay>
-      )}
-      leftTitle="Sources" leftWidth={400} rightTitle={null}
-      onCloseRight={() => setSelectedResultItem(null)}
+      leftFooter={<button type="button" onClick={search} disabled={busy || !log || !blotter || (sessions.length > 0 && sessions.every((s) => hidden[s]))} className="fx-btn-primary w-full"><Search className="h-4 w-4" aria-hidden="true" /> {busy ? 'Searching…' : 'Find missing fills'}</button>}
+      leftTitle="Blotter and log" leftWidth={360}
+      right={selected && <FillDetails item={selected} />} rightTitle="Fill" onCloseRight={() => setSelected(null)}
     >
-
-      {matchedResults.length === 0 ? (
-        <EmptyState preview icon={ArrowRightLeft} title="Add a blotter and a FIX log">
-          Every fill in the log is looked up in the blotter. Load both on the left, then press Find missing fills.
+      {!found ? (
+        <EmptyState preview={!busy} busy={busy} icon={ArrowRightLeft} title={busy ? 'Searching…' : log && blotter ? 'Ready to search' : 'Add a blotter and a FIX log'}>
+          {log && blotter ? 'Check the blotter columns on the left, then press Find missing fills.' : 'Every fill in the log is looked up in the blotter, and the other way round.'}
         </EmptyState>
-      ) : (
-        /* Results Section */
-        <div className="space-y-4">
-          
-          {/* Analysis Dashboard Metrics */}
-          <Stats
-            items={[
-              ['all', 'FIX Fills Logged', summary.fixFills],
-              ['all', 'Blotter Entries', summary.blotterFills],
-              ['matched', 'Matched Execs', summary.matched, 'ok'],
-              ['missing', 'Missing in Blotter', summary.missing, 'bad'],
-              ['unmapped', 'Unmapped Blotter', summary.unmapped, 'warn'],
-            ].map(([tab, label, value, tone]) => ({
-              label, value, tone: value > 0 ? tone : undefined, active: activeTab === tab, onClick: () => { setActiveTab(tab); setSelectedResultItem(null); },
-            }))}
-          />
-
-          {/* Interactive Results Table & Controls */}
-          <div className="w-full space-y-4">
-            
-            {/* Table Column */}
-            <div className="w-full space-y-4">
-              
-              {/* Tab Filters and Actions */}
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--card)] p-2.5 rounded-xl border" style={{ borderColor: 'var(--border)' }}>
-                <div className="flex flex-wrap items-center gap-1">
-                  {[
-                    { id: 'missing', label: 'Missing in Blotter', count: summary.missing, activeStyle: { color: 'var(--foreground)', backgroundColor: 'color-mix(in srgb, var(--bad) 10%, transparent)', borderColor: 'color-mix(in srgb, var(--bad) 35%, transparent)' } },
-                    { id: 'unmapped', label: 'Unmapped Blotter', count: summary.unmapped, activeStyle: { color: 'var(--foreground)', backgroundColor: 'var(--primary-faint)', borderColor: 'var(--primary-border)' } },
-                    { id: 'matched', label: 'Matched Fills', count: summary.matched, activeStyle: { color: 'var(--foreground)', backgroundColor: 'var(--primary-faint)', borderColor: 'var(--primary-border)' } },
-                    { id: 'all', label: 'All Results', count: matchedResults.length, activeStyle: { color: 'var(--foreground)', backgroundColor: 'var(--primary-faint)', borderColor: 'var(--border)' } }
-                  ].map(tab => (
-                    <button
-                      key={tab.id}
-                      onClick={() => {
-                        setActiveTab(tab.id);
-                        setSelectedResultItem(null);
-                        setCurrentPage(1);
-                      }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border flex items-center gap-2 transition-all ${
- activeTab === tab.id 
- ? 'opacity-100 font-bold scale-[1.02]' 
- : 'border-transparent text-[var(--text-muted)] hover:text-[var(--foreground)] opacity-70'
- }`}
-                      style={activeTab === tab.id ? tab.activeStyle : {}}
-                    >
-                      {tab.label}
-                      <span className="text-xs font-mono bg-[var(--card)] px-1.5 py-0.5 rounded text-[var(--foreground)] opacity-80">
-                        {tab.count}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                  {/* Search Bar */}
-                  <div className="relative flex-grow sm:flex-grow-0">
-                    <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
-                    <input
-                      type="text"
-                      placeholder="Filter by Symbol / ExecID..."
-                      value={searchQuery}
-                      onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                      className="fx-input !pl-8 font-mono w-full sm:w-44"
-                     
-                    />
-                  </div>
-
-
-                </div>
-              </div>
-
-              {/* Table Container */}
-              <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--border)' }}>
-                <table className="fx-table">
-                  <thead>
-                    <tr>
-                      <th>Type</th>
-                      <th>Symbol</th>
-                      <th>ExecID</th>
-                      <th>Qty</th>
-                      <th>Price</th>
-                      <th>Time</th>
-                      <th className="text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(() => {
-                      const effectiveItemsPerPage = itemsPerPage === "all" ? Math.max(1, filteredResults.length) : Number(itemsPerPage);
-                      const totalPages = Math.max(1, Math.ceil(filteredResults.length / effectiveItemsPerPage));
-                      const safePage = Math.min(currentPage, totalPages);
-                      const startIdx = itemsPerPage === "all" ? 0 : (safePage - 1) * effectiveItemsPerPage;
-                      const pageItems = itemsPerPage === "all" ? filteredResults : filteredResults.slice(startIdx, startIdx + effectiveItemsPerPage);
-                      if (pageItems.length === 0) {
-                        return (
-                          <tr>
-                            <td colSpan={7} className="py-6 text-center text-[var(--text-muted)] italic">
-                              No executions match current filters.
-                            </td>
-                          </tr>
-                        );
-                      }
-                      return pageItems.map((item, idx) => {
-                        const globalIdx = startIdx + idx;
-                        const isSelected = selectedResultItem && (
-                          (item.type === 'missing' && selectedResultItem.fix?.id === item.fix?.id) ||
-                          (item.type === 'unmapped' && selectedResultItem.blotter?.execId === item.blotter?.execId && selectedResultItem.blotter?.qty === item.blotter?.qty) ||
-                          (item.type === 'matched' && selectedResultItem.fix?.id === item.fix?.id)
-                        );
-                        const clOrdId = item.fix?.clOrdId || item.blotter?.clOrdId || item.fix?.execId || item.blotter?.execId;
-                        return (
-                          <tr
-                            key={globalIdx}
-                            onClick={() => setSelectedResultItem(item)}
-                            className={`hover:bg-[var(--card-hover)] cursor-pointer transition-colors ${
- isSelected ? 'bg-[var(--card-hover)]' : 'bg-transparent'
- }`}
-                            style={{ 
-                              borderBottom: '1px solid var(--border-subtle)',
-                              boxShadow: isSelected ? 'inset 2px 0 0 var(--primary)' : 'none'
-                            }}
-                          >
-                            <td>
-                              {item.type === "missing" ? (
-                                <span className="bg-bad/10 text-bad px-1.5 py-0.5 rounded text-xs font-bold border border-bad/30">
-                                  Missing
-                                </span>
-                              ) : item.type === "unmapped" ? (
-                                <span className="bg-warn/10 text-warn px-1.5 py-0.5 rounded text-xs font-bold border border-warn/30">
-                                  Unmapped
-                                </span>
-                              ) : (
-                                <span className="bg-ok/10 text-ok px-1.5 py-0.5 rounded text-xs font-bold border border-ok/30">
-                                  Matched
-                                </span>
-                              )}
-                            </td>
-                            <td className="font-bold text-[var(--foreground)]">
-                              {item.fix?.symbol || item.blotter?.symbol || 'N/A'}
-                            </td>
-                            <td className="text-[var(--text-muted)] truncate max-w-[120px]" title={item.fix?.execId || item.blotter?.execId}>
-                              {item.fix?.execId || item.blotter?.execId || 'N/A'}
-                            </td>
-                            <td className="text-[var(--foreground)]">
-                              {item.fix?.qty || item.blotter?.qty}
-                            </td>
-                            <td className="text-[var(--foreground)] font-semibold">
-                              {item.fix?.price || item.blotter?.price}
-                            </td>
-                            <td className="text-[var(--text-muted)]">
-                              {item.fix?.timestamp 
-                                ? item.fix.timestamp.toISOString().split('T')[1].replace('Z', '') 
-                                : item.blotter?.timestampObj 
-                                  ? item.blotter.timestampObj.toISOString().split('T')[1].replace('Z', '')
-                                  : item.blotter?.timestamp || 'N/A'
-                              }
-                            </td>
-                            <td className="text-right">
-                              <div className="flex items-center justify-end gap-1 ml-auto">
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    investigate(clOrdId, "/latency");
-                                  }}
-                                  disabled={!clOrdId}
-                                  className="fx-btn-secondary fx-btn-sm"
-                                  title="Open in Latency"
-                                >
-                                  <ExternalLink className="h-3 w-3" /> Latency
-                                </button>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    investigate(clOrdId, "/correlation");
-                                  }}
-                                  disabled={!clOrdId}
-                                  className="fx-btn-secondary fx-btn-sm"
-                                  title="Open in Multi-Hop"
-                                >
-                                  <ExternalLink className="h-3 w-3" /> Correlation
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      });
-                    })()}
-                  </tbody>
-                </table>
-              </div>
-
-              {filteredResults.length > 0 && (() => {
-                const pageCount = itemsPerPage === "all" ? 1 : Math.ceil(filteredResults.length / itemsPerPage);
-                return (
-                  <div className="border-t border-[var(--border)] px-4 pb-3">
-                    <Pager page={Math.min(currentPage, pageCount)} pageCount={pageCount} total={filteredResults.length} noun="results" pageSize={itemsPerPage} sizes={[10, 25, 50, 100]} onPage={setCurrentPage} onPageSize={(size) => { setItemsPerPage(size); setCurrentPage(1); }} />
-                  </div>
-                );
-              })()}
-
-            </div>
-
-          </div>
-
-        </div>
-      )}
-
-      {/* Criteria & Session Filters Modal */}
-      {isCriteriaModalOpen && (
-        <Dialog title="Advanced Execution Filters" subtitle="Configure sessions and message criteria for the log analysis." icon={Sliders} onClose={() => setIsCriteriaModalOpen(false)} dismissable={false}
-          footer={<>
-            <button
-              onClick={() => {
-                setIsCriteriaModalOpen(false);
-                handleAnalyze(); // Re-run analysis with the new criteria
-              }}
-              className="fx-btn-primary"
-            >
-              Apply and search
-            </button>
-          </>}
-        >
-          {/* Session Filter */}
-          <div className="space-y-2">
-            <span className="text-xs font-bold text-[var(--primary)] block">Session Filter (Tag 49 → 56)</span>
-            {availableSessions.length === 0 ? (
-              <div className="p-3 rounded bg-[var(--background)] text-center text-xs text-[var(--text-muted)] italic">
-                No sessions detected. Please load a FIX log first.
-              </div>
-            ) : (
-              <div className="p-3 rounded bg-[var(--background)] space-y-2 max-h-36 overflow-y-auto border" style={{ borderColor: 'var(--border)' }}>
-                <div className="flex items-center justify-between border-b pb-1.5 mb-1.5 border-[var(--border-subtle)] text-xs">
-                  <button 
-                    onClick={() => setSelectedSessions(availableSessions)} 
-                    className="text-[var(--primary)] hover:underline cursor-pointer"
-                  >
-                    Select All
-                  </button>
-                  <button 
-                    onClick={() => setSelectedSessions([])} 
-                    className="text-[var(--primary)] hover:underline cursor-pointer"
-                  >
-                    Clear All
-                  </button>
-                </div>
-                {availableSessions.map(session => {
-                  const isChecked = selectedSessions.includes(session);
+      ) : <>
+        <Stats items={[
+          { label: 'Not in the blotter', value: count(byType.missing.length), tone: byType.missing.length ? 'bad' : undefined, active: view === 'missing', onClick: () => show('missing') },
+          { label: 'Not in the log', value: count(byType.unmapped.length), tone: byType.unmapped.length ? 'warn' : undefined, active: view === 'unmapped', onClick: () => show('unmapped') },
+          { label: 'Matched', value: count(byType.matched.length), active: view === 'matched', onClick: () => show('matched') },
+          { label: 'Fills in the log', value: count(found.fills) },
+          { label: 'Rows in the blotter', value: count(blotter?.rows.length || 0) },
+        ]} />
+        <Panel flush title="Results" actions={<SearchBox label="Find a fill" placeholder="Symbol, order or execution ID" value={query} onChange={(q) => { setQuery(q); setPage(1); }} />}>
+          <div className="px-3.5 pb-2.5 pt-1"><Chips label="Which results" value={view} onChange={show} options={VIEWS.map(([id, label]) => ({ id, label, count: byType[id].length }))} /></div>
+          <div className="overflow-x-auto">
+            <table className="fx-table">
+              <thead><tr><th>Result</th><th>Symbol</th><th>Execution ID</th><th className="!text-right">Quantity</th><th className="!text-right">Price</th><th>Time (UTC)</th><th><span className="sr-only">Open in</span></th></tr></thead>
+              <tbody>
+                {shown.length === 0 && <tr><td colSpan={7} className="!py-6 text-center text-[var(--text-muted)]">{query ? 'Nothing matches this search.' : view === 'missing' ? 'Every fill in the log is in the blotter.' : 'Nothing here.'}</td></tr>}
+                {shown.slice((current - 1) * perPage, current * perPage).map((item, i) => {
+                  const side = item.fix || item.blotter;
                   return (
-                    <label key={session} className="flex items-center gap-2 text-xs cursor-pointer hover:opacity-80">
-                      <input 
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedSessions(prev => [...prev, session]);
-                          } else {
-                            setSelectedSessions(prev => prev.filter(s => s !== session));
-                          }
-                        }}
-                        className="h-3.5 w-3.5 rounded bg-[var(--card)] text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
-                        style={{ borderColor: 'var(--border)' }}
-                      />
-                      <span>{session}</span>
-                    </label>
+                    <tr key={(current - 1) * perPage + i} onClick={() => setSelected(item)} aria-selected={selected === item} className={`cursor-pointer ${selected === item ? 'bg-[var(--primary-faint)]' : 'hover:bg-[var(--card-hover)]'}`}>
+                      <td className={`whitespace-nowrap font-medium ${TYPE[item.type][1]}`}>{TYPE[item.type][0]}</td>
+                      <td className="font-semibold">{side.symbol}</td>
+                      <td><button type="button" className="cursor-pointer text-left hover:underline">{side.execId || 'No ID'}</button></td>
+                      <td className="text-right tabular-nums">{side.qty}</td>
+                      <td className="text-right tabular-nums">{side.price}</td>
+                      <td className="whitespace-nowrap tabular-nums">{clock(item)}</td>
+                      <td className="whitespace-nowrap text-right">
+                        <button type="button" title="Open in Latency" aria-label="Open in Latency" onClick={(e) => investigate(e, item, '/latency')} className="fx-icon-btn"><Timer aria-hidden="true" /></button>
+                        <button type="button" title="Open in Multi-Hop" aria-label="Open in Multi-Hop" onClick={(e) => investigate(e, item, '/correlation')} className="fx-icon-btn"><Network aria-hidden="true" /></button>
+                      </td>
+                    </tr>
                   );
                 })}
-              </div>
-            )}
+              </tbody>
+            </table>
           </div>
-
-          {/* Order ID / ClOrdID Filter */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[var(--primary)] block">Filter by Order ID / ClOrdID</label>
-            <input 
-              type="text"
-              placeholder="Enter specific Order IDs (comma-separated)..."
-              value={filterOrderId}
-              onChange={(e) => setFilterOrderId(e.target.value)}
-              className="fx-input w-full font-mono"
-             
-            />
-            <span className="text-xs text-[var(--text-muted)] block">Leave blank to process all execution reports. Matches tags 37 or 11.</span>
-          </div>
-
-          {/* Execution Types to Match */}
-          <div className="grid grid-cols-2 gap-4">
-            
-            {/* ExecType Checkboxes */}
-            <div className="space-y-1.5">
-              <span className="text-xs font-bold text-[var(--primary)] block">ExecType (Tag 150)</span>
-              <div className="p-3 rounded bg-[var(--background)] space-y-2 border font-mono text-xs" style={{ borderColor: 'var(--border)' }}>
-                {[
-                  { key: '1', label: '1 - Partial Fill' },
-                  { key: '2', label: '2 - Fill' },
-                  { key: 'F', label: 'F - Trade' },
-                  { key: '0', label: '0 - New' },
-                  { key: '4', label: '4 - Canceled' },
-                  { key: '5', label: '5 - Replaced' },
-                  { key: '8', label: '8 - Rejected' },
-                ].map(item => (
-                  <label key={item.key} className="flex items-center gap-2 cursor-pointer hover:opacity-80">
-                    <input 
-                      type="checkbox"
-                      checked={execTypesToConsider[item.key]}
-                      onChange={(e) => setExecTypesToConsider(prev => ({ ...prev, [item.key]: e.target.checked }))}
-                      className="h-3.5 w-3.5 rounded bg-[var(--card)] text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
-                      style={{ borderColor: 'var(--border)' }}
-                    />
-                    <span>{item.label}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {/* OrdStatus Checkboxes */}
-            <div className="space-y-1.5">
-              <span className="text-xs font-bold text-[var(--primary)] block">OrdStatus (Tag 39)</span>
-              <div className="p-3 rounded bg-[var(--background)] space-y-2 border font-mono text-xs" style={{ borderColor: 'var(--border)' }}>
-                {[
-                  { key: '1', label: '1 - Partial Fill' },
-                  { key: '2', label: '2 - Fill' },
-                  { key: '0', label: '0 - New' },
-                  { key: '4', label: '4 - Canceled' },
-                  { key: '8', label: '8 - Rejected' },
-                ].map(item => (
-                  <label key={item.key} className="flex items-center gap-2 cursor-pointer hover:opacity-80">
-                    <input 
-                      type="checkbox"
-                      checked={ordStatusesToConsider[item.key]}
-                      onChange={(e) => setOrdStatusesToConsider(prev => ({ ...prev, [item.key]: e.target.checked }))}
-                      className="h-3.5 w-3.5 rounded bg-[var(--card)] text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
-                      style={{ borderColor: 'var(--border)' }}
-                    />
-                    <span>{item.label}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-          </div>
-        </Dialog>
-      )}
-
+          {shown.length > 0 && <div className="px-3.5 pb-3"><Pager page={current} pageCount={pageCount} total={shown.length} noun="results" pageSize={pageSize} sizes={[10, 25, 50, 100]} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} /></div>}
+        </Panel>
+      </>}
     </Workspace>
   );
 }
