@@ -1,40 +1,25 @@
 'use client';
 
-import { loadRemembered, useRememberLog } from '@/lib/rememberedLog';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import {
-  Network,
-  Clock,
-  RefreshCw,
-  Activity,
-  Eye,
-  X,
-  ArrowUp,
-  ArrowDown,
-  Info,
-  ChevronDown,
-  ChevronRight,
-  Link2,
-  Unlink,
-  Plus,
-  Check,
-  Search,
-  Tag,
-  Layers,
-  Download,
-} from 'lucide-react';
-import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from '@/lib/workspaceSession';
-import { loadPastedLog } from '@/lib/sharedLog';
-import LogSource from '@/components/LogSource';
-import LogTextarea from '@/components/LogTextarea';
-import RowPager from '@/components/RowPager';
-import { validateFIXMessage } from '@/lib/fixParser';
-import SohVisualizer from '@/components/SohVisualizer';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, Link2, Network, RotateCcw, Tag } from 'lucide-react';
+import Chips from '@/components/Chips';
 import Dialog from '@/components/Dialog';
-import Overlay from '@/components/Overlay';
-import Workspace, { EmptyState } from '@/components/Workspace';
+import LogSource from '@/components/LogSource';
+import MessageDetails from '@/components/MessageDetails';
+import { Field } from '@/components/Option';
+import Panel from '@/components/Panel';
+import RowPager from '@/components/RowPager';
+import SearchBox from '@/components/SearchBox';
+import Stats from '@/components/Stats';
+import Workspace, { EmptyState, PaneSection } from '@/components/Workspace';
+import { SLOW_MS, discoverConnections, searchChains, traceOrders } from '@/lib/hopTracer';
+import { loadRemembered, useRememberLog } from '@/lib/rememberedLog';
+import { loadPastedLog } from '@/lib/sharedLog';
+import { isWorkspaceSharingEnabled, loadWorkspaceSession, setWorkspaceSession } from '@/lib/workspaceSession';
+import LinkDialog from './LinkDialog';
+import OrderTrace, { chainStatus } from './OrderTrace';
 
-const DEFAULT_LOGS = 
+const SAMPLE_LOG = 
 `// Hop 1: Inbound Client Gateway (CLIENT_ABC <-> GW_LAYER)
 2026-06-23 10:00:00.120 [GATEWAY] IN: 8=FIX.4.4|9=115|35=D|34=101|49=CLIENT_ABC|56=GW_LAYER|52=20260623-10:00:00.120|11=CLORD_9912A|55=MSFT|54=1|38=500|44=430.50|40=2|10=050|
 2026-06-23 10:00:00.160 [GATEWAY] OUT: 8=FIX.4.4|9=142|35=8|34=102|49=GW_LAYER|56=CLIENT_ABC|52=20260623-10:00:00.160|37=ORD_8892|11=CLORD_9912A|17=EXEC_01A|20=0|150=0|39=0|55=MSFT|54=1|38=500|32=0|31=0.00|10=220|
@@ -47,1315 +32,151 @@ const DEFAULT_LOGS =
 2026-06-23 10:00:00.128 [EXCH] OUT: 8=FIX.4.4|9=118|35=D|34=501|49=OMS_CORE|56=EXCH_GATEWAY|52=20260623-10:00:00.128|11=OMS_REQ_881|55=MSFT|54=1|38=500|44=430.50|10=140|
 2026-06-23 10:00:00.148 [EXCH] IN: 8=FIX.4.4|9=138|35=8|34=502|49=EXCH_GATEWAY|56=OMS_CORE|52=20260623-10:00:00.148|37=ORD_8892|11=OMS_REQ_881|17=EXEC_01A|20=0|150=0|39=0|55=MSFT|54=1|10=195|`;
 
-// Parsing helper for SendingTime
-const parseTime = (timeStr) => {
-  if (!timeStr) return null;
-  try {
-    if (timeStr.includes('-')) {
-      const timePart = timeStr.split('-')[1];
-      if (timePart) {
-        const [hh, mm, ss] = timePart.split(':');
-        const [sec, ms] = ss.split('.');
-        const d = new Date();
-        d.setUTCHours(parseInt(hh, 10));
-        d.setUTCMinutes(parseInt(mm, 10));
-        d.setUTCSeconds(parseInt(sec, 10));
-        d.setUTCMilliseconds(parseInt(ms || '0', 10));
-        return d.getTime();
-      }
-    }
-    const d = new Date(timeStr);
-    return isNaN(d.getTime()) ? null : d.getTime();
-  } catch (e) {
-    return null;
-  }
-};
+const FILTERS = [['all', 'All', () => true], ['slow', 'Slow', (c) => c.hasBottleneck], ['incomplete', 'Incomplete', (c) => !c.isComplete]];
+const count = (n) => n.toLocaleString('en-US');
 
-const parseLogs = (rawText, activeConfigs) => {
-  if (!rawText) return [];
-  return rawText
-    .split('\n')
-    .map(l => l.trim())
-    .filter(l => l.includes('8=FIX'))
-    .map((raw, index) => {
-      const fixStart = raw.indexOf('8=FIX');
-      const fixRaw = fixStart !== -1 ? raw.substring(fixStart) : raw;
-      const parsed = validateFIXMessage(fixRaw, undefined, { light: true });
-      if (!parsed) return null;
+export default function MultiHopPage() {
+  const [ready, setReady] = useState(false);
+  const [log, setLog] = useState(null); // { text, name }
+  const [connections, setConnections] = useState([]); // hops: { key, sender, target, name, order, enabled }
+  const [links, setLinks] = useState([]); // made by hand: { idA, idB, field }
+  const [slowMs, setSlowMs] = useState(SLOW_MS);
+  const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState(null);
+  const [message, setMessage] = useState(null);
+  const [linking, setLinking] = useState(false);
 
-      const sender = parsed.tags['49'] || '';
-      const target = parsed.tags['56'] || '';
-      
-      const key1 = `${sender} ⟷ ${target}`;
-      const key2 = `${target} ⟷ ${sender}`;
-      let matchedConfig = activeConfigs.find(c => c.key === key1 || c.key === key2);
-      
-      return {
-        id: `msg-${index}`,
-        raw: fixRaw,
-        parsed,
-        time: parseTime(parsed.tags['52']),
-        clOrdID: parsed.tags['11'] || '',
-        origClOrdID: parsed.tags['41'] || '',
-        orderID: parsed.tags['37'] || '',
-        execID: parsed.tags['17'] || '',
-        msgType: parsed.tags['35'] || '',
-        msgTypeName: parsed.msgTypeName || 'Unknown',
-        sender,
-        target,
-        symbol: parsed.tags['55'] || '',
-        connectionKey: matchedConfig ? matchedConfig.key : null,
-        configName: matchedConfig ? matchedConfig.name : `${sender} ⟷ ${target}`
-      };
-    })
-    .filter(Boolean);
-};
-
-// ─── Message Inspection Modal ────────────────────────────────────────────────
-function MessageInspectModal({ msg, onClose }) {
-  const [showPayload, setShowPayload] = useState(false);
-  if (!msg) return null;
-
-  const tags = msg.parsed?.tags || {};
-  const tagList = validateFIXMessage(msg.raw)?.tagList || [];
-
-  return (
-    <Dialog title={`${msg.msgTypeName} (${msg.msgType})`} subtitle={`${msg.sender} → ${msg.target}`} icon={Tag} onClose={onClose}>
-      {/* Key Identifiers */}
-      <div>
-        <span className="fx-section-label block mb-2">Key Identifiers</span>
-        <div
-          className="grid grid-cols-2 gap-2.5 p-3 rounded-xl border text-xs font-mono"
-          style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-        >
-          {[
-            { label: 'Tag 11 — ClOrdID', value: msg.clOrdID },
-            { label: 'Tag 37 — OrderID', value: msg.orderID },
-            { label: 'Tag 41 — OrigClOrdID', value: msg.origClOrdID },
-            { label: 'Tag 17 — ExecID', value: msg.execID },
-            { label: 'Tag 49 — Sender', value: msg.sender },
-            { label: 'Tag 56 — Target', value: msg.target },
-            { label: 'Tag 55 — Symbol', value: msg.symbol },
-            { label: 'Tag 52 — SendingTime', value: tags['52'] },
-          ].map(({ label, value }) => (
-            <div key={label}>
-              <span className="block mb-0.5" style={{ color: 'var(--text-muted)' }}>{label}</span>
-              <span className="font-bold break-all" style={{ color: value ? 'var(--foreground)' : 'var(--text-faint)' }}>
-                {value || '—'}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* All Tags — curated table */}
-      <div>
-        <span className="fx-section-label block mb-2">Tag Breakdown ({tagList.length} fields)</span>
-        <div
-          className="overflow-x-auto rounded-xl"
-          style={{ border: '1px solid var(--border)' }}
-        >
-          <table className="fx-table fx-table-compact min-w-[320px]">
-            <thead>
-              <tr>
-                <th>Tag</th>
-                <th>Field Name</th>
-                <th>Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tagList.map((t, idx) => {
-                const isCrucial = ['8', '9', '35', '11', '10', '52'].includes(t.tag);
-                return (
-                  <tr
-                    key={idx}
-                    style={{
-                      borderBottom: '1px solid var(--border-subtle)',
-                      background: isCrucial ? 'var(--primary-faint)' : 'transparent',
-                    }}
-                    className="hover:bg-[var(--card-hover)] "
-                  >
-                    <td
-                      className="font-bold"
-                      style={{ color: isCrucial ? 'var(--primary)' : 'var(--foreground)' }}
-                    >
-                      {t.tag}
-                    </td>
-                    <td style={{ color: 'var(--text-muted)' }}>
-                      {t.name}
-                    </td>
-                    <td className="truncate max-w-[160px]" style={{ color: 'var(--foreground)' }} title={t.val}>
-                      {t.meaning && t.meaning !== t.val ? (
-                        <span
-                          className="underline decoration-dotted"
-                          style={{ color: 'var(--primary)' }}
-                          title={`Mapped: ${t.meaning}`}
-                        >
-                          {t.val}
-                        </span>
-                      ) : t.val}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Raw Payload */}
-      <div>
-        <button
-          className="flex items-center gap-1.5 w-full text-left mb-2"
-          onClick={() => setShowPayload(p => !p)}
-        >
-          {showPayload
-            ? <ChevronDown className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
-            : <ChevronRight className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-          }
-          <span className="fx-section-label" style={{ color: showPayload ? 'var(--primary)' : undefined }}>
-            Raw message
-          </span>
-        </button>
-        {showPayload && (
-          <div
-            className="p-3 rounded-xl border text-xs font-mono break-all max-h-48 overflow-y-auto scrollbar-thin"
-            style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-          >
-            <SohVisualizer content={msg.raw} />
-          </div>
-        )}
-      </div>
-    </Dialog>
-  );
-}
-
-// ─── Manual Link Modal ───────────────────────────────────────────────────────
-function ManualLinkModal({ allMessages, manualLinks, onAddLink, onRemoveLink, onClose }) {
-  const [searchA, setSearchA] = useState('');
-  const [searchB, setSearchB] = useState('');
-  const [selectedA, setSelectedA] = useState(null);
-  const [selectedB, setSelectedB] = useState(null);
-  const [linkField, setLinkField] = useState('clOrdID'); // clOrdID | orderID | execID
-
-  // IDs of messages already participating in any manual link
-  const linkedIds = new Set(manualLinks.flatMap(l => [l.idA, l.idB]));
-
-  const filtered = (search, excludeId) =>
-    allMessages.filter(m => {
-      if (m.id === excludeId) return false; // don't show the already-selected other side
-      if (linkedIds.has(m.id)) return false; // hide already manually linked messages
-      if (!search.trim()) return true;
-      const s = search.toLowerCase();
-      return (
-        m.clOrdID.toLowerCase().includes(s) ||
-        m.orderID.toLowerCase().includes(s) ||
-        m.execID.toLowerCase().includes(s) ||
-        m.msgTypeName.toLowerCase().includes(s) ||
-        m.sender.toLowerCase().includes(s) ||
-        m.target.toLowerCase().includes(s)
-      );
-    });
-
-  const handleAdd = () => {
-    if (!selectedA || !selectedB || selectedA.id === selectedB.id) return;
-    onAddLink({ idA: selectedA.id, idB: selectedB.id, field: linkField });
-    setSelectedA(null);
-    setSelectedB(null);
-  };
-
-  const MsgRow = ({ msg, selected, linked, onSelect }) => (
-    <button
-      onClick={() => onSelect(msg)}
-      className="w-full text-left px-2.5 py-2 rounded-lg flex items-start gap-2 transition-all"
-      style={{
-        background: selected ? 'var(--primary-faint)' : 'transparent',
-        border: `1px solid ${selected ? 'var(--primary-border)' : 'transparent'}`,
-        opacity: linked && !selected ? 0.45 : 1,
-      }}
-    >
-      <span
-        className="px-1.5 py-0.5 rounded text-xs font-mono font-bold shrink-0 mt-0.5"
-        style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--primary)' }}
-      >
-        {msg.msgType}
-      </span>
-      <div className="min-w-0">
-        <div className="text-xs font-mono font-bold truncate" style={{ color: 'var(--foreground)' }}>
-          {msg.clOrdID || msg.orderID || msg.execID || msg.sender}
-        </div>
-        <div className="text-xs font-mono truncate" style={{ color: 'var(--text-muted)' }}>
-          {msg.sender} → {msg.target}{linked ? ' · linked' : ''}
-        </div>
-      </div>
-      {selected && <Check className="h-3 w-3 shrink-0 ml-auto mt-1" style={{ color: 'var(--primary)' }} />}
-    </button>
-  );
-
-  return (
-    <Dialog title="Manual Order Linking" subtitle="Select two messages from any session to force-link them into a chain" icon={Link2} size="wide" onClose={onClose}>
-      {/* Link field selector */}
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-bold font-mono" style={{ color: 'var(--text-muted)' }}>Link via:</span>
-        {['clOrdID', 'orderID', 'execID'].map(f => (
-          <button
-            key={f}
-            onClick={() => setLinkField(f)}
-            className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all"
-            style={{
-              background: linkField === f ? 'var(--primary-faint)' : 'var(--background)',
-              border: `1px solid ${linkField === f ? 'var(--primary-border)' : 'var(--border)'}`,
-              color: linkField === f ? 'var(--primary)' : 'var(--text-muted)',
-            }}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
-
-      {/* Two-panel picker */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {[
-          { label: 'Message A', search: searchA, setSearch: setSearchA, selected: selectedA, setSelected: setSelectedA },
-          { label: 'Message B', search: searchB, setSearch: setSearchB, selected: selectedB, setSelected: setSelectedB },
-        ].map(({ label, search, setSearch, selected, setSelected }) => (
-          <div key={label} className="flex flex-col gap-2">
-            <span className="fx-section-label">{label}</span>
-            <div
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border"
-              style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-            >
-              <Search className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-              <input
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Filter messages…"
-                className="flex-1 bg-transparent text-xs font-mono outline-none"
-                style={{ color: 'var(--foreground)' }}
-              />
-            </div>
-            <div
-              className="rounded-xl border overflow-y-auto max-h-52 space-y-0.5 p-1 scrollbar-thin"
-              style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-            >
-              {filtered(search, selected?.id).length === 0 ? (
-                <div className="text-xs italic font-mono text-center py-4" style={{ color: 'var(--text-muted)' }}>
-                  No messages
-                </div>
-              ) : (
-                <RowPager items={filtered(search, selected?.id)} pageSize={200}>{m => (
-                  <MsgRow
-                    key={m.id}
-                    msg={m}
-                    selected={selected?.id === m.id}
-                    linked={linkedIds.has(m.id)}
-                    onSelect={setSelected}
-                  />
-                )}</RowPager>
-              )}
-            </div>
-            {selected && (
-              <div
-                className="px-2.5 py-1.5 rounded-lg border text-xs font-mono"
-                style={{ background: 'var(--primary-faint)', borderColor: 'var(--primary-border)', color: 'var(--primary)' }}
-              >
-                ✓ {selected.msgTypeName} — {selected.clOrdID || selected.orderID || selected.sender}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Add Button */}
-      <button
-        onClick={handleAdd}
-        disabled={!selectedA || !selectedB || selectedA.id === selectedB.id}
-        className="fx-btn-secondary w-full disabled:cursor-not-allowed"
-      >
-        <Plus className="h-3.5 w-3.5" />
-        Link these messages
-      </button>
-
-      {/* Linked by hand */}
-      {manualLinks.length > 0 && (
-        <div>
-          <span className="fx-section-label block mb-2">Linked by hand ({manualLinks.length})</span>
-          <div className="space-y-1.5">
-            {manualLinks.map((link, i) => {
-              const mA = allMessages.find(m => m.id === link.idA);
-              const mB = allMessages.find(m => m.id === link.idB);
-              return (
-                <div
-                  key={i}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg border"
-                  style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-                >
-                  <Link2 className="h-3 w-3 shrink-0" style={{ color: 'var(--primary)' }} />
-                  <span className="flex-1 text-xs font-mono truncate" style={{ color: 'var(--foreground)' }}>
-                    {mA ? `${mA.msgTypeName} (${mA.clOrdID || mA.orderID || mA.sender})` : link.idA}
-                    <span style={{ color: 'var(--text-muted)' }}> ↔ </span>
-                    {mB ? `${mB.msgTypeName} (${mB.clOrdID || mB.orderID || mB.sender})` : link.idB}
-                  </span>
-                  <span
-                    className="text-xs font-mono px-1 rounded"
-                    style={{ background: 'var(--primary-faint)', color: 'var(--primary)' }}
-                  >
-                    via {link.field}
-                  </span>
-                  <button
-                    onClick={() => onRemoveLink(i)}
-                    className="fx-icon-btn shrink-0"
-                  >
-                    <Unlink className="h-3 w-3" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </Dialog>
-  );
-}
-
-// ─── Trace Sidebar ───────────────────────────────────────────────────────────
-function TraceSidebar({ chain, manualLinks, allMessages, onClose, onInspectMessage }) {
-  if (!chain) return null;
-
-  return (
-    <Overlay docked>
-
-      {/* Slide-in sidebar from right */}
-      <div
-        className="fixed top-0 right-0 bottom-0 z-[9999] w-full max-w-md flex flex-col shadow-2xl border-l animate-in slide-in-from-right duration-300"
-        style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-      >
-        {/* Sidebar Header */}
-        <div
-          className="flex justify-between items-center px-5 py-4 border-b shrink-0"
-          style={{ borderColor: 'var(--border)' }}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="h-7 w-7 rounded-lg flex items-center justify-center shrink-0"
-              style={{ background: 'var(--primary-faint)', border: '1px solid var(--primary-border)' }}
-            >
-              <Layers className="h-3.5 w-3.5" style={{ color: 'var(--primary)' }} />
-            </div>
-            <div className="min-w-0">
-              <span className="text-xs font-bold block truncate" style={{ color: 'var(--foreground)' }}>
-                Sequence Topology Trace
-              </span>
-              <span className="text-xs font-mono truncate block" style={{ color: 'var(--text-muted)' }}>
-                {chain.clOrdID} · {chain.symbol}
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0 ml-2">
-            <button
-              onClick={() => {
-                let reportText = `FIXIFY ORDER LIFECYCLE TRACE REPORT\n=====================================\n`;
-                reportText += `Base ClOrdID: ${chain.clOrdID}\nSymbol: ${chain.symbol}\n`;
-                reportText += `RTT: ${chain.totalRtt !== null ? chain.totalRtt + ' ms' : 'N/A'}\n`;
-                reportText += `Status: ${chain.hasBottleneck ? 'Bottleneck' : chain.isComplete ? 'Complete' : 'Incomplete'}\n\n`;
-                reportText += `MESSAGES IN SEQUENCE:\n`;
-                chain.messages.forEach((m, idx) => {
-                  reportText += `[${idx + 1}] ${m.msgTypeName} (${m.sender} -> ${m.target}) Seq:${m.parsed?.msgSeqNum || 'N/A'}\n`;
-                  reportText += `    Payload: ${m.content}\n`;
-                });
-                const blob = new Blob([reportText], { type: "text/plain;charset=utf-8" });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = `trace-${chain.clOrdID}-${Date.now()}.txt`;
-                a.click();
-                URL.revokeObjectURL(url);
-              }}
-              className="fx-btn-secondary fx-btn-sm"
-              title="Export Trace Report"
-            >
-              <Download className="h-3.5 w-3.5" /> Export
-            </button>
-            <button
-              onClick={onClose}
-              title="Close" aria-label="Close" className="fx-icon-btn"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Summary bar */}
-        <div
-          className="flex items-center gap-3 px-5 py-2.5 border-b shrink-0"
-          style={{ borderColor: 'var(--border)', background: 'var(--background)' }}
-        >
-          <div className="flex items-center gap-1.5">
-            <Clock className="h-3 w-3" style={{ color: 'var(--text-muted)' }} />
-            <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
-              RTT:{' '}
-              <span style={{ color: chain.totalRtt !== null ? 'var(--primary)' : 'var(--text-faint)' }}>
-                {chain.totalRtt !== null ? `${chain.totalRtt} ms` : 'N/A'}
-              </span>
-            </span>
-          </div>
-          <div className="w-px h-3 bg-[var(--border)]" />
-          <div className="flex items-center gap-1.5">
-            <Activity className="h-3 w-3" style={{ color: 'var(--text-muted)' }} />
-            <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
-              {chain.messages.length} msg{chain.messages.length !== 1 ? 's' : ''}
-            </span>
-          </div>
-          <div className="ml-auto">
-            {chain.hasBottleneck ? (
-              <span className="badge-danger">Bottleneck</span>
-            ) : chain.isComplete ? (
-              <span className="badge-success">Complete</span>
-            ) : (
-              <span className="badge-warn">Incomplete</span>
-            )}
-          </div>
-        </div>
-
-        {/* Scrollable trace content */}
-        <div className="flex-1 overflow-y-auto p-5 scrollbar-thin">
-          <div className="relative pl-6 space-y-4">
-            {/* Vertical spine */}
-            <div className="absolute left-2 top-2 bottom-2 w-px" style={{ background: 'var(--border)' }} />
-
-            {chain.hopTrace.map((ht, idx) => {
-              const isMissing = ht.messages.length === 0;
-              const delay = idx > 0 ? chain.latencies[idx - 1]?.delay : null;
-
-              return (
-                <div key={ht.config.key} className="relative">
-                  {/* Timeline dot */}
-                  <div
-                    className="absolute -left-[22px] top-4 h-3.5 w-3.5 rounded-full border-4"
-                    style={{
-                      background: isMissing ? 'var(--background)' : 'var(--primary)',
-                      borderColor: 'var(--card)'
-                    }}
-                  />
-
-                  {/* Inter-hop delay badge */}
-                  {idx > 0 && (
-                    <div className="absolute -left-[26px] -top-5 h-5 flex items-center">
-                      <div
-                        className="px-1.5 py-0.5 rounded text-xs font-mono font-bold border shadow-sm"
-                        style={{
-                          background: delay === null ? 'var(--background)' : delay > 8 ? 'color-mix(in srgb, var(--bad) 10%, transparent)' : 'var(--background)',
-                          borderColor: delay === null ? 'var(--border)' : delay > 8 ? 'color-mix(in srgb, var(--bad) 30%, transparent)' : 'var(--border)',
-                          color: delay === null ? 'var(--text-muted)' : delay > 8 ? 'var(--bad)' : 'var(--primary)'
-                        }}
-                      >
-                        {delay !== null ? `+${delay}ms` : '···'}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Hop card */}
-                  <div
-                    className="p-3.5 rounded-xl border transition-all"
-                    style={{
-                      background: 'var(--background)',
-                      borderColor: isMissing ? 'var(--border)' : 'var(--border)',
-                      borderStyle: isMissing ? 'dashed' : 'solid',
-                      opacity: isMissing ? 0.55 : 1
-                    }}
-                  >
-                    <div className="flex justify-between items-start mb-2">
-                      <div>
-                        <span className="text-xs font-bold font-mono block" style={{ color: 'var(--foreground)' }}>
-                          {ht.config.name}
-                        </span>
-                        <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
-                          {ht.config.key}
-                        </span>
-                      </div>
-                      {isMissing ? (
-                        <span className="badge-warn text-xs">Missing</span>
-                      ) : (
-                        <span className="badge-success text-xs">Synced</span>
-                      )}
-                    </div>
-
-                    {/* Message rows — click opens inspection modal */}
-                    {!isMissing && (
-                      <div className="space-y-2 mt-2.5">
-                        {ht.messages.map(m => {
-                          const links = (manualLinks || []).filter(l => l.idA === m.id || l.idB === m.id);
-                          return (
-                            <div key={m.id} className="space-y-1">
-                              <button
-                                onClick={() => onInspectMessage(m)}
-                                className="w-full text-left p-2 rounded-lg border transition-all group flex items-center justify-between gap-2 hover:border-[var(--primary-border)]"
-                                style={{
-                                  background: 'var(--card)',
-                                  borderColor: 'var(--border)',
-                                }}
-                              >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span
-                                    className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold shrink-0 ${
- m.msgType === 'D'
- ? 'bg-[var(--primary-faint)] text-[var(--primary)] border border-[var(--primary-border)]'
- : m.msgType === '8'
- ? 'badge-success'
- : 'bg-[var(--card)] text-[var(--text-muted)] border border-[var(--border)]'
- }`}
-                                  >
-                                    {m.msgTypeName} ({m.msgType})
-                                  </span>
-                                  <span className="text-xs font-mono truncate" style={{ color: 'var(--foreground)' }}>
-                                    {m.clOrdID ? `ClOrdID: ${m.clOrdID}` : m.orderID ? `OrdID: ${m.orderID}` : m.sender}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  {m.time && (
-                                    <span className="text-xs font-mono hidden sm:flex items-center gap-0.5" style={{ color: 'var(--text-muted)' }}>
-                                      <Clock className="h-2.5 w-2.5" />
-                                      {m.parsed.tags['52']?.split('-')[1] || m.parsed.tags['52']}
-                                    </span>
-                                  )}
-                                  <Eye
-                                    className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity"
-                                    style={{ color: 'var(--primary)' }}
-                                  />
-                                </div>
-                              </button>
-                              {links.map((link, lIdx) => {
-                                const otherId = link.idA === m.id ? link.idB : link.idA;
-                                const otherMsg = (allMessages || []).find(msg => msg.id === otherId);
-                                return (
-                                  <div 
-                                    key={lIdx} 
-                                    className="ml-3 px-2 py-0.5 rounded text-xs font-mono flex items-center gap-1 border"
-                                    style={{
-                                      background: 'var(--primary-faint)',
-                                      borderColor: 'var(--primary-border)',
-                                      color: 'var(--primary)'
-                                    }}
-                                  >
-                                    <Link2 className="h-2.5 w-2.5 shrink-0" />
-                                    <span className="truncate">
-                                      Manually linked to: {otherMsg ? `${otherMsg.msgTypeName} (${otherMsg.clOrdID || otherMsg.orderID || otherMsg.sender})` : 'Unknown msg'} via {link.field}
-                                    </span>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Missing hop prompt */}
-                    {isMissing && (
-                      <div className="mt-2 text-xs font-mono italic" style={{ color: 'var(--text-muted)' }}>
-                        No matching messages found for this session. Use Link by hand to connect related messages.
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Footer hint */}
-        <div
-          className="px-5 py-3 border-t shrink-0 flex items-center gap-2"
-          style={{ borderColor: 'var(--border)', background: 'var(--background)' }}
-        >
-          <Info className="h-3 w-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
-          <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
-            Click any message row to inspect its tags and raw payload.
-          </span>
-        </div>
-      </div>
-    </Overlay>
-  );
-}
-
-// ─── Main Page ───────────────────────────────────────────────────────────────
-export default function MultiHopCorrelationPage() {
-  const [rawLogs, setRawLogs] = useState('');
-  const [connectionsConfig, setConnectionsConfig] = useState([]);
-  const [sourceName, setSourceName] = useState('');
-  const [activeTab, setActiveTab] = useState('all');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedChainId, setSelectedChainId] = useState(null);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [inspectedMessage, setInspectedMessage] = useState(null); // message obj for modal
-  const [showManualLink, setShowManualLink] = useState(false);
-  useRememberLog('correlation', useMemo(() => (rawLogs.trim() ? { text: rawLogs, name: sourceName } : null), [rawLogs, sourceName]), isLoaded);
-  const [manualLinks, setManualLinks] = useState([]); // [{idA, idB, field}]
-
-
-  // ── localStorage persistence ──────────────────────────────────────────────
   useEffect(() => {
     let active = true;
     (async () => {
-    const cachedConfig = localStorage.getItem('fixify-correlation-connections-config');
-    const cachedLinks = localStorage.getItem('fixify-correlation-manual-links');
-    const session = isWorkspaceSharingEnabled() ? await loadWorkspaceSession() : null;
-    // A log handed over by another tool goes before the one that was open here.
-    const kept = session?.rawText || localStorage.getItem('fixify_investigate_clordid') ? null : await loadRemembered('correlation');
-    const logs = session?.rawText || kept?.text || localStorage.getItem('fixify-correlation-raw-logs') || (await loadPastedLog()).text;
-    if (!active) return;
-    if (logs) setRawLogs(logs);
-    if (kept) setSourceName(kept.name);
-
-    if (cachedConfig !== null) {
-      try { setConnectionsConfig(JSON.parse(cachedConfig)); } catch {}
-    }
-    if (cachedLinks !== null) {
-      try { setManualLinks(JSON.parse(cachedLinks)); } catch {}
-    }
-
-    try {
-      const seed = localStorage.getItem("fixify_investigate_clordid");
-      if (seed) {
-        setSearchTerm(seed);
-        localStorage.removeItem("fixify_investigate_clordid");
+      const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+      const order = localStorage.getItem('fixify_investigate_clordid'); // another tool sent this order, with its log
+      const session = isWorkspaceSharingEnabled() ? await loadWorkspaceSession() : null;
+      const kept = session?.rawText || order ? null : await loadRemembered('correlation');
+      const text = session?.rawText || kept?.text || (!order && localStorage.getItem('fixify-correlation-raw-logs')) || (await loadPastedLog()).text;
+      if (!active) return;
+      const savedLinks = order ? [] : read('fixify-correlation-manual-links') || [];
+      if (text?.trim()) {
+        setLog({ text, name: kept?.name || 'Loaded log' });
+        setConnections(discoverConnections(text, read('fixify-correlation-connections-config') || []));
+        setLinks(savedLinks);
       }
-    } catch (e) {}
-
-    setIsLoaded(true);
+      setSlowMs(Number(localStorage.getItem('fixify-correlation-slow-ms')) || SLOW_MS);
+      if (order) {
+        setQuery(order);
+        localStorage.removeItem('fixify_investigate_clordid');
+      }
+      localStorage.removeItem('fixify-correlation-raw-logs'); // the log now has a place without a size limit
+      setReady(true);
     })();
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
+  useRememberLog('correlation', log, ready);
   useEffect(() => {
-    if (!isLoaded || typeof window === 'undefined') return;
-    localStorage.setItem('fixify-correlation-raw-logs', rawLogs);
-    localStorage.setItem('fixify-correlation-connections-config', JSON.stringify(connectionsConfig));
-    localStorage.setItem('fixify-correlation-manual-links', JSON.stringify(manualLinks));
-    if (isWorkspaceSharingEnabled() && rawLogs) {
-      setWorkspaceSession({ rawText: rawLogs, source: 'correlation' });
-    }
-  }, [rawLogs, connectionsConfig, manualLinks, isLoaded]);
-
-  // ── Auto-discover sessions ────────────────────────────────────────────────
+    if (!ready) return;
+    localStorage.setItem('fixify-correlation-connections-config', JSON.stringify(connections));
+    localStorage.setItem('fixify-correlation-manual-links', JSON.stringify(links));
+    localStorage.setItem('fixify-correlation-slow-ms', String(slowMs));
+  }, [ready, connections, links, slowMs]);
   useEffect(() => {
-    if (!rawLogs) {
-      setConnectionsConfig([]);
-      return;
-    }
-    const uniqueConnsMap = new Map();
-    rawLogs.split('\n').forEach(line => {
-      if (!line.includes('8=FIX')) return;
-      const fixStart = line.indexOf('8=FIX');
-      const fixRaw = fixStart !== -1 ? line.substring(fixStart) : line;
-      const parsed = validateFIXMessage(fixRaw, undefined, { light: true });
-      if (parsed) {
-        const sender = parsed.tags['49'] || '';
-        const target = parsed.tags['56'] || '';
-        if (sender && target) {
-          const sorted = [sender, target].sort();
-          const key = `${sorted[0]} ⟷ ${sorted[1]}`;
-          if (!uniqueConnsMap.has(key)) {
-            uniqueConnsMap.set(key, { sender: sorted[0], target: sorted[1] });
-          }
-        }
-      }
-    });
+    if (ready && log && isWorkspaceSharingEnabled()) setWorkspaceSession({ rawText: log.text, source: 'correlation' });
+  }, [ready, log]);
 
-    setConnectionsConfig(prev => {
-      const next = [...prev];
-      let updated = false;
-      const existingKeys = new Set(next.map(c => c.key));
-      let orderMax = next.reduce((mx, c) => Math.max(mx, c.order), 0);
-
-      uniqueConnsMap.forEach((val, key) => {
-        if (!existingKeys.has(key)) {
-          orderMax += 1;
-          let defaultName = `Hop ${orderMax}`;
-          if (key.includes('CLIENT') && key.includes('GW')) defaultName = `Hop ${orderMax}: Client Gateway`;
-          else if (key.includes('GW') && key.includes('OMS')) defaultName = `Hop ${orderMax}: OMS Router`;
-          else if (key.includes('OMS') && key.includes('EXCH')) defaultName = `Hop ${orderMax}: Exchange Venue`;
-          next.push({ key, sender: val.sender, target: val.target, name: defaultName, order: orderMax, enabled: true });
-          updated = true;
-        }
-      });
-
-      const filteredNext = next.filter(c => uniqueConnsMap.has(c.key));
-      if (filteredNext.length !== next.length) updated = true;
-      filteredNext.sort((a, b) => a.order - b.order);
-      return (updated || filteredNext.length !== prev.length) ? filteredNext : prev;
-    });
-  }, [rawLogs]);
-
-  // ── Correlation Engine (DSU) ──────────────────────────────────────────────
-  const { correlationChains, allParsedMessages } = useMemo(() => {
-    const trackedConfigs = connectionsConfig.filter(c => c.enabled).sort((a, b) => a.order - b.order);
-    if (trackedConfigs.length === 0 || !rawLogs) return { correlationChains: [], allParsedMessages: [] };
-
-    const allMsgs = parseLogs(rawLogs, trackedConfigs);
-    if (allMsgs.length === 0) return { correlationChains: [], allParsedMessages: allMsgs };
-
-    // Build a lookup for manual links so we can assign connectionKey to unmatched messages
-    // A manually-linked message with no connectionKey gets synthesized into the hop based on
-    // the other side of the link that does have a connectionKey.
-    const msgById = Object.fromEntries(allMsgs.map(m => [m.id, m]));
-
-    // Resolve synthetic connection keys for manually linked messages that lack one
-    const resolvedMsgs = allMsgs.map(m => ({ ...m })); // shallow clone array
-    let changed = true;
-    while (changed) {
-      changed = false;
-      manualLinks.forEach(link => {
-        const mA = resolvedMsgs.find(m => m.id === link.idA);
-        const mB = resolvedMsgs.find(m => m.id === link.idB);
-        if (!mA || !mB) return;
-        // If one side has no connectionKey, inherit the other side's
-        if (mA.connectionKey && !mB.connectionKey) {
-          mB.connectionKey = mA.connectionKey;
-          changed = true;
-        } else if (mB.connectionKey && !mA.connectionKey) {
-          mA.connectionKey = mB.connectionKey;
-          changed = true;
-        }
-      });
-    }
-
-    // Use all messages that now have a connectionKey (including synthesized ones)
-    const filteredMsgs = resolvedMsgs.filter(m => m.connectionKey !== null);
-    if (filteredMsgs.length === 0) return { correlationChains: [], allParsedMessages: allMsgs };
-
-    // DSU
-    const parent = {};
-    const find = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
-    const union = (x, y) => { const rX = find(x), rY = find(y); if (rX !== rY) parent[rX] = rY; };
-
-    filteredMsgs.forEach(m => { parent[m.id] = m.id; });
-
-    const byClOrdID = {}, byOrderID = {}, byExecID = {};
-    filteredMsgs.forEach(m => {
-      if (m.clOrdID) { if (!byClOrdID[m.clOrdID]) byClOrdID[m.clOrdID] = []; byClOrdID[m.clOrdID].push(m.id); }
-      if (m.origClOrdID) { if (!byClOrdID[m.origClOrdID]) byClOrdID[m.origClOrdID] = []; byClOrdID[m.origClOrdID].push(m.id); }
-      if (m.orderID) { if (!byOrderID[m.orderID]) byOrderID[m.orderID] = []; byOrderID[m.orderID].push(m.id); }
-      if (m.execID) { if (!byExecID[m.execID]) byExecID[m.execID] = []; byExecID[m.execID].push(m.id); }
-    });
-
-    Object.values(byClOrdID).forEach(list => { for (let i = 1; i < list.length; i++) union(list[0], list[i]); });
-    Object.values(byOrderID).forEach(list => { for (let i = 1; i < list.length; i++) union(list[0], list[i]); });
-    Object.values(byExecID).forEach(list => { for (let i = 1; i < list.length; i++) union(list[0], list[i]); });
-
-    // Apply manual links — union regardless of connectionKey match
-    manualLinks.forEach(link => {
-      if (parent[link.idA] !== undefined && parent[link.idB] !== undefined) {
-        union(link.idA, link.idB);
-      }
-    });
-
-    const groups = {};
-    filteredMsgs.forEach(m => {
-      const root = find(m.id);
-      if (!groups[root]) groups[root] = [];
-      groups[root].push(m);
-    });
-
-    const chains = Object.entries(groups).map(([rootId, msgs]) => {
-      msgs.sort((a, b) => {
-        if (a.time === null) return 1;
-        if (b.time === null) return -1;
-        return a.time - b.time;
-      });
-
-      const reqTypes = ['D', 'F', 'G'];
-      let baseMsg = msgs.find(m => reqTypes.includes(m.msgType)) || msgs[0];
-      const baseClOrdID = baseMsg.clOrdID || baseMsg.origClOrdID || msgs.find(m => m.clOrdID)?.clOrdID || 'Unknown_ID';
-      const symbol = msgs.find(m => m.symbol)?.symbol || 'N/A';
-
-      const msgsByConn = {};
-      msgs.forEach(m => {
-        if (!msgsByConn[m.connectionKey]) msgsByConn[m.connectionKey] = [];
-        msgsByConn[m.connectionKey].push(m);
-      });
-
-      const hopTrace = trackedConfigs.map(cfg => {
-        const hopMsgs = msgsByConn[cfg.key] || [];
-        const request = hopMsgs.find(m => reqTypes.includes(m.msgType)) || hopMsgs[0] || null;
-        const execution = hopMsgs.find(m => m.msgType === '8') || (hopMsgs.length > 1 ? hopMsgs[hopMsgs.length - 1] : null) || null;
-        return { config: cfg, messages: hopMsgs, request, execution };
-      });
-
-      const latencies = [];
-      for (let i = 0; i < hopTrace.length - 1; i++) {
-        const hC = hopTrace[i], hN = hopTrace[i + 1];
-        let delay = null;
-        if (hC.request && hN.request && hC.request.time !== null && hN.request.time !== null) {
-          delay = hN.request.time - hC.request.time;
-        } else if (hC.messages.length > 0 && hN.messages.length > 0) {
-          const tC = hC.messages.reduce((min, m) => (m.time !== null && m.time < min ? m.time : min), Infinity);
-          const tN = hN.messages.reduce((min, m) => (m.time !== null && m.time < min ? m.time : min), Infinity);
-          if (isFinite(tC) && isFinite(tN)) delay = tN - tC;
-        }
-        latencies.push({ fromHop: hC.config.name, toHop: hN.config.name, delay: delay !== null ? Math.max(0, delay) : null });
-      }
-
-      let totalRtt = null;
-      const hop1 = hopTrace[0];
-      if (hop1?.request && hop1?.execution && hop1.request.time !== null && hop1.execution.time !== null) {
-        totalRtt = Math.max(0, hop1.execution.time - hop1.request.time);
-      } else {
-        const validTimes = msgs.map(m => m.time).filter(t => t !== null);
-        if (validTimes.length > 1) totalRtt = validTimes.reduce((a, b) => Math.max(a, b)) - validTimes.reduce((a, b) => Math.min(a, b));
-      }
-
-      return {
-        id: `chain-${baseClOrdID}-${rootId}`,
-        symbol, clOrdID: baseClOrdID, orderTime: baseMsg.time,
-        messages: msgs, hopTrace, latencies, totalRtt,
-        isComplete: hopTrace.every(ht => ht.messages.length > 0) && hopTrace[0]?.execution !== null,
-        hasBottleneck: latencies.some(l => l.delay !== null && l.delay > 8)
-      };
-    });
-
-    chains.sort((a, b) => {
-      if (a.orderTime === null) return 1;
-      if (b.orderTime === null) return -1;
-      return a.orderTime - b.orderTime;
-    });
-
-    return { correlationChains: chains, allParsedMessages: allMsgs };
-  }, [rawLogs, connectionsConfig, manualLinks]);
-
-  const filteredChains = useMemo(() => {
-    let list = correlationChains;
-    if (activeTab === 'bottlenecks') list = list.filter(c => c.hasBottleneck);
-    if (activeTab === 'unmatched') list = list.filter(c => !c.isComplete);
-    if (searchTerm.trim()) {
-      const q = searchTerm.toLowerCase();
-      list = list.filter(c => c.clOrdID.toLowerCase().includes(q) || c.symbol.toLowerCase().includes(q) || c.messages.some(m => (m.content || '').toLowerCase().includes(q)));
-    }
-    return list;
-  }, [correlationChains, activeTab, searchTerm]);
-
-  const selectedChain = useMemo(() =>
-    selectedChainId ? correlationChains.find(c => c.id === selectedChainId) || null : null,
-    [correlationChains, selectedChainId]
-  );
-
-  // ── Handlers ──────────────────────────────────────────────────────────────
-  const moveConfigUp = (index) => {
-    if (index === 0) return;
-    setConnectionsConfig(prev => {
-      const next = [...prev];
-      [next[index].order, next[index - 1].order] = [next[index - 1].order, next[index].order];
-      return [...next].sort((a, b) => a.order - b.order);
-    });
+  const load = (text, name) => {
+    const next = text.trim() ? { text, name } : null;
+    setLog(next);
+    setConnections((prev) => (next ? discoverConnections(text, prev) : []));
+    setLinks([]); // links point at messages of the log before
+    setSelectedId(null);
+    setMessage(null);
+    setQuery('');
+    setFilter('all');
   };
+  const change = (index, changes) => setConnections((prev) => prev.map((c, i) => (i === index ? { ...c, ...changes } : c)));
+  const move = (index, step) => setConnections((prev) => {
+    const next = [...prev];
+    [next[index], next[index + step]] = [next[index + step], next[index]];
+    return next.map((c, i) => ({ ...c, order: i + 1 }));
+  });
 
-  const moveConfigDown = (index) => {
-    if (index === connectionsConfig.length - 1) return;
-    setConnectionsConfig(prev => {
-      const next = [...prev];
-      [next[index].order, next[index + 1].order] = [next[index + 1].order, next[index].order];
-      return [...next].sort((a, b) => a.order - b.order);
-    });
-  };
+  const { correlationChains: chains, allParsedMessages: messages } = useMemo(() => traceOrders(log?.text || '', connections, links, slowMs), [log, connections, links, slowMs]);
+  const total = useMemo(() => (log ? log.text.split('\n').filter((l) => l.includes('8=FIX')).length : 0), [log]);
+  const search = useDeferredValue(query);
+  const shown = useMemo(() => searchChains(chains.filter(FILTERS.find(([id]) => id === filter)[2]), search), [chains, filter, search]);
+  const counts = useMemo(() => Object.fromEntries(FILTERS.map(([id, , test]) => [id, chains.filter(test).length])), [chains]);
+  const slowest = useMemo(() => chains.reduce((max, c) => c.latencies.reduce((m, l) => Math.max(m, l.delay ?? 0), max), 0), [chains]);
+  const selected = chains.find((c) => c.id === selectedId);
+  const hops = connections.filter((c) => c.enabled);
 
-  const toggleConnection = (index) => {
-    setConnectionsConfig(prev => {
-      const next = [...prev];
-      next[index] = { ...next[index], enabled: !next[index].enabled };
-      return next;
-    });
-  };
-
-  const handleHopNameChange = (index, value) => {
-    setConnectionsConfig(prev => {
-      const next = [...prev];
-      next[index] = { ...next[index], name: value };
-      return next;
-    });
-  };
-
-  const handleLoad = (text, name) => {
-    setRawLogs(text);
-    setSourceName(name);
-    setSelectedChainId(null);
-    setInspectedMessage(null);
-  };
-
-  const handleClearAll = () => {
-    setRawLogs('');
-    setConnectionsConfig([]);
-    setSelectedChainId(null);
-    setInspectedMessage(null);
-    setManualLinks([]);
-  };
-
-  const fixLineCount = useMemo(() => rawLogs.split('\n').filter((l) => l.includes('8=FIX')).length, [rawLogs]);
-
-  const handleSelectChain = (c) => {
-    setSelectedChainId(prev => prev === c.id ? null : c.id);
-  };
-
-  const handleAddManualLink = (link) => {
-    setManualLinks(prev => [...prev, link]);
-  };
-
-  const handleRemoveManualLink = (index) => {
-    setManualLinks(prev => prev.filter((_, i) => i !== index));
-  };
-
-  // ── Render ────────────────────────────────────────────────────────────────
   return (
     <Workspace
-      id="correlation"
-      icon={Network} title="Multi-Hop Correlation Tracker" description="Load logs, auto-discover sessions, trace individual transaction journeys across hops, and manually link unmatched orders."
-      actions={<>
-<div className="flex gap-2 flex-wrap">
-          {rawLogs.trim().length > 0 && (
-            <button
-              onClick={() => setShowManualLink(true)}
-              title="Link two orders by hand" className="fx-btn-secondary fx-keep-text"
-              style={{ color: manualLinks.length > 0 ? 'var(--primary)' : undefined }}
-            >
-              <Link2 className="h-3.5 w-3.5" />
-              Link by hand
-              {manualLinks.length > 0 && (
-                <span
-                  className="ml-0.5 px-1.5 py-0.5 rounded-full text-xs font-bold"
-                  style={{ background: 'var(--primary-faint)', color: 'var(--primary)' }}
-                >
-                  {manualLinks.length}
-                </span>
-              )}
-            </button>
-          )}
-
-          {rawLogs.trim().length > 0 && (
-            <button title="Reset"
-              onClick={handleClearAll}
-              className="fx-btn-secondary"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Reset
-            </button>
-          )}
-        </div>
+      id="correlation" icon={Network} title="Multi-Hop Tracker" description="Follow each order from system to system in one log, and see where it waited or got lost."
+      actions={log && <>
+        <button type="button" title="Link two messages by hand" onClick={() => setLinking(true)} className="fx-btn-secondary"><Link2 className="h-4 w-4" /> Link by hand{links.length > 0 && ` (${links.length})`}</button>
+        <button type="button" title="Reset" aria-label="Reset" onClick={() => load('', '')} className="fx-icon-btn"><RotateCcw aria-hidden="true" /></button>
       </>}
       left={<>
-      <LogSource
-        log={rawLogs.trim() ? { text: rawLogs, name: sourceName || 'Loaded log' } : null}
-        detail={`${fixLineCount.toLocaleString('en-US')} FIX messages`}
-        onLoad={handleLoad}
-        sample={DEFAULT_LOGS}
-        action="Trace orders"
-        placeholder="Paste one log holding the messages of every hop…"
-        extensions={['.log', '.txt', '.fix', '.csv', '.logx']}
-      />
-
-        {rawLogs.trim() && (
-          <div className="rounded-xl border p-4 space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-            <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: 'var(--border)' }}>
-              <div>
-                <span className="text-sm font-semibold">Session & Hops Configurator</span>
-                <span className="text-xs block mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  Customize tracking filters, labels, and path sequence.
-                </span>
-              </div>
-              <RefreshCw
-                onClick={() => setRawLogs(p => p + '\n ')}
-                className="h-3.5 w-3.5 cursor-pointer hover:rotate-180 transition-all duration-300"
-                style={{ color: 'var(--text-muted)' }}
-                title="Rescan sessions"
-              />
-            </div>
-
-            {connectionsConfig.length === 0 ? (
-              <div className="py-4 text-center font-mono text-xs italic" style={{ color: 'var(--text-muted)' }}>
-                No sessions discovered yet. Input logs above to scan.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="space-y-2">
-                  {connectionsConfig.map((cfg, idx) => (
-                    <div
-                      key={cfg.key}
-                      className="flex flex-col gap-2.5 p-3 rounded-xl border transition-all"
-                      style={{ background: 'var(--background)', borderColor: 'var(--border)', opacity: cfg.enabled ? 1 : 0.4 }}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <div className="flex shrink-0">
-                          <input
-                            type="checkbox"
-                            checked={cfg.enabled}
-                            onChange={() => toggleConnection(idx)}
-                            className="h-3 w-3 cursor-pointer"
-                            style={{ accentColor: 'var(--primary)' }}
-                          />
-                        </div>
-                        <div className="min-w-0 flex-1 text-xs truncate font-semibold" style={{ color: 'var(--foreground)' }} title={cfg.key}>
-                          {cfg.sender} ➔ {cfg.target}
-                        </div>
-                      </div>
-
-                      <div className="flex gap-2 items-center">
-                        <div className="min-w-0 flex-1">
-                          <input
-                            type="text"
-                            value={cfg.name}
-                            aria-label={`Label for ${cfg.key}`}
-                            disabled={!cfg.enabled}
-                            onChange={e => handleHopNameChange(idx, e.target.value)}
-                            className="fx-input w-full px-1.5 py-0.5 text-xs"
-                            style={{ background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--foreground)' }}
-                          />
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            disabled={idx === 0 || !cfg.enabled}
-                            title="Move up" aria-label="Move up" onClick={() => moveConfigUp(idx)}
-                            className="fx-icon-btn"
-                          >
-                            <ArrowUp className="h-3 w-3" style={{ color: 'var(--foreground)' }} />
-                          </button>
-                          <button
-                            disabled={idx === connectionsConfig.length - 1 || !cfg.enabled}
-                            title="Move down" aria-label="Move down" onClick={() => moveConfigDown(idx)}
-                            className="fx-icon-btn"
-                          >
-                            <ArrowDown className="h-3 w-3" style={{ color: 'var(--foreground)' }} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+        <LogSource log={log} detail={`${count(total)} messages`} onLoad={load} sample={SAMPLE_LOG} action="Trace orders" placeholder="Paste one log with the messages of every hop…" extensions={['.log', '.txt', '.fix', '.csv', '.logx']} />
+        {log && (
+          <PaneSection collapsible title="Hops">
+            {connections.length === 0 && <p className="text-xs text-[var(--text-muted)]">No message in this log names a sender (49) and a target (56).</p>}
+            <ol className="space-y-3">
+              {connections.map((c, i) => (
+                <li key={c.key} className="space-y-1">
+                  <div className="flex items-center gap-1.5">
+                    <input type="checkbox" checked={c.enabled} aria-label={`Follow ${c.sender} and ${c.target}`} onChange={() => change(i, { enabled: !c.enabled })} />
+                    <input value={c.name} disabled={!c.enabled} aria-label={`Name for ${c.key}`} onChange={(e) => change(i, { name: e.target.value })} className="fx-input min-w-0 flex-1 disabled:opacity-50" />
+                    <button type="button" title="Move up" aria-label={`Move ${c.name} up`} disabled={i === 0} onClick={() => move(i, -1)} className="fx-icon-btn"><ArrowUp aria-hidden="true" /></button>
+                    <button type="button" title="Move down" aria-label={`Move ${c.name} down`} disabled={i === connections.length - 1} onClick={() => move(i, 1)} className="fx-icon-btn"><ArrowDown aria-hidden="true" /></button>
+                  </div>
+                  <p className="break-all text-xs text-[var(--text-muted)]">{c.sender} and {c.target}</p>
+                </li>
+              ))}
+            </ol>
+            {connections.length > 1 && <Field label="A hop is slow after (ms)"><input type="number" min="0" step="any" value={slowMs} onChange={(e) => setSlowMs(Math.max(0, Number(e.target.value)))} className="fx-input w-full" /></Field>}
+          </PaneSection>
         )}
       </>}
-      right={selectedChain && (
-        <TraceSidebar
-          chain={selectedChain}
-          manualLinks={manualLinks}
-          allMessages={allParsedMessages}
-          onClose={() => { setSelectedChainId(null); }}
-          onInspectMessage={(msg) => setInspectedMessage(msg)}
-        />
-      )}
-      rightTitle={null}
-      onCloseRight={() => setSelectedChainId(null)}
+      leftTitle="Log and hops"
+      right={selected && <OrderTrace chain={selected} links={links} messages={messages} slowMs={slowMs} onMessage={setMessage} />} rightTitle="Order" onCloseRight={() => setSelectedId(null)}
     >
-
-      {!rawLogs.trim() && <EmptyState icon={Network} title="Load a log to trace orders" onExample={() => handleLoad(DEFAULT_LOGS, 'Sample log')}>Each order is followed across every hop, with the delay at each step.</EmptyState>}
-      {rawLogs.trim() && (
-        <div>
-        <div>
-          <div className="fx-card" style={{ background: 'var(--card)', borderColor: 'var(--border)', overflow: 'hidden' }}>
-
-            {/* ── Card Header ── */}
-            <div className="space-y-2 border-b" style={{ borderColor: 'var(--border)' }}>
-              {/* Row 1: Title + count */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-sm font-semibold">
-                    Correlated Transaction Chains
-                  </span>
-                  {correlationChains.length > 0 && (
-                    <span
-                      className="px-2 py-0.5 rounded-full text-xs font-mono font-bold"
-                      style={{ background: 'var(--primary-faint)', color: 'var(--primary)', border: '1px solid var(--primary-border)' }}
-                    >
-                      {filteredChains.length} / {correlationChains.length}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Row 2: Search + Tabs */}
-              <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
-                {/* Search */}
-                <div className="relative flex-1 min-w-[140px] max-w-xs">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[var(--text-muted)] pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchTerm}
-                    onChange={e => setSearchTerm(e.target.value)}
-                    placeholder="Search ClOrdID or Symbol…"
-                    className="fx-input w-full !pl-7 !pr-7 font-mono"
-                   
-                  />
-                  {searchTerm && (
-                    <button
-                      onClick={() => setSearchTerm('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100 transition-opacity"
-                    >
-                      <X className="h-3 w-3 text-[var(--text-muted)]" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Tab pills */}
-                <div className="fx-tab-group shrink-0">
-                  {['all', 'bottlenecks', 'unmatched'].map(tab => (
-                    <button
-                      key={tab}
-                      onClick={() => setActiveTab(tab)}
-                      className={`fx-tab ${activeTab === tab ? 'active' : ''}`}
-                    >
-                      {tab === 'all' ? 'All' : tab === 'bottlenecks' ? 'Slow' : 'Incomplete'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* ── Table ── */}
-            <div className="overflow-x-auto" style={{ maxHeight: '480px', overflowY: 'auto' }}>
-              <table className="fx-table" style={{ color: 'var(--foreground)' }}>
-                <thead className="sticky top-0">
-                  <tr>
-                    <th>Base ClOrdID</th>
-                    <th>Symbol</th>
-                    <th>Hop Delays</th>
-                    <th>Total RTT</th>
-                    <th>Status</th>
-                    <th className="text-right">Trace</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredChains.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-8 text-center text-xs font-mono italic" style={{ color: 'var(--text-muted)' }}>
-                        {rawLogs ? 'No chains matched current filters.' : 'Load or paste logs above to start correlation.'}
-                      </td>
+      {!log ? (
+        <EmptyState icon={Network} title="Load a log to trace orders" onExample={() => load(SAMPLE_LOG, 'Sample log')}>Each order is followed across every hop, with the delay between them.</EmptyState>
+      ) : <>
+        <Stats items={[
+          { label: 'Orders', value: count(chains.length), active: filter === 'all', onClick: () => setFilter('all') },
+          { label: 'Slow', value: count(counts.slow), tone: counts.slow ? 'bad' : undefined, active: filter === 'slow', onClick: () => setFilter('slow') },
+          { label: 'Incomplete', value: count(counts.incomplete), tone: counts.incomplete ? 'warn' : undefined, active: filter === 'incomplete', onClick: () => setFilter('incomplete') },
+          { label: 'Longest wait between hops', value: hops.length > 1 ? `${slowest} ms` : 'One hop only' },
+        ]} />
+        <Panel flush title="Orders" actions={<SearchBox label="Find an order" placeholder="Order, symbol or any text" value={query} onChange={setQuery} />}>
+          <div className="px-3.5 pb-2.5 pt-1"><Chips label="Which orders" value={filter} onChange={setFilter} options={FILTERS.map(([id, label]) => ({ id, label, count: counts[id] }))} /></div>
+          <div className="overflow-x-auto">
+            <table className="fx-table">
+              <thead><tr><th>Order</th><th>Symbol</th>{hops.slice(1).map((h) => <th key={h.key} className="!text-right" title={`Wait before ${h.name}`}>To {h.name}</th>)}<th className="!text-right">Round trip</th><th>Status</th></tr></thead>
+              <tbody>
+                {shown.length === 0 && <tr><td colSpan={hops.length + 3} className="!py-6 text-center text-[var(--text-muted)]">{chains.length ? 'No order matches.' : 'No orders found in this log.'}</td></tr>}
+                <RowPager items={shown} pageSize={200} colSpan={hops.length + 3}>{(c) => {
+                  const [status, tone] = chainStatus(c);
+                  return (
+                    <tr key={c.id} aria-selected={c.id === selectedId} onClick={() => setSelectedId(c.id === selectedId ? null : c.id)} className={`cursor-pointer ${c.id === selectedId ? 'bg-[var(--primary-faint)]' : 'hover:bg-[var(--card-hover)]'}`}>
+                      <td className="font-semibold"><button type="button" className="cursor-pointer text-left hover:underline">{c.clOrdID}</button></td>
+                      <td>{c.symbol}</td>
+                      {c.latencies.map((l) => <td key={l.toHop} className={`text-right tabular-nums ${l.delay > slowMs ? 'font-semibold text-bad' : ''}`}>{l.delay === null ? '' : `${l.delay} ms`}</td>)}
+                      <td className="text-right tabular-nums">{c.totalRtt === null ? '' : `${c.totalRtt} ms`}</td>
+                      <td className={`font-medium ${tone}`}>{status}</td>
                     </tr>
-                  ) : (
-                    <RowPager items={filteredChains} pageSize={200} colSpan={6}>{c => {
-                      const isSelected = selectedChainId === c.id;
-                      return (
-                        <tr
-                          key={c.id}
-                          onClick={() => handleSelectChain(c)}
-                          className="border-b transition-colors cursor-pointer group"
-                          style={{
-                            borderColor: 'var(--border)',
-                            background: isSelected ? 'var(--primary-faint)' : 'transparent',
-                            borderLeft: isSelected ? '3px solid var(--primary)' : '3px solid transparent',
-                          }}
-                        >
-                          {/* ClOrdID */}
-                          <td className="font-semibold group-hover:text-[var(--primary)] transition-colors" style={{ color: 'var(--foreground)' }}>
-                            {c.clOrdID}
-                          </td>
-                          {/* Symbol */}
-                          <td>
-                            <span className="px-1.5 py-0.5 rounded text-xs font-bold" style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--foreground)' }}>
-                              {c.symbol}
-                            </span>
-                          </td>
-                          {/* Hop delays */}
-                          <td>
-                            <div className="flex items-center gap-1 flex-wrap">
-                              {c.latencies.length === 0
-                                ? <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>—</span>
-                                : c.latencies.map((l, i) => (
-                                  <span
-                                    key={i}
-                                    title={`${l.fromHop} → ${l.toHop}`}
-                                    className={`px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${l.delay !== null && l.delay > 8 ? 'badge-danger' : ''}`}
-                                    style={l.delay === null
-                                      ? { color: 'var(--text-muted)' }
-                                      : l.delay <= 8
-                                        ? { background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--foreground)' }
-                                        : {}
-                                    }
-                                  >
-                                    {l.delay !== null ? `${l.delay}ms` : '—'}
-                                  </span>
-                                ))
-                              }
-                            </div>
-                          </td>
-                          {/* RTT */}
-                          <td className="font-semibold">
-                            {c.totalRtt !== null
-                              ? <span style={{ color: 'var(--primary)' }}>{c.totalRtt} ms</span>
-                              : <span style={{ color: 'var(--text-muted)' }}>—</span>
-                            }
-                          </td>
-                          {/* Status badge */}
-                          <td>
-                            {c.hasBottleneck
-                              ? <span className="badge-danger">Bottleneck</span>
-                              : c.isComplete
-                              ? <span className="badge-success">Complete</span>
-                              : <span className="badge-warn">Incomplete</span>
-                            }
-                          </td>
-                          {/* Trace button */}
-                          <td className="text-right">
-                            <button
-                              onClick={e => { e.stopPropagation(); handleSelectChain(c); }}
-                              title="Open trace sidebar"
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-mono font-semibold transition-all"
-                              style={{
-                                background: isSelected ? 'var(--primary-faint)' : 'var(--background)',
-                                border: `1px solid ${isSelected ? 'var(--primary-border)' : 'var(--border)'}`,
-                                color: isSelected ? 'var(--primary)' : 'var(--text-muted)',
-                              }}
-                            >
-                              <Layers className="h-3 w-3" />
-                              <span className="hidden sm:inline">Trace</span>
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    }}</RowPager>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* ── Footer hint ── */}
-            {correlationChains.length > 0 && (
-              <div
-                className="px-5 py-3 flex items-start gap-2 border-t"
-                style={{ borderColor: 'var(--border)', background: 'var(--background)' }}
-              >
-                <Info className="h-3 w-3 mt-0.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                <p className="text-xs font-mono leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                  Click a row or <strong className="font-semibold">Trace</strong> to inspect hop-by-hop messages.
-                  {manualLinks.length === 0 && ' If orders are unlinked, use the Link by hand button.'}
-                </p>
-              </div>
-            )}
-
+                  );
+                }}</RowPager>
+              </tbody>
+            </table>
           </div>
-        </div>
-
-      </div>
-    )}
-
-      {/* Message Inspection Modal */}
-      {inspectedMessage && (
-        <MessageInspectModal
-          msg={inspectedMessage}
-          onClose={() => setInspectedMessage(null)}
-        />
-      )}
-
-      {/* Manual Link Modal */}
-      {showManualLink && (
-        <ManualLinkModal
-          allMessages={allParsedMessages}
-          manualLinks={manualLinks}
-          onAddLink={handleAddManualLink}
-          onRemoveLink={handleRemoveManualLink}
-          onClose={() => setShowManualLink(false)}
-        />
-      )}
+        </Panel>
+      </>}
+      {message && <Dialog title={`${message.msgTypeName} (${message.msgType})`} subtitle={`${message.sender} to ${message.target}`} icon={Tag} onClose={() => setMessage(null)}><MessageDetails text={message.raw} /></Dialog>}
+      {linking && <LinkDialog messages={messages} links={links} onChange={setLinks} onClose={() => setLinking(false)} />}
     </Workspace>
   );
 }
