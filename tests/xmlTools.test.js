@@ -15,9 +15,20 @@ describe('xmlTools', () => {
     expect(() => formatStrict('<a><b></a>')).toThrow();
   });
   it('loose formatting indents broken XML too, and minify undoes it', () => {
-    expect(formatLoose('<a><b>1</b><c/><d><e></e></d></a>')).toBe('<a>\n  <b>1</b>\n  <c/>\n  <d>\n    <e>\n    </e>\n  </d>\n</a>');
+    expect(formatLoose('<a><b>1</b><c/><d><e></e></d></a>')).toBe('<a>\n  <b>1</b>\n  <c/>\n  <d>\n    <e></e>\n  </d>\n</a>');
     expect(formatLoose('</x><a>')).toBe('</x>\n<a>');
     expect(minifyXml('<a>\n  <b>1</b>\n</a>')).toBe('<a><b>1</b></a>');
+  });
+  it('keeps an element without a value on one line', () => {
+    expect(formatLoose('<a><hash type="x"></hash><hash>\n  </hash><b><b></b></b><c/></a>')).toBe('<a>\n  <hash type="x"></hash>\n  <hash></hash>\n  <b>\n    <b></b>\n  </b>\n  <c/>\n</a>');
+    expect(formatLoose('<a><ns:h x="1" y="2"></ns:h></a>', { wrap: true })).toBe('<a>\n  <ns:h\n    x="1"\n    y="2"></ns:h>\n</a>');
+    expect(formatLoose('<a></b><a/></a>')).toBe('<a>\n</b>\n<a/>\n</a>');
+  });
+  it('puts a tag that was spread over lines together again', () => {
+    const wrapped = formatLoose('<a><b x="1" y="2"><c/></b></a>', { wrap: true });
+    expect(formatLoose(wrapped, { wrap: true })).toBe(wrapped);
+    expect(formatLoose(wrapped)).toBe('<a>\n  <b x="1" y="2">\n    <c/>\n  </b>\n</a>');
+    expect(formatLoose('<a\n<b/>\n<c x')).toBe('<a\n<b/>\n<c x');
   });
   it('recognises FIXatdl with its real capital letters', () => {
     expect(checkXml(SAMPLE_ATDL)).toMatchObject({ kind: 'FIXatdl strategies', errors: [] });

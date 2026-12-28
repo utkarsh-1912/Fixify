@@ -58,15 +58,25 @@ export function formatStrict(raw, { indent = '  ', wrap = false } = {}) {
 export function formatLoose(raw, { indent = '  ', wrap = false } = {}) {
   let depth = 0;
   const out = [];
-  for (const part of cleanXml(raw).text.replace(/>\s*</g, '>\n<').split('\n')) {
-    const line = part.trim();
+  let opened = ''; // the element the last line opened, if nothing came after it
+  let begun = ''; // a tag that goes on over several lines
+  const parts = cleanXml(raw).text.replace(/>\s*</g, '>\n<').split('\n');
+  for (let i = 0; i < parts.length; i += 1) {
+    let line = parts[i].trim();
     if (!line) continue;
+    if (begun) line = `${begun} ${line}`;
+    begun = '';
+    if (/^<[\w:.-]+(\s[^>]*)?$/.test(line) && i + 1 < parts.length && !/^\s*</.test(parts[i + 1])) { begun = line; continue; }
+    // Nothing between a tag and its closing tag: they stay on one line.
+    if (opened && line.startsWith(`</${opened}`) && /^\s*>$/.test(line.slice(opened.length + 2))) { out[out.length - 1] += `</${opened}>`; depth -= 1; opened = ''; continue; }
     const closing = /^<\/.+?>$/.test(line);
     if (closing) depth = Math.max(0, depth - 1);
     const pad = indent.repeat(depth);
     out.push(pad + (wrap ? wrapTag(line, pad, indent) : line));
-    if (/^<[^!?/][^>]*?>$/.test(line) && !/\/>$/.test(line)) depth += 1;
+    opened = '';
+    if (/^<[^!?/][^>]*?>$/.test(line) && !/\/>$/.test(line)) { depth += 1; opened = /^<([^\s>]+)/.exec(line)[1]; }
   }
+  if (begun) out.push(indent.repeat(depth) + begun);
   return out.join('\n');
 }
 
