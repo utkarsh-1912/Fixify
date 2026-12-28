@@ -53,6 +53,7 @@ test('a selected message opens beside the results', async ({ page }) => {
 
 test('a drawing survives resizing the window', async ({ page }) => {
   await page.goto('/draw');
+  await page.getByRole('button', { name: 'Pen', exact: true }).click();
   const canvas = page.locator('canvas');
   const box = await canvas.boundingBox();
   await page.mouse.move(box.x + 400, box.y + 200);

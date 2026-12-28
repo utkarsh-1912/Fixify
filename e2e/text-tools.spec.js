@@ -72,6 +72,7 @@ test('Code: the task is shown as text, and the code can be edited while the edit
 
 test('Whiteboard: undo and redo are off until there is something to undo', async ({ page }) => {
   await page.goto('/draw');
+  await page.getByRole('button', { name: 'Pen', exact: true }).click();
   const undo = page.getByRole('button', { name: 'Undo' });
   const redo = page.getByRole('button', { name: 'Redo' });
   await expect(undo).toBeDisabled();
