@@ -51,11 +51,19 @@ export function useOrderFlow(files, selected) {
   };
 }
 
-function Id({ label, value, more = 0 }) {
+function Id({ label, values }) {
+  const [open, setOpen] = useState(false);
+  const more = values.length - 1;
   return (
     <div className="min-w-0">
       <dt className="text-xs text-[var(--text-muted)]">{label}</dt>
-      <dd className="truncate font-mono text-xs font-semibold" title={value}>{value}{more > 0 && <span className="font-normal text-[var(--text-muted)]"> +{more}</span>}</dd>
+      <dd className="font-mono text-xs font-semibold">
+        <span className="flex items-baseline gap-1.5">
+          <span className={open ? 'break-all' : 'truncate'} title={values[0]}>{values[0]}</span>
+          {more > 0 && <button type="button" aria-expanded={open} title={open ? 'Show only the first' : values.slice(1, 31).join('\n')} onClick={() => setOpen(!open)} className="shrink-0 cursor-pointer rounded-md bg-[var(--shade-5)] px-1.5 font-sans font-medium text-[var(--text-muted)] hover:text-[var(--foreground)]">{open ? 'Less' : `+${more} more`}</button>}
+        </span>
+        {open && <ul className="mt-1 max-h-40 space-y-0.5 overflow-y-auto">{values.slice(1).map((v) => <li key={v} className="break-all">{v}</li>)}</ul>}
+      </dd>
     </div>
   );
 }
@@ -70,10 +78,10 @@ function FlowHeader({ flow, onChain, marks = false, children }) {
     <div className="space-y-2">
       <div className="flex items-start justify-between gap-2">
         <dl className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-x-3 gap-y-1.5">
-          {ids.clOrdIds.length > 0 && <Id label="Client order (11)" value={ids.clOrdIds[0]} more={ids.clOrdIds.length - 1} />}
-          {ids.orderIds.length === 1 && <Id label="Broker order (37)" value={ids.orderIds[0]} />}
-          {ids.allocIds.length > 0 && <Id label="Allocation (70)" value={ids.allocIds[0]} more={ids.allocIds.length - 1} />}
-          {ids.ioiIds.length > 0 && <Id label="Indication (23)" value={ids.ioiIds[0]} more={ids.ioiIds.length - 1} />}
+          {ids.clOrdIds.length > 0 && <Id label="Client order (11)" values={ids.clOrdIds} />}
+          {ids.orderIds.length === 1 && <Id label="Broker order (37)" values={ids.orderIds} />}
+          {ids.allocIds.length > 0 && <Id label="Allocation (70)" values={ids.allocIds} />}
+          {ids.ioiIds.length > 0 && <Id label="Indication (23)" values={ids.ioiIds} />}
         </dl>
         <div className="flex shrink-0 gap-1">
           <button type="button" onClick={onChain} className="fx-icon-btn" title="Show how the IDs changed" aria-label="Show how the IDs changed"><Link2 aria-hidden="true" /></button>

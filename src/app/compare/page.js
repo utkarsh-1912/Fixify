@@ -130,10 +130,10 @@ export default function ComparePage() {
               <input type="text" value={delimiter} onChange={(e) => setDelimiter(e.target.value)} placeholder="Auto" maxLength={10} title="For example | or SOH. Leave empty to detect it." className="fx-input w-14 !px-2 text-center font-mono max-sm:min-w-0 max-sm:flex-1" />
             </label>
           )}
-          <span className="max-sm:grid sm:ml-auto"><SampleButton onClick={loadSample} disabled={busy} /></span>
-          <button type="button" onClick={run} disabled={!ready || busy} className="fx-btn-primary" title={!ready ? `Add two ${byMessage ? 'messages' : 'files'} first` : byMessage ? 'Run Comparison' : 'Compare Files'}>
+          <span className="flex items-center gap-2 max-sm:col-span-2 sm:flex-1 sm:justify-between"><SampleButton onClick={loadSample} disabled={busy} />
+          <button type="button" onClick={run} disabled={!ready || busy} className="fx-btn-primary max-sm:flex-1" title={!ready ? `Add two ${byMessage ? 'messages' : 'files'} first` : byMessage ? 'Run Comparison' : 'Compare Files'}>
             {busy ? <Loader className="h-3.5 w-3.5" /> : <GitCompare className="h-3.5 w-3.5" aria-hidden="true" />} {busy ? 'Comparing…' : 'Compare'}
-          </button>
+          </button></span>
         </div>
       </section>
 

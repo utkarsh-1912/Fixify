@@ -156,3 +156,19 @@ test('message types filter the list, the export follows the filter, and the butt
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await list.locator('table').evaluate((t) => t.scrollWidth - t.closest('section').clientWidth)).toBeLessThanOrEqual(0);
 });
+
+test('the list never outgrows its card, and messages without an order show their own ID', async ({ page }) => {
+  const long = (i) => `11=ORDER-WITH-A-LONG-NAME-${i}|37=B${i}|39=5|150=5`;
+  const log = [...Array.from({ length: 60 }, (_, i) => fix('8', i + 1, `${i % 10}.000`, 'LOCAL_IN_UAT_GATEWAY', 'LOCAL_OUT_UAT_GATEWAY', long(i))), fix('6', 61, '0.500', 'A', 'B', '23=IOI-77|28=N|55=AAPL')].join('\n');
+  await page.goto('/');
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'wide.log', mimeType: '', buffer: Buffer.from(log) });
+  await page.getByRole('button', { name: 'Check and sort' }).click();
+  const list = page.getByRole('region', { name: 'Messages' });
+  const ioi = list.locator('tbody tr').filter({ hasText: 'IOI-77' });
+  await expect(ioi.getByTitle('IOIID (23): IOI-77')).toBeVisible();
+  await ioi.click(); // the details take part of the width
+  for (const width of [1600, 1280, 1100, 800, 390]) {
+    await page.setViewportSize({ width, height: 760 });
+    expect(await list.locator('.ws-scroll').evaluate((el) => el.scrollWidth - el.clientWidth), `at ${width}`).toBeLessThanOrEqual(0);
+  }
+});

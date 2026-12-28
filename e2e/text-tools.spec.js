@@ -5,14 +5,29 @@ test('xml: formats, checks, finds and stops at mistakes when asked', async ({ pa
   await page.getByRole('button', { name: 'See an example' }).click();
   const check = page.getByRole('region', { name: 'Check' });
   await expect(check).toContainText('QuickFIX dictionary');
-  await expect(check).toContainText('Tag 5002 is defined twice.');
+  await expect(check).toContainText('2 warnings');
+  const said = check.getByRole('button', { name: /Tag 5002 is defined twice/ });
+  await expect(said).toContainText('Line 8');
+  await said.click();
+  await expect(page.locator('[data-line="8"]')).toContainText('Trader &amp; Desk');
+  await expect(page.locator('[data-line="8"]')).toBeInViewport();
+  // The problems stay announced when their list is folded away.
+  await check.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect(said).toHaveCount(0);
+  await expect(check).toContainText('1 mistake');
+  await page.getByRole('button', { name: 'Fold line 4', exact: true }).click();
+  await expect(page.locator('[data-line="5"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Unfold everything' }).click();
+  await expect(page.locator('[data-line="5"]')).toHaveCount(1);
+  await page.getByRole('group', { name: 'Indent with' }).getByRole('button', { name: '4 spaces' }).click();
+  await expect(page.locator('[data-line="2"]')).toContainText('    <fields>');
   const result = page.getByRole('region', { name: /^Result/ });
   await result.getByRole('searchbox').fill('AlgoFamily');
   await expect(result.getByRole('status')).toHaveText('1 of 1');
   await expect(result.locator('mark')).toHaveText('AlgoFamily');
 
   await page.getByRole('textbox', { name: 'XML', exact: true }).fill('<a><b></a>');
-  await page.getByLabel('What to do').selectOption('dom');
+  await page.getByRole('group', { name: 'If the XML has mistakes' }).getByRole('button', { name: 'Stop' }).click();
   await page.getByRole('button', { name: 'Format', exact: true }).click();
   await expect(page.getByRole('main').getByRole('alert').first()).toContainText('could not be read');
 });

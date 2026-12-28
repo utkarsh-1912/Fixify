@@ -31,7 +31,16 @@ describe('xmlTools', () => {
     expect(kind).toBe('QuickFIX dictionary');
     expect(errors).toEqual(['Field "C" has no number.', 'Tag 1 is defined twice.']);
     expect(warnings).toEqual(['Field "B" has no type.']);
-    expect(checkXml('<a/>')).toEqual({ kind: 'XML', errors: [], warnings: [] });
+    expect(checkXml('<a/>')).toMatchObject({ kind: 'XML', errors: [], warnings: [] });
     expect(checkXml('<a><b></a>').kind).toBe('broken');
+  });
+  it('says which element a problem is about, and warns about names that are not identifiers', () => {
+    const { warnings, places } = checkXml('<fix><fields><field number="1" name="A" type="INT"/><field number="1" name="Trader &amp; Desk" type="INT"/></fields></fix>');
+    expect(warnings[0]).toContain('"Trader & Desk" has spaces or symbols');
+    expect(places.get('Tag 1 is defined twice.')).toEqual({ name: 'field', before: 1 });
+  });
+  it('indents as asked and can give every attribute its own line', () => {
+    expect(formatLoose('<a><b x="1" y="2"/><c z="3"/></a>', { indent: '\t', wrap: true })).toBe('<a>\n\t<b\n\t\tx="1"\n\t\ty="2"/>\n\t<c z="3"/>\n</a>');
+    expect(formatStrict('<a><b x="1" y="2">t</b></a>', { indent: '    ', wrap: true })).toBe('<a>\n    <b\n        x="1"\n        y="2">t</b>\n</a>');
   });
 });

@@ -68,7 +68,7 @@ export default function MessageList({ lines, query, matches, delimiter, view, pa
     </td>
   );
   const actions = (line) => (
-    <td className="fx-wide w-px !py-0 !pl-0 text-right">
+    <td className="fx-col-act w-px !py-0 !pl-0 text-right">
       <span className="fx-row-actions">
         <button type="button" title="Copy this message" aria-label="Copy this message" onClick={(e) => { e.stopPropagation(); copyText(line.content); }} className="fx-icon-btn !h-6 !w-6"><Copy aria-hidden="true" /></button>
         <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -78,27 +78,27 @@ export default function MessageList({ lines, query, matches, delimiter, view, pa
 
   return (
     <div ref={top} className="fx-messages flex flex-1 flex-col">
-      <table className="fx-table">
+      <table className={`fx-table ${view === 'table' ? `fx-message-table ${mark ? 'fx-with-mark' : ''}` : ''}`}>
         {view === 'table' && (
           <thead className="sticky top-0 z-[1]">
-            <tr><th className="text-right">No.</th><th>Time</th><th>Message</th><th className="fx-wide">From, to</th><th>Order</th><th className="fx-wide">Raw message</th><th className="fx-wide"><span className="sr-only">Actions</span></th></tr>
+            <tr><th className="fx-col-no text-right">No.</th><th className="fx-col-time">Time</th><th className="fx-col-name">Message</th><th className="fx-col-from">From, to</th><th className="fx-col-id" title="The order, or else the indication, quote, allocation or other ID of the message">ID</th><th className="fx-col-raw">Raw message</th><th className="fx-col-act"><span className="sr-only">Actions</span></th></tr>
           </thead>
         )}
         <tbody>
           {rows.map((line, i) => {
             if (view !== 'table') return <tr key={line.id} {...row(line)}>{number(line, i)}<td className="break-all font-mono text-xs leading-relaxed text-[var(--foreground)]">{line.content}</td>{actions(line)}</tr>;
-            const { time, name, status, statusName, from, to, order } = messageColumns(line, delimiter);
+            const { time, name, status, statusName, from, to, reference } = messageColumns(line, delimiter);
             return (
               <tr key={line.id} {...row(line)}>
                 {number(line, i)}
-                <td className="whitespace-nowrap" title={time}>{time.slice(time.indexOf('-') + 1).slice(0, 15)}</td>
-                <td className="fx-message-name whitespace-nowrap text-[var(--foreground)]">
-                  {name}
+                <td className="truncate" title={time}>{time.slice(time.indexOf('-') + 1).slice(0, 15)}</td>
+                <td className="text-[var(--foreground)]"><span className="fx-message-name">
+                  <span className="truncate" title={name}>{name}</span>
                   {status && <span className={`fx-status ${STATUS[status] || ''}`}>{statusName}</span>}
-                </td>
-                <td className="fx-wide whitespace-nowrap">{[from, to].filter(Boolean).join(' → ')}</td>
-                <td className="max-w-36 truncate" title={order}>{order}</td>
-                <td className="fx-wide w-full max-w-0 truncate font-mono text-xs">{line.content}</td>
+                </span></td>
+                <td className="fx-col-from truncate" title={[from, to].filter(Boolean).join(' → ')}>{[from, to].filter(Boolean).join(' → ')}</td>
+                <td className="truncate" title={reference.id && `${reference.field}: ${reference.id}`}>{reference.kind && <span className="mr-1 text-xs text-[var(--text-muted)]">{reference.kind}</span>}{reference.id}</td>
+                <td className="fx-col-raw truncate font-mono text-xs">{line.content}</td>
                 {actions(line)}
               </tr>
             );

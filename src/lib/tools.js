@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowRightLeft, BookOpen, Braces, Brain, ClipboardList, Cpu, FileCog, Fingerprint, GitCompare, Globe2, Layers, LayoutGrid,
+  Activity, ArrowRightLeft, BookOpen, Brain, ClipboardList, CodeXml, Cpu, FileCog, Fingerprint, GitCompare, Globe2, Layers, LayoutGrid,
   LineChart, MessageSquare, Network, PenTool, Radio, ScanEyeIcon, ShieldAlert, Shredder, Terminal, UserCog, Waypoints,
 } from 'lucide-react';
 
@@ -33,7 +33,7 @@ export const TOOL_GROUPS = [
       { href: '/payload-generator', label: 'FIX Message Generator', icon: Layers, short: 'Generator', desc: 'Build any message type from FIX 4.0 to 5.0, whole order scenarios, or deliberately broken tests.' },
       { href: '/binary-decoder', label: 'Binary Decoder', icon: Cpu, short: 'Binary', desc: 'Decode and encode SBE, FAST and FIX ASCII messages.' },
       { href: '/atdl', label: 'FIXatdl Order Forms', icon: UserCog, short: 'ATDL', desc: 'Open a broker\'s ATDL strategy file as an order form, and get the FIX fields it sends.' },
-      { href: '/xml', label: 'XML Formatter', icon: Braces, short: 'XML', desc: 'Format, minify, and search XML schemas with developer shortcuts.' },
+      { href: '/xml', label: 'XML Formatter', icon: CodeXml, short: 'XML', desc: 'Format, check, fold and search XML, with extra checks for FIX dictionaries.' },
       { href: '/custom-dialect', label: 'Custom FIX Dictionary', icon: BookOpen, short: 'Dialect', desc: 'Load a counterparty\'s dialect (QuickFIX XML), and its own tags get names in every tool.' },
       { href: '/fixtags', label: 'FIX Dictionary', icon: BookOpen, short: 'Dict', desc: 'Interactive FIX tag and enums specs dictionary explorer.' },
       { href: '/coderunner', label: 'Code Sandbox', icon: Terminal, short: 'Code', desc: 'Run FIX parser templates in C++, Python and Java on a code execution service.' },

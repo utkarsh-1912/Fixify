@@ -517,7 +517,20 @@ select.fx-input { min-height: 2.125rem; }
 
 /* A list of messages: narrow places leave out the columns the details pane shows anyway. */
 .fx-messages { container-type: inline-size; }
-@container (max-width: 40rem) { .fx-messages .fx-wide { display: none; } .fx-messages .fx-message-name { white-space: normal; } }
+/* Set widths, so the list is never wider than its card; it drops columns instead. */
+.fx-message-table { table-layout: fixed; }
+.fx-message-table .fx-col-no { width: 4rem; }
+.fx-message-table.fx-with-mark .fx-col-no { width: 5.25rem; }
+.fx-message-table .fx-col-time { width: 7rem; }
+.fx-message-table .fx-col-name { width: 26%; }
+.fx-message-table .fx-col-from { width: 21%; }
+.fx-message-table .fx-col-id { width: 17%; }
+.fx-message-table .fx-col-act { width: 3.5rem; }
+.fx-message-name { display: flex; min-width: 0; align-items: center; }
+.fx-message-name > .fx-status { flex: none; }
+@container (max-width: 60rem) { .fx-messages .fx-col-raw { display: none; } .fx-message-table .fx-col-name { width: auto; } }
+@container (max-width: 48rem) { .fx-messages .fx-col-from { display: none; } .fx-message-table .fx-col-id { width: 27%; } }
+@container (max-width: 40rem) { .fx-messages .fx-col-act { display: none; } .fx-message-name { flex-wrap: wrap; } .fx-message-name > .truncate { white-space: normal; } .fx-message-table .fx-col-no { width: 3.25rem; } .fx-message-table .fx-col-time { width: 6.25rem; } }
 .fx-table tbody tr[aria-selected='true'] { background: var(--primary-faint); box-shadow: inset 2px 0 0 var(--primary); }
 .fx-status { display: inline-block; margin-left: 0.375rem; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 0.375rem; font-size: 0.75rem; line-height: 1.125rem; color: var(--text-muted); }
 .fx-status-part { background: var(--shade-5); color: var(--foreground); }

@@ -116,7 +116,7 @@ export default function DictionaryPage() {
                 <td className="font-semibold tabular-nums">{f.tag}</td>
                 <td><button type="button" className="cursor-pointer text-left font-medium hover:underline">{f.name}</button></td>
                 <td className="text-[var(--text-muted)]">{f.type || 'STRING'}</td>
-                <td className="text-[var(--text-muted)]">{(f.values || []).slice(0, 3).map((v) => `${v.enum} ${words(v.description)}`).join(', ')}{f.values?.length > 3 && `, and ${f.values.length - 3} more`}</td>
+                <td className="text-[var(--text-muted)]">{(f.values || []).slice(0, 3).map((v) => `${v.enum} ${words(v.description)}`).join(', ')}{f.values?.length > 3 && <>, <span title={f.values.slice(3, 40).map((v) => `${v.enum} ${words(v.description)}`).join('\n')} className="underline decoration-dotted">and {f.values.length - 3} more</span></>}</td>
                 <td className="text-right"><button type="button" title={copied === f.tag ? 'Copied' : 'Copy the tag number'} aria-label={`Copy tag ${f.tag}`} onClick={(e) => copy(e, f.tag)} className="fx-icon-btn">{copied === f.tag ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</button></td>
               </tr>
             ))}

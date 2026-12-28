@@ -45,7 +45,7 @@ function Item({ item, onOpen }) {
               <span className="text-bad">{value(f.tag, f.val1)}</span> → <span className="text-ok">{value(f.tag, f.val2)}</span>
             </span>
           ))}
-          {fields.length > 12 && <span className="text-[var(--text-muted)]">and {fields.length - 12} more</span>}
+          {fields.length > 12 && <span title={fields.slice(12).map((f) => `${tagNameIn(f.tag, version)} (${f.tag}): ${value(f.tag, f.val1)} → ${value(f.tag, f.val2)}`).join('\n')} className="font-sans text-[var(--text-muted)] underline decoration-dotted">and {fields.length - 12} more, click to see all</span>}
         </span>
       )}
     </button>

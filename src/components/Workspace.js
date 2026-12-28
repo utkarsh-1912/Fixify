@@ -145,7 +145,7 @@ export function EmptyState({ icon: Icon, title, children, onExample, start = fal
       {Icon && !busy && <span className="mb-1 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-raised)]"><Icon className="h-6 w-6 text-[var(--primary)]" aria-hidden="true" /></span>}
       <p className="text-lg font-semibold tracking-tight text-[var(--foreground)]">{title}</p>
       {children && <div className="max-w-md text-sm text-[var(--text-muted)]">{children}</div>}
-      {onExample && <button type="button" onClick={onExample} className="fx-btn-primary mt-2">See an example</button>}
+      {onExample && <button type="button" onClick={onExample} className="fx-btn-secondary mt-2">See an example</button>}
       </div>
     </div>
   );

@@ -12,12 +12,12 @@ const read = () => {
   }
 };
 
-/** Whether a section is folded away: [closed, toggle]. Remembered in this browser per page and title. */
-export default function useClosed(title, enabled) {
+/** Whether a section is folded away: [closed, toggle]. Remembered in this browser per page and title. A new `reveal` text opens it. */
+export default function useClosed(title, enabled, reveal = '') {
   const [closed, setClosed] = useState(false);
   useEffect(() => {
-    if (enabled) setClosed(Boolean(read()[`${window.location.pathname} ${title}`]));
-  }, [title, enabled]);
+    if (enabled) setClosed(!reveal && Boolean(read()[`${window.location.pathname} ${title}`]));
+  }, [title, enabled, reveal]);
   const toggle = () => {
     const { [`${window.location.pathname} ${title}`]: _, ...rest } = read();
     localStorage.setItem(KEY, JSON.stringify(closed ? rest : { ...rest, [`${window.location.pathname} ${title}`]: true }));
