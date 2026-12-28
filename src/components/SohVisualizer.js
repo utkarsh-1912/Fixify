@@ -36,7 +36,7 @@ export default function SohVisualizer({ content, delimiter }) {
 
   return (
     <div className="relative group w-full">
-      <div className="flex flex-wrap gap-y-1.5 gap-x-1.5 items-center font-mono text-xs break-all select-all leading-relaxed pr-8">
+      <div className="flex flex-wrap gap-y-1 gap-x-1 items-center font-mono text-xs break-all select-all leading-relaxed pr-8">
         {parts.map((part, index) => {
           const isLast = index === parts.length - 1;
           if (!part && isLast) return null; // Drop empty final segment if line ends with delimiter
@@ -60,7 +60,7 @@ export default function SohVisualizer({ content, delimiter }) {
                   color: isMsgType ? 'var(--primary)' : 'var(--foreground)'
                 }}
               >
-                <span className="font-extrabold text-xs mr-1 opacity-75" style={{ color: 'var(--primary)' }}>{tag}=</span>
+                <span className="font-extrabold text-xs opacity-75" style={{ color: 'var(--primary)' }}>{tag}=</span>
                 <span className="break-all">{val}</span>
               </span>
             );
@@ -70,7 +70,7 @@ export default function SohVisualizer({ content, delimiter }) {
             <React.Fragment key={index}>
               {part && partEl}
               {!isLast && (
-                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-xs font-mono font-bold bg-[var(--card-hover)] border border-[var(--border)] text-[var(--text-muted)] select-none shadow-sm h-4">
+                <span className="select-none text-[0.5625rem] text-[var(--text-muted)] opacity-70">
                   SOH
                 </span>
               )}
@@ -79,8 +79,10 @@ export default function SohVisualizer({ content, delimiter }) {
         })}
       </div>
       <button
+        type="button"
+        aria-label="Copy raw message"
         onClick={handleCopy}
-        className="absolute right-1 top-1 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] shadow-sm flex items-center justify-center"
+        className="absolute right-1 top-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--foreground)] shadow-sm flex items-center justify-center"
         title="Copy raw message"
       >
         {copied ? (

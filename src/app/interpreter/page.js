@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, BookText, Bot, Brain, CheckCircle2, ChevronRight, CircleAlert, Globe2, ListChecks, ScanLine, Send, Sparkles, SquarePen, Undo2, User, X } from 'lucide-react';
+import { AlertCircle, BookText, Bot, Brain, Check, CheckCircle2, ChevronRight, CircleAlert, Copy, Globe2, ListChecks, ScanLine, Send, Sparkles, SquarePen, Undo2, User, X } from 'lucide-react';
 import Chips from '@/components/Chips';
 import Dialog from '@/components/Dialog';
 import Loader from '@/components/Loader';
@@ -10,6 +10,7 @@ import TagDetailsModal from '@/components/TagDetailsModal';
 import Workspace, { PaneSection } from '@/components/Workspace';
 import { answerFromLog, mayBeAboutLog } from '@/lib/aura/logAnswers';
 import { SUBJECTS, suggestQuestions } from '@/lib/aura/suggestions';
+import { copyText } from '@/lib/copyText';
 import { getCustomDialect } from '@/lib/dialect';
 import { validateFIXMessage } from '@/lib/fixParser';
 import { loadSharedLog } from '@/lib/sharedLog';
@@ -48,14 +49,30 @@ async function ask(query, customDialect, history) {
   return res.json();
 }
 
-function Verdict({ validation }) {
+/** The answer as plain text for a ticket or a chat, with the fields below it. */
+const asText = ({ text, table }) => [
+  text.replace(/^```.*\r?\n?/gm, '').replace(/\*\*|__|`|^#{1,3} /gm, '').replace(/\*(Response resolved by AURA\.)\*/, '').trim(),
+  ...(table?.length ? ['', ...table.map(([tag, value, name, meaning]) => `${tag} ${name} = ${value}${meaning && meaning !== value ? ` (${meaning})` : ''}`)] : []),
+].join('\n');
+
+function CopyAnswer({ message, className = '' }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => { if (await copyText(asText(message))) { setCopied(true); setTimeout(() => setCopied(false), 2000); } };
+  return <button type="button" title={copied ? 'Copied' : 'Copy the answer'} aria-label="Copy the answer" onClick={copy} className={`fx-icon-btn ${className}`}>{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</button>;
+}
+
+function Verdict({ validation, action }) {
+  const ok = validation.errors.length === 0;
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 text-sm">
-      {validation.errors.length === 0 ? <p className="flex items-center gap-2 text-ok"><CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" /> The checksum, length and header are right.</p> : <>
-        <p className="font-semibold text-bad">Problems in this message</p>
-        <ul className="mt-1 space-y-1">{validation.errors.map((e, i) => <li key={i} className="flex items-start gap-2"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-bad" aria-hidden="true" /><span className="min-w-0 break-words">{e}</span></li>)}</ul>
-      </>}
-    </div>
+    <section aria-label="Integrity check" className="rounded-xl border border-[var(--border)] bg-[var(--card)] py-1.5 pl-2.5 pr-1.5 text-sm">
+      <div className="flex items-center gap-2">
+        <h3 className="font-semibold">Integrity check</h3>
+        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${ok ? 'border-[var(--border)] text-ok' : 'border-bad/30 bg-bad/10 text-bad'}`}>{ok ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> : <AlertCircle className="h-3 w-3" aria-hidden="true" />}{ok ? 'Passed' : 'Failed'}</span>
+        <span className="ml-auto">{action}</span>
+      </div>
+      {ok ? <p className="pb-1 text-[var(--text-muted)]">The checksum, length and header are right.</p>
+        : <ul className="list-disc space-y-0.5 pb-1 pl-5 pr-1">{validation.errors.map((e, i) => <li key={i} className="break-words">{e}</li>)}</ul>}
+    </section>
   );
 }
 
@@ -147,7 +164,7 @@ export default function InterpreterPage() {
     <Workspace
       id="interpreter" icon={Brain} title="FIXi Interpreter" description="Ask about FIX in your own words, or about the log you have loaded." flush
       actions={<>
-        <button type="button" title="Who answers" onClick={() => setAbout(gemini ? 'gemini' : 'aura')} className="fx-btn-secondary !inline-flex">{gemini ? 'Gemini' : 'AURA'}</button>
+        <button type="button" title={`Answers come from ${gemini ? 'Gemini' : 'AURA'}. Click to read more.`} onClick={() => setAbout(gemini ? 'gemini' : 'aura')} className="fx-btn-secondary !inline-flex"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ok" />{gemini ? 'Gemini' : 'AURA'}</button>
         {cleared && <button type="button" title="Bring the chat back" aria-label="Bring the chat back" onClick={() => { setMessages(cleared); setCleared(null); }} className="fx-icon-btn"><Undo2 aria-hidden="true" /></button>}
         <button type="button" title="New chat" aria-label="New chat" onClick={clear} disabled={messages.length < 2} className="fx-icon-btn"><SquarePen aria-hidden="true" /></button>
       </>}
@@ -179,8 +196,13 @@ export default function InterpreterPage() {
                 <div key={i} className={`flex items-start gap-2.5 ${mine ? 'flex-row-reverse' : ''}`}>
                   {face(mine ? User : Bot, mine)}
                   <div className={`min-w-0 max-w-[85%] space-y-3 rounded-2xl border px-3 py-2 text-sm leading-relaxed ${mine ? 'rounded-tr-md border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'rounded-tl-md border-[var(--border)] bg-[var(--background)]'}`}>
-                    {mine ? (looksLikeFix(m.text) ? <SohVisualizer content={m.text} /> : <p className="whitespace-pre-wrap break-words">{m.text}</p>) : <div className="space-y-1 break-words"><Answer text={m.text} onAbout={setAbout} /></div>}
-                    {m.validation && <Verdict validation={m.validation} />}
+                    {mine ? (looksLikeFix(m.text) ? <SohVisualizer content={m.text} /> : <p className="whitespace-pre-wrap break-words">{m.text}</p>) : <>
+                      {m.validation && <Verdict validation={m.validation} action={<CopyAnswer message={m} />} />}
+                      <div className="space-y-1 break-words">
+                        {!m.validation && i > 0 && <CopyAnswer message={m} className="float-right -mr-1.5 -mt-1 ml-1" />}
+                        <Answer text={m.validation ? m.text.replace(/^- \*\*Integrity Check\*\*.*\n?/m, '') : m.text} onAbout={setAbout} />
+                      </div>
+                    </>}
                     {m.table && <Fields table={m.table} onTag={(id, version) => setTag({ id, version: version || 'FIX.4.4' })} />}
                     {!mine && !loading && i === messages.length - 1 && m.related?.length > 0 && <div role="group" aria-label="Ask next" className="flex flex-wrap gap-2">{m.related.slice(0, 3).map((q) => <button key={q} type="button" onClick={() => send(q)} className="cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-left text-sm hover:bg-[var(--card-hover)]">{q}</button>)}</div>}
                   </div>

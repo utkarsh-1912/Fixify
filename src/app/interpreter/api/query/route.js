@@ -944,7 +944,7 @@ export async function POST(req) {
             const msgType = parsed.tags['35'] || 'Unknown';
             const msgTypeName = parsed.msgTypeName || 'Unknown';
             const validationStatus = parsed.isValid ? 'Passed' : 'Failed';
-            const validationDetails = parsed.isValid ? 'Checksum and BodyLength are correct.' : parsed.errors.join('; ');
+            const validationDetails = parsed.isValid ? 'Checksum and BodyLength are correct.' : parsed.errors.map((e) => e.replace(/\.$/, '')).join('; ');
             
             const routingAnalysis = analyzeSessionRouting(parsed);
             const responsePayload = generateResponsePayload(parsed);

@@ -35,18 +35,27 @@ test('code: each language keeps its own input, and clearing can be undone', asyn
   await expect(page.getByRole('textbox', { name: 'Input' })).toHaveValue('35=D');
 });
 
-test('FIXi: a new chat can be undone, and a message is read field by field', async ({ page }) => {
+test('FIXi: a new chat can be undone, and a message is read field by field', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/interpreter');
   await page.getByRole('button', { name: /Read a message/ }).click();
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByText('Problems in this message')).toBeVisible();
+  const verdict = page.getByRole('region', { name: 'Integrity check' });
+  await expect(verdict).toContainText('Failed');
+  await expect(verdict.getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByText(/Checksum mismatch/)).toHaveCount(1); // said once
+  await verdict.getByRole('button', { name: 'Copy the answer' }).click();
+  await expect(verdict.getByTitle('Copied')).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain('49 SenderCompID = CLIENT');
+  expect(copied).not.toContain('`');
   await page.getByRole('button', { name: 'SenderCompID' }).first().click();
   await expect(page.getByRole('dialog')).toContainText('49');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'New chat' }).click();
-  await expect(page.getByText('Problems in this message')).toHaveCount(0);
+  await expect(verdict).toHaveCount(0);
   await page.getByRole('button', { name: 'Bring the chat back' }).click();
-  await expect(page.getByText('Problems in this message')).toBeVisible();
+  await expect(verdict).toBeVisible();
 });
 
 test('Code: the task is shown as text, and the code can be edited while the editor cannot load', async ({ page }) => {
