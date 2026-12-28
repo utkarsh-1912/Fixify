@@ -6,8 +6,8 @@ import Panel from '@/components/Panel';
 import Stats from '@/components/Stats';
 import Workspace, { EmptyState, PaneSection } from '@/components/Workspace';
 import {
-  EXCHANGE_KNOWLEDGEBASE, MARKETS, REGIONS, TIMEZONE_OPTIONS, formatCountdown, formatHourDecimal, getMarketHolidays, getMarketStatus,
-  getTimezoneOffset, getUTCDecimalHours, localToUTC,
+  EXCHANGE_KNOWLEDGEBASE, MARKETS, REGIONS, TIMEZONE_OPTIONS, formatCountdown, formatHourDecimal, getMarketStatus,
+  getTimezoneOffset, getUTCDecimalHours, localToUTC, upcomingHolidays,
 } from '@/lib/marketHours';
 import Globe from './Globe';
 
@@ -128,11 +128,7 @@ function Facts({ items }) {
 
 function MarketDetails({ m, time, onPin }) {
   const kb = EXCHANGE_KNOWLEDGEBASE[m.id];
-  const holidays = getMarketHolidays(m.id);
-  const [month, date] = time.toLocaleDateString('en-CA', { timeZone: m.timezone }).split('-').slice(1);
-  const dates = Object.keys(holidays).sort();
-  const today = `${month}-${date}`;
-  const coming = [...dates.filter((d) => d >= today), ...dates.filter((d) => d < today)].slice(0, 4);
+  const coming = upcomingHolidays(m, time);
   return (
     <>
       <section aria-label="Now" className="space-y-3">
@@ -158,7 +154,9 @@ function MarketDetails({ m, time, onPin }) {
         </PaneSection>
       )}
       <PaneSection collapsible title="Next holidays">
-        <Facts items={coming.map((d) => [`${Number(d.slice(3))} ${MONTHS[Number(d.slice(0, 2)) - 1]}`, holidays[d]])} />
+        {coming.length > 0
+          ? <Facts items={coming.map((h) => [`${Number(h.date.slice(8))} ${MONTHS[Number(h.date.slice(5, 7)) - 1]} ${h.date.slice(0, 4)}`, h.name])} />
+          : <p className="text-xs text-[var(--text-muted)]">No further dates listed yet.</p>}
       </PaneSection>
     </>
   );

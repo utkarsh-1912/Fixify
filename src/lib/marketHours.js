@@ -1,4 +1,5 @@
 // Exchanges, their sessions and holidays, and what is open at a given moment.
+import { HOLIDAYS_2027 } from './holidays2027';
 
 export const REGIONS = ["All", "Americas", "Europe", "Asia-Pacific", "South Asia", "Middle East", "Africa"];
 
@@ -140,7 +141,7 @@ export const MARKETS = [
   
   // Middle East
   { id:"tadawul", name:"Tadawul", fullName:"Saudi Stock Exchange", region:"Middle East", code:"SA", lat:24.71, lng:46.67, timezone:"Asia/Riyadh", tier:"minor", weekendDays:[5,6], tradingDays:"Sun - Thu", sessions:{regular:{start:10,end:15}} },
-  { id:"dfm", name:"DFM", fullName:"Dubai Financial Market", region:"Middle East", code:"AE", lat:25.20, lng:55.27, timezone:"Asia/Dubai", tier:"minor", weekendDays:[5,6], tradingDays:"Sun - Thu", sessions:{regular:{start:10,end:14}} },
+  { id:"dfm", name:"DFM", fullName:"Dubai Financial Market", region:"Middle East", code:"AE", lat:25.20, lng:55.27, timezone:"Asia/Dubai", tier:"minor", weekendDays:[0,6], tradingDays:"Mon - Fri", sessions:{regular:{start:10,end:14}} },
   
   // Africa
   { id:"jse", name:"JSE", fullName:"Johannesburg Stock Exchange", region:"Africa", code:"ZA", lat:-26.20, lng:28.04, timezone:"Africa/Johannesburg", tier:"minor", weekendDays:[0,6], tradingDays:"Mon - Fri", sessions:{regular:{start:9,end:17}} },
@@ -226,8 +227,21 @@ export function isPointInDaylight(lat, lng, sunLat, sunLng) {
   return (Math.sin(latR) * Math.sin(sLatR) + Math.cos(latR) * Math.cos(sLatR) * Math.cos(lngR - sLngR)) > 0;
 }
 
-export function getMarketHolidays(marketId) {
-  return EXCHANGE_HOLIDAYS[marketId] || DEFAULT_HOLIDAYS;
+/** Holidays of one year as { 'MM-DD': name }. Years without a list have none, rather than another year's dates. */
+export function getMarketHolidays(marketId, year) {
+  if (year === 2027) return HOLIDAYS_2027[marketId] || {};
+  return year <= 2026 ? EXCHANGE_HOLIDAYS[marketId] || DEFAULT_HOLIDAYS : {};
+}
+
+/** The next closed weekdays from `date` on, today included: [{ date: 'YYYY-MM-DD', name }]. */
+export function upcomingHolidays(market, date, count = 4) {
+  const today = date.toLocaleDateString('en-CA', { timeZone: market.timezone });
+  const year = Number(today.slice(0, 4));
+  return [year, year + 1]
+    .flatMap((y) => Object.entries(getMarketHolidays(market.id, y)).map(([day, name]) => ({ date: `${y}-${day}`, name })))
+    .filter((h) => h.date >= today && !(market.weekendDays || [0, 6]).includes(new Date(`${h.date}T00:00:00Z`).getUTCDay()))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, count);
 }
 
 export function getMarketStatus(market, currentDate = new Date()) {
@@ -239,7 +253,7 @@ export function getMarketStatus(market, currentDate = new Date()) {
   const localDayOfWeek = localDateObj.getDay();
   const mmdd = String(localDateObj.getMonth() + 1).padStart(2, "0") + "-" + String(localDateObj.getDate()).padStart(2, "0");
 
-  const holidays = getMarketHolidays(market.id);
+  const holidays = getMarketHolidays(market.id, localDateObj.getFullYear());
   const isDst = isDSTActive(market.timezone);
   const isWeekend = (market.weekendDays || [0, 6]).includes(localDayOfWeek);
   const isHoliday = !!holidays[mmdd];
