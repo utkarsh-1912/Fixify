@@ -1,22 +1,32 @@
 import { getTagValue, getValueMeaning } from './fixParser';
 import { cell } from './sessionBook';
 
-// What identifies a message: its order, or else the first of these it carries. [tag, what it is, the field]
+// What identifies a message: its order, or else the first of these it carries. [tag, what the list calls it, the field]
 const REFERENCES = [
-  ['11', '', 'ClOrdID'], ['37', 'Broker', 'OrderID'], ['41', 'Original', 'OrigClOrdID'], ['23', 'IOI', 'IOIID'], ['26', 'IOI', 'IOIRefID'],
-  ['117', 'Quote', 'QuoteID'], ['131', 'Quote request', 'QuoteReqID'], ['70', 'Allocation', 'AllocID'], ['571', 'Trade', 'TradeReportID'], ['568', 'Trade request', 'TradeRequestID'],
-  ['262', 'Market data', 'MDReqID'], ['320', 'Security', 'SecurityReqID'], ['324', 'Status', 'SecurityStatusReqID'], ['335', 'Session', 'TradSesReqID'], ['710', 'Positions', 'PosReqID'], ['721', 'Position', 'PosMaintRptID'],
-  ['66', 'List', 'ListID'], ['17', 'Execution', 'ExecID'], ['2', 'Advert', 'AdvId'], ['375', 'Contra', 'ContraBroker'], ['337', 'Contra', 'ContraTrader'],
-  ['379', 'Refers to', 'BusinessRejectRefID'], ['45', 'Refers to no.', 'RefSeqNum'], ['112', 'Test', 'TestReqID'],
+  ['11', 'Order ID', 'ClOrdID'], ['37', 'Order ID', 'OrderID'], ['41', 'Order ID', 'OrigClOrdID'], ['23', 'IOI ID', 'IOIID'], ['26', 'IOI ID', 'IOIRefID'],
+  ['117', 'Quote ID', 'QuoteID'], ['131', 'Quote request ID', 'QuoteReqID'], ['70', 'Allocation ID', 'AllocID'], ['571', 'Trade report ID', 'TradeReportID'], ['568', 'Trade request ID', 'TradeRequestID'],
+  ['262', 'Market data ID', 'MDReqID'], ['320', 'Security request ID', 'SecurityReqID'], ['324', 'Status request ID', 'SecurityStatusReqID'], ['335', 'Session request ID', 'TradSesReqID'], ['710', 'Position ID', 'PosReqID'], ['721', 'Position ID', 'PosMaintRptID'],
+  ['66', 'List ID', 'ListID'], ['17', 'Execution ID', 'ExecID'], ['2', 'Advert ID', 'AdvId'], ['375', 'Contra ID', 'ContraBroker'], ['337', 'Contra ID', 'ContraTrader'],
+  ['379', 'Reference ID', 'BusinessRejectRefID'], ['45', 'Reference no.', 'RefSeqNum'], ['112', 'Test ID', 'TestReqID'],
 ];
 
-/** { id, kind, field } of a message; `kind` is empty for its own order ID. */
+/** { id, kind, field } of a message; `kind` is what the column is called for it. */
 export function referenceOf(tag) {
   for (const [number, kind, name] of REFERENCES) {
     const id = tag(number);
     if (id) return { id, kind, field: `${name} (${number})` };
   }
   return { id: '', kind: '', field: '' };
+}
+
+/** What to call the ID column for these lines: "Order ID", or every kind there is, the most frequent first. */
+export function referenceTitle(lines, delimiter) {
+  const counts = new Map();
+  for (const line of lines) {
+    const { kind } = referenceOf((n) => getTagValue(line.content, n, delimiter) || '');
+    if (kind) counts.set(kind, (counts.get(kind) || 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([kind]) => kind).join(' / ') || 'ID';
 }
 
 /** The columns a message list shows, for one line. */

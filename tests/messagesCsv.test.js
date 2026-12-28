@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { messageColumns, messagesCsv } from '@/lib/messagesCsv';
+import { messageColumns, messagesCsv, referenceTitle } from '@/lib/messagesCsv';
 
 const line = (content, isValid = true) => ({ content, validation: { isValid } });
 
@@ -17,12 +17,16 @@ describe('messagesCsv', () => {
   });
   it('shows another identifier when a message has no order', () => {
     const of = (body) => messageColumns(line(`8=FIX.4.4|${body}|10=000|`), '|').reference;
-    expect(of('35=6|23=IOI-7|28=N')).toEqual({ id: 'IOI-7', kind: 'IOI', field: 'IOIID (23)' });
-    expect(of('35=S|131=RQ1|117=Q9')).toMatchObject({ id: 'Q9', kind: 'Quote' });
-    expect(of('35=P|70=AL1')).toMatchObject({ id: 'AL1', kind: 'Allocation' });
-    expect(of('35=8|37=B1|11=C1|375=CTR')).toEqual({ id: 'C1', kind: '', field: 'ClOrdID (11)' });
-    expect(of('35=8|375=CTR')).toMatchObject({ id: 'CTR', kind: 'Contra' });
+    expect(of('35=6|23=IOI-7|28=N')).toEqual({ id: 'IOI-7', kind: 'IOI ID', field: 'IOIID (23)' });
+    expect(of('35=S|131=RQ1|117=Q9')).toMatchObject({ id: 'Q9', kind: 'Quote ID' });
+    expect(of('35=P|70=AL1')).toMatchObject({ id: 'AL1', kind: 'Allocation ID' });
+    expect(of('35=8|37=B1|11=C1|375=CTR')).toEqual({ id: 'C1', kind: 'Order ID', field: 'ClOrdID (11)' });
+    expect(of('35=8|375=CTR')).toMatchObject({ id: 'CTR', kind: 'Contra ID' });
     expect(of('35=0')).toMatchObject({ id: '' });
+    const title = (...bodies) => referenceTitle(bodies.map((b) => line(`8=FIX.4.4|${b}|10=000|`)), '|');
+    expect(title('35=J|70=A1', '35=0')).toBe('Allocation ID');
+    expect(title('35=6|23=I', '35=D|11=C', '35=8|37=B')).toBe('Order ID / IOI ID');
+    expect(title('35=0')).toBe('ID');
   });
   it('names the file when there are several, and never starts a cell with a formula', () => {
     const rows = messagesCsv([line('=HYPERLINK("x")')], '|', () => 'a.log').split('\r\n');

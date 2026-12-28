@@ -4,7 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, Copy } from 'lucide-react';
 import Pager from '@/components/Pager';
 import { copyText } from '@/lib/copyText';
-import { messageColumns } from '@/lib/messagesCsv';
+import { messageColumns, referenceTitle } from '@/lib/messagesCsv';
 
 const SIZES = [50, 100, 250, 500, 1000];
 const STATUS = { 1: 'fx-status-part', 2: 'fx-status-done', 8: 'fx-status-bad' }; // OrdStatus (39): partly filled, filled, rejected
@@ -41,6 +41,7 @@ export default function MessageList({ lines, query, matches, delimiter, view, pa
   const onPage = Math.min(pageSize, shown.length - start);
   const rows = shown.slice(start, start + Math.min(drawn, onPage));
   const hasMore = rows.length < onPage;
+  const idTitle = useMemo(() => (view === 'table' ? referenceTitle(shown.slice(start, start + pageSize), delimiter) : ''), [view, shown, start, pageSize, delimiter]);
   useEffect(() => {
     if (!hasMore) return undefined;
     const observer = new IntersectionObserver(([e]) => e.isIntersecting && setDrawn((n) => n + CHUNK), { rootMargin: '600px' });
@@ -78,10 +79,11 @@ export default function MessageList({ lines, query, matches, delimiter, view, pa
 
   return (
     <div ref={top} className="fx-messages flex flex-1 flex-col">
+      <div className={`flex flex-1 flex-col ${view === 'table' ? 'fx-message-rows' : ''}`}>
       <table className={`fx-table ${view === 'table' ? `fx-message-table ${mark ? 'fx-with-mark' : ''}` : ''}`}>
         {view === 'table' && (
           <thead className="sticky top-0 z-[1]">
-            <tr><th className="fx-col-no text-right">No.</th><th className="fx-col-time">Time</th><th className="fx-col-name">Message</th><th className="fx-col-from">From, to</th><th className="fx-col-id" title="The order, or else the indication, quote, allocation or other ID of the message">ID</th><th className="fx-col-raw">Raw message</th><th className="fx-col-act"><span className="sr-only">Actions</span></th></tr>
+            <tr><th className="fx-col-no text-right">No.</th><th className="fx-col-time">Time</th><th className="fx-col-name">Message</th><th className="fx-col-from">From, to</th><th className="fx-col-id truncate" title={idTitle}>{idTitle}</th><th className="fx-col-raw">Raw message</th><th className="fx-col-act"><span className="sr-only">Actions</span></th></tr>
           </thead>
         )}
         <tbody>
@@ -97,7 +99,7 @@ export default function MessageList({ lines, query, matches, delimiter, view, pa
                   {status && <span className={`fx-status ${STATUS[status] || ''}`}>{statusName}</span>}
                 </span></td>
                 <td className="fx-col-from truncate" title={[from, to].filter(Boolean).join(' → ')}>{[from, to].filter(Boolean).join(' → ')}</td>
-                <td className="truncate" title={reference.id && `${reference.field}: ${reference.id}`}>{reference.kind && <span className="mr-1 text-xs text-[var(--text-muted)]">{reference.kind}</span>}{reference.id}</td>
+                <td className="fx-col-id truncate" title={reference.id && `${reference.field}: ${reference.id}`}>{reference.id}</td>
                 <td className="fx-col-raw truncate font-mono text-xs">{line.content}</td>
                 {actions(line)}
               </tr>
@@ -105,10 +107,11 @@ export default function MessageList({ lines, query, matches, delimiter, view, pa
           })}
         </tbody>
       </table>
-      {hasMore && <p ref={more} className="py-3 text-center text-xs text-[var(--text-muted)]">Loading more…</p>}
-      <div className="sticky -bottom-px mt-auto z-[2] border-t border-[var(--border)] bg-[var(--card)] px-3 pb-2 pt-1.5">
+      {hasMore && <p ref={more} className="sticky left-0 w-[100cqw] py-3 text-center text-xs text-[var(--text-muted)]">Loading more…</p>}
+      <div className="sticky -bottom-px left-0 z-[2] mt-auto w-[100cqw] border-t border-[var(--border)] bg-[var(--card)] px-3 pb-2 pt-1.5">
         <Pager page={current} pageCount={pageCount} total={shown.length} noun="messages" pageSize={pageSize} sizes={SIZES} allowAll={false} onPageSize={onPageSize}
           onPage={(n) => { go(n); top.current.scrollIntoView({ block: 'start' }); }} />
+      </div>
       </div>
     </div>
   );

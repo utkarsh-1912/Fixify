@@ -157,7 +157,7 @@ test('message types filter the list, the export follows the filter, and the butt
   expect(await list.locator('table').evaluate((t) => t.scrollWidth - t.closest('section').clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('the list never outgrows its card, and messages without an order show their own ID', async ({ page }) => {
+test('the list slides sideways under fixed page controls, fits small screens, and messages without an order show their own ID', async ({ page }) => {
   const long = (i) => `11=ORDER-WITH-A-LONG-NAME-${i}|37=B${i}|39=5|150=5`;
   const log = [...Array.from({ length: 60 }, (_, i) => fix('8', i + 1, `${i % 10}.000`, 'LOCAL_IN_UAT_GATEWAY', 'LOCAL_OUT_UAT_GATEWAY', long(i))), fix('6', 61, '0.500', 'A', 'B', '23=IOI-77|28=N|55=AAPL')].join('\n');
   await page.goto('/');
@@ -166,8 +166,23 @@ test('the list never outgrows its card, and messages without an order show their
   const list = page.getByRole('region', { name: 'Messages' });
   const ioi = list.locator('tbody tr').filter({ hasText: 'IOI-77' });
   await expect(ioi.getByTitle('IOIID (23): IOI-77')).toBeVisible();
+  await expect(ioi.getByRole('cell', { name: 'IOI-77', exact: true })).toBeVisible();
+  await expect(list.getByRole('columnheader', { name: 'Order ID / IOI ID' })).toBeVisible();
   await ioi.click(); // the details take part of the width
-  for (const width of [1600, 1280, 1100, 800, 390]) {
+  const scroller = list.locator('.ws-scroll');
+  const pager = list.getByLabel('Per page').locator('xpath=ancestor::div[contains(@class,"sticky")]');
+  for (const width of [1600, 1280, 1100]) {
+    await page.setViewportSize({ width, height: 760 });
+    expect(await scroller.evaluate((el) => { el.scrollLeft = 1e6; return el.scrollLeft; }), `slides at ${width}`).toBeGreaterThan(100);
+    await expect(list.getByRole('columnheader', { name: 'Raw message' })).toBeInViewport();
+    const [card, bar] = [await scroller.boundingBox(), await pager.boundingBox()];
+    expect(Math.abs(bar.x - card.x), `controls at ${width}`).toBeLessThanOrEqual(2);
+    expect(Math.abs(bar.width - card.width), `controls at ${width}`).toBeLessThanOrEqual(20); // the scrollbar
+  }
+  await list.getByRole('button', { name: 'Raw', exact: true }).or(list.getByRole('button', { name: /raw/i })).first().click();
+  expect(await scroller.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0); // raw lines wrap
+  await list.getByRole('button', { name: /table/i }).first().click();
+  for (const width of [800, 390]) {
     await page.setViewportSize({ width, height: 760 });
     expect(await list.locator('.ws-scroll').evaluate((el) => el.scrollWidth - el.clientWidth), `at ${width}`).toBeLessThanOrEqual(0);
   }
