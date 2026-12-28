@@ -516,12 +516,12 @@ select.fx-input { min-height: 2.125rem; }
 }
 
 /* A list of messages: narrow places leave out the columns the details pane shows anyway. */
-.fx-messages { container-type: inline-size; }
+.fx-message-scroll { container-type: inline-size; }
 .fx-message-name { display: flex; min-width: 0; align-items: center; }
 .fx-message-name > .fx-status { flex: none; }
 /* With a mouse-sized screen every column has the width it needs, and the list slides sideways when they do not all fit. */
 @media (min-width: 1024px) {
-  .fx-message-rows { width: max-content; min-width: 100%; }
+  .fx-message-rows { width: max-content; min-width: 100%; } /* all files share it, so what is pinned to the left stays pinned */
   .fx-message-table .fx-col-id { max-width: 20rem; }
   .fx-message-table .fx-col-raw { max-width: 48rem; }
 }
