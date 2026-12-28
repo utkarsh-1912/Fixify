@@ -9,7 +9,7 @@ const NO_ID = new Set(['', '0', 'NONE', 'UNKNOWN']);
 const id = (value) => (value && !NO_ID.has(value.toUpperCase()) ? value : null);
 const num = (value) => (value !== undefined && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null);
 /** PARTIALLY_FILLED as people write it. */
-export const plain = (code) => { const words = String(code).replace(/_/g, ' ').toLowerCase(); return words.charAt(0).toUpperCase() + words.slice(1); };
+const plain = (code) => { const words = String(code).replace(/_/g, ' ').toLowerCase(); return words.charAt(0).toUpperCase() + words.slice(1); };
 const REQUEST_NAMES = { D: 'New order', G: 'Change request', F: 'Cancel request', AB: 'New multileg order', AC: 'Multileg change request' };
 const near = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
 
@@ -20,7 +20,7 @@ export function sentAt(message) {
 }
 
 /** The same message logged twice, for instance by both sides, is counted once. */
-export function withoutCopies(messages) {
+function withoutCopies(messages) {
   const seen = new Set();
   return messages.filter((m) => {
     const key = m.fields.map((f) => f.join('=')).join('\x01');
@@ -207,7 +207,7 @@ export function readLog(text) {
   return { total: messages.length, copies: messages.length - unique.length, otherLines, orders: buildOrders(unique), sessions: buildSessions(unique) };
 }
 
-export const cell = (value) => {
+const cell = (value) => {
   const text = String(value ?? '');
   return `"${(/^[=+@\t]|^-(?![\d.]+$)/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
 };
