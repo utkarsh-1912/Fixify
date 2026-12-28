@@ -25,7 +25,7 @@ import Tabs from '@/components/Tabs';
 import { SequenceFlow, useOrderFlow } from '@/components/logs/OrderFlow';
 import { freeName, mergeByTime } from '@/lib/orderFlow';
 import { useStoredState } from '@/lib/useStoredState';
-import { ArrowRight, FileCog, Plus } from 'lucide-react';
+import { ArrowRight, CodeXml, FileCog, Plus, Table2 } from 'lucide-react';
 import { Field } from '@/components/Option';
 import Link from 'next/link';
 import { TOOLS } from '@/lib/tools';
@@ -99,7 +99,7 @@ const START_HINTS = {
 };
 const START_TOOLS = TOOLS.filter((t) => START_HINTS[t.href]).map((t) => ({ ...t, hint: START_HINTS[t.href] }));
 
-const VIEWS = [{ id: 'table', label: 'Table' }, { id: 'raw', label: 'Raw' }];
+const VIEWS = [{ id: 'table', label: 'Table', icon: Table2 }, { id: 'raw', label: 'Raw', icon: CodeXml }];
 const LAYOUTS = [{ id: 'files', label: 'By file' }, { id: 'merged', label: 'Merged' }];
 
 let parseRuns = 0;
@@ -974,7 +974,7 @@ export default function LogsProcessorPage() {
             <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] px-3 py-2">
               <h2 className="mr-auto min-w-0 truncate text-sm font-semibold" title={files.length === 1 ? files[0].name : undefined}>{files.length === 1 ? files[0].name : 'Messages'}</h2>
               {files.length > 1 && <Tabs label="Arrange messages" options={LAYOUTS} value={layout} onChange={setLayout} />}
-              <Tabs label="Show messages as" options={VIEWS} value={listView} onChange={setListView} />
+              <Tabs label="Show messages as" options={VIEWS} value={listView} onChange={setListView} iconOnly />
               <SearchBox label="Filter messages" placeholder="Filter messages, e.g. 35=D and 44 > 150" value={searchTerm} onChange={setSearchTerm} className="order-last w-full sm:order-none sm:w-80" />
               {files.length === 1 && <button type="button" onClick={() => downloadFile(files[0])} className="fx-icon-btn" title="Download file" aria-label="Download file"><Download aria-hidden="true" /></button>}
             </div>
