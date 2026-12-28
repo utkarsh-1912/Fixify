@@ -726,6 +726,13 @@ body.theme-matrix .matrix-mono-text {
   .ws-side-body > section:has(> .fx-body > :is(.fx-drop, textarea)), .ws-side-body > section > .fx-body:has(> :is(.fx-drop, textarea)), .ws-side-body > section > .fx-body > .fx-drop { display: flex; flex-direction: column; }
   .ws-side-body > section > .fx-body:has(> :is(.fx-drop, textarea)), .ws-side-body > section > .fx-body > :is(.fx-drop, textarea), .ws-side-body .fx-drop > :first-child { flex: 1 0 auto; }
   .ws-tall .ws-left { align-self: stretch !important; }
+  /* The open sections of the left pane share its height, and scroll inside. */
+  .ws-shared .ws-left .ws-side-body { display: flex; flex-direction: column; }
+  .ws-shared .ws-left .ws-side-body > section { flex: none; }
+  .ws-shared .ws-left .ws-side-body > section:not(:has(> [hidden])) { display: flex; flex: 1 1 0%; flex-direction: column; min-height: 9rem; }
+  .ws-shared .ws-left .ws-side-body > section:first-child:not(:has(> [hidden])) { flex-grow: 1.8; }
+  .ws-shared .ws-left .ws-side-body > section > div:last-child:not([hidden]) { display: flex; flex: 1 1 0%; flex-direction: column; min-height: 0; }
+  .ws-shared .ws-left .ws-side-body > section > div:last-child > * { flex: 1 1 0%; height: auto; min-height: 0; resize: none; }
   .ws-tall .ws-left .ws-side-body { flex: 1 1 auto !important; }
   .ws-side.ws-hidden { display: none; }
   /* The last block takes the height that is left, so a short result does not leave a hole. */

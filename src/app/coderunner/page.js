@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { BookOpen, Check, Columns2, Copy, Cpu, CornerDownLeft, Eraser, Maximize2, Minimize2, Pencil, Play, RotateCcw, Rows2, Terminal, Undo2 } from 'lucide-react';
+import { BookOpen, Check, Columns2, Copy, Cpu, CornerDownLeft, Eraser, Fullscreen, Maximize2, Minimize2, Pencil, Play, RotateCcw, Rows2, Terminal, Undo2 } from 'lucide-react';
 import Dialog from '@/components/Dialog';
 import Loader from '@/components/Loader';
 import Markdown from '@/components/Markdown';
@@ -18,17 +18,28 @@ const blank = (lang) => ({ mode: 'skeleton', code: skeletons[lang], stdin: '', d
 const SLOTS = { parse: (text) => JSON.parse(text) || {}, format: JSON.stringify };
 const NUMBER = { parse: (text) => Math.min(85, Math.max(15, Number(text) || 60)) };
 
-/** The code editor follows the app: light on a light theme, dark on the others. */
+let monaco = null; // the editor library, once it has arrived
+
+/** The editor in the colours of the app's theme: its text colours, on the background of a card. Returns the name. */
+function matchTheme() {
+  const dark = /theme-(dark|midnight|matrix)/.test(document.body.className);
+  const card = getComputedStyle(document.body).getPropertyValue('--card').trim();
+  if (!monaco || !/^#[0-9a-f]{6}$/i.test(card)) return dark ? 'vs-dark' : 'light';
+  const name = `fixify-${dark ? 'dark' : 'light'}-${card.slice(1)}`;
+  monaco.editor.defineTheme(name, { base: dark ? 'vs-dark' : 'vs', inherit: true, rules: [], colors: { 'editor.background': card, 'editorGutter.background': card } });
+  return name;
+}
+
 function useEditorTheme() {
   const [theme, setTheme] = useState('light');
   useEffect(() => {
-    const read = () => setTheme(/theme-(dark|midnight|matrix)/.test(document.body.className) ? 'vs-dark' : 'light');
+    const read = () => setTheme(matchTheme());
     read();
     const observer = new MutationObserver(read);
     observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     return () => observer.disconnect();
   }, []);
-  return theme;
+  return [theme, (library) => { monaco = library; setTheme(matchTheme()); }];
 }
 
 /** A titled part of the editor area. */
@@ -56,7 +67,7 @@ export default function CodePage() {
   const [focus, setFocus] = useState(false);
   const [editTask, setEditTask] = useState(false);
   const [copied, setCopied] = useState(false);
-  const theme = useEditorTheme();
+  const [theme, onLibrary] = useEditorTheme();
   const area = useRef(null);
 
   const current = LANGUAGES[lang] ? lang : 'python';
@@ -95,9 +106,9 @@ export default function CodePage() {
   const copy = async () => { if (await copyText(result.text)) { setCopied(true); setTimeout(() => setCopied(false), 1500); } };
 
   // The editor comes from a public download site. Until it arrives, or if a network blocks it, a plain box holds the same code.
-  const editor = (size) => <Editor loading={<textarea {...PLAIN_TEXT} aria-label="Code" value={slot.code} onChange={(e) => edit({ code: e.target.value })} className="h-full w-full resize-none bg-transparent px-10 py-0 font-mono leading-snug outline-none" style={{ fontSize: size }} />} height="100%" language={current} value={slot.code} onChange={(code) => edit({ code: code || '' })} theme={theme} options={{ fontSize: size, minimap: { enabled: false }, lineNumbersMinChars: 3, automaticLayout: true, scrollBeyondLastLine: false, scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 } }} />;
+  const editor = (size) => <Editor loading={<textarea {...PLAIN_TEXT} aria-label="Code" value={slot.code} onChange={(e) => edit({ code: e.target.value })} className="h-full w-full resize-none bg-transparent px-10 py-0 font-mono leading-snug outline-none" style={{ fontSize: size }} />} height="100%" language={current} value={slot.code} onChange={(code) => edit({ code: code || '' })} theme={theme} beforeMount={onLibrary} options={{ fontSize: size, padding: { top: 4 }, renderLineHighlight: 'none', overviewRulerLanes: 0, overviewRulerBorder: false, hideCursorInOverviewRuler: true, minimap: { enabled: false }, lineNumbersMinChars: 3, automaticLayout: true, scrollBeyondLastLine: false, scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 } }} />;
   const taskText = (height) => <textarea {...PLAIN_TEXT} aria-label="Task" value={slot.description} onChange={(e) => edit({ description: e.target.value })} placeholder="What should the program do?" className={`fx-input block w-full resize-y !p-2.5 ${height}`} />;
-  const task = (height) => (editTask || !slot.description.trim() ? taskText(height) : <div className={`overflow-y-auto text-sm leading-relaxed text-[var(--text-muted)] ${height}`}><Markdown text={slot.description} /></div>);
+  const task = (height) => (editTask || !slot.description.trim() ? taskText(height) : <div className={`overflow-y-auto text-sm leading-relaxed [overflow-wrap:anywhere] text-[var(--text-muted)] ${height}`}><Markdown text={slot.description} /></div>);
   const input = (height) => <textarea {...PLAIN_TEXT} aria-label="Input" value={slot.stdin} onChange={(e) => edit({ stdin: e.target.value })} placeholder="What the program reads from standard input" className={`fx-input block w-full resize-y !p-2.5 font-mono ${height}`} />;
   const output = running ? <div role="status" className="flex items-center gap-2 text-[var(--text-muted)]"><Loader className="h-5 w-5" /> Running…</div>
     : result ? result.text : <span className="font-sans text-[var(--text-muted)]">Press Run to see what the program prints.</span>;
@@ -105,17 +116,17 @@ export default function CodePage() {
 
   return (
     <Workspace
-      id="code" icon={Terminal} title="Code Sandbox" description="Write and run a small FIX program in Python, C++ or Java." className={focus ? 'ws-focus' : ''} flush
+      id="code" icon={Terminal} title="Code Sandbox" description="Write and run a small FIX program in Python, C++ or Java." className={`ws-tall ws-shared ${focus ? 'ws-focus' : ''}`} flush
       actions={<>
         <select aria-label="Language" value={current} onChange={(e) => { setLang(e.target.value); setResult(null); }} className="fx-input">{Object.entries(LANGUAGES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
-        <button type="button" title={focus ? 'Leave full screen' : 'Full screen'} aria-label={focus ? 'Leave full screen' : 'Full screen'} onClick={() => setFocus(!focus)} className="fx-icon-btn">{focus ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}</button>
+        <button type="button" title={focus ? 'Leave full screen' : 'Full screen'} aria-label={focus ? 'Leave full screen' : 'Full screen'} onClick={() => setFocus(!focus)} className="fx-icon-btn">{focus ? <Minimize2 aria-hidden="true" /> : <Fullscreen aria-hidden="true" />}</button>
         <button type="button" onClick={run} disabled={running || !slot.code.trim()} title="Run" className="fx-btn-primary"><Play className="h-4 w-4" aria-hidden="true" /><span>{running ? 'Running…' : 'Run'}</span></button>
       </>}
       left={<>
-        <PaneSection collapsible title="Task" actions={<span className="flex">{slot.description.trim() && <button type="button" title={editTask ? 'Done' : 'Edit the task'} aria-label={editTask ? 'Done editing the task' : 'Edit the task'} aria-pressed={editTask} onClick={() => setEditTask(!editTask)} className="fx-icon-btn">{editTask ? <Check aria-hidden="true" /> : <Pencil aria-hidden="true" />}</button>}{bigger('task', 'task')}</span>}>{task('h-40 lg:h-72')}</PaneSection>
+        <PaneSection collapsible title="Task" actions={<span className="flex">{slot.description.trim() && <button type="button" title={editTask ? 'Done' : 'Edit the task'} aria-label={editTask ? 'Done editing the task' : 'Edit the task'} aria-pressed={editTask} onClick={() => setEditTask(!editTask)} className="fx-icon-btn">{editTask ? <Check aria-hidden="true" /> : <Pencil aria-hidden="true" />}</button>}{bigger('task', 'task')}</span>}>{task('h-40')}</PaneSection>
         <PaneSection collapsible title="Input" actions={bigger('input', 'input')}>{input('h-28')}</PaneSection>
       </>}
-      leftTitle="Task and input" leftWidth={320}
+      leftTitle="Task and input" leftWidth={340}
     >
       <div ref={area} className={`flex min-h-0 flex-1 flex-col ${row ? 'lg:flex-row' : ''}`}>
         <Area icon={Terminal} title="Editor" actions={<>

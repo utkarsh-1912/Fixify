@@ -91,3 +91,18 @@ test('Whiteboard: undo and redo are off until there is something to undo', async
   await redo.click();
   await expect(redo).toBeDisabled();
 });
+
+test('Code: the left panel is as tall as the editor, and the task text does not run off sideways', async ({ page }) => {
+  await page.route('**/cdn.jsdelivr.net/**', (route) => route.abort());
+  await page.goto('/coderunner');
+  const box = (locator) => locator.boundingBox();
+  const pane = page.getByRole('complementary', { name: 'Task and input' });
+  const [left, main, input] = await Promise.all([box(pane), box(page.locator('.ws-main')), box(page.getByRole('textbox', { name: 'Input' }))]);
+  expect(Math.abs(left.y + left.height - main.y - main.height)).toBeLessThan(3);
+  expect(left.y + left.height - input.y - input.height).toBeLessThan(20);
+  const text = page.getByRole('heading', { name: 'Objective' }).locator('..');
+  expect(await text.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  // With the task folded away, the input takes its place.
+  await pane.getByRole('button', { name: 'Task', exact: true }).click();
+  expect((await box(page.getByRole('textbox', { name: 'Input' }))).height).toBeGreaterThan(input.height + 100);
+});
