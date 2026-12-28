@@ -61,7 +61,11 @@ test('FIXi: a new chat can be undone, and a message is read field by field', asy
 test('Code: the task is shown as text, and the code can be edited while the editor cannot load', async ({ page }) => {
   await page.route('**/cdn.jsdelivr.net/**', () => {}); // never answers, as on a strict network
   await page.goto('/coderunner');
-  await page.getByRole('textbox', { name: 'Code' }).fill('print(1)');
+  // While the page is still starting, a selection can be lost between selecting the old text and typing over it.
+  await expect(async () => {
+    await page.getByRole('textbox', { name: 'Code' }).fill('print(1)');
+    await expect(page.getByRole('textbox', { name: 'Code' })).toHaveValue('print(1)', { timeout: 1000 });
+  }).toPass();
   await expect(page.getByRole('heading', { name: 'Objective' })).toBeVisible();
   await expect(page.getByText('## Objective')).toHaveCount(0);
   await page.getByRole('button', { name: 'Edit the task' }).click();

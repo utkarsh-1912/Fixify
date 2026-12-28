@@ -1,11 +1,11 @@
 const TONES = { ok: 'text-ok', warn: 'text-warn', bad: 'text-bad' };
 
-/** The headline figures of a result: [{ label, value, tone, hint, onClick, active, title }]. */
+/** The headline figures of a result: [{ label, value, tone, hint, onClick, active, title, help }]. */
 export default function Stats({ items }) {
   return (
     <dl className="grid grid-cols-2 gap-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
-      {items.map(({ label, value, tone, hint, onClick, active, title }) => (
-        <div key={label} className={`relative min-w-0 space-y-0.5 rounded-2xl border bg-[var(--card)] px-2.5 py-2 shadow-[var(--shadow-card)] last:odd:col-span-2 lg:last:odd:col-span-1 ${onClick ? 'hover:bg-[var(--card-hover)]' : ''} ${active ? 'border-[var(--primary)]' : 'border-[var(--border)]'}`}>
+      {items.map(({ label, value, tone, hint, onClick, active, title, help }) => (
+        <div key={label} title={help} className={`relative min-w-0 space-y-0.5 rounded-2xl border bg-[var(--card)] px-2.5 py-2 shadow-[var(--shadow-card)] last:odd:col-span-2 lg:last:odd:col-span-1 ${onClick ? 'hover:bg-[var(--card-hover)]' : ''} ${active ? 'border-[var(--primary)]' : 'border-[var(--border)]'}`}>
           <dt className="text-xs text-[var(--text-muted)]">{label}</dt>
           <dd className={`truncate text-xl font-medium tracking-tight tabular-nums ${TONES[tone] || 'text-[var(--foreground)]'}`}>{value}</dd>
           {hint && <dd className="hidden truncate text-xs sm:block text-[var(--text-muted)]" title={hint}>{hint}</dd>}

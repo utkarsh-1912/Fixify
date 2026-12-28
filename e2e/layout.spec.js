@@ -56,5 +56,27 @@ test('on a phone the comparator fits the screen and goes to its results', async 
   const table = page.locator('.fx-diff-table');
   const value = await table.getByRole('columnheader', { name: 'Message 2' }).boundingBox();
   expect(value.x + value.width).toBeLessThanOrEqual(360);
+  const order = table.getByRole('row').filter({ hasText: 'ClOrdID' });
+  for (const id of ['ORDER_001', 'ORDER_002']) expect(await order.getByText(id).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await expect(page.getByRole('group', { name: 'Show fields' }).getByRole('button', { name: 'Missing in 1, 1', exact: true })).toBeVisible();
+  // The first field is on the screen together with the controls above it.
+  expect((await table.getByRole('row').nth(1).boundingBox()).y).toBeLessThan(600);
   expect(await table.evaluate((t) => t.scrollWidth - t.parentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test('tag details: own values first, a related field opens with its own values', async ({ page }) => {
+  await page.goto('/compare');
+  await page.getByRole('button', { name: 'Load sample' }).click();
+  await page.getByRole('button', { name: 'Details of tag 49', exact: true }).click();
+  const pane = page.getByRole('complementary', { name: 'Tag 49' });
+  const values = pane.getByRole('region', { name: 'In the two messages' });
+  await expect(values).toContainText('Match');
+  await expect(values.getByRole('columnheader', { name: 'Meaning' })).toHaveCount(0);
+  await expect(values.locator('tbody')).toContainText('DESK');
+  await pane.getByRole('button', { name: /^56/ }).click();
+  await expect(page.getByRole('complementary', { name: 'Tag 56' }).getByRole('region', { name: 'In the two messages' }).locator('tbody')).toContainText('BROKER');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('complementary', { name: 'Tag 56' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Details of tag 54', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'In the two messages' }).getByRole('columnheader', { name: 'Meaning' })).toBeVisible();
 });

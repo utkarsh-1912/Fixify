@@ -10,6 +10,12 @@ test('live feed: messages arrive, a search that finds nothing is fine, and setti
   const list = page.getByRole('region', { name: 'Messages' });
   await expect(list.locator('tbody tr')).toHaveCount(3, { timeout: 20000 });
   await page.getByRole('button', { name: 'Pause' }).click();
+  const names = list.locator('tbody td:nth-child(3)');
+  expect(await names.evaluateAll((cells) => cells.every((c) => c.getBoundingClientRect().height < 42))).toBe(true); // one line each
+  await expect(page.getByText('1 ms limit')).toBeVisible();
+  await list.getByRole('button', { name: /^Alerts only/ }).click();
+  await expect(list.getByRole('button', { name: /^Alerts only/ })).toHaveAttribute('aria-pressed', 'true');
+  await list.getByRole('button', { name: /^Alerts only/ }).click();
   await list.getByRole('searchbox').fill('zzz');
   await expect(list).toContainText('No message matches.');
   await list.getByRole('searchbox').fill('');

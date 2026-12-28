@@ -1040,6 +1040,7 @@ export default function LogsProcessorPage() {
           isOpen={!!activeTag}
           onClose={() => setActiveTag(null)}
           onTagSelect={setActiveTag}
+          present={new Set(selectedTagList.map((t) => t.tag))}
           val1={selectedTagList.find(t => t.tag === activeTag)?.val}
           mappedVal1={selectedTagList.find(t => t.tag === activeTag)?.meaning}
         />

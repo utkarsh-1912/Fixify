@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Columns, GitCompare, Layers, RefreshCw } from 'lucide-react';
 import Workspace, { EmptyState } from '@/components/Workspace';
 import TagDetailsModal from '@/components/TagDetailsModal';
-import { compareMessages } from '@/lib/compareEngine';
+import { compareMessages, groupByTag } from '@/lib/compareEngine';
 import { useSharedLog } from '@/lib/useSharedLog';
 import { useStoredState } from '@/lib/useStoredState';
 import FileReport from './FileReport';
@@ -39,6 +39,12 @@ export default function ComparePage() {
   const [activeTag, setActiveTag] = useState(null);
   const sharedLog = useSharedLog();
 
+  // The fields of the two messages behind the open tag, so a related field opens with its own values.
+  const tagRows = useMemo(() => new Map(activeTag?.pair ? groupByTag(activeTag.pair.tagDiff.full).map((r) => [r.tag, r]) : []), [activeTag?.pair]);
+  const openTag = (tag) => {
+    const { val1, val2, mappedVal1, mappedVal2 } = tagRows.get(String(tag)) ?? {};
+    setActiveTag({ pair: activeTag.pair, version: activeTag.version, tag: String(tag), val1, val2, mappedVal1, mappedVal2 });
+  };
   const byMessage = mode === 'message';
   const ready = byMessage ? msg1.trim() && msg2.trim() : log1 && log2;
 
@@ -143,7 +149,7 @@ export default function ComparePage() {
           </>
         )}
       </>}
-      right={activeTag && <TagDetailsModal docked {...activeTag} isOpen onClose={() => setActiveTag(null)} onTagSelect={(tag) => setActiveTag({ ...activeTag, tag })} />}
+      right={activeTag && <TagDetailsModal docked {...activeTag} isOpen onClose={() => setActiveTag(null)} onTagSelect={openTag} present={tagRows} />}
       rightTitle={activeTag ? `Tag ${activeTag.tag}` : 'Field'}
       onCloseRight={() => setActiveTag(null)}
     >

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, ChevronRight } from 'lucide-react';
 import { getCustomDialect } from '@/lib/dialect';
 import { FIX_DICTS } from '@/lib/fixVersions';
 import fixDescriptions from '@/data/fix-description.json';
@@ -58,7 +58,8 @@ const TAG_RELATIONS = {
   "128": ["49", "56", "115"],          // DeliverToCompID -> Sender, Target, OnBehalfOf
 };
 
-export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, docked, onClose, onTagSelect, val1, val2, mappedVal1, mappedVal2 }) {
+/** What a tag means. `present` (a Map or Set of tags) marks the related fields that are in the messages at hand. */
+export default function TagDetailsModal({ present, tag, version = "FIX.4.4", isOpen, docked, onClose, onTagSelect, val1, val2, mappedVal1, mappedVal2 }) {
   const [enumSearch, setEnumSearch] = useState("");
 
   useEffect(() => {
@@ -100,6 +101,8 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
   );
 
   const compared = val1 !== undefined && val2 !== undefined;
+  const same = val1 === val2;
+  const hasMeaning = [[val1, mappedVal1], [val2, mappedVal2]].some(([value, meaning]) => meaning && meaning !== '—' && meaning !== value);
   const heading = `Tag ${tagStr}`;
   const body = (
     <>
@@ -108,6 +111,21 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
         <p className="flex flex-wrap gap-1.5 text-xs text-[var(--text-muted)]">
           {[tagType, version, isCustomDialectField && 'Custom dictionary'].filter(Boolean).map((t) => <span key={t} className="rounded-md bg-[var(--primary-faint)] px-2 py-0.5">{t}</span>)}
         </p>
+      </section>
+      {compared && (
+        <PaneSection title="In the two messages" actions={<span className={same ? 'badge-success' : 'badge-danger'}>{same ? 'Match' : 'Different'}</span>}>
+          <table className="fx-table fx-table-compact">
+            <thead><tr><th>Message</th><th>Value</th>{hasMeaning && <th>Meaning</th>}</tr></thead>
+            <tbody>
+              {[['1', val1, mappedVal1], ['2', val2, mappedVal2]].map(([n, value, meaning]) => {
+                const sent = value != null && value !== '—';
+                return <tr key={n}><td>{n}</td><td className={sent ? 'break-all font-mono font-semibold text-[var(--foreground)]' : ''}>{sent ? value : 'Not sent'}</td>{hasMeaning && <td>{sent && meaning !== value ? meaning : ''}</td>}</tr>;
+              })}
+            </tbody>
+          </table>
+        </PaneSection>
+      )}
+      <section aria-label="Description" className="space-y-2">
         <p className="text-sm leading-relaxed">{formatRichText(description)}</p>
         {note && <p className="text-sm leading-relaxed text-[var(--text-muted)]">{formatRichText(note)}</p>}
       </section>
@@ -116,26 +134,16 @@ export default function TagDetailsModal({ tag, version = "FIX.4.4", isOpen, dock
         <PaneSection title="Related fields">
           <div className="flex flex-wrap gap-1.5">
             {relatedTags.map((t) => (
-              <button key={t} type="button" onClick={() => onTagSelect?.(t)} disabled={!onTagSelect} className="fx-btn-secondary fx-btn-sm">
-                {t} <span className="text-[var(--text-muted)]">{dictData?.fields?.find((f) => String(f.tag) === String(t))?.name}</span>
+              <button key={t} type="button" onClick={() => onTagSelect?.(t)} disabled={!onTagSelect} title={present?.has(t) ? 'In these messages' : undefined} className={`fx-btn-secondary fx-btn-sm ${present?.has(t) ? '!border-[var(--text-faint)]' : ''}`}>
+                {present?.has(t) && <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" aria-hidden="true" />}
+                <span className="font-mono">{t}</span> <span className="text-[var(--text-muted)]">{dictData?.fields?.find((f) => String(f.tag) === String(t))?.name}</span>
+                {onTagSelect && <ChevronRight className="-mr-1 h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />}
               </button>
             ))}
           </div>
         </PaneSection>
       )}
 
-      {compared && (
-        <PaneSection title="In the two messages">
-          <table className="fx-table fx-table-compact">
-            <thead><tr><th>Message</th><th>Value</th><th>Meaning</th></tr></thead>
-            <tbody>
-              {[['1', val1, mappedVal1], ['2', val2, mappedVal2]].map(([n, value, meaning]) => (
-                <tr key={n}><td>{n}</td><td className="break-all font-semibold text-[var(--foreground)]">{value ?? 'Not sent'}</td><td>{meaning ?? ''}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </PaneSection>
-      )}
       {!compared && val1 !== undefined && (
         <PaneSection title="In this message">
           <p className="break-all text-sm"><span className="font-semibold">{val1}</span>{mappedVal1 && mappedVal1 !== val1 && <span className="text-[var(--text-muted)]"> {mappedVal1}</span>}</p>

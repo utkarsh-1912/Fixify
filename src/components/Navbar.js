@@ -139,7 +139,7 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full select-none">
+      <header className="fx-topbar sticky top-0 z-50 w-full select-none">
         <div className="flex h-14 items-center gap-4 px-3 md:px-3.5">
           <Link href="/" className="logo-container flex shrink-0 items-center h-[2.625rem] rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 shadow-[var(--shadow-card)] xl:px-3.5">
             <Logo />

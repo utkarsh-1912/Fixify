@@ -5,6 +5,7 @@ import RowPager from '@/components/RowPager';
 import { compareMessages, groupByTag } from '@/lib/compareEngine';
 import { MODES, compareFixFiles, differencesCsv, messageName, toWire } from '@/lib/fixFileDiff';
 import { tagNameIn, valueMeaningIn } from '@/lib/fixVersions';
+import Chips from '@/components/Chips';
 import DiffTable from './DiffTable';
 
 const MODE_TEXT = {
@@ -177,11 +178,7 @@ export default function OrderDiff({ files, parsed, suggested, onShowLines, onSel
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {FILTERS.map((f) => (
-          <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${filter === f.id ? 'border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)]' : 'border-[var(--border)] text-[var(--text-muted)]'}`}>
-            {f.label} <span className="font-mono">{found.filter(f.test).length.toLocaleString('en-US')}</span>
-          </button>
-        ))}
+        <Chips label="Show orders" oneRow options={FILTERS.map((f) => ({ id: f.id, label: f.label, count: found.filter(f.test).length }))} value={filter} onChange={setFilter} />
         <div className="relative ml-auto w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
           <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Order, symbol or changed field" aria-label="Search orders" className="fx-input w-full !pl-8" />

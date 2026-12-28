@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle, ChevronDown, ChevronRight, Eye, Layers, Search } from 'lucide-react';
+import Chips from '@/components/Chips';
 import Dialog from '@/components/Dialog';
 import Pager from '@/components/Pager';
 import RowPager from '@/components/RowPager';
@@ -12,7 +13,7 @@ function MessageStatus({ label, valid, count, errors, raw, delimiter }) {
   const Icon = valid ? CheckCircle : AlertCircle;
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
-    <div className={`space-y-2 rounded-xl border p-2.5 text-xs ${valid ? 'border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'border-bad/20 bg-bad/5'}`}>
+    <div className={`space-y-1 rounded-xl border px-2.5 py-2 text-xs sm:space-y-2 ${valid ? 'border-[var(--primary-border)] bg-[var(--primary-faint)]' : 'border-bad/20 bg-bad/5'}`}>
       <p className={`flex items-center gap-2 font-semibold ${valid ? 'text-[var(--primary)]' : 'text-bad'}`}>
         <Icon className="h-4 w-4" /> {label}: {valid ? 'valid message' : 'validation error'}
         <span className="ml-auto font-mono text-xs text-[var(--text-muted)]">{count} tags</span>
@@ -85,39 +86,27 @@ export default function MessageReport({ pairs, index, onIndex, delimiter, onSele
         </nav>
       )}
 
-      <section aria-label="Comparison result" className="min-w-0 space-y-5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
+      <section aria-label="Comparison result" className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 sm:space-y-5 sm:p-4">
         <h2 className="flex flex-wrap items-center gap-2 text-sm font-bold">
           {pairs.length > 1 && `Pair #${index + 1}: `}{pair.msgType1} vs {pair.msgType2}
           <span className={isIdentical(pair) ? 'badge-success' : 'badge-warn'}>{isIdentical(pair) ? 'Identical' : 'Different'}</span>
         </h2>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2 sm:gap-4">
           <MessageStatus key={`1-${index}`} label="Message 1" valid={pair.isValid1} count={pair.tagCount1} errors={pair.errors1} raw={pair.line1} delimiter={delimiter} />
           <MessageStatus key={`2-${index}`} label="Message 2" valid={pair.isValid2} count={pair.tagCount2} errors={pair.errors2} raw={pair.line2} delimiter={delimiter} />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex flex-wrap gap-1.5">
-            {FILTERS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                aria-pressed={filter === f.id}
-                onClick={() => { setFilter(f.id); setPage(1); }}
-                className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${filter === f.id ? 'border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)]' : 'border-[var(--border)] text-[var(--text-muted)]'}`}
-              >
-                {f.label} <span className="font-mono">{rows.filter((r) => passes(r, f.id)).length}</span>
-              </button>
-            ))}
-          </div>
-          <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <Chips label="Show fields" oneRow options={FILTERS.map((f) => ({ ...f, count: rows.filter((r) => passes(r, f.id)).length }))} value={filter} onChange={(id) => { setFilter(id); setPage(1); }} />
+          <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--text-muted)] max-sm:order-2 max-sm:mr-auto">
             <input type="checkbox" checked={hideAdmin} onChange={(e) => { setHideAdmin(e.target.checked); setPage(1); }} /> Hide admin tags
           </label>
-          <div className="relative ml-auto w-full sm:w-60">
+          <div className="relative ml-auto w-full max-sm:order-1 sm:w-auto sm:min-w-36 sm:max-w-60 sm:flex-1">
             <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
             <input type="text" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search tag, name or value" aria-label="Search fields" className="fx-input w-full !pl-8" />
           </div>
-          <button type="button" onClick={() => setShowAll(true)} disabled={shown.length === 0} className="fx-btn-secondary"><Eye className="h-3.5 w-3.5" /> View all</button>
+          <button type="button" onClick={() => setShowAll(true)} disabled={shown.length === 0} className="fx-btn-secondary max-sm:order-3"><Eye className="h-3.5 w-3.5" /> View all</button>
         </div>
 
         {shown.length === 0 ? (

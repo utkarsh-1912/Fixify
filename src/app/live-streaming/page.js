@@ -6,6 +6,7 @@ import Dialog from '@/components/Dialog';
 import Facts from '@/components/Facts';
 import MessageDetails from '@/components/MessageDetails';
 import Option, { Field } from '@/components/Option';
+import Chips from '@/components/Chips';
 import Panel from '@/components/Panel';
 import SearchBox from '@/components/SearchBox';
 import Stats from '@/components/Stats';
@@ -169,12 +170,18 @@ export default function LiveFeedPage() {
   const seenTypes = [...new Map(messages.map((m) => [m.msgType, m.msgName]))].sort((a, b) => a[1].localeCompare(b[1]));
   const alerts = messages.filter((m) => m.reasons.length > 0).length;
   const patternError = compileAlertPattern(pattern).error;
+  const legend = (
+    <p className="flex items-center gap-3 text-xs text-[var(--text-muted)]">
+      {parseFloat(limit) > 0 && <span className="flex items-center gap-1.5"><span className="w-5 border-t-2 border-dashed border-bad" aria-hidden="true" />{parseFloat(limit)} ms limit</span>}
+      <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-bad" aria-hidden="true" />Alert</span>
+    </p>
+  );
   const chart = <LatencyChart points={messages.slice(-CHART)} limit={parseFloat(limit)} />;
 
   return (
     <Workspace
       id="live" icon={Radio} title="Live FIX Feed" description="Watch simulated or real FIX traffic and get told about gaps, rejects and slow messages."
-      extra={<span role="status" className={`text-sm font-medium ${paused ? 'text-warn' : STATE[state][1] || 'text-[var(--text-muted)]'}`}>{paused ? 'Paused' : STATE[state][0]}</span>}
+      extra={<span role="status" className={`inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs font-medium tracking-normal ${paused ? 'text-warn' : STATE[state][1] || 'text-[var(--text-muted)]'}`}><span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${state === 'open' && !paused ? 'bg-ok motion-safe:animate-pulse' : 'border border-current'}`} />{paused ? 'Paused' : STATE[state][0]}</span>}
       actions={messages.length > 0 && <>
         <button type="button" title="Save these messages as a log" aria-label="Save these messages as a log" onClick={save} className="fx-icon-btn"><Download aria-hidden="true" /></button>
         <button type="button" title="Reset" aria-label="Reset" onClick={() => { stop(); clear(); }} className="fx-icon-btn"><RotateCcw aria-hidden="true" /></button>
@@ -198,7 +205,7 @@ export default function LiveFeedPage() {
       leftFooter={running ? (
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={() => setPaused(!paused)} className="fx-btn-secondary">{paused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />} {paused ? 'Resume' : 'Pause'}</button>
-          <button type="button" onClick={() => stop()} className="fx-btn-secondary"><Square className="h-4 w-4" aria-hidden="true" /> Stop</button>
+          <button type="button" onClick={() => stop()} title="End the session" className="fx-btn-secondary hover:!border-bad/40 hover:!text-bad"><Square className="h-4 w-4" aria-hidden="true" /> Stop</button>
         </div>
       ) : <button type="button" onClick={start} className="fx-btn-primary w-full"><Play className="h-4 w-4" aria-hidden="true" /> Start</button>}
       leftTitle="Connection" leftWidth={300}
@@ -214,10 +221,11 @@ export default function LiveFeedPage() {
           { label: 'Alerts', value: count(alerts), tone: alerts ? 'bad' : undefined, active: alertsOnly, onClick: () => setAlertsOnly(!alertsOnly), title: 'Show only these' },
           { label: 'Sequence gaps', value: count(stats.gaps), tone: stats.gaps ? 'bad' : undefined },
           { label: 'Average latency', value: `${stats.avg} ms` },
-          { label: '95% are faster than', value: `${stats.p95} ms`, hint: `99% are faster than ${stats.p99} ms` },
+          { label: 'P95 latency', value: `${stats.p95} ms`, hint: `P99: ${stats.p99} ms`, help: '95% of the messages are faster than this, 99% are faster than the P99' },
         ]} />
-        <Panel collapsible icon={Activity} title="Latency" actions={<button type="button" title="Show it larger" aria-label="Show the chart larger" onClick={() => setLarge(true)} className="fx-icon-btn"><Maximize2 aria-hidden="true" /></button>}>{chart}</Panel>
+        <Panel collapsible icon={Activity} title="Latency" actions={<>{legend}<button type="button" title="Show it larger" aria-label="Show the chart larger" onClick={() => setLarge(true)} className="fx-icon-btn"><Maximize2 aria-hidden="true" /></button></>}>{chart}</Panel>
         <Panel flush title="Messages" actions={<>
+          <Chips label="Show" options={[{ id: 'alerts', label: 'Alerts only', count: alerts }]} value={alertsOnly ? 'alerts' : ''} onChange={() => setAlertsOnly(!alertsOnly)} />
           <select aria-label="Type of message" value={type} onChange={(e) => setType(e.target.value)} className="fx-input"><option value="">All types</option>{seenTypes.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
           <SearchBox label="Find a message" placeholder="Number, type or text" value={query} onChange={setQuery} className="w-56" />
         </>}>
@@ -228,15 +236,15 @@ export default function LiveFeedPage() {
               {shown.map((m) => (
                 <tr key={m.id} onClick={() => setSelected(m)} aria-selected={selected?.id === m.id} className={`cursor-pointer ${selected?.id === m.id ? 'bg-[var(--primary-faint)]' : 'hover:bg-[var(--card-hover)]'}`}>
                   <td className="whitespace-nowrap tabular-nums text-[var(--text-muted)]">{m.time}</td><td className="tabular-nums">{m.seq}</td>
-                  <td><button type="button" className="cursor-pointer text-left font-medium hover:underline">{m.msgName}</button></td><td className="text-[var(--text-muted)]">{m.sender}</td>
-                  <td className="whitespace-nowrap text-right tabular-nums">{m.latency} ms</td><td className="text-bad">{m.reasons.join(', ')}</td>
+                  <td className="whitespace-nowrap"><button type="button" className="cursor-pointer text-left font-medium hover:underline">{m.msgName}</button></td><td className="whitespace-nowrap text-[var(--text-muted)]">{m.sender}</td>
+                  <td className="whitespace-nowrap text-right tabular-nums">{m.latency} ms</td><td className="w-full min-w-48 text-bad">{m.reasons.join(', ')}</td>
                 </tr>
               ))}
             </tbody>
           </table></div>
         </Panel>
       </>}
-      {large && <Dialog title="Latency" subtitle={`The last ${Math.min(CHART, messages.length)} messages`} icon={Activity} size="lg" onClose={() => setLarge(false)}>{chart}</Dialog>}
+      {large && <Dialog title="Latency" subtitle={`The last ${Math.min(CHART, messages.length)} messages`} icon={Activity} size="lg" onClose={() => setLarge(false)}>{legend}{chart}</Dialog>}
       {asking && (
         <Dialog title="Still watching?" size="sm" dismissable={false} onClose={() => { setAsking(false); watch(); }}
           footer={<><button type="button" onClick={() => stop()} className="fx-btn-secondary">Stop</button><button type="button" onClick={() => { setAsking(false); watch(); }} className="fx-btn-primary">Keep watching</button></>}
