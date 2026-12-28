@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { Columns, GitCompare, Layers, RefreshCw } from 'lucide-react';
 import Workspace, { EmptyState } from '@/components/Workspace';
 import TagDetailsModal from '@/components/TagDetailsModal';
@@ -50,7 +50,18 @@ export default function ComparePage() {
   }, [automatic, log1, log2, name1, name2]);
   const stale = !byMessage && files && ready && (files.text1 !== log1 || files.text2 !== log2);
 
+  // On a phone the results are below both messages: show them once they are there.
+  const showResults = useRef(false);
+  useEffect(() => {
+    if (!showResults.current || !(byMessage ? pairs.length : files)) return;
+    showResults.current = false;
+    if (window.innerWidth >= 1024) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelector('.ws-main')?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  }, [byMessage, pairs, files]);
+
   const run = () => {
+    showResults.current = true;
     if (byMessage) {
       setPairs(compareMessages(msg1, msg2, { delimiter, type }));
       setPairIndex(0);
@@ -58,6 +69,7 @@ export default function ComparePage() {
   };
 
   const loadSample = () => {
+    showResults.current = true;
     if (byMessage) {
       const [first, second] = SAMPLE_MESSAGES;
       setMsg1(first);
@@ -76,7 +88,9 @@ export default function ComparePage() {
     setName2(second.name);
   };
 
+  const untouched = ![msg1, msg2, log1, log2].some(Boolean) && !pairs.length && !files;
   const reset = () => {
+    showResults.current = false;
     [setMsg1, setMsg2, setLog1, setLog2, setName1, setName2].forEach((set) => set(''));
     setPairs([]);
     setPairIndex(0);
@@ -90,27 +104,27 @@ export default function ComparePage() {
       icon={GitCompare}
       title="Message Comparator"
       description="Compare messages field by field, or two files of any kind."
-      actions={<button type="button" onClick={reset} className="fx-btn-secondary shrink-0" title="Reset"><RefreshCw className="h-3.5 w-3.5" /> Reset</button>}
+      actions={<button type="button" onClick={reset} disabled={untouched} className="fx-btn-secondary shrink-0" title={untouched ? 'Nothing to reset yet' : 'Reset comparison'} aria-label="Reset comparison"><RefreshCw className="h-3.5 w-3.5" /> Reset</button>}
       left={<>
-      <section aria-label="Comparison" className="flex flex-wrap items-center justify-between gap-2">
-        <Tabs label="What to compare" options={MODES} value={mode} onChange={setMode} />
+      <section aria-label="Comparison" className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:justify-between">
+        <div className="fx-tabs-wide max-sm:col-span-2"><Tabs label="What to compare" options={MODES} value={mode} onChange={setMode} /></div>
         {byMessage && (
           <label className="flex items-center gap-2 text-sm font-medium">
             <span className="max-sm:sr-only">Mode</span>
-            <select value={type} onChange={(e) => setType(e.target.value)} className="fx-input">
+            <select value={type} onChange={(e) => setType(e.target.value)} className="fx-input max-sm:w-full">
               <option value="values">Tags and values</option>
               <option value="tags">Tags only</option>
             </select>
           </label>
         )}
-        <div className={`flex items-center gap-2 ${byMessage ? 'basis-full' : ''}`}>
+        <div className={`contents items-center gap-2 sm:flex ${byMessage ? 'basis-full' : ''}`}>
           {byMessage && (
             <label className="flex items-center gap-2 text-sm font-medium">
               Delimiter
-              <input type="text" value={delimiter} onChange={(e) => setDelimiter(e.target.value)} placeholder="Auto" maxLength={10} title="For example | or SOH. Leave empty to detect it." className="fx-input w-14 !px-2 text-center font-mono" />
+              <input type="text" value={delimiter} onChange={(e) => setDelimiter(e.target.value)} placeholder="Auto" maxLength={10} title="For example | or SOH. Leave empty to detect it." className="fx-input w-14 !px-2 text-center font-mono max-sm:min-w-0 max-sm:flex-1" />
             </label>
           )}
-          <span className="ml-auto"><SampleButton onClick={loadSample} disabled={busy} /></span>
+          <span className="max-sm:grid sm:ml-auto"><SampleButton onClick={loadSample} disabled={busy} /></span>
           <button type="button" onClick={run} disabled={!ready || busy} className="fx-btn-primary" title={!ready ? `Add two ${byMessage ? 'messages' : 'files'} first` : byMessage ? 'Run Comparison' : 'Compare Files'}>
             {busy ? <Loader className="h-3.5 w-3.5" /> : <GitCompare className="h-3.5 w-3.5" aria-hidden="true" />} {busy ? 'Comparing…' : 'Compare'}
           </button>

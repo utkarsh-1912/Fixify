@@ -35,7 +35,7 @@ export default function SendPane({ items, onItems, onClear, draft, onDraft, onKe
         <PaneSection title={`Ready to send (${items.length})`} actions={<button type="button" onClick={onClear} className="fx-btn-secondary fx-btn-sm">Clear</button>}>
           <ul className="space-y-1.5">
             {items.map((item, index) => (
-              <li key={draft && index === items.length - 1 ? 'draft' : item.key} className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] py-1 pl-3 pr-1 text-sm">
+              <li key={draft && index === items.length - 1 ? 'draft' : item.key} className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] py-1 pl-3 pr-1 text-sm">
                 {item.kind === 'text' ? <FileText className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" /> : <Paperclip className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium" title={item.name}>{item.name}</span>

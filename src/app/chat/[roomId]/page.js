@@ -145,7 +145,7 @@ function Room({ roomId, me, onMe }) {
   return (
     <Workspace
       id="chat" icon={MessageSquare} title={roomId} description="Messages are encrypted in your browser. Names and times are not." flush
-      extra={<span role="status" title={status} className={`inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-1.5 py-1.5 text-xs font-medium tracking-normal sm:px-2.5 sm:py-1 ${room.online === false ? 'text-warn' : room.online ? '' : 'text-[var(--text-muted)]'}`}><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${room.online ? 'bg-ok' : 'border border-current'}`} /><span className="max-sm:sr-only">{status}</span></span>}
+      extra={<span role="status" title={status} className={`inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-1.5 py-1.5 text-xs font-medium tracking-normal sm:px-2.5 sm:py-1 ${room.online === false ? 'text-warn' : room.online ? '' : 'text-[var(--text-muted)]'}`}><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${room.online ? 'bg-ok' : 'border border-current'}`} /><span className="max-sm:sr-only">{status}</span></span>}
       actions={<>
         <button type="button" title="Rooms and people" aria-label="Rooms and people" onClick={() => setPopup('rooms')} className="fx-icon-btn lg:!hidden"><Users aria-hidden="true" /></button>
         {pinned.length > 0 && <button type="button" title={`Pinned messages (${pinned.length})`} aria-label={`Pinned messages (${pinned.length})`} onClick={() => setPopup('pinned')} className="fx-icon-btn"><Pin aria-hidden="true" /></button>}

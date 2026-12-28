@@ -113,7 +113,7 @@ function Timeline({ groups, time, offset, zone, selected, onSelect }) {
             <span />
             <span className="relative h-full">
               <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-[var(--foreground)]" style={{ left: `${(now / 24) * 100}%` }} />
-              <span className="absolute top-0 -translate-x-1/2 rounded-full bg-[var(--primary)] px-2 py-0.5 text-xs font-medium tabular-nums text-[var(--card)]" style={{ left: `clamp(1.5rem, ${(now / 24) * 100}%, calc(100% - 1.5rem))` }}>{formatHourDecimal(Math.floor(now * 60) / 60)}</span>
+              <span className="absolute top-0 -translate-x-1/2 rounded-md bg-[var(--primary)] px-2 py-0.5 text-xs font-medium tabular-nums text-[var(--card)]" style={{ left: `clamp(1.5rem, ${(now / 24) * 100}%, calc(100% - 1.5rem))` }}>{formatHourDecimal(Math.floor(now * 60) / 60)}</span>
             </span>
           </div>
         </div>
@@ -224,7 +224,7 @@ export default function MarketHoursPage() {
   const { timezone, view } = options;
   const offset = timezone === 'UTC' ? 0 : timezone === 'local' ? (ready ? -time.getTimezoneOffset() / 60 : 0) : getTimezoneOffset(timezone);
   const zone = timezone === 'UTC' ? 'UTC' : timezone === 'local' ? 'local time' : timezone.split('/').pop().replace(/_/g, ' ');
-  const chip = (active) => `cursor-pointer rounded-full border px-2.5 py-1.5 text-xs font-medium ${active ? 'fx-pill-on border-transparent' : 'border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-hover)]'}`;
+  const chip = (active) => `cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-medium ${active ? 'fx-pill-on border-transparent' : 'border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-hover)]'}`;
 
   return (
     <Workspace
@@ -285,7 +285,7 @@ export default function MarketHoursPage() {
               <ol className="-mx-2">
                 {upNext.map((m) => (
                   <li key={m.id}>
-                    <button type="button" onClick={() => select(m)} className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-2 text-left hover:bg-[var(--card-hover)]">
+                    <button type="button" onClick={() => select(m)} className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-[var(--card-hover)]">
                       <span className="flex min-w-0 items-center gap-3"><StatusMark status={m.status} /><span className="min-w-0"><span className="block truncate text-sm font-medium">{m.name}</span><span className="block truncate text-xs text-[var(--text-muted)]">{Number.isFinite(m.nextEventMin) ? m.nextEventLabel : m.holidayName || m.label}</span></span></span>
                       {Number.isFinite(m.nextEventMin) && <span className="shrink-0 text-base font-medium tabular-nums">{formatCountdown(m.nextEventMin)}</span>}
                     </button>

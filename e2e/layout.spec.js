@@ -1,0 +1,60 @@
+import { test, expect } from '@playwright/test';
+
+// Labels 0.375rem, controls 0.625rem, boxes 0.875rem. Anything else is square, or really round.
+const PAGES = ['/', '/compare', '/orders', '/latency', '/security-auditor', '/correlation', '/missing-fills', '/log-sanitizer', '/flowchart', '/interpreter', '/twin', '/payload-generator', '/binary-decoder',
+  '/atdl', '/custom-dialect', '/xml', '/fixtags', '/coderunner', '/tasks', '/draw', '/chat', '/fixdrop', '/market-hours', '/live-streaming', '/multi-algo', '/about', '/contact'];
+
+for (let part = 0; part < 3; part++) {
+  test(`every corner has one of three sizes, part ${part + 1}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const wrong = [];
+    for (const path of PAGES.filter((_, i) => i % 3 === part)) {
+      await page.goto(path);
+      await expect(page.locator('h1').first()).toBeVisible();
+      const sample = page.getByRole('button', { name: /^(Sample|See an example)/ }).first();
+      if (await sample.isVisible()) { await sample.click(); await page.waitForTimeout(500); }
+      wrong.push(...await page.evaluate((where) => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const out = new Set();
+        for (const el of document.querySelectorAll('header *, main *, footer *')) {
+          const box = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          if (box.width < 20 || box.height < 18 || el.closest('.monaco-editor, svg')) continue;
+          const radii = ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].map((c) => parseFloat(style[`border${c}Radius`]) / rem);
+          const radius = Math.max(...radii);
+          const name = `${where} ${el.tagName.toLowerCase()} ${radius.toFixed(3)}rem ${String(el.className).slice(0, 80)}`;
+          const round = el.matches('input[type=checkbox], .rounded-full, .rounded-full *');
+          if (!round && ![0, 0.375, 0.625, 0.875].some((r) => Math.abs(r - radius) < 0.01)) out.add(name);
+          // A button or a field never has the corners of a box.
+          if (el.matches('button, a, input, select') && box.height < 2.6 * rem && radius > 0.63 && !round) out.add(`${name} (control)`);
+          if (el.matches('.rounded-full') && el.textContent.trim().length > 2) out.add(`${name} (pill)`);
+        }
+        return [...out];
+      }, path));
+    }
+    expect(wrong).toEqual([]);
+  });
+}
+
+test('on a phone the comparator fits the screen and goes to its results', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/compare');
+  const controls = page.getByRole('region', { name: 'Comparison' });
+  await expect(page.getByRole('button', { name: 'Reset comparison' })).toBeDisabled();
+  const edge = await controls.evaluate((el) => { const box = el.closest('aside').getBoundingClientRect(); return { left: box.left, right: box.right }; });
+  for (const item of await controls.locator('button, select, input').all()) {
+    const box = await item.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(edge.left + 4);
+    expect(box.x + box.width).toBeLessThanOrEqual(edge.right - 4);
+  }
+  const second = await page.getByRole('textbox', { name: 'FIX Message 2' }).boundingBox();
+  expect(second.y + second.height).toBeLessThanOrEqual(740);
+  await controls.getByRole('button', { name: 'Sample' }).click();
+  await expect.poll(() => page.locator('.ws-main').evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(200);
+  await expect(page.getByRole('button', { name: 'Reset comparison' })).toBeEnabled();
+  // Both values are on the screen, without scrolling sideways.
+  const table = page.locator('.fx-diff-table');
+  const value = await table.getByRole('columnheader', { name: 'Message 2' }).boundingBox();
+  expect(value.x + value.width).toBeLessThanOrEqual(360);
+  expect(await table.evaluate((t) => t.scrollWidth - t.parentElement.clientWidth)).toBeLessThanOrEqual(0);
+});

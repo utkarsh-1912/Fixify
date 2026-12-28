@@ -67,7 +67,7 @@ function Verdict({ validation, action }) {
     <section aria-label="Integrity check" className="rounded-xl border border-[var(--border)] bg-[var(--card)] py-1.5 pl-2.5 pr-1.5 text-sm">
       <div className="flex items-center gap-2">
         <h3 className="font-semibold">Integrity check</h3>
-        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${ok ? 'border-[var(--border)] text-ok' : 'border-bad/30 bg-bad/10 text-bad'}`}>{ok ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> : <AlertCircle className="h-3 w-3" aria-hidden="true" />}{ok ? 'Passed' : 'Failed'}</span>
+        <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium ${ok ? 'border-[var(--border)] text-ok' : 'border-bad/30 bg-bad/10 text-bad'}`}>{ok ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> : <AlertCircle className="h-3 w-3" aria-hidden="true" />}{ok ? 'Passed' : 'Failed'}</span>
         <span className="ml-auto">{action}</span>
       </div>
       {ok ? <p className="pb-1 text-[var(--text-muted)]">The checksum, length and header are right.</p>
@@ -173,7 +173,7 @@ export default function InterpreterPage() {
           <Chips label="Subject" value={subject} onChange={setSubject} options={SUBJECTS.map(([id, label]) => ({ id, label }))} />
           <div className="space-y-2 pt-1">
             {suggestQuestions(subject, messages.filter((m) => m.role === 'user').map((m) => m.text), getCustomDialect()).map(({ label, query }) => (
-              <button key={label} type="button" disabled={loading} onClick={() => { send(query); if (window.innerWidth < 1024) setOpen(false); }} className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[var(--border)] px-2.5 py-2 text-left text-sm hover:bg-[var(--card-hover)]">{label}<ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" /></button>
+              <button key={label} type="button" disabled={loading} onClick={() => { send(query); if (window.innerWidth < 1024) setOpen(false); }} className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--border)] px-2.5 py-2 text-left text-sm hover:bg-[var(--card-hover)]">{label}<ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" /></button>
             ))}
           </div>
         </PaneSection>
@@ -204,7 +204,7 @@ export default function InterpreterPage() {
                       </div>
                     </>}
                     {m.table && <Fields table={m.table} onTag={(id, version) => setTag({ id, version: version || 'FIX.4.4' })} />}
-                    {!mine && !loading && i === messages.length - 1 && m.related?.length > 0 && <div role="group" aria-label="Ask next" className="flex flex-wrap gap-2">{m.related.slice(0, 3).map((q) => <button key={q} type="button" onClick={() => send(q)} className="cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-left text-sm hover:bg-[var(--card-hover)]">{q}</button>)}</div>}
+                    {!mine && !loading && i === messages.length - 1 && m.related?.length > 0 && <div role="group" aria-label="Ask next" className="flex flex-wrap gap-2">{m.related.slice(0, 3).map((q) => <button key={q} type="button" onClick={() => send(q)} className="cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-left text-sm hover:bg-[var(--card-hover)]">{q}</button>)}</div>}
                   </div>
                 </div>
               );
@@ -212,7 +212,7 @@ export default function InterpreterPage() {
             {messages.length === 1 && !loading && (
               <div className="grid gap-2.5 sm:ml-[2.625rem] sm:grid-cols-2">{STARTERS.map(({ icon: Icon, title, query }) => (
                 <button key={title} type="button" onClick={() => { setInput(query); box.current?.focus(); }} className="flex min-w-0 cursor-pointer items-start gap-3 rounded-2xl border border-[var(--border)] p-2.5 text-left hover:bg-[var(--card-hover)]">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-faint)]"><Icon className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" /></span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--primary-faint)]"><Icon className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" /></span>
                   <span className="min-w-0"><span className="block text-sm font-semibold">{title}</span><span className="mt-0.5 line-clamp-2 break-all text-xs text-[var(--text-muted)]">{query}</span></span>
                 </button>
               ))}</div>

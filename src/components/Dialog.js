@@ -15,7 +15,7 @@ export default function Dialog({ title, subtitle, label = title, icon: Icon, onC
       <div className={`fx-dialog ${WIDTHS[size]} ${side ? 'fx-dialog-side' : ''}`}>
         <header className="shrink-0 space-y-2 px-3 pb-2 pt-3">
           <div className="flex items-center gap-x-3">
-          {Icon && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-faint)] text-[var(--primary)]"><Icon className="h-4 w-4" aria-hidden="true" /></span>}
+          {Icon && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--primary-faint)] text-[var(--primary)]"><Icon className="h-4 w-4" aria-hidden="true" /></span>}
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold leading-snug tracking-tight">{title}</h2>
             {subtitle && <p className="text-sm text-[var(--text-muted)]">{subtitle}</p>}

@@ -318,7 +318,7 @@ function FlowPage() {
     >
       <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={importJson} aria-label="Flowchart file" />
       {notice && (
-        <p role="status" className={`flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs ${notice.bad ? 'text-bad' : ''}`}>
+        <p role="status" className={`flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs ${notice.bad ? 'text-bad' : ''}`}>
           {notice.text} <button type="button" className="fx-icon-btn" aria-label="Dismiss" onClick={() => setNotice(null)}><X className="h-3.5 w-3.5" /></button>
         </p>
       )}

@@ -83,7 +83,7 @@ function Issue({ issue, selectedLine, onSelect }) {
   const { severity, title, category, desc, remediation } = issue.findings[0];
   const lines = all ? issue.findings : issue.findings.slice(0, 10);
   const chip = (f) => (
-    <button key={f.id} type="button" onClick={() => onSelect(f.line)} aria-pressed={selectedLine === f.line} className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs tabular-nums ${selectedLine === f.line ? 'fx-pill-on border-transparent' : 'border-[var(--border)] hover:bg-[var(--card-hover)]'}`}>
+    <button key={f.id} type="button" onClick={() => onSelect(f.line)} aria-pressed={selectedLine === f.line} className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs tabular-nums ${selectedLine === f.line ? 'fx-pill-on border-transparent' : 'border-[var(--border)] hover:bg-[var(--card-hover)]'}`}>
       Line {count(f.line)}
     </button>
   );

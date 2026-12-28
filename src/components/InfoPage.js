@@ -28,7 +28,7 @@ export function InfoSection({ title, lead, actions, children }) {
 export function InfoCard({ icon: Icon, title, note, text, children, as: Tag = 'div', className = '', ...rest }) {
   return (
     <Tag className={`flex gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-card)] ${className}`} {...rest}>
-      {Icon && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-faint)] text-[var(--primary)]"><Icon className="h-4 w-4" aria-hidden="true" /></span>}
+      {Icon && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--primary-faint)] text-[var(--primary)]"><Icon className="h-4 w-4" aria-hidden="true" /></span>}
       <div className="min-w-0 space-y-1">
         <h3 className="font-semibold leading-snug">{title}</h3>
         {note && <p className="text-xs font-medium">{note}</p>}

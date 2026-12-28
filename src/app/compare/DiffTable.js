@@ -14,12 +14,12 @@ function Value({ value, all, meaning, wrap }) {
   );
 }
 
-/** One row per tag. `wrap` shows long values in full. */
+/** One row per tag. `wrap` shows long values in full. Phones show both values side by side, without the count and the status; the row keeps its shade. */
 export default function DiffTable({ rows, pair, onSelectTag, wrap = false }) {
   const open = (row, version) => onSelectTag({ tag: row.tag, version, val1: row.val1, val2: row.val2, mappedVal1: row.mappedVal1, mappedVal2: row.mappedVal2 });
   return (
     <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
-      <table className="fx-table min-w-[700px]">
+      <table className="fx-table fx-diff-table sm:min-w-[700px]">
         <thead>
           <tr>{['Tag', 'Field Name', 'Message 1', 'Message 2', 'Count', 'Status'].map((h) => <th key={h}>{h}</th>)}</tr>
         </thead>

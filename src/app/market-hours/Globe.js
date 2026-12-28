@@ -105,7 +105,7 @@ export default function Globe({ markets, time, selected, onSelect }) {
           const open = m.status === 'regular';
           return (
             <g key={m.id} opacity={p.edgeOpacity} className="cursor-pointer" onClick={() => onSelect(m)} suppressHydrationWarning>
-              <rect x={x} y={y - 12} width={width} height="24" rx="12" fill={open ? 'var(--primary)' : 'var(--card)'} stroke="var(--primary-border)" />
+              <rect x={x} y={y - 12} width={width} height="24" rx="6" fill={open ? 'var(--primary)' : 'var(--card)'} stroke="var(--primary-border)" />
               <text x={x + width / 2} y={y + 4.5} textAnchor="middle" fontSize="12.5" fontWeight="600" fill={open ? 'var(--card)' : 'var(--foreground)'}>{m.name}</text>
             </g>
           );

@@ -36,7 +36,7 @@ const collide = (args) => {
 function QuickAdd({ label, onAdd }) {
   const [text, setText] = useState(null);
   if (text === null) {
-    return <button type="button" aria-label={`Add a task to ${label}`} onClick={() => setText('')} className="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--card)_55%,transparent)] px-2.5 py-2 text-sm font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--card)] hover:text-[var(--foreground)]"><Plus className="h-4 w-4" aria-hidden="true" /> Add task</button>;
+    return <button type="button" aria-label={`Add a task to ${label}`} onClick={() => setText('')} className="flex w-full cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-[color-mix(in_srgb,var(--card)_55%,transparent)] px-2.5 py-2 text-sm font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--card)] hover:text-[var(--foreground)]"><Plus className="h-4 w-4" aria-hidden="true" /> Add task</button>;
   }
   return (
     <input
@@ -147,7 +147,7 @@ export default function KanbanPage() {
       <header className="flex items-center gap-2.5 px-2 pt-1">
         <Status className="h-4 w-4 shrink-0" strokeWidth={2.25} style={{ color: shadeOf(id) }} aria-hidden="true" />
         <h2 className="min-w-0 truncate text-sm font-semibold">{label}</h2>
-        <span className={`ml-auto rounded-full bg-[var(--card)] px-2.5 py-0.5 text-xs tabular-nums ${over ? 'font-medium text-bad' : count ? 'font-medium text-[var(--foreground)]' : 'text-[var(--text-muted)] opacity-80'}`} title={over ? `Over the limit of ${limit}` : undefined}>{count}{limit > 0 && ` / ${limit}`}</span>
+        <span className={`ml-auto rounded-md bg-[var(--card)] px-2.5 py-0.5 text-xs tabular-nums ${over ? 'font-medium text-bad' : count ? 'font-medium text-[var(--foreground)]' : 'text-[var(--text-muted)] opacity-80'}`} title={over ? `Over the limit of ${limit}` : undefined}>{count}{limit > 0 && ` / ${limit}`}</span>
       </header>
     );
   };
