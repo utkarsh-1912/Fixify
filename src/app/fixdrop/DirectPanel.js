@@ -11,6 +11,11 @@ import { isFinal } from '@/lib/fixdrop/transfer';
 import ShareBox from './ShareBox';
 
 const ROLES = [{ id: 'open', label: 'Start a room', icon: DoorOpen }, { id: 'join', label: 'Join a room', icon: LogIn }];
+const STEPS = [
+  ['Start a room', 'You get a private code, a link and a QR code.'],
+  ['Let the other device in', 'It enters the code. Approve it when both show the same number.'],
+  ['Send', 'Files go straight between the browsers, and each one is checked on arrival.'],
+];
 const STATES = { waiting: 'Waiting for approval', connecting: 'Connecting', connected: 'Connected', lost: 'Reconnecting' };
 
 function Transfer({ t, session, connected }) {
@@ -62,7 +67,7 @@ export default function DirectPanel({ room, onOpen, onJoin, onSend, sendable, au
         <Panel title="Direct transfer" actions={<Tabs label="Start or join" options={ROLES} value={role} onChange={setRole} />}>
           {role === 'open' ? <>
             <p className="mb-3 text-sm text-[var(--text-muted)]">You get a private code to share, and you approve each device that joins. Files can go both ways, and devices that join later get what you already shared.</p>
-            <button type="button" onClick={onOpen} className="fx-btn-primary">Open a room</button>
+            <button type="button" onClick={onOpen} className="fx-btn-primary">Start a room</button>
           </> : (
             <form className="max-w-sm space-y-3" onSubmit={(e) => { e.preventDefault(); if (code) onJoin(code); }}>
               <label className="block space-y-1 text-sm text-[var(--text-muted)]">Code from the other device
@@ -71,6 +76,17 @@ export default function DirectPanel({ room, onOpen, onJoin, onSend, sendable, au
               <button type="submit" disabled={!code} className="fx-btn-primary">Join</button>
             </form>
           )}
+        </Panel>
+        <Panel title="How it works">
+          <ol className="grid gap-2.5 sm:grid-cols-3">
+            {STEPS.map(([title, text], i) => (
+              <li key={title} className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+                <span className="mb-2 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--shade-5)] text-xs font-semibold" aria-hidden="true">{i + 1}</span>
+                <p className="text-sm font-medium">{title}</p>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">{text}</p>
+              </li>
+            ))}
+          </ol>
         </Panel>
       </div>
     );

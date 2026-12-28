@@ -82,7 +82,7 @@ test('binary decoder decodes an SBE message', async ({ page }) => {
 test('chat stores only ciphertext on the server', async ({ page }) => {
   const room = `e2e-${Date.now()}`;
   await page.goto('/chat');
-  await page.getByPlaceholder('e.g. Jammie').fill('tester');
+  await page.getByPlaceholder('e.g. Jamie').fill('tester');
   await page.getByPlaceholder('e.g. general').fill(room);
   await page.getByPlaceholder(/Secret key/).fill('correct horse battery');
   await page.getByRole('button', { name: 'Join room' }).click();

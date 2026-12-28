@@ -26,7 +26,7 @@ export default function SendPane({ items, onItems, onClear, draft, onDraft, onKe
   return (
     <>
       <PaneSection title="Add" actions={<Tabs label="What to add" options={KINDS} value={kind} onChange={setKind} />}>
-        {kind === 'files' ? <DropArea label="Files to share" title="Drop files, or click to choose" hint="Any type, up to 4 GB each" multiple className="min-h-32" onFiles={add} /> : <>
+        {kind === 'files' ? <DropArea label="Files to share" title="Drop files, or click to choose" hint="Any type, up to 4 GB each" multiple className="min-h-28" onFiles={add} /> : <>
           <textarea {...PLAIN_TEXT} aria-label="Text to share" value={draft} onChange={(e) => onDraft(e.target.value)} placeholder="Paste a FIX message or a note" className="fx-input block h-36 w-full resize-y font-mono text-xs" />
           <button type="button" disabled={!draft.trim()} onClick={onKeepText} className="fx-btn-secondary fx-btn-sm"><Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add another text</button>
         </>}
@@ -50,13 +50,13 @@ export default function SendPane({ items, onItems, onClear, draft, onDraft, onKe
           </ul>
         </PaneSection>
       )}
-      <PaneSection title="Mask FIX fields" actions={<input type="checkbox" aria-label="Mask FIX fields" checked={mask.on} onChange={(e) => onMask({ ...mask, on: e.target.checked })} className="h-4 w-4 accent-[var(--action)]" />}>
-        <p className="text-xs text-[var(--text-muted)]">Applies to pasted text and .log, .txt, .fix and .csv files. Everything else is sent as it is.</p>
+      <PaneSection title="Mask FIX fields" actions={<input type="checkbox" aria-label="Mask FIX fields" checked={mask.on} onChange={(e) => onMask({ ...mask, on: e.target.checked })} />}>
+        <p className="text-xs text-[var(--text-muted)] [&>code]:font-mono [&>code]:text-[var(--foreground)]">Applies to pasted text and <code>.log</code>, <code>.txt</code>, <code>.fix</code> and <code>.csv</code> files. Everything else is sent as it is.</p>
         {mask.on && (
           <div className="grid gap-1.5 text-sm">
             {MASK_CHOICES.map((c) => (
-              <label key={c.id} className="flex cursor-pointer items-center gap-2">
-                <input type="checkbox" checked={Boolean(mask[c.id])} onChange={(e) => onMask({ ...mask, [c.id]: e.target.checked })} className="h-4 w-4 accent-[var(--action)]" /> {c.label}
+              <label key={c.id} className="flex cursor-pointer items-center justify-between gap-3">
+                {c.label} <input type="checkbox" checked={Boolean(mask[c.id])} onChange={(e) => onMask({ ...mask, [c.id]: e.target.checked })} />
               </label>
             ))}
           </div>

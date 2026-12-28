@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { DndContext, DragOverlay, MouseSensor, pointerWithin, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
-import { Columns3, LayoutGrid, Link2, List, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { CheckCircle2, Circle, CircleDot, Columns3, LayoutGrid, Link2, List, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import {
   DEFAULT_COLUMNS, DEFAULT_ROWS, activeBlockers, assignees, boardStats, createTask, deleteTask, doneColumnId,
   filterTasks, moveTask, normalizeBoard, placeTask, updateTask,
@@ -36,7 +36,7 @@ const collide = (args) => {
 function QuickAdd({ label, onAdd }) {
   const [text, setText] = useState(null);
   if (text === null) {
-    return <button type="button" aria-label={`Add a task to ${label}`} onClick={() => setText('')} className="flex w-full cursor-pointer items-center gap-2 rounded-2xl px-2.5 py-2 text-sm text-[var(--text-muted)] hover:bg-[var(--card-hover)] hover:text-[var(--foreground)]"><Plus className="h-4 w-4" aria-hidden="true" /> Add task</button>;
+    return <button type="button" aria-label={`Add a task to ${label}`} onClick={() => setText('')} className="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--card)_55%,transparent)] px-2.5 py-2 text-sm font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--card)] hover:text-[var(--foreground)]"><Plus className="h-4 w-4" aria-hidden="true" /> Add task</button>;
   }
   return (
     <input
@@ -51,12 +51,13 @@ function QuickAdd({ label, onAdd }) {
   );
 }
 
-function Lane({ id, name, header, children, onAdd }) {
+function Lane({ id, name, header, children, empty, onAdd }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   return (
     <section ref={setNodeRef} aria-label={name} className={`flex min-w-0 flex-1 flex-col gap-3 rounded-3xl p-2.5 lg:min-w-64 ${isOver ? 'bg-[var(--shade-5)]' : 'bg-[var(--lane)]'}`}>
       {header}
       {children}
+      {empty && <p className="rounded-xl border border-dashed border-[var(--text-faint)] px-3 py-6 text-center text-xs text-[var(--text-muted)]">{empty}</p>}
       <QuickAdd label={name} onAdd={onAdd} />
     </section>
   );
@@ -136,15 +137,17 @@ export default function KanbanPage() {
     prev: neighbour(task.status, -1), next: neighbour(task.status, 1), onStep: (to) => setTasks((list) => moveTask(list, task.id, task.row, to)),
   });
 
+  const nothing = filtered && tasks.length > 0 ? 'No task here matches the filters.' : <>No tasks yet.<span className="max-lg:hidden"> Drag a card here or add one.</span></>;
   const heading = (id) => {
+    const Status = id === doneId ? CheckCircle2 : id === columnIds[0] ? Circle : CircleDot;
     const count = stats.byColumn[id] || 0;
     const { label, limit } = columns[id];
     const over = limit > 0 && count > limit;
     return (
       <header className="flex items-center gap-2.5 px-2 pt-1">
-        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: shadeOf(id) }} aria-hidden="true" />
+        <Status className="h-4 w-4 shrink-0" strokeWidth={2.25} style={{ color: shadeOf(id) }} aria-hidden="true" />
         <h2 className="min-w-0 truncate text-sm font-semibold">{label}</h2>
-        <span className={`ml-auto rounded-full bg-[var(--card)] px-2.5 py-0.5 text-xs font-medium tabular-nums ${over ? 'text-bad' : 'text-[var(--text-muted)]'}`} title={over ? `Over the limit of ${limit}` : undefined}>{count}{limit > 0 && ` / ${limit}`}</span>
+        <span className={`ml-auto rounded-full bg-[var(--card)] px-2.5 py-0.5 text-xs tabular-nums ${over ? 'font-medium text-bad' : count ? 'font-medium text-[var(--foreground)]' : 'text-[var(--text-muted)] opacity-80'}`} title={over ? `Over the limit of ${limit}` : undefined}>{count}{limit > 0 && ` / ${limit}`}</span>
       </header>
     );
   };
@@ -194,7 +197,7 @@ export default function KanbanPage() {
                 {rows.length > 1 && <h2 className="px-2 text-sm font-semibold">{row.label} <span className="font-normal text-[var(--text-muted)]">{tasks.filter((t) => t.row === row.id).length}</span></h2>}
                 <div className="flex flex-auto flex-col gap-3 lg:flex-row">
                   {columnIds.map((id) => (
-                    <Lane key={id} id={`cell::${row.id}::${id}`} name={rows.length > 1 ? `${columns[id].label}, ${row.label}` : columns[id].label} header={heading(id)} onAdd={(title) => add(id, row.id, title)}>
+                    <Lane key={id} id={`cell::${row.id}::${id}`} name={rows.length > 1 ? `${columns[id].label}, ${row.label}` : columns[id].label} header={heading(id)} empty={!shown.some((t) => t.row === row.id && t.status === id) && nothing} onAdd={(title) => add(id, row.id, title)}>
                       {shown.filter((t) => t.row === row.id && t.status === id).map((t) => <BoardCard key={t.id} {...cardProps(t)} />)}
                     </Lane>
                   ))}

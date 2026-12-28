@@ -58,3 +58,13 @@ test('a board saved by the old version opens unchanged and can be listed', async
   await page.getByRole('button', { name: 'Waiting: 1' }).click();
   await expect(page.locator('tbody tr')).toHaveCount(1);
 });
+
+test('an empty column says what to do, until it holds a task', async ({ page }) => {
+  await page.goto('/tasks');
+  const lane = page.getByRole('region', { name: 'To Do' });
+  await expect(lane).toContainText('No tasks yet. Drag a card here or add one.');
+  await add(page, 'To Do', 'First');
+  await expect(lane).not.toContainText('No tasks yet');
+  await page.getByRole('textbox', { name: 'Search tasks' }).fill('zzz');
+  await expect(lane).toContainText('No task here matches the filters.');
+});

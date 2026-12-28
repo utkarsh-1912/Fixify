@@ -233,7 +233,7 @@ export default function FixDropPage() {
           <p>Add files or text on the left, then choose how to send them.</p>
           <dl className="space-y-3">
             {[
-              ['Direct', 'For large files when both devices are online. Open a room, share its code, and let each device in when the numbers match. Whoever joins later is offered the same items while the room is open. Files go straight between the browsers, and each one is checked against its fingerprint before it counts as delivered.'],
+              ['Direct', 'For large files when both devices are online. Start a room, share its code, and let each device in when the numbers match. Whoever joins later is offered the same items while the room is open. Files go straight between the browsers, and each one is checked against its fingerprint before it counts as delivered.'],
               ['Secure link', 'For something small that is collected later. The key is part of the link, so anyone who has the whole link can open it, unless you add a passcode.'],
               ['Nearby', 'Uses your device’s own share menu, such as AirDrop, Quick Share or Bluetooth.'],
               ['Encrypted file', 'One file protected by a passphrase, for USB or email.'],

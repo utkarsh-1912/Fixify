@@ -22,7 +22,7 @@ const saved = async (page, name) => {
 test('two devices connect after approval and exchange files both ways', async ({ page, browser, baseURL }) => {
   test.slow(); // two browsers and a 9 MB file
   await page.goto('/fixdrop');
-  await page.getByRole('button', { name: 'Open a room' }).click();
+  await page.getByRole('button', { name: 'Start a room' }).last().click();
   const code = await page.getByTestId('room-code').textContent();
 
   const { page: other, problems } = await device(browser, baseURL);
@@ -65,7 +65,7 @@ test('two devices connect after approval and exchange files both ways', async ({
 
 test('a device that joins later is offered what was shared, and text needs no accepting', async ({ page, browser, baseURL }) => {
   await page.goto('/fixdrop');
-  await page.getByRole('button', { name: 'Open a room' }).click();
+  await page.getByRole('button', { name: 'Start a room' }).last().click();
   const code = await page.getByTestId('room-code').textContent();
   await add(page, 'early.bin', 'shared before anyone came');
   await page.getByRole('button', { name: 'Send 1 item' }).click();
@@ -101,7 +101,7 @@ test('a device that joins later is offered what was shared, and text needs no ac
 
 test('a refused device gets nothing, and a wrong code says so', async ({ page, browser, baseURL }) => {
   await page.goto('/fixdrop');
-  await page.getByRole('button', { name: 'Open a room' }).click();
+  await page.getByRole('button', { name: 'Start a room' }).last().click();
   const code = await page.getByTestId('room-code').textContent();
   const { page: other } = await device(browser, baseURL);
   await other.goto('/fixdrop');
@@ -163,7 +163,7 @@ test('an encrypted file opens again only with its passphrase', async ({ page }) 
 
 test('on a phone, a room link opens at the number to show', async ({ page, browser, baseURL }) => {
   await page.goto('/fixdrop');
-  await page.getByRole('button', { name: 'Open a room' }).click();
+  await page.getByRole('button', { name: 'Start a room' }).last().click();
   const code = await page.getByTestId('room-code').textContent();
   const { page: phone } = await device(browser, baseURL);
   await phone.setViewportSize({ width: 390, height: 780 });
