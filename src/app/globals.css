@@ -516,12 +516,18 @@ select.fx-input { min-height: 2.125rem; }
 }
 
 /* A list of messages: narrow places leave out the columns the details pane shows anyway. */
-.fx-message-scroll { container-type: inline-size; }
+.fx-messages { container-type: inline-size; }
+.fx-message-list { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; }
 .fx-message-name { display: flex; min-width: 0; align-items: center; }
 .fx-message-name > .fx-status { flex: none; }
 /* With a mouse-sized screen every column has the width it needs, and the list slides sideways when they do not all fit. */
 @media (min-width: 1024px) {
-  .fx-message-rows { width: max-content; min-width: 100%; } /* all files share it, so what is pinned to the left stays pinned */
+  /* Every open file is a frame of its own: its heading and page controls stay, its rows scroll. Open files share the height. */
+  .fx-files { display: flex; min-height: 0; flex: 1 1 0%; flex-direction: column; overflow-y: auto; }
+  .fx-file { flex: none; }
+  .fx-file[data-open] { display: flex; min-height: 0; flex: 1 0 17rem; flex-direction: column; }
+  .fx-file-body { display: flex; min-height: 0; flex: 1 1 0%; flex-direction: column; }
+  .fx-messages { min-height: 0; flex: 1 1 0%; }
   .fx-message-table .fx-col-id { max-width: 20rem; }
   .fx-message-table .fx-col-raw { max-width: 48rem; }
 }

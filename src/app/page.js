@@ -19,6 +19,7 @@ import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } 
 import { clearSharedLog, loadLogFiles, loadPastedLog, saveFilesLog, savePastedLog } from "@/lib/sharedLog";
 import LogTextarea from "@/components/LogTextarea";
 import Dialog from '@/components/Dialog';
+import FileBlock from '@/components/logs/FileBlock';
 import MessageList from '@/components/logs/MessageList';
 import MessagePanel from '@/components/logs/MessagePanel';
 import IdHistory from '@/components/logs/IdHistory';
@@ -998,8 +999,7 @@ export default function LogsProcessorPage() {
               <SearchBox label="Filter messages" placeholder="Filter messages, e.g. 35=D and 44 > 150" value={searchTerm} onChange={setSearchTerm} className="order-last w-full sm:order-none sm:w-80" />
               <button type="button" onClick={exportCsv} className="fx-icon-btn" title={searchTerm.trim() ? 'Export the filtered messages as CSV' : 'Export these messages as CSV'} aria-label="Export as CSV"><FileSpreadsheet aria-hidden="true" /></button>
             </div>
-            <div className="ws-scroll fx-message-scroll flex min-h-0 flex-1 flex-col">
-              <div className={`flex flex-[1_0_auto] flex-col ${listView === 'table' ? 'fx-message-rows' : ''}`}>
+            <div className="fx-files">
               {lists.map((fileObj) => {
                 const list = (
                   <MessageList
@@ -1014,21 +1014,17 @@ export default function LogsProcessorPage() {
                     }}
                   />
                 );
-                if (files.length === 1) return <div key={fileObj.name} className="flex flex-[1_0_auto] flex-col">{list}</div>;
-                const open = openFiles[fileObj.name] ?? fileObj.name === MERGED;
+                if (files.length === 1) return <div key={fileObj.name} className="fx-file-body">{list}</div>;
+                const merged = fileObj.name === MERGED;
+                const open = openFiles[fileObj.name] ?? merged;
                 return (
-                  <details key={fileObj.name} open={open} onToggle={(e) => { const isOpen = e.currentTarget.open; setOpenFiles((prev) => ({ ...prev, [fileObj.name]: isOpen })); }} className="group border-b border-[var(--border)] last:border-b-0">
-                    <summary className="sticky left-0 flex w-[100cqw] cursor-pointer list-none items-center gap-2 bg-[var(--background)] px-3 py-1.5 text-sm hover:bg-[var(--card-hover)]">
-                      <ChevronDown className="h-4 w-4 shrink-0 -rotate-90 text-[var(--text-muted)] group-open:rotate-0" aria-hidden="true" />
-                      <span className="truncate font-semibold">{fileObj.name === MERGED ? `${files.length} files, by time` : fileObj.name}</span>
-                      <span className="text-xs text-[var(--text-muted)]">{fileObj.parsedLines.length.toLocaleString('en-US')}</span>
-                      <button type="button" onClick={(e) => { e.preventDefault(); downloadFile(fileObj.name === MERGED ? { ...fileObj, name: 'merged_logs.txt' } : fileObj); }} className="fx-icon-btn ml-auto" title="Download this sorted log" aria-label={`Download ${fileObj.name === MERGED ? 'the merged log' : fileObj.name}`}><Download aria-hidden="true" /></button>
-                    </summary>
-                    {open && list}
-                  </details>
+                  <FileBlock
+                    key={fileObj.name} name={merged ? 'the merged log' : fileObj.name} title={merged ? `${files.length} files, by time` : fileObj.name} count={fileObj.parsedLines.length}
+                    open={open} onToggle={() => setOpenFiles((prev) => ({ ...prev, [fileObj.name]: !open }))}
+                    onDownload={() => downloadFile(merged ? { ...fileObj, name: 'merged_logs.txt' } : fileObj)}
+                  >{list}</FileBlock>
                 );
               })}
-              </div>
             </div>
           </section>
         </>

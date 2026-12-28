@@ -188,36 +188,37 @@ test('the list slides sideways under fixed page controls, fits small screens, an
   }
 });
 
-test('with several files, their headings and page controls stay put while the list slides', async ({ page }) => {
-  const log = (tag, width) => Array.from({ length: 40 }, (_, i) => fix('8', i + 1, `${i % 10}.000`, 'LOCAL_IN_UAT_GATEWAY', 'LOCAL_OUT_UAT_GATEWAY', `11=${tag}${i}|58=${'x'.repeat(width)}`)).join('\n');
-  await page.setViewportSize({ width: 1280, height: 760 });
+test('every file is a block of its own: heading and page controls stay, rows scroll and page separately', async ({ page }) => {
+  const log = (tag, width) => Array.from({ length: 230 }, (_, i) => fix('8', i + 1, `${i % 10}.000`, 'LOCAL_IN_UAT_GATEWAY', 'LOCAL_OUT_UAT_GATEWAY', `11=${tag}${i}|58=${'x'.repeat(width)}`)).join('\n');
+  await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
   await page.locator('input[type=file]').first().setInputFiles([['one.log', 5], ['two.log', 300]].map(([name, width]) => ({ name, mimeType: '', buffer: Buffer.from(log(name[0], width)) })));
   await page.getByRole('button', { name: 'Check and sort' }).click();
   const list = page.getByRole('region', { name: 'Messages' });
   await list.getByRole('button', { name: 'By file' }).click();
-  const scroller = list.locator('.ws-scroll');
-  const headings = scroller.locator('summary');
-  await expect(headings).toHaveCount(2);
-  await expect(scroller.getByLabel('Rows per page')).toHaveCount(1); // the first file starts open
-  await headings.nth(1).click();
-  await expect(scroller.getByLabel('Rows per page')).toHaveCount(2);
-  await headings.nth(0).click(); // a closed file above an open one
-  await expect(scroller.getByLabel('Rows per page')).toHaveCount(1);
-  await expect(scroller.locator('tbody tr').first()).toBeVisible();
-  const card = await scroller.boundingBox();
-  const inPlace = async (when) => {
-    for (const [i, bar] of [...await headings.all(), scroller.getByLabel('Rows per page').locator('xpath=ancestor::div[contains(@class,"sticky")]')].entries()) {
-      const box = await bar.boundingBox();
-      expect(Math.abs(box.x - card.x), `${when} ${i}`).toBeLessThanOrEqual(2);
-      expect(Math.abs(box.width - card.width), `${when} ${i}`).toBeLessThanOrEqual(20);
-    }
-  };
-  await inPlace('before');
-  expect(await scroller.evaluate((el) => { el.scrollLeft = 1e6; return el.scrollLeft; })).toBeGreaterThan(100);
-  await inPlace('after');
-  await headings.nth(0).click();
-  await expect(scroller.getByLabel('Rows per page')).toHaveCount(2);
-  await scroller.evaluate((el) => { el.scrollLeft = 1e6; });
-  for (const heading of await headings.all()) expect(Math.abs((await heading.boundingBox()).x - card.x)).toBeLessThanOrEqual(2);
+  const [one, two] = ['one.log', 'two.log'].map((name) => list.getByRole('region', { name, exact: true }));
+  await expect(one.getByRole('button', { name: /^one\.log/ })).toHaveAttribute('aria-expanded', 'true');
+  await two.getByRole('button', { name: /^two\.log/ }).click();
+  const parts = (file) => [file.getByRole('button', { name: /^(one|two)\.log/ }), file.getByLabel('Rows per page'), file.getByRole('columnheader', { name: 'No.' })];
+  for (const file of [one, two]) for (const part of parts(file)) await expect(part).toBeInViewport();
+  const boxes = () => Promise.all([...parts(one), ...parts(two)].map(async (p) => (await p.boundingBox()).y));
+  const before = await boxes();
+  // Scrolling one file moves nothing else, and loads more rows of that file only.
+  await expect(one.locator('tbody tr')).toHaveCount(50);
+  await expect(two.locator('tbody tr')).toHaveCount(50);
+  await two.locator('.ws-scroll').evaluate((el) => el.scrollTo(300, el.scrollHeight));
+  await expect(two.locator('tbody tr')).toHaveCount(100);
+  await expect(one.locator('tbody tr')).toHaveCount(50);
+  expect(await one.locator('.ws-scroll').evaluate((el) => [el.scrollLeft, el.scrollTop])).toEqual([0, 0]);
+  expect(await boxes()).toEqual(before);
+  // Pages and page sizes are separate too, and folding a file keeps its page.
+  await two.getByRole('button', { name: 'Next Page' }).click();
+  await expect(two.getByText('101 to 200 of 230 messages')).toBeVisible();
+  expect(await two.locator('.ws-scroll').evaluate((el) => el.scrollTop)).toBe(0);
+  await one.getByLabel('Rows per page').selectOption('50');
+  await expect(one.getByText('1 to 50 of 230 messages')).toBeVisible();
+  await two.getByRole('button', { name: /^two\.log/ }).click();
+  await expect(two.getByLabel('Rows per page')).toBeHidden();
+  await two.getByRole('button', { name: /^two\.log/ }).click();
+  await expect(two.getByText('101 to 200 of 230 messages')).toBeVisible();
 });

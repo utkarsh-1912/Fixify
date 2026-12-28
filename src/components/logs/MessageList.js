@@ -12,11 +12,13 @@ const CHUNK = 50; // rows added at a time while scrolling within a page
 
 /**
  * The messages of one log, a page at a time. Only the rows near the screen are drawn; more follow while scrolling.
+ * The rows scroll between the column names and the page controls, and each list has its own page and page size.
  * `focus` is the selected line: when it is chosen elsewhere, its page is shown. `mark` names a line's file in a merged list.
  */
-export default function MessageList({ lines, query, matches, delimiter, view, pageSize, onPageSize, focus, highlighted, mark, onSelect }) {
+export default function MessageList({ lines, query, matches, delimiter, view, pageSize: usual, onPageSize, focus, highlighted, mark, onSelect }) {
   const q = useDeferredValue(query);
   const shown = useMemo(() => (q.trim() ? lines.filter((l) => matches(l.content, q, delimiter)) : lines), [lines, q, delimiter, matches]);
+  const [pageSize, setPageSize] = useState(usual); // of this list alone; the last choice is what new lists start with
   const [page, setPage] = useState(1);
   const [drawn, setDrawn] = useState(CHUNK);
   const [last, setLast] = useState({});
@@ -44,7 +46,7 @@ export default function MessageList({ lines, query, matches, delimiter, view, pa
   const idTitle = useMemo(() => (view === 'table' ? referenceTitle(shown.slice(start, start + pageSize), delimiter) : ''), [view, shown, start, pageSize, delimiter]);
   useEffect(() => {
     if (!hasMore) return undefined;
-    const observer = new IntersectionObserver(([e]) => e.isIntersecting && setDrawn((n) => n + CHUNK), { rootMargin: '600px' });
+    const observer = new IntersectionObserver(([e]) => e.isIntersecting && setDrawn((n) => n + CHUNK), { rootMargin: '600px', scrollMargin: '600px' });
     observer.observe(more.current);
     return () => observer.disconnect();
   }, [hasMore, drawn]);
@@ -78,7 +80,8 @@ export default function MessageList({ lines, query, matches, delimiter, view, pa
   );
 
   return (
-    <div ref={top} className="fx-messages flex flex-1 flex-col">
+    <div className="fx-message-list">
+      <div ref={top} className="fx-messages ws-scroll">
       <table className={`fx-table ${view === 'table' ? `fx-message-table ${mark ? 'fx-with-mark' : ''}` : ''}`}>
         {view === 'table' && (
           <thead className="sticky top-0 z-[1]">
@@ -106,10 +109,16 @@ export default function MessageList({ lines, query, matches, delimiter, view, pa
           })}
         </tbody>
       </table>
-      {hasMore && <p ref={more} className="sticky left-0 w-[100cqw] py-3 text-center text-xs text-[var(--text-muted)]">Loading more…</p>}
-      <div className="sticky -bottom-px left-0 z-[2] mt-auto w-[100cqw] border-t border-[var(--border)] bg-[var(--card)] px-3 pb-2 pt-1.5">
-        <Pager page={current} pageCount={pageCount} total={shown.length} noun="messages" pageSize={pageSize} sizes={SIZES} allowAll={false} onPageSize={onPageSize}
-          onPage={(n) => { go(n); top.current.scrollIntoView({ block: 'start' }); }} />
+      {hasMore && <p ref={more} className="py-3 text-center text-xs text-[var(--text-muted)]">Loading more…</p>}
+      </div>
+      <div className="sticky -bottom-px z-[2] mt-auto shrink-0 border-t border-[var(--border)] bg-[var(--card)] px-3 pb-2 pt-1.5">
+        <Pager page={current} pageCount={pageCount} total={shown.length} noun="messages" pageSize={pageSize} sizes={SIZES} allowAll={false} onPageSize={(n) => { setPageSize(n); onPageSize(n); }}
+          onPage={(n) => {
+            go(n);
+            // The rows scroll in their own frame, or with the page on small screens.
+            if (getComputedStyle(top.current).overflowY === 'visible') top.current.scrollIntoView({ block: 'start' });
+            else top.current.scrollTop = 0;
+          }} />
       </div>
     </div>
   );

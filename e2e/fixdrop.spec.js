@@ -64,6 +64,7 @@ test('two devices connect after approval and exchange files both ways', async ({
 });
 
 test('a device that joins later is offered what was shared, and text needs no accepting', async ({ page, browser, baseURL }) => {
+  test.setTimeout(150_000); // three devices, each let in by hand
   await page.goto('/fixdrop');
   await page.getByRole('button', { name: 'Start a room' }).last().click();
   const code = await page.getByTestId('room-code').textContent();
