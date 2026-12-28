@@ -516,16 +516,18 @@ select.fx-input { min-height: 2.125rem; }
 }
 
 /* A list of messages: narrow places leave out the columns the details pane shows anyway. */
+::-webkit-scrollbar-corner { background: transparent; }
 .fx-messages { container-type: inline-size; }
 .fx-message-list { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; }
 .fx-message-name { display: flex; min-width: 0; align-items: center; }
 .fx-message-name > .fx-status { flex: none; }
 /* With a mouse-sized screen every column has the width it needs, and the list slides sideways when they do not all fit. */
 @media (min-width: 1024px) {
-  /* Every open file is a frame of its own: its heading and page controls stay, its rows scroll. Open files share the height. */
+  /* Every open file is a frame of its own: its heading and page controls stay, its rows scroll.
+     A file is as tall as its rows; when they do not all fit, the long ones share what the short ones leave. */
   .fx-files { display: flex; min-height: 0; flex: 1 1 0%; flex-direction: column; overflow-y: auto; }
-  .fx-file { flex: none; }
-  .fx-file[data-open] { display: flex; min-height: 0; flex: 1 0 17rem; flex-direction: column; }
+  .fx-files:has(> .fx-file) { display: grid; grid-auto-rows: minmax(auto, max-content); align-content: start; }
+  .fx-file[data-open] { display: flex; min-height: 8.5rem; flex-direction: column; } /* heading, column names, one row, page controls */
   .fx-file-body { display: flex; min-height: 0; flex: 1 1 0%; flex-direction: column; }
   .fx-messages { min-height: 0; flex: 1 1 0%; }
   .fx-message-table .fx-col-id { max-width: 20rem; }

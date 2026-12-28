@@ -222,3 +222,23 @@ test('every file is a block of its own: heading and page controls stay, rows scr
   await two.getByRole('button', { name: /^two\.log/ }).click();
   await expect(two.getByText('101 to 200 of 230 messages')).toBeVisible();
 });
+
+test('a short file is only as tall as its rows, and long files share the rest', async ({ page }) => {
+  const log = (tag, n) => Array.from({ length: n }, (_, i) => fix('D', i + 1, `${i % 10}.000`, 'DESK', 'BROKER', `11=${tag}${i}`)).join('\n');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  await page.locator('input[type=file]').first().setInputFiles([['one.log', 2], ['two.log', 200], ['three.log', 200]].map(([name, n]) => ({ name, mimeType: '', buffer: Buffer.from(log(name, n)) })));
+  await page.getByRole('button', { name: 'Check and sort' }).click();
+  const list = page.getByRole('region', { name: 'Messages' });
+  await list.getByRole('button', { name: 'By file' }).click();
+  for (const name of ['two.log', 'three.log']) await list.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  const height = async (name) => (await list.getByRole('region', { name, exact: true }).boundingBox()).height;
+  await expect(list.getByLabel('Rows per page')).toHaveCount(3);
+  const one = list.getByRole('region', { name: 'one.log', exact: true });
+  const gap = (await one.getByLabel('Rows per page').boundingBox()).y - (await one.locator('tbody tr').last().boundingBox().then((b) => b.y + b.height));
+  expect(gap).toBeLessThan(16); // the page controls follow the last row
+  expect(await one.locator('.ws-scroll').evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+  expect(Math.abs((await height('two.log')) - (await height('three.log')))).toBeLessThanOrEqual(2);
+  expect(await height('two.log')).toBeGreaterThan(await height('one.log'));
+  for (const pager of await list.getByLabel('Rows per page').all()) await expect(pager).toBeInViewport();
+});
