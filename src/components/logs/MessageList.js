@@ -1,10 +1,13 @@
 'use client';
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight, Copy } from 'lucide-react';
 import Pager from '@/components/Pager';
-import { getTagValue, getValueMeaning } from '@/lib/fixParser';
+import { copyText } from '@/lib/copyText';
+import { messageColumns } from '@/lib/messagesCsv';
 
 const SIZES = [50, 100, 250, 500, 1000];
+const STATUS = { 1: 'fx-status-part', 2: 'fx-status-done', 8: 'fx-status-bad' }; // OrdStatus (39): partly filled, filled, rejected
 const CHUNK = 50; // rows added at a time while scrolling within a page
 
 /**
@@ -47,7 +50,6 @@ export default function MessageList({ lines, query, matches, delimiter, view, pa
 
   if (!shown.length) return <p className="px-3 py-10 text-center text-sm text-[var(--text-muted)]">No messages match this filter.</p>;
 
-  const tag = (line, n) => getTagValue(line.content, n, delimiter) || '';
   const row = (line) => ({
     id: `main-msg-${line.id}`,
     tabIndex: 0,
@@ -65,40 +67,46 @@ export default function MessageList({ lines, query, matches, delimiter, view, pa
       </span>
     </td>
   );
+  const actions = (line) => (
+    <td className="fx-wide w-px !py-0 !pl-0 text-right">
+      <span className="fx-row-actions">
+        <button type="button" title="Copy this message" aria-label="Copy this message" onClick={(e) => { e.stopPropagation(); copyText(line.content); }} className="fx-icon-btn !h-6 !w-6"><Copy aria-hidden="true" /></button>
+        <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </span>
+    </td>
+  );
 
   return (
-    <div ref={top} className="fx-messages">
+    <div ref={top} className="fx-messages flex flex-1 flex-col">
       <table className="fx-table">
         {view === 'table' && (
           <thead className="sticky top-0 z-[1]">
-            <tr><th className="text-right">No.</th><th>Time</th><th>Message</th><th className="fx-wide">From, to</th><th>Order</th><th className="fx-wide">Raw message</th></tr>
+            <tr><th className="text-right">No.</th><th>Time</th><th>Message</th><th className="fx-wide">From, to</th><th>Order</th><th className="fx-wide">Raw message</th><th className="fx-wide"><span className="sr-only">Actions</span></th></tr>
           </thead>
         )}
         <tbody>
           {rows.map((line, i) => {
-            if (view !== 'table') return <tr key={line.id} {...row(line)}>{number(line, i)}<td className="break-all font-mono text-xs leading-relaxed text-[var(--foreground)]">{line.content}</td></tr>;
-            const type = tag(line, '35');
-            const status = type === '8' ? tag(line, '39') : '';
-            const time = tag(line, '90052') || tag(line, '52');
-            const order = tag(line, '11') || tag(line, '37');
+            if (view !== 'table') return <tr key={line.id} {...row(line)}>{number(line, i)}<td className="break-all font-mono text-xs leading-relaxed text-[var(--foreground)]">{line.content}</td>{actions(line)}</tr>;
+            const { time, name, status, statusName, from, to, order } = messageColumns(line, delimiter);
             return (
               <tr key={line.id} {...row(line)}>
                 {number(line, i)}
                 <td className="whitespace-nowrap" title={time}>{time.slice(time.indexOf('-') + 1).slice(0, 15)}</td>
-                <td className="whitespace-nowrap text-[var(--foreground)]">
-                  {type ? getValueMeaning('35', type) : 'Not a FIX message'}
-                  {status && <span className={`ml-1.5 text-xs ${status === '8' ? 'text-bad' : 'text-[var(--text-muted)]'}`}>{getValueMeaning('39', status)}</span>}
+                <td className="fx-message-name whitespace-nowrap text-[var(--foreground)]">
+                  {name}
+                  {status && <span className={`fx-status ${STATUS[status] || ''}`}>{statusName}</span>}
                 </td>
-                <td className="fx-wide whitespace-nowrap">{[tag(line, '49'), tag(line, '56')].filter(Boolean).join(' → ')}</td>
+                <td className="fx-wide whitespace-nowrap">{[from, to].filter(Boolean).join(' → ')}</td>
                 <td className="max-w-36 truncate" title={order}>{order}</td>
                 <td className="fx-wide w-full max-w-0 truncate font-mono text-xs">{line.content}</td>
+                {actions(line)}
               </tr>
             );
           })}
         </tbody>
       </table>
       {hasMore && <p ref={more} className="py-3 text-center text-xs text-[var(--text-muted)]">Loading more…</p>}
-      <div className="sticky -bottom-px z-[2] border-t border-[var(--border)] bg-[var(--card)] px-3 pb-2 pt-1.5">
+      <div className="sticky -bottom-px mt-auto z-[2] border-t border-[var(--border)] bg-[var(--card)] px-3 pb-2 pt-1.5">
         <Pager page={current} pageCount={pageCount} total={shown.length} noun="messages" pageSize={pageSize} sizes={SIZES} allowAll={false} onPageSize={onPageSize}
           onPage={(n) => { go(n); top.current.scrollIntoView({ block: 'start' }); }} />
       </div>

@@ -207,7 +207,8 @@ export function readLog(text) {
   return { total: messages.length, copies: messages.length - unique.length, otherLines, orders: buildOrders(unique), sessions: buildSessions(unique) };
 }
 
-const cell = (value) => {
+/** One value of a CSV row. */
+export const cell = (value) => {
   const text = String(value ?? '');
   return `"${(/^[=+@\t]|^-(?![\d.]+$)/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
 };

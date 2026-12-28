@@ -112,7 +112,7 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   overflow-x: hidden;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.25s ease;
 }
 
 /* Shades of the theme's own colour, for charts and status marks. On body, where the theme sets --primary. */
@@ -513,8 +513,16 @@ select.fx-input { min-height: 2.125rem; }
 
 /* A list of messages: narrow places leave out the columns the details pane shows anyway. */
 .fx-messages { container-type: inline-size; }
-@container (max-width: 40rem) { .fx-messages .fx-wide { display: none; } }
+@container (max-width: 40rem) { .fx-messages .fx-wide { display: none; } .fx-messages .fx-message-name { white-space: normal; } }
 .fx-table tbody tr[aria-selected='true'] { background: var(--primary-faint); box-shadow: inset 2px 0 0 var(--primary); }
+.fx-status { display: inline-block; margin-left: 0.375rem; border: 1px solid var(--border); border-radius: 999px; padding: 0 0.4375rem; font-size: 0.75rem; line-height: 1.125rem; color: var(--text-muted); }
+.fx-status-part { background: var(--shade-5); color: var(--foreground); }
+.fx-status-done { background: var(--primary); border-color: transparent; color: var(--card); }
+.fx-status-bad { border-color: color-mix(in srgb, var(--bad) 35%, transparent); background: color-mix(in srgb, var(--bad) 8%, transparent); color: var(--bad); }
+/* What a row can do shows when it is pointed at or focused; without a mouse it is always there. */
+.fx-row-actions { display: inline-flex; align-items: center; color: var(--text-faint); }
+@media (hover: hover) { .fx-messages tr:not(:hover, :focus-within) .fx-row-actions > button { opacity: 0; } }
+.fx-messages tr:hover .fx-row-actions { color: var(--foreground); }
 .fx-row-flash { background: var(--shade-4) !important; }
 
 /* Dividers */
@@ -588,14 +596,15 @@ select.fx-input { min-height: 2.125rem; }
 *,
 *::before,
 *::after {
-  transition-property: background-color, border-color, color;
+  /* Not the text colour: gradients behind a label switch at once, and a fading label is unreadable until it catches up. */
+  transition-property: background-color, border-color;
   transition-duration: 0.2s;
   transition-timing-function: ease;
 }
 /* But don't transition box-shadow/transform/etc. globally */
 button, a, input, textarea, select {
   transition: background-color 0.15s ease, border-color 0.15s ease,
-              color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+              box-shadow 0.15s ease, opacity 0.15s ease;
 }
 
 /* Monochrome overrides for theme matrix */
@@ -700,6 +709,7 @@ body.theme-matrix .matrix-mono-text {
   .ws-side-body > section:has(> .fx-body > :is(.fx-drop, textarea)), .ws-side-body > section > .fx-body:has(> :is(.fx-drop, textarea)), .ws-side-body > section > .fx-body > .fx-drop { display: flex; flex-direction: column; }
   .ws-side-body > section > .fx-body:has(> :is(.fx-drop, textarea)), .ws-side-body > section > .fx-body > :is(.fx-drop, textarea), .ws-side-body .fx-drop > :first-child { flex: 1 0 auto; }
   .ws-tall .ws-left { align-self: stretch !important; }
+  .ws-tall .ws-left .ws-side-body { flex: 1 1 auto !important; }
   .ws-side.ws-hidden { display: none; }
   /* The last block takes the height that is left, so a short result does not leave a hole. */
   .ws-main:not(.ws-flush) { display: flex; flex-direction: column; overflow: auto; }

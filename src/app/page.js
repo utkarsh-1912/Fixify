@@ -3,13 +3,16 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
-import { FileText, Trash2, ArrowRightLeft, ArrowUpDown, Download, ChevronDown, RefreshCw, X } from 'lucide-react';
+import { FileText, Trash2, ArrowRightLeft, ArrowUpDown, Download, ChevronDown, FileSpreadsheet, RefreshCw, X } from 'lucide-react';
 import {
   extractTimestamp,
   getTagValue,
+  getValueMeaning,
   validateFIXMessage,
   FIX_ORDER_MAP
 } from "@/lib/fixParser";
+import Chips from "@/components/Chips";
+import { messagesCsv } from "@/lib/messagesCsv";
 import TagDetailsModal from "@/components/TagDetailsModal";
 import ErrorAnalyticsModal from "@/components/ErrorAnalyticsModal";
 import { loadWorkspaceSession, setWorkspaceSession, isWorkspaceSharingEnabled } from "@/lib/workspaceSession";
@@ -790,6 +793,22 @@ export default function LogsProcessorPage() {
       </p>
     </PaneSection>
   );
+  const messageTypes = useMemo(() => {
+    const counts = new Map();
+    files.forEach((f) => f.parsedLines?.forEach((l) => { const type = getTagValue(l.content, '35', delimiter); if (type) counts.set(type, (counts.get(type) || 0) + 1); }));
+    return [...counts].sort((a, b) => b[1] - a[1]).map(([type, count]) => ({ id: `35=${type}`, label: getValueMeaning('35', type), count }));
+  }, [files, delimiter]);
+  const typeFilter = isProcessed && messageTypes.length > 1 && (
+    <PaneSection collapsible title="Message types">
+      <Chips label="Show only" options={messageTypes} value={searchTerm.trim()} onChange={(id) => setSearchTerm(searchTerm.trim() === id ? '' : id)} />
+    </PaneSection>
+  );
+  const exportCsv = () => {
+    const lines = lists.flatMap((l) => l.parsedLines).filter((l) => !searchTerm.trim() || evaluateFQL(l.content, searchTerm, delimiter));
+    const names = new Map(files.length > 1 ? files.flatMap((f) => f.parsedLines.map((l) => [l.id, f.name])) : []);
+    const fileOf = names.size ? (line) => names.get(line.id) : undefined;
+    saveAs(new Blob(['\ufeff', messagesCsv(lines, delimiter, fileOf)], { type: 'text/csv;charset=utf-8' }), `${files.length === 1 ? files[0].name.replace(/\.[^.]+$/, '') : 'messages'}.csv`);
+  };
   const processButton = (
     <button
       type="button"
@@ -915,7 +934,7 @@ export default function LogsProcessorPage() {
 
   return (
     <Workspace
-      id="logs"
+      id="logs" className={isProcessed ? 'ws-tall' : ''}
       icon={FileCog} title="Logs Processor" description="Check FIX logs, put the messages in order and follow each order through them."
       actions={<>
 {files.length > 0 && (
@@ -923,7 +942,7 @@ export default function LogsProcessorPage() {
             <button onClick={clearAll} className="fx-btn-secondary" title="Clear logs">
               <RefreshCw className="h-3.5 w-3.5" /> <span className="inline">Clear logs</span>
             </button>
-            <button onClick={downloadAll} className="fx-btn-primary" title="Download the sorted logs">
+            <button onClick={downloadAll} className="fx-btn-primary" title={files.length > 1 ? 'Download every sorted log as a ZIP file' : 'Download the whole sorted log'}>
               <Download className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Download</span>
             </button>
           </div>
@@ -934,6 +953,7 @@ export default function LogsProcessorPage() {
         {notice && <section aria-label="Notice"><p role="alert" className="text-sm text-bad">{notice}</p></section>}
         {fileList}
         {settings}
+        {typeFilter}
       </>}
       leftFooter={processButton}
       right={selectedLineInfo && (
@@ -976,9 +996,9 @@ export default function LogsProcessorPage() {
               {files.length > 1 && <Tabs label="Arrange messages" options={LAYOUTS} value={layout} onChange={setLayout} />}
               <Tabs label="Show messages as" options={VIEWS} value={listView} onChange={setListView} iconOnly />
               <SearchBox label="Filter messages" placeholder="Filter messages, e.g. 35=D and 44 > 150" value={searchTerm} onChange={setSearchTerm} className="order-last w-full sm:order-none sm:w-80" />
-              {files.length === 1 && <button type="button" onClick={() => downloadFile(files[0])} className="fx-icon-btn" title="Download file" aria-label="Download file"><Download aria-hidden="true" /></button>}
+              <button type="button" onClick={exportCsv} className="fx-icon-btn" title={searchTerm.trim() ? 'Export the filtered messages as CSV' : 'Export these messages as CSV'} aria-label="Export as CSV"><FileSpreadsheet aria-hidden="true" /></button>
             </div>
-            <div className="ws-scroll min-h-0 flex-1">
+            <div className="ws-scroll flex min-h-0 flex-1 flex-col">
               {lists.map((fileObj) => {
                 const list = (
                   <MessageList
@@ -993,7 +1013,7 @@ export default function LogsProcessorPage() {
                     }}
                   />
                 );
-                if (files.length === 1) return <div key={fileObj.name}>{list}</div>;
+                if (files.length === 1) return <div key={fileObj.name} className="flex flex-[1_0_auto] flex-col">{list}</div>;
                 const open = openFiles[fileObj.name] ?? fileObj.name === MERGED;
                 return (
                   <details key={fileObj.name} open={open} onToggle={(e) => { const isOpen = e.currentTarget.open; setOpenFiles((prev) => ({ ...prev, [fileObj.name]: isOpen })); }} className="group border-b border-[var(--border)] last:border-b-0">
@@ -1001,7 +1021,7 @@ export default function LogsProcessorPage() {
                       <ChevronDown className="h-4 w-4 shrink-0 -rotate-90 text-[var(--text-muted)] group-open:rotate-0" aria-hidden="true" />
                       <span className="truncate font-semibold">{fileObj.name === MERGED ? `${files.length} files, by time` : fileObj.name}</span>
                       <span className="text-xs text-[var(--text-muted)]">{fileObj.parsedLines.length.toLocaleString('en-US')}</span>
-                      <button type="button" onClick={(e) => { e.preventDefault(); downloadFile(fileObj.name === MERGED ? { ...fileObj, name: 'merged_logs.txt' } : fileObj); }} className="fx-icon-btn ml-auto" title="Download file" aria-label={`Download ${fileObj.name === MERGED ? 'the merged log' : fileObj.name}`}><Download aria-hidden="true" /></button>
+                      <button type="button" onClick={(e) => { e.preventDefault(); downloadFile(fileObj.name === MERGED ? { ...fileObj, name: 'merged_logs.txt' } : fileObj); }} className="fx-icon-btn ml-auto" title="Download this sorted log" aria-label={`Download ${fileObj.name === MERGED ? 'the merged log' : fileObj.name}`}><Download aria-hidden="true" /></button>
                     </summary>
                     {open && list}
                   </details>

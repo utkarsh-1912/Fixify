@@ -127,3 +127,32 @@ test('message details: find a field, what a tag means, and the list of errors', 
   await page.getByRole('button', { name: /^Checksum errors: / }).click();
   await expect(page.getByRole('dialog', { name: 'Checksum errors' }).getByRole('listitem').first()).toBeVisible();
 });
+
+test('message types filter the list, the export follows the filter, and the button stays readable', async ({ page }) => {
+  const log = [fix('D', 1, '0.000', 'DESK', 'BROKER', '11=A1|55=AAPL'), fix('8', 1, '1.000', 'BROKER', 'DESK', '11=A1|37=B1|39=2|55=AAPL'), fix('D', 2, '2.000', 'DESK', 'BROKER', '11=A2|55=MSFT')].join('\n');
+  await page.goto('/');
+  const sort = page.getByRole('button', { name: 'Check and sort' });
+  // The label must not fade: the background behind it changes at once.
+  expect(await sort.evaluate((el) => [el, ...el.querySelectorAll('*')].some((n) => /(^|, )(color|all)(,|$)/.test(getComputedStyle(n).transitionProperty)))).toBe(false);
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'small.log', mimeType: '', buffer: Buffer.from(log) });
+  await sort.click();
+  const list = page.getByRole('region', { name: 'Messages' });
+  const rows = list.locator('tbody tr');
+  await expect(rows).toHaveCount(3);
+  await expect(list.locator('.fx-status-done')).toHaveText('Filled');
+  // The page buttons stay at the bottom of the card, however short the list.
+  const [card, pager] = await Promise.all([list.boundingBox(), list.getByLabel('Rows per page').boundingBox()]);
+  expect(card.y + card.height - (pager.y + pager.height)).toBeLessThan(24);
+
+  const orders = page.getByRole('group', { name: 'Show only' }).getByRole('button', { name: /^New Order Single/ });
+  await orders.click();
+  await expect(rows).toHaveCount(2);
+  const [file] = await Promise.all([page.waitForEvent('download'), list.getByRole('button', { name: 'Export as CSV' }).click()]);
+  expect(file.suggestedFilename()).toBe('small.csv');
+  const { readFileSync } = await import('node:fs');
+  expect(readFileSync(await file.path(), 'utf8').split('\r\n')).toHaveLength(3);
+  await orders.click();
+  await expect(rows).toHaveCount(3);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await list.locator('table').evaluate((t) => t.scrollWidth - t.closest('section').clientWidth)).toBeLessThanOrEqual(0);
+});
