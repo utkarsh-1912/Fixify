@@ -202,9 +202,10 @@ function marketAnswer({ raw, stems }, now) {
     const facts = EXCHANGE_KNOWLEDGEBASE[m.id] ?? {};
     const status = getMarketStatus(m, now);
     const span = (s) => `${formatHourDecimal(s.start)} to ${formatHourDecimal(s.end)}`;
-    const lines = [`- **Regular session**: ${span(m.sessions.regular)}, ${m.tradingDays}`];
-    if (m.sessions.preMarket) lines.push(`- **Before the open**: ${span(m.sessions.preMarket)}`);
-    if (m.sessions.postMarket) lines.push(`- **After the close**: ${span(m.sessions.postMarket)}`);
+    const lines = [`- **Regular session**: ${span(status.sessions.regular)}, ${m.tradingDays}`];
+    if (status.shortDay) lines.push(`- **Shorter hours today**: ${status.shortDay.name}`);
+    if (status.sessions.preMarket) lines.push(`- **Before the open**: ${span(status.sessions.preMarket)}`);
+    if (status.sessions.postMarket) lines.push(`- **After the close**: ${span(status.sessions.postMarket)}`);
     if (facts.settlement) lines.push(`- **Settlement**: ${facts.settlement}`);
     if (facts.mic) lines.push(`- **MIC**: ${code(facts.mic)}, currency ${facts.currency}`);
     if (facts.fixVersion) lines.push(`- **FIX**: ${facts.fixVersion}`);

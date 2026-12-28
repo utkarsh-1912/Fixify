@@ -7,7 +7,7 @@ import Stats from '@/components/Stats';
 import Workspace, { EmptyState, PaneSection } from '@/components/Workspace';
 import {
   EXCHANGE_KNOWLEDGEBASE, MARKETS, REGIONS, TIMEZONE_OPTIONS, formatCountdown, formatHourDecimal, getMarketStatus,
-  getTimezoneOffset, getUTCDecimalHours, localToUTC, upcomingHolidays,
+  getTimezoneOffset, getUTCDecimalHours, localToUTC, upcomingHolidays, upcomingShortDays,
 } from '@/lib/marketHours';
 import Globe from './Globe';
 
@@ -129,6 +129,9 @@ function Facts({ items }) {
 function MarketDetails({ m, time, onPin }) {
   const kb = EXCHANGE_KNOWLEDGEBASE[m.id];
   const coming = upcomingHolidays(m, time);
+  const short = upcomingShortDays(m, time, 5);
+  const dateText = (d) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+  const shorter = (d) => `${d.end === undefined ? `Opens ${formatHourDecimal(d.start)}` : `Closes ${formatHourDecimal(d.end)}`}${d.expected ? ' (expected)' : ''}`;
   return (
     <>
       <section aria-label="Now" className="space-y-3">
@@ -142,6 +145,7 @@ function MarketDetails({ m, time, onPin }) {
       <PaneSection collapsible title="Trading hours, local time">
         <Facts items={[
           ...SESSIONS.filter((s) => m.sessions[s.id]).map((s) => [s.label, `${formatHourDecimal(m.sessions[s.id].start)} to ${formatHourDecimal(m.sessions[s.id].end)}`]),
+          ...(m.shortDay ? [['Shorter day today', m.shortDay.name]] : []),
           ['Trading days', m.tradingDays || (m.weekendDays?.includes(5) ? 'Sun - Thu' : 'Mon - Fri')],
           ['Timezone', m.timezone],
           ['Daylight saving', m.isDst ? 'In effect' : 'Not in effect'],
@@ -155,9 +159,14 @@ function MarketDetails({ m, time, onPin }) {
       )}
       <PaneSection collapsible title="Next holidays">
         {coming.length > 0
-          ? <Facts items={coming.map((h) => [`${Number(h.date.slice(8))} ${MONTHS[Number(h.date.slice(5, 7)) - 1]} ${h.date.slice(0, 4)}`, h.name])} />
+          ? <Facts items={coming.map((h) => [dateText(h.date), h.name])} />
           : <p className="text-xs text-[var(--text-muted)]">No further dates listed yet.</p>}
       </PaneSection>
+      {short.length > 0 && (
+        <PaneSection collapsible title="Shorter days, local time">
+          <Facts items={short.map((d) => [dateText(d.date), <span key={d.date} title={d.name}>{shorter(d)}</span>])} />
+        </PaneSection>
+      )}
     </>
   );
 }

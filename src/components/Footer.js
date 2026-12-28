@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ShieldAlert, BookOpen, Mail, X } from 'lucide-react';
 
@@ -9,8 +9,11 @@ const LINKS = [
   { href: '/contact', icon: Mail, label: 'Contact' },
 ];
 
+const never = () => () => {};
+
 const Footer = () => {
-  const currentYear = new Date().getFullYear();
+  // Pages are built ahead of time, so the year may only be read in the browser.
+  const currentYear = useSyncExternalStore(never, () => new Date().getFullYear(), () => null);
   const [isOnline, setIsOnline] = useState(true);
   const [dismissedOffline, setDismissedOffline] = useState(false);
 

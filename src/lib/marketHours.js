@@ -1,5 +1,6 @@
 // Exchanges, their sessions and holidays, and what is open at a given moment.
 import { HOLIDAYS_2027 } from './holidays2027';
+import { SHORT_DAYS_2027 } from './shortDays2027';
 
 export const REGIONS = ["All", "Americas", "Europe", "Asia-Pacific", "South Asia", "Middle East", "Africa"];
 
@@ -145,7 +146,7 @@ export const MARKETS = [
   
   // Africa
   { id:"jse", name:"JSE", fullName:"Johannesburg Stock Exchange", region:"Africa", code:"ZA", lat:-26.20, lng:28.04, timezone:"Africa/Johannesburg", tier:"minor", weekendDays:[0,6], tradingDays:"Mon - Fri", sessions:{regular:{start:9,end:17}} },
-  { id:"nse_ke", name:"NSE Kenya", fullName:"Nairobi Securities Exchange", region:"Africa", code:"KE", lat:-1.29, lng:36.82, timezone:"Africa/Nairobi", tier:"minor", weekendDays:[0,6], tradingDays:"Mon - Fri", sessions:{regular:{start:9.5,end:15}} },
+  { id:"nse_ke", name:"NSE Kenya", fullName:"Nairobi Securities Exchange", region:"Africa", code:"KE", lat:-1.29, lng:36.82, timezone:"Africa/Nairobi", tier:"minor", weekendDays:[0,6], tradingDays:"Mon - Fri", sessions:{regular:{start:9.5,end:15}}, changes:[{ from:"2027-01-04", regular:{start:9.5,end:16} }] },
 ];
 
 export const EXCHANGE_KNOWLEDGEBASE = {
@@ -233,18 +234,48 @@ export function getMarketHolidays(marketId, year) {
   return year <= 2026 ? EXCHANGE_HOLIDAYS[marketId] || DEFAULT_HOLIDAYS : {};
 }
 
+const localDay = (market, date) => date.toLocaleDateString('en-CA', { timeZone: market.timezone }); // YYYY-MM-DD
+const shortDays = (market, year) => (year === 2027 && SHORT_DAYS_2027[market.id]) || {};
+
+/** The sessions of a market on the local day 'YYYY-MM-DD', and `shortDay` when it trades shorter hours then. */
+export function sessionsOn(market, day) {
+  const change = market.changes?.findLast((c) => c.from <= day);
+  const sessions = change ? { ...market.sessions, regular: change.regular } : market.sessions;
+  const shortDay = shortDays(market, Number(day.slice(0, 4)))[day.slice(5)] || null;
+  if (!shortDay) return { sessions, shortDay };
+  const regular = { start: shortDay.start ?? sessions.regular.start, end: shortDay.end ?? sessions.regular.end };
+  const earlier = sessions.regular.end - regular.end; // trading after the close moves with it
+  const post = sessions.postMarket;
+  return { shortDay, sessions: { ...sessions, regular, ...(post && { postMarket: { start: post.start - earlier, end: post.end - earlier } }) } };
+}
+
 /** The next closed weekdays from `date` on, today included: [{ date: 'YYYY-MM-DD', name }]. */
-export function upcomingHolidays(market, date, count = 4) {
-  const today = date.toLocaleDateString('en-CA', { timeZone: market.timezone });
+export const upcomingHolidays = (market, date, count) => upcoming(market, date, (y) => Object.entries(getMarketHolidays(market.id, y)).map(([day, name]) => ({ day, name })), count);
+
+/** The next days with shorter hours: [{ date, name, start?, end?, expected? }]. */
+export const upcomingShortDays = (market, date, count) => upcoming(market, date, (y) => Object.entries(shortDays(market, y)).map(([day, d]) => ({ day, ...d })), count);
+
+function upcoming(market, date, listOf, count = 4) {
+  const today = localDay(market, date);
   const year = Number(today.slice(0, 4));
   return [year, year + 1]
-    .flatMap((y) => Object.entries(getMarketHolidays(market.id, y)).map(([day, name]) => ({ date: `${y}-${day}`, name })))
+    .flatMap((y) => listOf(y).map(({ day, ...rest }) => ({ date: `${y}-${day}`, ...rest })))
     .filter((h) => h.date >= today && !(market.weekendDays || [0, 6]).includes(new Date(`${h.date}T00:00:00Z`).getUTCDay()))
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, count);
 }
 
+/** What a market is doing at a moment, with that day's `sessions` and `shortDay`. */
 export function getMarketStatus(market, currentDate = new Date()) {
+  const today = sessionsOn(market, localDay(market, currentDate));
+  const { regular } = today.sessions;
+  const hour = (getUTCDecimalHours(currentDate) + getTimezoneOffset(market.timezone) + 24) % 24;
+  // Once the day is over, the countdown runs to the next day's opening.
+  const start = hour >= regular.end ? sessionsOn(market, localDay(market, new Date(currentDate.getTime() + 86400000))).sessions.regular.start : regular.start;
+  return { ...statusWith({ ...market, sessions: { ...today.sessions, regular: { ...regular, start } } }, currentDate), ...today };
+}
+
+function statusWith(market, currentDate) {
   const offset = getTimezoneOffset(market.timezone);
   const utcNow = getUTCDecimalHours(currentDate);
 
