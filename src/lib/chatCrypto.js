@@ -63,17 +63,6 @@ export async function deriveRoomKey(passphrase, roomId, iterations = PBKDF2_ITER
   return keyCache.get(cacheKey);
 }
 
-/**
- * A short code two people can compare to see that they typed the same passphrase for the same room, e.g. "7KQ-4MD".
- * It is derived as slowly as the key and with another salt, so it says nothing about the key itself.
- */
-export async function roomCheckCode(passphrase, roomId, iterations = PBKDF2_ITERATIONS) {
-  const material = await subtle().importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveBits']);
-  const bits = new Uint8Array(await subtle().deriveBits({ name: 'PBKDF2', salt: enc.encode(`fixify-chat-check-v1:${roomId}`), iterations, hash: 'SHA-256' }, material, 48));
-  const code = Array.from(bits, (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
-  return `${code.slice(0, 3)}-${code.slice(3)}`;
-}
-
 export async function encryptMessage(plaintext, passphrase, roomId, iterations) {
   const problem = validatePassphrase(passphrase);
   if (problem) throw new Error(problem);

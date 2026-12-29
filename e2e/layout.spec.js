@@ -80,3 +80,24 @@ test('tag details: own values first, a related field opens with its own values',
   await page.getByRole('button', { name: 'Details of tag 54', exact: true }).click();
   await expect(page.getByRole('region', { name: 'In the two messages' }).getByRole('columnheader', { name: 'Meaning' })).toBeVisible();
 });
+
+test('Comparator: "+N more" opens on a click, in the table and in the details', async ({ page }) => {
+  const long = (last) => `8=FIX.4.4|35=8|${Array.from({ length: 52 }, (_, i) => `448=${i === 50 ? last : i === 1 ? '' : `PTY${i}`}|`).join('')}10=000|`;
+  await page.goto('/compare');
+  await page.getByRole('textbox', { name: 'FIX Message 1' }).fill(long('LEFT'));
+  await page.getByRole('textbox', { name: 'FIX Message 2' }).fill(long('RIGHT'));
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  const row = page.locator('.fx-diff-table').getByRole('row').filter({ hasText: 'PartyID' });
+  await row.getByRole('button', { name: /^\+\d+ more$/ }).first().click();
+  await expect(row.getByText('LEFT')).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Tag 448' })).toHaveCount(0); // it opens in place
+
+  await row.getByRole('button', { name: 'Details of tag 448' }).click();
+  const values = page.getByRole('complementary', { name: 'Tag 448' }).getByRole('region', { name: 'In the two messages' });
+  await expect(values).toContainText('Different');
+  await expect(values.getByRole('row', { name: '51 LEFT RIGHT' })).toBeVisible(); // what differs comes first
+  await expect(values.locator('tbody tr')).toHaveCount(8);
+  await values.getByRole('button', { name: '+44 more' }).click();
+  await expect(values.locator('tbody tr')).toHaveCount(52);
+  await expect(values.getByRole('row', { name: '52 PTY51 PTY51' })).toBeVisible();
+});

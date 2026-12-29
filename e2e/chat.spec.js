@@ -32,7 +32,7 @@ test('Chat: a made-up room, the passphrase count, and moving to another room', a
   await expect(page.getByRole('log').getByText('hello there')).toBeVisible();
 });
 
-test('Chat: check code, wrong passphrase, and FIX messages masked and decoded', async ({ page }) => {
+test('Chat: FIX messages are masked and decoded', async ({ page }) => {
   const room = `e2e-fix-${Date.now()}`;
   await page.goto(`/chat/${room}`);
   await page.getByLabel('Your name').fill('Ana');
@@ -54,17 +54,45 @@ test('Chat: check code, wrong passphrase, and FIX messages masked and decoded', 
   await box.fill('see\n```\nresend 1-9\n```');
   await box.press('Enter');
   await expect(log.locator('pre')).toHaveText('resend 1-9');
+});
 
-  const security = page.getByRole('button', { name: 'Passphrase and room security' });
-  const code = page.getByTestId('check-code');
-  await security.click();
-  await expect(code).toHaveText(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/);
-  const first = await code.textContent();
-  await page.getByRole('button', { name: 'Change it' }).click();
-  await page.getByRole('dialog').getByLabel('Room passphrase').fill('other passphrase');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText(/2 messages were written with another passphrase/)).toBeVisible();
-  await security.click();
-  await expect(code).toHaveText(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/);
-  await expect(code).not.toHaveText(first);
+test('Chat: two people meet with a made-up passphrase, and a wrong one can be put right', async ({ page, browser }) => {
+  const room = `e2e-two-${Date.now()}`;
+  await page.goto(`/chat/${room}`);
+  await page.getByLabel('Your name').fill('Ana');
+  await page.getByRole('button', { name: 'Make up a passphrase' }).click();
+  const key = await page.getByLabel('Room passphrase').inputValue();
+  expect(key).toMatch(/^[a-z2-9]{4}(-[a-z2-9]{4}){3}$/);
+  await page.getByRole('button', { name: 'Join room' }).click();
+  await page.getByRole('textbox', { name: 'Message' }).fill('hello Ben');
+  await page.keyboard.press('Enter');
+
+  // Ben was in another room before. Its passphrase must not be used here without saying so.
+  const context = await browser.newContext();
+  const ben = await context.newPage();
+  await ben.goto(`/chat/${room}-old`);
+  await ben.getByLabel('Your name').fill('Ben');
+  await ben.getByLabel('Room passphrase').fill('some other room');
+  await ben.getByRole('button', { name: 'Join room' }).click();
+  await expect(ben.getByRole('button', { name: 'Copy invite link' })).toBeVisible();
+  await ben.goto(`/chat/${room}`);
+  await expect(ben.getByLabel('Room passphrase')).toHaveValue('');
+
+  await ben.getByLabel('Room passphrase').fill('not the right one');
+  await ben.getByRole('button', { name: 'Join room' }).click();
+  await expect(ben.getByText('1 message was written with another passphrase')).toBeVisible();
+  await ben.getByRole('button', { name: 'Enter the passphrase' }).click();
+  await ben.getByRole('dialog').getByLabel('Room passphrase').fill(key);
+  await ben.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(ben.getByRole('log').getByText('hello Ben')).toBeVisible();
+  await ben.getByRole('textbox', { name: 'Message' }).fill('hello Ana');
+  await ben.keyboard.press('Enter');
+  await expect(page.getByRole('log').getByText('hello Ana')).toBeVisible();
+
+  // Going back to the first room uses that room's own passphrase again.
+  await ben.getByRole('button', { name: `${room}-old`, exact: true }).click();
+  await expect(ben).toHaveURL(new RegExp(`${room}-old$`));
+  await ben.getByRole('button', { name: 'Room passphrase' }).click();
+  await expect(ben.getByRole('dialog').getByLabel('Room passphrase')).toHaveValue('some other room');
+  await context.close();
 });

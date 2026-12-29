@@ -58,8 +58,30 @@ const TAG_RELATIONS = {
   "128": ["49", "56", "115"],          // DeliverToCompID -> Sender, Target, OnBehalfOf
 };
 
+const FIRST = 8;
+
+/** A repeating field in two messages, side by side. What differs comes first; a click shows the rest. */
+function Occurrences({ values }) {
+  const [open, setOpen] = useState(false);
+  const differs = (v) => v.val1 !== v.val2;
+  const shown = open ? values : [...values.filter(differs), ...values.filter((v) => !differs(v))].slice(0, FIRST);
+  const cell = (value, meaning) => (
+    <td className="break-all">
+      {value === null ? 'Not sent' : <span className="font-mono font-semibold text-[var(--foreground)]">{value || '(empty)'}</span>}
+      {value !== null && meaning && meaning !== value && <span className="block text-xs">{meaning}</span>}
+    </td>
+  );
+  return (<>
+    <table className="fx-table fx-table-compact">
+      <thead><tr><th>No.</th><th>Message 1</th><th>Message 2</th></tr></thead>
+      <tbody>{shown.map((v) => <tr key={v.occurrence} className={differs(v) ? 'bg-warn/8' : ''}><td>{v.occurrence + 1}</td>{cell(v.val1, v.mappedVal1)}{cell(v.val2, v.mappedVal2)}</tr>)}</tbody>
+    </table>
+    {values.length > FIRST && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="fx-btn-secondary fx-btn-sm mt-2 w-full">{open ? 'Show less' : `+${values.length - FIRST} more`}</button>}
+  </>);
+}
+
 /** What a tag means. `present` (a Map or Set of tags) marks the related fields that are in the messages at hand. */
-export default function TagDetailsModal({ present, tag, version = "FIX.4.4", isOpen, docked, onClose, onTagSelect, val1, val2, mappedVal1, mappedVal2 }) {
+export default function TagDetailsModal({ present, tag, version = "FIX.4.4", isOpen, docked, onClose, onTagSelect, val1, val2, mappedVal1, mappedVal2, values }) {
   const [enumSearch, setEnumSearch] = useState("");
 
   useEffect(() => {
@@ -114,7 +136,7 @@ export default function TagDetailsModal({ present, tag, version = "FIX.4.4", isO
       </section>
       {compared && (
         <PaneSection title="In the two messages" actions={<span className={same ? 'badge-success' : 'badge-danger'}>{same ? 'Match' : 'Different'}</span>}>
-          <table className="fx-table fx-table-compact">
+          {values?.length > 1 ? <Occurrences key={tagStr} values={values} /> : <table className="fx-table fx-table-compact">
             <thead><tr><th>Message</th><th>Value</th>{hasMeaning && <th>Meaning</th>}</tr></thead>
             <tbody>
               {[['1', val1, mappedVal1], ['2', val2, mappedVal2]].map(([n, value, meaning]) => {
@@ -122,7 +144,7 @@ export default function TagDetailsModal({ present, tag, version = "FIX.4.4", isO
                 return <tr key={n}><td>{n}</td><td className={sent ? 'break-all font-mono font-semibold text-[var(--foreground)]' : ''}>{sent ? value : 'Not sent'}</td>{hasMeaning && <td>{sent && meaning !== value ? meaning : ''}</td>}</tr>;
               })}
             </tbody>
-          </table>
+          </table>}
         </PaneSection>
       )}
       <section aria-label="Description" className="space-y-2">

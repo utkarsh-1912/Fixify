@@ -42,8 +42,8 @@ export default function ComparePage() {
   // The fields of the two messages behind the open tag, so a related field opens with its own values.
   const tagRows = useMemo(() => new Map(activeTag?.pair ? groupByTag(activeTag.pair.tagDiff.full).map((r) => [r.tag, r]) : []), [activeTag?.pair]);
   const openTag = (tag) => {
-    const { val1, val2, mappedVal1, mappedVal2 } = tagRows.get(String(tag)) ?? {};
-    setActiveTag({ pair: activeTag.pair, version: activeTag.version, tag: String(tag), val1, val2, mappedVal1, mappedVal2 });
+    const { val1, val2, mappedVal1, mappedVal2, values } = tagRows.get(String(tag)) ?? {};
+    setActiveTag({ pair: activeTag.pair, version: activeTag.version, tag: String(tag), val1, val2, mappedVal1, mappedVal2, values });
   };
   const byMessage = mode === 'message';
   const ready = byMessage ? msg1.trim() && msg2.trim() : log1 && log2;

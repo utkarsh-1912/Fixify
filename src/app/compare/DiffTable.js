@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 const STATUS = {
   match: { label: 'Match', badge: 'badge-success', row: '' },
   mismatch: { label: 'Diff', badge: 'badge-warn', row: 'bg-warn/8' },
@@ -5,18 +7,29 @@ const STATUS = {
   missingIn2: { label: 'Missing 2', badge: 'badge-danger', row: 'bg-warn/8' },
 };
 
-function Value({ value, all, meaning, wrap }) {
-  const cls = wrap ? 'max-w-sm break-words' : 'block max-w-[220px] truncate max-sm:max-w-none max-sm:whitespace-normal';
+const list = (values) => values.map((v) => v || '(empty)').join(', ');
+
+/** The value of a field, or the first few of a repeating one with a button for the rest. */
+function Value({ all, meanings, wrap }) {
+  const [open, setOpen] = useState(false);
+  const first = wrap ? 8 : 3;
+  const more = all.length - first;
+  const text = all.length === 0 ? '—' : list(open ? all : all.slice(0, first));
+  const meaning = meanings.some((m, i) => m !== all[i]) ? meanings.slice(0, 40).join(', ') : undefined;
+  const cls = wrap || open ? 'max-w-sm break-words' : 'min-w-0 max-w-[220px] truncate max-sm:max-w-none max-sm:whitespace-normal';
   return (
-    <span className={cls} title={all.join(', ')}>
-      {meaning !== value ? <span className="underline decoration-dotted" title={meaning}>{value}</span> : value}
+    <span className={open ? 'block space-y-1' : 'flex flex-wrap items-baseline gap-x-1.5'}>
+      <span className={`${cls} ${open ? 'block max-h-60 overflow-y-auto' : ''} ${meaning ? 'underline decoration-dotted' : ''}`} title={meaning ?? (open ? undefined : text)}>{text}</span>
+      {more > 0 && (
+        <button type="button" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }} className="shrink-0 cursor-pointer rounded-md bg-[var(--shade-5)] px-1.5 font-sans text-xs font-medium text-[var(--text-muted)] hover:text-[var(--foreground)]">{open ? 'Less' : `+${more} more`}</button>
+      )}
     </span>
   );
 }
 
 /** One row per tag. `wrap` shows long values in full. On a phone each tag is a block: its name and status, and both values in full below. The roles keep it a table for screen readers. */
 export default function DiffTable({ rows, pair, onSelectTag, wrap = false }) {
-  const open = (row, version) => onSelectTag({ pair, tag: row.tag, version, val1: row.val1, val2: row.val2, mappedVal1: row.mappedVal1, mappedVal2: row.mappedVal2 });
+  const open = (row, version) => onSelectTag({ pair, tag: row.tag, version, val1: row.val1, val2: row.val2, mappedVal1: row.mappedVal1, mappedVal2: row.mappedVal2, values: row.values });
   return (
     <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
       <table role="table" className="fx-table fx-diff-table sm:min-w-[700px]">
@@ -26,9 +39,9 @@ export default function DiffTable({ rows, pair, onSelectTag, wrap = false }) {
         <tbody role="rowgroup" className="text-[var(--foreground)]">
           {rows.map((row) => {
             const status = STATUS[row.status];
-            const cell = (value, all, meaning, version) => (
-              <td role="cell" className="hover:text-[var(--primary)]" onClick={(e) => { if (value !== '—') { e.stopPropagation(); open(row, version); } }}>
-                <Value value={value} all={all} meaning={meaning} wrap={wrap} />
+            const cell = (all, meanings, version) => (
+              <td role="cell" className="hover:text-[var(--primary)]" onClick={(e) => { if (all.length) { e.stopPropagation(); open(row, version); } }}>
+                <Value all={all} meanings={meanings} wrap={wrap} />
               </td>
             );
             return (
@@ -37,8 +50,8 @@ export default function DiffTable({ rows, pair, onSelectTag, wrap = false }) {
                   <button type="button" className="cursor-pointer" aria-label={`Details of tag ${row.tag}`}>{row.tag}</button>
                 </td>
                 <td role="cell" className="text-[var(--text-muted)]">{row.tagName}</td>
-                {cell(row.val1, row.values1, row.mappedVal1, pair.version1)}
-                {cell(row.val2, row.values2, row.mappedVal2, pair.version2)}
+                {cell(row.values1, row.mappedValues1, pair.version1)}
+                {cell(row.values2, row.mappedValues2, pair.version2)}
                 <td role="cell" className="text-[var(--text-muted)]">{row.occurrences}</td>
                 <td role="cell"><span className={status.badge}>{status.label}</span></td>
               </tr>

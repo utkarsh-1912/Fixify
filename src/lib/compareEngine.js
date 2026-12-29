@@ -53,6 +53,7 @@ export function compareMessages(text1, text2, { delimiter = '|', type = 'values'
         return {
           tag,
           key,
+          occurrence,
           tagName: occurrence > 0 ? `${name} (Group #${occurrence + 1})` : name,
           val1: v1 ?? null,
           val2: v2 ?? null,
@@ -88,18 +89,18 @@ export function compareMessages(text1, text2, { delimiter = '|', type = 'values'
 
 export const isIdentical = ({ tagDiff }) => tagDiff.mismatch.length + tagDiff.missingIn1.length + tagDiff.missingIn2.length === 0;
 
-const summarise = (values, max = 8) =>
-  values.length === 0 ? '—' : values.slice(0, max).join(', ') + (values.length > max ? `, +${values.length - max} more` : '');
+const joined = (values) => (values.length === 0 ? '—' : values.join(', '));
 
-/** One row per tag, with the values of a repeating group joined. */
+/** One row per tag, with the values of a repeating group joined, and in `values` side by side. */
 export function groupByTag(rows = []) {
   const grouped = new Map();
-  for (const { tag, tagName, val1, val2, mappedVal1, mappedVal2, status } of rows) {
+  for (const { tag, tagName, occurrence, val1, val2, mappedVal1, mappedVal2, status } of rows) {
     if (!grouped.has(tag)) {
-      grouped.set(tag, { tag, tagName: tagName.replace(/\s+\(Group #\d+\)$/, ''), values1: [], values2: [], mappedValues1: [], mappedValues2: [], status: 'match', occurrences: 0 });
+      grouped.set(tag, { tag, tagName: tagName.replace(/\s+\(Group #\d+\)$/, ''), values1: [], values2: [], mappedValues1: [], mappedValues2: [], values: [], status: 'match', occurrences: 0 });
     }
     const row = grouped.get(tag);
     row.occurrences++;
+    row.values.push({ occurrence, val1, val2, mappedVal1, mappedVal2 });
     if (val1 !== null) row.values1.push(val1);
     if (val2 !== null) row.values2.push(val2);
     if (mappedVal1 !== null) row.mappedValues1.push(mappedVal1);
@@ -109,10 +110,10 @@ export function groupByTag(rows = []) {
   return [...grouped.values()]
     .map((row) => ({
       ...row,
-      val1: summarise(row.values1),
-      val2: summarise(row.values2),
-      mappedVal1: summarise(row.mappedValues1),
-      mappedVal2: summarise(row.mappedValues2),
+      val1: joined(row.values1),
+      val2: joined(row.values2),
+      mappedVal1: joined(row.mappedValues1),
+      mappedVal2: joined(row.mappedValues2),
     }))
     .sort((a, b) => Number(a.tag) - Number(b.tag));
 }

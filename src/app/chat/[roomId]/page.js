@@ -7,14 +7,14 @@ import Dialog from '@/components/Dialog';
 import Loader from '@/components/Loader';
 import Option, { Field } from '@/components/Option';
 import Workspace, { PaneSection } from '@/components/Workspace';
-import { roomCheckCode, validatePassphrase } from '@/lib/chatCrypto';
+import { validatePassphrase } from '@/lib/chatCrypto';
 import { playChatSound } from '@/lib/chatSounds';
 import { copyText } from '@/lib/copyText';
 import { clearCustomDialectCache } from '@/lib/dialect';
 import { MASK_DEFAULT, maskText } from '@/lib/fixdrop/mask';
 import { KEYS, WORKSTATE_PREFIX, applyWorkstate, undoWorkstate } from '@/lib/workstate';
 import { useStoredState } from '@/lib/useStoredState';
-import JoinForm, { PassphraseField, RoomField, savedKey } from '../JoinForm';
+import JoinForm, { PassphraseField, RoomField, saveKey, savedKey, withRoom } from '../JoinForm';
 import EmojiPicker from './EmojiPicker';
 import Message, { FixFields, MessageText, PARTS, isFix } from './Message';
 import { useRoom } from './useRoom';
@@ -28,7 +28,7 @@ export default function RoomPage({ params }) {
   useEffect(() => {
     const user = localStorage.getItem('fixify-chat-username');
     const joined = localStorage.getItem('fixify-chat-isJoined') === 'true' && localStorage.getItem('fixify-chat-roomId') === roomId;
-    setMe(joined && user && !validatePassphrase(savedKey()) ? { name: user, key: savedKey() } : false);
+    setMe(joined && user && !validatePassphrase(savedKey(roomId)) ? { name: user, key: savedKey(roomId) } : false);
   }, [roomId]);
   if (me === null) return <div className="flex min-h-[50vh] items-center justify-center"><Loader className="h-12 w-12" /></div>;
   if (!me) return <JoinForm room={roomId} onJoin={setMe} />;
@@ -42,7 +42,7 @@ function Room({ roomId, me, onMe }) {
   const [input, setInput] = useState('');
   const [popup, setPopup] = useState(null); // 'emoji' | 'share' | 'pinned' | 'settings' | 'key' | 'rooms' | 'join' | { react } | { remove } | { clear } | { apply }
   const [draft, setDraft] = useState(me);
-  const [next, setNext] = useState({ room: '', key: me.key });
+  const [next, setNext] = useState({ room: '', key: '' });
   const [copied, setCopied] = useState(false);
   const [muted, setMuted] = useStoredState('fixify-chat-isMuted', false, { parse: (t) => t === 'true' });
   const [sound, setSound] = useStoredState('fixify-chat-soundType', 'chime');
@@ -50,18 +50,11 @@ function Room({ roomId, me, onMe }) {
   const [applied, setApplied] = useState('');
   const [note, setNote] = useState('');
   const [flash, setFlash] = useState('');
-  const [check, setCheck] = useState(''); // the same for everyone with this passphrase
   const [keyCopied, setKeyCopied] = useState(false);
   const list = useRef(null);
   const box = useRef(null);
   const last = useRef(null);
 
-  useEffect(() => {
-    let live = true;
-    setCheck('');
-    roomCheckCode(me.key, roomId).then((code) => live && setCheck(code), () => {});
-    return () => { live = false; };
-  }, [me.key, roomId]);
   useEffect(() => { document.title = `#${roomId} - FIXify Team Chat`; }, [roomId]);
 
   // Follow new messages, unless the reader has scrolled up. Others' messages make a sound.
@@ -103,6 +96,7 @@ function Room({ roomId, me, onMe }) {
   });
   const copyKey = async () => { if (await copyText(me.key)) { setKeyCopied(true); setTimeout(() => setKeyCopied(false), 2000); } };
   const editMe = () => { setDraft(me); setPopup('settings'); };
+  const editKey = () => { setDraft(me); setPopup('key'); };
   const share = () => {
     const bundle = Object.fromEntries(Object.keys(PARTS).filter((p) => parts[p]).map((p) => [p, localStorage.getItem(KEYS[p]) || null]));
     close();
@@ -119,14 +113,14 @@ function Room({ roomId, me, onMe }) {
   };
   const undo = () => { const done = undoWorkstate(localStorage); if (!done.ok) { setNote(done.error); return; } clearCustomDialectCache(); setApplied(''); };
   const go = (id) => { localStorage.setItem('fixify-chat-roomId', id); router.push(`/chat/${encodeURIComponent(id)}`); };
-  const open = async (id) => { close(); if (id === roomId) return; await room.leave(); go(id); };
+  const open = async (id) => { if (id === roomId) { close(); return; } if (validatePassphrase(savedKey(id))) { setNext({ room: id, key: '' }); setPopup('join'); return; } close(); await room.leave(); go(id); };
   const joinNext = async (e) => {
     e.preventDefault();
     const id = next.room.trim().toLowerCase();
     if (!id || validatePassphrase(next.key)) return;
     close();
     if (id !== roomId) await room.leave();
-    localStorage.setItem('fixify-chat-secretKey', next.key.trim());
+    saveKey(id, next.key.trim());
     if (id === roomId) onMe({ ...me, key: next.key.trim() }); else go(id);
   };
   const invite = async () => { if (await copyText(`${window.location.origin}/chat/${encodeURIComponent(roomId)}`)) { setCopied(true); setTimeout(() => setCopied(false), 2000); } };
@@ -141,7 +135,7 @@ function Room({ roomId, me, onMe }) {
     const next = { name: draft.name.trim(), key: draft.key.trim() };
     if (!next.name || validatePassphrase(next.key)) return;
     localStorage.setItem('fixify-chat-username', next.name);
-    localStorage.setItem('fixify-chat-secretKey', next.key);
+    saveKey(roomId, next.key);
     onMe(next);
     close();
   };
@@ -158,7 +152,7 @@ function Room({ roomId, me, onMe }) {
         <button type="button" title={`Delete ${r} for everyone`} aria-label={`Delete ${r}`} onClick={() => setPopup({ remove: r })} className="fx-icon-btn hover:text-bad focus-visible:!opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"><Trash2 aria-hidden="true" /></button>
       </li>
     ))}</ul>
-    <button type="button" onClick={() => { setNext({ room: '', key: me.key }); setPopup('join'); }} className="fx-btn-secondary fx-btn-sm w-full"><Plus className="h-3.5 w-3.5" aria-hidden="true" /> Join or create a room</button>
+    <button type="button" onClick={() => { setNext({ room: '', key: '' }); setPopup('join'); }} className="fx-btn-secondary fx-btn-sm w-full"><Plus className="h-3.5 w-3.5" aria-hidden="true" /> Join or create a room</button>
   </>);
   const peopleList = (
     <ul className="space-y-1 text-sm">
@@ -175,7 +169,7 @@ function Room({ roomId, me, onMe }) {
         {pinned.length > 0 && <button type="button" title={`Pinned messages (${pinned.length})`} aria-label={`Pinned messages (${pinned.length})`} onClick={() => setPopup('pinned')} className="fx-icon-btn"><Pin aria-hidden="true" /></button>}
         <button type="button" title={muted ? 'Turn sounds on' : 'Turn sounds off'} aria-label={muted ? 'Turn sounds on' : 'Turn sounds off'} onClick={() => setMuted(!muted)} className="fx-icon-btn">{muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}</button>
         <button type="button" title="Chat settings" aria-label="Chat settings" onClick={editMe} className="fx-icon-btn"><Settings2 aria-hidden="true" /></button>
-        <button type="button" title="Passphrase and room security" aria-label="Passphrase and room security" onClick={() => setPopup('key')} className="fx-icon-btn"><KeyRound aria-hidden="true" /></button>
+        <button type="button" title="Room passphrase" aria-label="Room passphrase" onClick={editKey} className="fx-icon-btn"><KeyRound aria-hidden="true" /></button>
         <span aria-hidden="true" className="h-4 w-px bg-[var(--border)]" />
         <button type="button" title="Leave the room" aria-label="Leave the room" onClick={leave} className="fx-icon-btn text-bad"><LogOut aria-hidden="true" /></button>
         <span aria-hidden="true" className="h-4 w-px bg-[var(--border)] max-lg:hidden" />
@@ -197,8 +191,8 @@ function Room({ roomId, me, onMe }) {
         </div>
         {locked > 0 && (
           <div role="status" className="fx-item mx-2.5 mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-sm">
-            <span>{locked === 1 ? '1 message was' : `${locked} messages were`} written with another passphrase. Compare check codes with your team.</span>
-            <button type="button" onClick={() => setPopup('key')} className="fx-btn-secondary fx-btn-sm">Check the passphrase</button>
+            <span>{locked === 1 ? '1 message was' : `${locked} messages were`} written with another passphrase. Ask your team for the right one.</span>
+            <button type="button" onClick={editKey} className="fx-btn-secondary fx-btn-sm">Enter the passphrase</button>
           </div>
         )}
         {fixInput && (
@@ -222,7 +216,7 @@ function Room({ roomId, me, onMe }) {
       {popup === 'join' && (
         <Dialog title="Join or create a room" subtitle="You leave this room. Its messages stay." icon={Plus} size="sm" onClose={close} footer={<button type="submit" form="next-room" disabled={!next.room.trim() || Boolean(validatePassphrase(next.key))} className="fx-btn-primary">Join room</button>}>
           <form id="next-room" onSubmit={joinNext} className="space-y-3">
-            <RoomField value={next.room} onChange={(value) => setNext({ ...next, room: value })} />
+            <RoomField value={next.room} onChange={(value) => setNext(withRoom(next, value))} />
             <PassphraseField value={next.key} onChange={(key) => setNext({ ...next, key })} />
           </form>
         </Dialog>
@@ -239,17 +233,15 @@ function Room({ roomId, me, onMe }) {
         </Dialog>
       )}
       {popup === 'key' && (
-        <Dialog title="Room passphrase" icon={KeyRound} size="sm" onClose={close} footer={<><button type="button" onClick={editMe} className="fx-btn-secondary">Change it</button><button type="button" onClick={copyKey} className="fx-btn-primary">{keyCopied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />} {keyCopied ? 'Copied' : 'Copy passphrase'}</button></>}>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 text-center"><p className="text-xs text-[var(--text-muted)]">Check code</p><p data-testid="check-code" className="font-mono text-2xl font-semibold tracking-wider">{check || '…'}</p></div>
-          <p>Ask your teammate for theirs. The same code means the same passphrase. With another one, messages show as unreadable.</p>
-          <p className="text-[var(--text-muted)]">Send the passphrase another way than the invite link. The server never gets it.</p>
+        <Dialog title="Room passphrase" icon={KeyRound} size="sm" onClose={close} footer={<><button type="button" onClick={copyKey} disabled={draft.key.trim() !== me.key} className="fx-btn-secondary">{keyCopied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />} {keyCopied ? 'Copied' : 'Copy'}</button><button type="submit" form="room-key" disabled={draft.key.trim() === me.key || Boolean(validatePassphrase(draft.key))} className="fx-btn-primary">Save</button></>}>
+          <form id="room-key" onSubmit={(e) => { e.preventDefault(); saveMe(); }}><PassphraseField value={draft.key} onChange={(key) => setDraft({ ...draft, key })} /></form>
+          <p>Send it separately from the invite link. A change here is only for you.</p>
           <p className="text-[var(--text-muted)]">Messages are encrypted here with AES-256-GCM; names, times and reactions are not. They stay until the person who opened the room deletes them, but can also go after a day without use or when the server restarts.</p>
         </Dialog>
       )}
       {popup === 'settings' && (
-        <Dialog title="Chat settings" icon={Settings2} onClose={close} footer={<button type="button" onClick={saveMe} disabled={!draft.name.trim() || Boolean(validatePassphrase(draft.key))} className="fx-btn-primary">Save</button>}>
+        <Dialog title="Chat settings" icon={Settings2} onClose={close} footer={<button type="button" onClick={saveMe} disabled={!draft.name.trim()} className="fx-btn-primary">Save</button>}>
           <Field label="Your name"><input value={draft.name} maxLength={64} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="fx-input w-full" /></Field>
-          <PassphraseField value={draft.key} onChange={(key) => setDraft({ ...draft, key })} />
           <Field label="Sound of a new message"><select value={sound} onChange={(e) => { setSound(e.target.value); playChatSound(e.target.value); }} className="fx-input w-full"><option value="chime">Chime</option><option value="bubble">Bubble</option><option value="retro">8-bit</option></select></Field>
           <section aria-label="Who came and went" className="space-y-1"><h3 className="font-semibold">Who came and went</h3>
             <ul className="max-h-40 overflow-y-auto text-[var(--text-muted)]">{people.history.length === 0 ? <li>Nobody yet.</li> : people.history.toReversed().map((h, i) => <li key={i}>{time(h.timestamp)} {h.username} {h.type === 'join' ? 'joined' : 'left'}</li>)}</ul></section>

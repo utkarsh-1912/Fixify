@@ -30,4 +30,13 @@ describe('compareMessages', () => {
     const row = groupByTag(compareMessages(a, b)[0].tagDiff.full).find((r) => r.tag === '448');
     expect(row).toMatchObject({ occurrences: 2, status: 'mismatch', val1: 'P1, P2', val2: 'P1, P3' });
   });
+
+  it('keeps every value of a long group, so a late difference is not lost', () => {
+    const long = (last) => `8=FIX.4.4|35=8|${Array.from({ length: 52 }, (_, i) => `448=${i === 50 ? last : `P${i}`}|`).join('')}10=000|`;
+    const row = groupByTag(compareMessages(long('X'), long('Y'))[0].tagDiff.full).find((r) => r.tag === '448');
+    expect(row.val1).not.toBe(row.val2);
+    expect(row.val1).not.toContain('more');
+    expect(row.values).toHaveLength(52);
+    expect(row.values.filter((v) => v.val1 !== v.val2)).toMatchObject([{ occurrence: 50, val1: 'X', val2: 'Y' }]);
+  });
 });
