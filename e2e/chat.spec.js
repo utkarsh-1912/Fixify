@@ -31,3 +31,38 @@ test('Chat: a made-up room, the passphrase count, and moving to another room', a
   await page.reload(); // still readable, so it was sent with the new passphrase
   await expect(page.getByRole('log').getByText('hello there')).toBeVisible();
 });
+
+test('Chat: check code, wrong passphrase, and FIX messages masked and decoded', async ({ page }) => {
+  const room = `e2e-fix-${Date.now()}`;
+  await page.goto(`/chat/${room}`);
+  await page.getByLabel('Your name').fill('Ana');
+  await page.getByLabel('Room passphrase').fill('first passphrase');
+  await page.getByRole('button', { name: 'Join room' }).click();
+  await expect(page).toHaveTitle(`#${room} - FIXify Team Chat`);
+
+  const box = page.getByRole('textbox', { name: 'Message' });
+  await box.fill('8=FIX.4.4|9=5|35=D|1=ACC77|55=MSFT|54=1|10=000|');
+  await expect(page.getByText('FIX message found')).toBeVisible();
+  await page.getByRole('button', { name: 'Mask passwords and accounts' }).click();
+  await expect(box).toHaveValue(/\|1=\[MASKED\]\|55=MSFT\|/);
+  await box.press('Enter');
+  const log = page.getByRole('log');
+  await log.getByText(/New Order Single, 7 fields/).click();
+  await expect(log.getByRole('row', { name: /55 Symbol MSFT/ })).toBeVisible();
+  await box.fill('see\n```\nresend 1-9\n```');
+  await box.press('Enter');
+  await expect(log.locator('pre')).toHaveText('resend 1-9');
+
+  const security = page.getByRole('button', { name: 'Passphrase and room security' });
+  const code = page.getByTestId('check-code');
+  await security.click();
+  await expect(code).toHaveText(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/);
+  const first = await code.textContent();
+  await page.getByRole('button', { name: 'Change it' }).click();
+  await page.getByRole('dialog').getByLabel('Room passphrase').fill('other passphrase');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText(/2 messages were written with another passphrase/)).toBeVisible();
+  await security.click();
+  await expect(code).toHaveText(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/);
+  await expect(code).not.toHaveText(first);
+});

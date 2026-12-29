@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "FIXify - Helper Console",
+  title: "FIXify - Tools for the FIX protocol",
   description: "High-performance log processor and diagnostics tools for the FIX protocol.",
 };
 

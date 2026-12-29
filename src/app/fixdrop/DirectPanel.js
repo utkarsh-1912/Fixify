@@ -10,7 +10,7 @@ import { formatBytes, pace } from '@/lib/fixdrop/format';
 import { isFinal } from '@/lib/fixdrop/transfer';
 import ShareBox from './ShareBox';
 
-const ROLES = [{ id: 'open', label: 'Start a room', icon: DoorOpen }, { id: 'join', label: 'Join a room', icon: LogIn }];
+const ROLES = [{ id: 'open', label: 'Create', icon: DoorOpen }, { id: 'join', label: 'Join', icon: LogIn }];
 const STEPS = [
   ['Start a room', 'You get a private code, a link and a QR code.'],
   ['Let the other device in', 'It enters the code. Approve it when both show the same number.'],
@@ -30,7 +30,7 @@ function Transfer({ t, session, connected }) {
   }[t.state];
   const Arrow = t.dir === 'in' ? ArrowDown : ArrowUp;
   return (
-    <li className="space-y-1.5 py-2 first:pt-0 last:pb-0" aria-label={t.name}>
+    <li className="fx-item space-y-1.5 py-2 first:pt-0 last:pb-0" aria-label={t.name}>
       <div className="flex flex-wrap items-center gap-2">
         <Arrow className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-label={t.dir === 'in' ? 'Receiving' : 'Sending'} />
         <div className="min-w-0 flex-1 basis-40">
@@ -46,7 +46,7 @@ function Transfer({ t, session, connected }) {
       </div>
       {t.state === 'moving' && (
         <div role="progressbar" aria-label={`Progress of ${t.name}`} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-1.5 overflow-hidden rounded-full bg-[var(--shade-4)]">
-          <div className="h-full rounded-full bg-[var(--primary)]" style={{ width: `${percent}%` }} />
+          <div className="fx-bar-fill h-full rounded-full bg-[var(--primary)]" style={{ width: `${percent}%` }} />
         </div>
       )}
     </li>
@@ -64,16 +64,16 @@ export default function DirectPanel({ room, onOpen, onJoin, onSend, sendable, au
     return (
       <div className="space-y-3">
         {room?.error && <p role="alert" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm">{room.error}</p>}
-        <Panel title="Direct transfer" actions={<Tabs label="Start or join" options={ROLES} value={role} onChange={setRole} />}>
+        <Panel title="Direct transfer" className="fx-item" actions={<Tabs label="Start or join" options={ROLES} value={role} onChange={setRole} />}>
           {role === 'open' ? <>
             <p className="mb-3 text-sm text-[var(--text-muted)]">You get a private code to share, and you approve each device that joins. Files can go both ways, and devices that join later get what you already shared.</p>
-            <button type="button" onClick={onOpen} className="fx-btn-primary">Start a room</button>
+            <button type="button" onClick={onOpen} className="fx-btn-primary">Start a room{sendable > 0 && ` with ${sendable} item${sendable > 1 ? 's' : ''}`}</button>
           </> : (
             <form className="max-w-sm space-y-3" onSubmit={(e) => { e.preventDefault(); if (code) onJoin(code); }}>
               <label className="block space-y-1 text-sm text-[var(--text-muted)]">Code from the other device
                 <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="XXXXX-XXXXX" autoComplete="off" spellCheck={false} maxLength={14} className="fx-input w-full font-mono uppercase tracking-wider" />
               </label>
-              <button type="submit" disabled={!code} className="fx-btn-primary">Join</button>
+              <button type="submit" disabled={!code} className="fx-btn-primary">Join room</button>
             </form>
           )}
         </Panel>
@@ -117,7 +117,7 @@ export default function DirectPanel({ room, onOpen, onJoin, onSend, sendable, au
         {!peers.length ? <p className="text-sm text-[var(--text-muted)]">No devices yet. Share the code, the link or the QR code. You can already add items: they wait for the first device.</p> : (
           <ul className="divide-y divide-[var(--border)]">
             {peers.map((peer) => (
-              <li key={peer.address} className="flex flex-wrap items-center gap-2 py-2 first:pt-0 last:pb-0">
+              <li key={peer.address} className="fx-item flex flex-wrap items-center gap-2 py-2 first:pt-0 last:pb-0">
                 <div className="min-w-0 flex-1 basis-48">
                   <p className="truncate text-sm font-medium">{peer.name}</p>
                   <p className="text-xs text-[var(--text-muted)]">{peer.approved ? STATES[peer.state] : <>Wants to join. Let it in only if it shows <strong className="font-mono text-sm text-[var(--foreground)]">{peer.check}</strong></>}</p>

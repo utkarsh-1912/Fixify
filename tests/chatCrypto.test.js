@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { encryptMessage, decryptMessage, validatePassphrase } from '@/lib/chatCrypto';
+import { encryptMessage, decryptMessage, validatePassphrase, roomCheckCode } from '@/lib/chatCrypto';
 import { encryptMessage as legacyEncrypt } from '@/lib/cipher';
 
 const IT = 1000; // fast iteration count for tests; production uses PBKDF2_ITERATIONS
@@ -41,5 +41,15 @@ describe('chatCrypto (AES-GCM)', () => {
   it('can still read (and flags) messages from the old unauthenticated cipher', async () => {
     const old = legacyEncrypt('old message', KEY);
     expect(await decryptMessage(old, KEY, 'room1', IT)).toEqual({ ok: true, text: 'old message', legacy: true });
+  });
+});
+
+describe('the check code of a room', () => {
+  it('is the same for the same passphrase and room, and differs otherwise', async () => {
+    const code = await roomCheckCode('correct horse', 'desk', 1000);
+    expect(code).toMatch(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/);
+    expect(await roomCheckCode('correct horse', 'desk', 1000)).toBe(code);
+    expect(await roomCheckCode('correct horsf', 'desk', 1000)).not.toBe(code);
+    expect(await roomCheckCode('correct horse', 'desk2', 1000)).not.toBe(code);
   });
 });

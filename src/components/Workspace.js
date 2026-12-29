@@ -160,7 +160,7 @@ export function PaneSection({ title, actions, collapsible = false, children }) {
         <h2 className="min-w-0 text-sm font-semibold text-[var(--foreground)]">{collapsible ? <FoldButton closed={closed} onClick={toggle}>{title}</FoldButton> : title}</h2>
         {!closed && actions}
       </div>
-      <div hidden={closed} className="space-y-2">{children}</div>
+      <div hidden={closed} className="fx-unfold space-y-2">{children}</div>
     </section>
   );
 }

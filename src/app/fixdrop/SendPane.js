@@ -1,21 +1,29 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, Paperclip, Plus, UploadCloud, X } from 'lucide-react';
+import { FileText, Info, Paperclip, Plus, UploadCloud, X } from 'lucide-react';
+import Chips from '@/components/Chips';
+import Dialog from '@/components/Dialog';
 import DropArea from '@/components/DropArea';
 import Loader from '@/components/Loader';
 import Tabs from '@/components/Tabs';
 import { PaneSection } from '@/components/Workspace';
-import { MASK_CHOICES } from '@/lib/fixdrop/mask';
+import { MASK_CHOICES, MASK_PRESETS, tagsOf } from '@/lib/fixdrop/mask';
 import { MAX_FILE } from '@/lib/fixdrop/transfer';
 import { formatBytes } from '@/lib/fixdrop/format';
+import { getTagName } from '@/lib/fixParser';
 import { PLAIN_TEXT } from '@/lib/plainText';
+import MaskPreview from './MaskPreview';
 
 const KINDS = [{ id: 'files', label: 'Files', icon: UploadCloud }, { id: 'text', label: 'Text', icon: FileText }];
 
 /** What will be sent, whichever way is chosen: files, pasted text, and what to hide in them. */
 export default function SendPane({ items, onItems, onClear, draft, onDraft, onKeepText, mask, onMask }) {
   const [kind, setKind] = useState('files');
+  const [preview, setPreview] = useState(false);
+  const chosen = MASK_CHOICES.filter((c) => mask[c.id]).map((c) => c.id).join();
+  const preset = MASK_PRESETS.find((p) => p.choices.join() === chosen)?.id;
+  const usePreset = (id) => onMask({ ...mask, ...Object.fromEntries(MASK_CHOICES.map((c) => [c.id, MASK_PRESETS.find((p) => p.id === id).choices.includes(c.id)])) });
 
   const add = (files) => {
     const large = files.find((f) => f.size > MAX_FILE);
@@ -35,7 +43,7 @@ export default function SendPane({ items, onItems, onClear, draft, onDraft, onKe
         <PaneSection title={`Ready to send (${items.length})`} actions={<button type="button" onClick={onClear} className="fx-btn-secondary fx-btn-sm">Clear</button>}>
           <ul className="space-y-1.5">
             {items.map((item, index) => (
-              <li key={draft && index === items.length - 1 ? 'draft' : item.key} className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] py-1 pl-3 pr-1 text-sm">
+              <li key={draft && index === items.length - 1 ? 'draft' : item.key} className="fx-item flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] py-1 pl-3 pr-1 text-sm">
                 {item.kind === 'text' ? <FileText className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" /> : <Paperclip className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium" title={item.name}>{item.name}</span>
@@ -50,10 +58,13 @@ export default function SendPane({ items, onItems, onClear, draft, onDraft, onKe
           </ul>
         </PaneSection>
       )}
-      <PaneSection title="Mask FIX fields" actions={<input type="checkbox" aria-label="Mask FIX fields" checked={mask.on} onChange={(e) => onMask({ ...mask, on: e.target.checked })} />}>
-        <p className="text-xs text-[var(--text-muted)] [&>code]:font-mono [&>code]:text-[var(--foreground)]">Applies to pasted text and <code>.log</code>, <code>.txt</code>, <code>.fix</code> and <code>.csv</code> files. Everything else is sent as it is.</p>
+      <PaneSection title="Mask FIX fields" actions={<span className="flex items-center gap-1.5">
+        <button type="button" onClick={() => setPreview(true)} title="About masking" aria-label="About masking" className="fx-icon-btn"><Info aria-hidden="true" /></button>
+        <input type="checkbox" aria-label="Mask FIX fields" checked={mask.on} onChange={(e) => onMask({ ...mask, on: e.target.checked })} />
+      </span>}>
         {mask.on && (
-          <div className="grid gap-1.5 text-sm">
+          <div className="fx-unfold grid gap-1.5 text-sm">
+            <Chips label="Masking presets" options={MASK_PRESETS} value={preset} onChange={usePreset} />
             {MASK_CHOICES.map((c) => (
               <label key={c.id} className="flex cursor-pointer items-center justify-between gap-3">
                 {c.label} <input type="checkbox" checked={Boolean(mask[c.id])} onChange={(e) => onMask({ ...mask, [c.id]: e.target.checked })} />
@@ -62,6 +73,15 @@ export default function SendPane({ items, onItems, onClear, draft, onDraft, onKe
           </div>
         )}
       </PaneSection>
+      {preview && (
+        <Dialog title="About masking" icon={Info} size="wide" onClose={() => setPreview(false)}>
+          <p>Works on pasted text and on <code>.log</code>, <code>.txt</code>, <code>.fix</code> and <code>.csv</code> files up to 100 MB. Everything else is sent as it is.</p>
+          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {MASK_CHOICES.map((c) => <div key={c.id}><dt className="font-medium">{c.label}</dt><dd className="text-xs text-[var(--text-muted)]">{tagsOf(c).map((tag) => `${tag} ${getTagName(tag) || ''}`.trim()).join(', ')}</dd></div>)}
+          </dl>
+          <section aria-label="What masking changes" className="space-y-2 border-t border-[var(--border)] pt-3"><h3 className="font-semibold">What masking changes</h3><MaskPreview items={items} mask={mask} /></section>
+        </Dialog>
+      )}
     </>
   );
 }

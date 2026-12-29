@@ -4,23 +4,27 @@ import { useEffect, useMemo, useState } from 'react';
 import { Globe2, Rows3, Search, Star } from 'lucide-react';
 import Panel from '@/components/Panel';
 import Stats from '@/components/Stats';
+import Tabs from '@/components/Tabs';
 import Workspace, { EmptyState, PaneSection } from '@/components/Workspace';
 import {
-  EXCHANGE_KNOWLEDGEBASE, MARKETS, REGIONS, TIMEZONE_OPTIONS, formatCountdown, formatHourDecimal, getMarketStatus,
-  getTimezoneOffset, getUTCDecimalHours, localToUTC, upcomingHolidays, upcomingShortDays,
+  EXCHANGE_KNOWLEDGEBASE, MARKETS, MICS, REGIONS, TIMEZONE_OPTIONS, formatCountdown, formatHourDecimal, getMarketStatus,
+  getTimezoneOffset, getUTCDecimalHours, upcomingHolidays, upcomingShortDays,
 } from '@/lib/marketHours';
 import Globe from './Globe';
 
+const VIEWS = [{ id: 'globe', label: 'Globe', icon: Globe2 }, { id: 'timeline', label: 'Timeline', icon: Rows3 }];
 const SESSIONS = [
   { id: 'preMarket', status: 'pre', label: 'Pre-market', fill: 'var(--shade-4)' },
   { id: 'regular', status: 'regular', label: 'Regular', fill: 'var(--shade-1)' },
   { id: 'postMarket', status: 'post', label: 'Post-market', fill: 'var(--shade-3)' },
 ];
-const FILTERS = [['all', 'All'], ['regular', 'Open'], ['pre', 'Pre'], ['post', 'Post'], ['closed', 'Closed']];
 const SHUT = ['closed', 'weekend', 'holiday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const KEYS = { view: 'fixify-mh-viewMode', region: 'fixify-mh-regionFilter', session: 'fixify-mh-sessionFilter', tier: 'fixify-mh-tierFilter', timezone: 'fixify-mh-displayTimezone' };
 const DEFAULTS = { view: 'globe', region: 'All', session: 'all', tier: 'all', timezone: 'UTC' };
+
+const MARKS = { regular: 'var(--primary)', pre: 'linear-gradient(90deg, var(--primary) 50%, transparent 50%)', post: 'linear-gradient(90deg, transparent 50%, var(--primary) 50%)' };
+const LEGEND = [['regular', 'Open'], ['pre', 'Pre-market'], ['post', 'Post-market'], ['closed', 'Closed']];
 
 const day = (hours) => ((hours % 24) + 24) % 24;
 const clockIn = (date, timeZone, seconds = false) =>
@@ -28,8 +32,7 @@ const clockIn = (date, timeZone, seconds = false) =>
 const nextEvent = (m) => (Number.isFinite(m.nextEventMin) ? `${m.nextEventLabel} ${formatCountdown(m.nextEventMin)}` : m.holidayName || 'Opens next session');
 
 function StatusMark({ status }) {
-  const session = SESSIONS.find((s) => s.status === status);
-  return <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-[var(--primary)]" style={{ background: session?.fill || 'transparent', opacity: session ? 1 : 0.45 }} />;
+  return <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-[var(--primary)]" style={{ background: MARKS[status] || 'transparent', opacity: MARKS[status] ? 1 : 0.45 }} />;
 }
 
 function PinButton({ market, pinned, onPin }) {
@@ -54,15 +57,15 @@ function MarketCard({ m, time, selected, onSelect, onPin }) {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-base font-semibold">{m.name}</p>
-          <p className="truncate text-xs text-[var(--text-muted)]">{m.fullName}</p>
+          <p className="truncate text-xs text-[var(--text-muted)]" title={m.fullName}>{m.fullName}</p>
         </div>
         <PinButton market={m} pinned={m.isPinned} onPin={onPin} />
       </div>
-      <p className="mt-3 text-2xl font-medium tabular-nums tracking-tight">{clockIn(time, m.timezone)}</p>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--shade-5)]">
+      <p className="mt-2 text-2xl font-medium tabular-nums tracking-tight">{clockIn(time, m.timezone)}</p>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--shade-5)]">
         {open && <div className="h-full rounded-full bg-[var(--primary)]" style={{ width: `${sessionProgress(m, time) * 100}%` }} />}
       </div>
-      <p className="mt-2.5 flex items-center gap-2 text-xs"><StatusMark status={m.status} /><span className="font-medium">{m.label}</span></p>
+      <p className="mt-2 flex items-center gap-2 text-xs"><StatusMark status={m.status} /><span className="font-medium">{m.label}</span></p>
       <p className="mt-1 truncate text-xs text-[var(--text-muted)]">{nextEvent(m)}</p>
     </li>
   );
@@ -151,12 +154,10 @@ function MarketDetails({ m, time, onPin }) {
           ['Daylight saving', m.isDst ? 'In effect' : 'Not in effect'],
         ]} />
       </PaneSection>
-      {kb && (
         <PaneSection collapsible title="Connectivity">
-          <Facts items={[['MIC', kb.mic], ['FIX version', kb.fixVersion], ['Protocols', kb.protocols], ['Typical latency', kb.latency], ['Settlement', kb.settlement], ['Currency', kb.currency], ['Main index', kb.index]]} />
-          <p className="text-sm leading-relaxed text-[var(--text-muted)]">{kb.notes}</p>
+          <Facts items={[['MIC', MICS[m.id]], ...(kb ? [['FIX version', kb.fixVersion], ['Protocols', kb.protocols], ['Typical latency', kb.latency], ['Settlement', kb.settlement], ['Currency', kb.currency], ['Main index', kb.index]] : [])]} />
+          <p className="text-sm leading-relaxed text-[var(--text-muted)]">{kb ? kb.notes : 'FIX version and protocols are not listed here yet. The exchange publishes them in its connectivity guide.'}</p>
         </PaneSection>
-      )}
       <PaneSection collapsible title="Next holidays">
         {coming.length > 0
           ? <Facts items={coming.map((h) => [dateText(h.date), h.name])} />
@@ -185,6 +186,8 @@ export default function MarketHoursPage() {
     const timer = setInterval(() => setTime(new Date()), 1000);
     try {
       setOptions(Object.fromEntries(Object.entries(KEYS).map(([key, name]) => [key, localStorage.getItem(name) || DEFAULTS[key]])));
+      // A name browsers do not know, saved by an earlier version, would break every clock.
+      setOptions((o) => (TIMEZONE_OPTIONS.some((tz) => tz.value === o.timezone) ? o : { ...o, timezone: o.timezone === 'Europe/Frankfurt' ? 'Europe/Berlin' : DEFAULTS.timezone }));
       const saved = JSON.parse(localStorage.getItem('fixify-mh-pinnedMarkets') || '[]');
       if (Array.isArray(saved)) setPinned(saved);
     } catch {
@@ -211,7 +214,10 @@ export default function MarketHoursPage() {
 
   const groups = [['Pinned', shown.filter((m) => m.isPinned)], ...REGIONS.slice(1).map((region) => [region, shown.filter((m) => m.region === region && !m.isPinned)])].filter(([, list]) => list.length);
   const countOf = (...statuses) => markets.filter((m) => statuses.includes(m.status)).length;
-  const upNext = [...shown].sort((a, b) => (a.nextEventMin === b.nextEventMin ? 0 : a.nextEventMin - b.nextEventMin)).slice(0, 7);
+  const upNext = [...shown].sort((a, b) => (a.nextEventMin === b.nextEventMin ? 0 : a.nextEventMin - b.nextEventMin)).slice(0, 6);
+  const stat = (session, label, value, hint) => ({ label, value, hint, active: options.session === session, title: options.session === session ? 'Show all' : 'Show only these', onClick: () => set('session')(options.session === session ? 'all' : session) });
+  const holidays = markets.filter((m) => m.status === 'holiday');
+  const short = markets.filter((m) => m.shortDay && m.status !== 'weekend');
   const selected = markets.find((m) => m.id === selectedId);
   const focus = useMemo(() => MARKETS.find((m) => m.id === selectedId), [selectedId]);
   const select = (m) => setSelectedId(m.id);
@@ -224,6 +230,7 @@ export default function MarketHoursPage() {
   const { timezone, view } = options;
   const offset = timezone === 'UTC' ? 0 : timezone === 'local' ? (ready ? -time.getTimezoneOffset() / 60 : 0) : getTimezoneOffset(timezone);
   const zone = timezone === 'UTC' ? 'UTC' : timezone === 'local' ? 'local time' : timezone.split('/').pop().replace(/_/g, ' ');
+  const today = ready && time.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...(timezone !== 'local' && { timeZone: timezone }) }).replace(',', '');
   const chip = (active) => `cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-medium ${active ? 'fx-pill-on border-transparent' : 'border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-hover)]'}`;
 
   return (
@@ -231,28 +238,29 @@ export default function MarketHoursPage() {
       id="markets"
       icon={Globe2}
       title="Global Market Hours"
-      description="What is open, what opens next, and how to connect to each exchange."
+      description="What is open and what opens next. Select an exchange for its hours, holidays and FIX connection details."
       actions={
-        <div className="fx-tab-group" role="group" aria-label="View">
-          <button type="button" aria-pressed={view === 'globe'} onClick={() => set('view')('globe')} className={`fx-tab ${view === 'globe' ? 'active' : ''}`}><Globe2 className="h-4 w-4" /> Globe</button>
-          <button type="button" aria-pressed={view === 'timeline'} onClick={() => set('view')('timeline')} className={`fx-tab ${view === 'timeline' ? 'active' : ''}`}><Rows3 className="h-4 w-4" /> Timeline</button>
-        </div>
+        <Tabs compact label="View" options={VIEWS} value={view} onChange={set('view')} />
       }
       left={<>
         <PaneSection title={`Time in ${zone}`}>
           <p className="text-4xl font-medium tabular-nums tracking-tight">{ready ? clockIn(time, timezone === 'local' ? undefined : timezone, true) : '--:--:--'}</p>
+          <p className="min-h-5 text-sm">{today}</p>
           <select aria-label="Timezone" value={timezone} onChange={(e) => set('timezone')(e.target.value)} className="fx-input w-full">
             {TIMEZONE_OPTIONS.map((tz) => <option key={tz.value} value={tz.value}>{tz.label}</option>)}
           </select>
+          {ready && (holidays.length > 0 || short.length > 0) && (
+            <dl className="space-y-1 text-xs [&_dt]:text-[var(--text-muted)]">
+              {holidays.length > 0 && <div><dt>On holiday</dt><dd>{holidays.map((m) => <button key={m.id} type="button" title={m.holidayName} onClick={() => select(m)} className="mr-2 cursor-pointer font-medium underline decoration-[var(--border)] underline-offset-2 hover:decoration-current">{m.name}</button>)}</dd></div>}
+              {short.length > 0 && <div><dt>Shorter day</dt><dd>{short.map((m) => <button key={m.id} type="button" title={m.shortDay.name} onClick={() => select(m)} className="mr-2 cursor-pointer font-medium underline decoration-[var(--border)] underline-offset-2 hover:decoration-current">{m.name}</button>)}</dd></div>}
+            </dl>
+          )}
         </PaneSection>
         <PaneSection title="Find an exchange">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
             <input type="search" aria-label="Find an exchange" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or region" className="fx-input w-full !pl-9" />
           </div>
-        </PaneSection>
-        <PaneSection collapsible title="Status">
-          <div className="flex flex-wrap gap-1.5">{FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={options.session === id} onClick={() => set('session')(id)} className={chip(options.session === id)}>{label}</button>)}</div>
         </PaneSection>
         <PaneSection collapsible title="Region">
           <div className="flex flex-wrap gap-1.5">{REGIONS.map((region) => <button key={region} type="button" aria-pressed={options.region === region} onClick={() => set('region')(region)} className={chip(options.region === region)}>{region}</button>)}</div>
@@ -269,23 +277,26 @@ export default function MarketHoursPage() {
     >
       <Stats
         items={[
-          { label: 'Open now', value: countOf('regular'), hint: `of ${MARKETS.length} exchanges` },
-          { label: 'Pre-market', value: countOf('pre') },
-          { label: 'Post-market', value: countOf('post') },
-          { label: 'Closed', value: countOf(...SHUT), hint: countOf('weekend', 'holiday') ? `${countOf('weekend', 'holiday')} for a weekend or holiday` : undefined },
+          stat('regular', 'Open now', countOf('regular'), `of ${MARKETS.length} exchanges`),
+          stat('pre', 'Pre-market', countOf('pre')),
+          stat('post', 'Post-market', countOf('post')),
+          stat('closed', 'Closed', countOf(...SHUT), countOf('weekend', 'holiday') ? `${countOf('weekend', 'holiday')} for a weekend or holiday` : undefined),
         ]}
       />
       {shown.length === 0 && <EmptyState icon={Search} title="No exchange matches"><button type="button" onClick={reset} className="fx-btn-primary mt-3">Clear the filters</button></EmptyState>}
       {shown.length > 0 && view === 'timeline' && <Timeline groups={groups} time={time} offset={offset} zone={zone} selected={selected} onSelect={select} />}
       {shown.length > 0 && view !== 'timeline' && (
         <div className="@container space-y-3">
-          <div className="grid gap-3 @3xl:grid-cols-[minmax(0,1fr)_19rem]">
-            <section aria-label="Globe" className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-card)]"><Globe markets={shown} time={time} selected={focus} onSelect={select} /></section>
+          <div className="grid gap-2.5 @2xl:grid-cols-[minmax(0,1fr)_17rem]">
+            <section aria-label="Globe" className="flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)] p-2.5 shadow-[var(--shadow-card)]">
+              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-muted)]">{LEGEND.map(([status, label]) => <li key={status} className="flex items-center gap-1.5"><StatusMark status={status} />{label}</li>)}</ul>
+              <Globe markets={shown} time={time} selected={focus} onSelect={select} />
+            </section>
             <Panel title="Up next">
               <ol className="-mx-2">
                 {upNext.map((m) => (
                   <li key={m.id}>
-                    <button type="button" onClick={() => select(m)} className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-[var(--card-hover)]">
+                    <button type="button" onClick={() => select(m)} className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-[var(--card-hover)]">
                       <span className="flex min-w-0 items-center gap-3"><StatusMark status={m.status} /><span className="min-w-0"><span className="block truncate text-sm font-medium">{m.name}</span><span className="block truncate text-xs text-[var(--text-muted)]">{Number.isFinite(m.nextEventMin) ? m.nextEventLabel : m.holidayName || m.label}</span></span></span>
                       {Number.isFinite(m.nextEventMin) && <span className="shrink-0 text-base font-medium tabular-nums">{formatCountdown(m.nextEventMin)}</span>}
                     </button>

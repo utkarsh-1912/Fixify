@@ -3,20 +3,49 @@
 import { useState } from 'react';
 import { Check, Copy, Package, Pin, Plus, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
 import SohVisualizer from '@/components/SohVisualizer';
+import { validateFIXMessage } from '@/lib/fixParser';
 import { copyText } from '@/lib/copyText';
 import { QUICK_REACTIONS } from '@/lib/emoji';
 import { WORKSTATE_PREFIX, inspectWorkstate } from '@/lib/workstate';
 
 export const PARTS = { dialect: 'Custom dictionary', tasks: 'Task board', whiteboard: 'Whiteboard' };
-const isFix = (text) => /^8=FIX/i.test(text.trim()) || text.includes('\x01') || (text.includes('|') && /(^|\|)35=/.test(text));
+export const isFix = (text) => /^8=FIX/i.test(text.trim()) || text.includes('\x01') || (text.includes('|') && /(^|\|)35=/.test(text));
+
+const MAX_DECODED = 20;
+
+/** The fields of each FIX message in a text, folded until asked for. */
+export function FixFields({ text }) {
+  const lines = text.split(/\r?\n/).filter(isFix).slice(0, MAX_DECODED);
+  return lines.map((line, i) => {
+    const parsed = validateFIXMessage(line);
+    if (!parsed?.tagList?.length) return null;
+    return (
+      <details key={i} className="mt-1.5 text-xs">
+        <summary className="cursor-pointer font-medium">{parsed.msgTypeName || 'FIX message'}, {parsed.tagList.length} fields{parsed.isValid ? '' : `, ${parsed.errors.length} problem${parsed.errors.length === 1 ? '' : 's'}`}</summary>
+        {parsed.errors.length > 0 && <ul className="mt-1 text-bad">{parsed.errors.map((e) => <li key={e}>{e}</li>)}</ul>}
+        <div className="mt-1.5 max-h-72 overflow-auto">
+          <table className="fx-table fx-table-compact">
+            <thead><tr><th scope="col">Tag</th><th scope="col">Field</th><th scope="col">Value</th></tr></thead>
+            <tbody>{parsed.tagList.map((f, n) => <tr key={n}><td className="font-mono font-semibold text-[var(--foreground)]">{f.tag}</td><td className="whitespace-nowrap">{f.name}</td><td className="break-all font-mono text-[var(--foreground)]">{f.val}{f.meaning !== f.val && <span className="font-sans text-[var(--text-muted)]"> {f.meaning}</span>}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </details>
+    );
+  });
+}
+
+/** Text with ``` around a part shows that part as code. */
+const withCode = (text) => text.split(/```\n?([\s\S]*?)\n?```/).map((part, i) => (i % 2
+  ? <pre key={i} className="my-1 overflow-x-auto rounded-lg bg-[var(--card)] p-2 font-mono text-xs text-[var(--foreground)]">{part}</pre>
+  : part.trim() && <p key={i} className="whitespace-pre-wrap break-words">{part}</p>));
 
 /** The text of a message; a FIX message is shown field by field. */
 export function MessageText({ message }) {
   if (message.plain === null) return <p className="opacity-70">Decrypting…</p>;
   if (!message.readable) return <p>This message was written with another passphrase, so it cannot be read.</p>;
   if (message.plain.startsWith(WORKSTATE_PREFIX)) return <p>Shared parts of a workspace</p>;
-  if (isFix(message.plain)) return <div className="rounded-lg bg-[var(--card)] p-2 text-[var(--foreground)]"><SohVisualizer content={message.plain} /></div>;
-  return <p className="whitespace-pre-wrap break-words">{message.plain}</p>;
+  if (!message.plain.includes('```') && isFix(message.plain)) return <div className="rounded-lg bg-[var(--card)] p-2 text-[var(--foreground)]"><SohVisualizer content={message.plain} /><div onClick={(e) => e.stopPropagation()}><FixFields text={message.plain} /></div></div>;
+  return withCode(message.plain);
 }
 
 function Bundle({ message, applied, onApply, onUndo }) {
@@ -44,7 +73,7 @@ export default function Message({ message, own, me, flash, applied, onReact, onM
   const copy = async () => { if (await copyText(message.plain)) { setCopied(true); setTimeout(() => setCopied(false), 1500); } };
   const tool = 'flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md text-sm hover:bg-[var(--card-hover)] [&>svg]:h-3.5 [&>svg]:w-3.5';
   return (
-    <li id={`chat-msg-${message.id}`} className={`group flex ${own ? 'justify-end' : ''}`}>
+    <li id={`chat-msg-${message.id}`} className={`fx-item group flex ${own ? 'justify-end' : ''}`}>
       <div className="relative w-fit max-w-[88%] sm:max-w-xl">
         <p className={`mb-0.5 flex items-center gap-1.5 px-1 text-xs text-[var(--text-muted)] ${own ? 'justify-end' : ''}`}>
           {!own && <span className="font-semibold text-[var(--foreground)]">{message.sender}</span>}

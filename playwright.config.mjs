@@ -18,6 +18,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
     // Unlike the server's timezone, so time-dependent hydration mismatches show up.
     timezoneId: 'Asia/Tokyo',
+    // Animations would only slow the tests down; e2e/motion.spec.js turns them on.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   webServer: { command: `npm run start -- -p ${port}`, url: `http://localhost:${port}`, timeout: 120_000 },
 });

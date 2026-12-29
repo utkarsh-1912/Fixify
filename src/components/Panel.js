@@ -16,7 +16,7 @@ export default function Panel({ icon: Icon, title, actions, flush = false, colla
         {badge && <div className="flex flex-wrap items-center gap-1.5">{badge}</div>}
         {actions && !closed && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {flush ? !closed && children : <div hidden={closed} className="fx-body px-2.5 pb-2.5 pt-1">{children}</div>}
+      {flush ? !closed && children : <div hidden={closed} className="fx-body fx-unfold px-2.5 pb-2.5 pt-1">{children}</div>}
     </section>
   );
 }

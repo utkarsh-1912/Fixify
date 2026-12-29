@@ -34,7 +34,7 @@ Logs are analysed in the browser. The few features that need a server or an outs
 | Desk | **FixDrop Secure Transfer** | `/fixdrop` | Send files and FIX messages between devices: direct, by secure link, nearby, or as an encrypted file. |
 | Desk | **Whiteboard** | `/draw` | Sketch message flows and architecture, and share the drawing in Team Chat. |
 | Markets | **Live FIX Feed** | `/live-streaming` | Watch a simulated FIX session, or connect to your own WebSocket feed, with gap and latency alerts. |
-| Markets | **Global Market Hours** | `/market-hours` | See which of 28 exchanges are open now, with local times, holidays and a day and night globe. |
+| Markets | **Global Market Hours** | `/market-hours` | See which of 29 exchanges are open now, with local times, holidays and a day and night globe. |
 | Markets | **Multi-Algo Studio** | `/multi-algo` | Test indicator strategies on market data with trading costs, and keep a paper trading ledger. |
 
 A log loaded on the main page is available to every log tool. `Ctrl+K` searches all tools. There are five themes: Light, Dark, Matrix, Midnight and Corporate.

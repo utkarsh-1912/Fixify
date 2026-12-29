@@ -19,7 +19,7 @@ test('the security audit groups findings, filters them and shows the message', a
 test('market hours filters, opens an exchange and remembers pins and the view', async ({ page }) => {
   await page.goto('/market-hours');
   await page.getByRole('searchbox', { name: 'Find an exchange' }).fill('tokyo');
-  const cards = page.locator('.ws-main ul > li');
+  const cards = page.locator('.ws-main li:has([aria-label^="Pin "])');
   await expect(cards).toHaveCount(1);
   await cards.getByRole('button', { name: 'Pin TSE' }).click();
   await cards.getByRole('button', { name: /Tokyo Stock Exchange/ }).click();

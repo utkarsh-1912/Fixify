@@ -106,12 +106,12 @@ test('a refused device gets nothing, and a wrong code says so', async ({ page, b
   const code = await page.getByTestId('room-code').textContent();
   const { page: other } = await device(browser, baseURL);
   await other.goto('/fixdrop');
-  await other.getByRole('button', { name: 'Join a room' }).click();
-  await other.getByLabel('Code from the other device').fill('00000-00000');
   await other.getByRole('button', { name: 'Join', exact: true }).click();
+  await other.getByLabel('Code from the other device').fill('00000-00000');
+  await other.getByRole('button', { name: 'Join room' }).click();
   await expect(other.getByText(/no open room with this code/)).toBeVisible();
   await other.getByLabel('Code from the other device').fill(code.toLowerCase());
-  await other.getByRole('button', { name: 'Join', exact: true }).click();
+  await other.getByRole('button', { name: 'Join room' }).click();
   await page.getByRole('button', { name: 'Refuse' }).click();
   await expect(other.getByText('The other device did not let you in.')).toBeVisible();
 });
@@ -170,6 +170,27 @@ test('on a phone, a room link opens at the number to show', async ({ page, brows
   await phone.setViewportSize({ width: 390, height: 780 });
   await phone.goto(`/fixdrop#room=${code}`);
   await expect(phone.getByText(/Ask the other device to let you in/)).toBeInViewport();
+});
+
+test('items added first go into the new room, and masking can be previewed', async ({ page, browser, baseURL }) => {
+  test.slow();
+  await page.goto('/fixdrop');
+  await expect(page.getByText('Ready for direct transfer')).toBeVisible();
+  await add(page, 'session.log', ORDER);
+  await page.getByRole('button', { name: 'All identities' }).click();
+  await page.getByRole('button', { name: 'About masking' }).click();
+  await expect(page.getByRole('dialog').getByRole('row', { name: /1 Account ACC77 \[MASKED\]/ })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('row', { name: /11 ClOrdID ORD_9910 \[MASKED\]/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Start a room with 1 item' }).click();
+  await expect(page.getByRole('region', { name: 'Shared in this room' }).getByText('session.log')).toBeVisible();
+  const code = await page.getByTestId('room-code').textContent();
+  const { page: other } = await device(browser, baseURL);
+  await other.goto(`/fixdrop#room=${code}`);
+  await expect(page.getByRole('button', { name: 'Let in' })).toBeVisible();
+  await expect(other.getByText('session.log')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Let in' }).click();
+  await expect(other.getByRole('region', { name: 'Transfers' }).getByText('session.log')).toBeVisible();
 });
 
 test('the old address and its PIN links lead here', async ({ page }) => {

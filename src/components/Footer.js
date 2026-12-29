@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ShieldAlert, BookOpen, Mail, X } from 'lucide-react';
 
 const LINKS = [
@@ -14,6 +15,8 @@ const never = () => () => {};
 const Footer = () => {
   // Pages are built ahead of time, so the year may only be read in the browser.
   const currentYear = useSyncExternalStore(never, () => new Date().getFullYear(), () => null);
+  const direct = usePathname() === '/fixdrop'; // there it matters whether this browser can connect to another one
+  const canConnect = useSyncExternalStore(never, () => window.isSecureContext && 'RTCPeerConnection' in window, () => true);
   const [isOnline, setIsOnline] = useState(true);
   const [dismissedOffline, setDismissedOffline] = useState(false);
 
@@ -53,7 +56,7 @@ const Footer = () => {
           <span>© {currentYear}</span>
           <Link href="/" className="font-semibold text-[var(--foreground)] hover:underline">FIXify™</Link>
           <span className={`ml-2 h-2 w-2 rounded-full ${isOnline ? 'bg-ok' : 'bg-bad'}`} aria-hidden="true" />
-          <span className={isOnline ? '' : 'text-bad'}>{isOnline ? 'Online' : 'Offline'}</span>
+          <span className={isOnline ? '' : 'text-bad'}>{!isOnline ? 'Offline' : !direct ? 'Online' : canConnect ? 'Ready for direct transfer' : 'Online, direct transfer not available'}</span>
         </div>
         <ul className="flex items-center gap-5">
           {LINKS.map(({ href, icon: Icon, label }) => (

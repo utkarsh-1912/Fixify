@@ -690,7 +690,7 @@ body.theme-matrix .matrix-mono-text {
   .ws { display: flex; flex: 1 1 0%; flex-direction: column; min-width: 0; min-height: 0; }
   .ws-bar {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
-    padding: 0 0.625rem 0.375rem;
+    min-height: 3.375rem; padding: 0.625rem 0.625rem 0.5rem;
   }
   .ws-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
   .ws-toggle { display: inline-flex; padding: 0.5rem; border-radius: var(--radius-lg); color: var(--text-muted); cursor: pointer; }
@@ -815,12 +815,21 @@ body.theme-matrix .matrix-mono-text {
 .ws-actions .fx-btn-secondary:has(> svg):not(.fx-keep-text) { width: 2.25rem; padding: 0; gap: 0; font-size: 0; }
 .ws-actions .fx-btn-secondary:has(> svg):not(.fx-keep-text) > :not(svg) { font-size: 0; }
 .ws-actions :is(.fx-btn-primary, .fx-btn-secondary, .fx-tab) > svg { flex: none; width: 1rem; height: 1rem; }
+/* Every button beside a title has the same size, border and background. */
+.ws-bar :is(.fx-icon-btn, .ws-toggle) { width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--shadow-raised); }
+.ws-bar :is(.fx-icon-btn, .ws-toggle):hover { background: var(--card-hover); }
+.ws-bar h1 .fx-icon-btn { width: 1.75rem; height: 1.75rem; }
+.ws-actions > :is(.fx-btn-primary, .fx-btn-secondary) { height: 2.25rem; padding-block: 0; }
+.ws-actions > .fx-btn-secondary { box-shadow: var(--shadow-raised); }
+.ws-actions .fx-tab-group { height: 2.25rem; }
+.ws-actions .fx-tab { padding-block: 0; }
 @media (max-width: 639px) {
-  .ws-actions :is(.fx-btn-primary, .fx-btn-secondary):has(> svg) { width: 2.5rem; height: 2.5rem; padding: 0; gap: 0; font-size: 0; }
-  .ws-actions .fx-tab:has(> svg) { width: 2.25rem; height: 2rem; justify-content: center; padding: 0; gap: 0; font-size: 0; }
+  .ws-actions :is(.fx-btn-primary, .fx-btn-secondary):has(> svg) { width: 2.25rem; padding: 0; gap: 0; font-size: 0; }
+  .ws-actions { gap: 0.375rem; }
+  .ws-actions .fx-tab:has(> svg) { width: 2.25rem; justify-content: center; padding: 0; gap: 0; font-size: 0; }
   .ws-actions :is(.fx-btn-primary, .fx-btn-secondary, .fx-tab):has(> svg) > :not(svg) { font-size: 0; }
   /* Name and actions share one line; the description is for wider screens. */
-  .ws-bar { padding: 0 0.625rem 0.375rem; }
+  .ws-bar { min-height: 3.375rem; padding: 0.625rem 0.625rem 0.5rem; }
   .ws-bar > :first-child { flex: 1 1 9rem !important; }
   .ws-bar > :first-child > p { display: none; }
   .ws-bar h1 { flex-wrap: nowrap; gap: 0.625rem; font-size: 1.0625rem; line-height: 1.25; }
@@ -850,4 +859,53 @@ body.theme-matrix .matrix-mono-text {
   .fx-overlay > .fx-dialog-side { height: 100dvh; border-radius: 0; }
   .fx-dialog .fx-tab-group { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .fx-dialog .fx-tab { padding: 0.375rem 0.625rem; }
+}
+
+/* ─── Motion: short, and only when something appears, moves or goes ─────────
+   Keyframes start from a state and end at the element's own, so nothing stays
+   transformed afterwards. Everything is off for people who ask for less motion. */
+:root { --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes fx-rise { from { opacity: 0; transform: translateY(0.5rem); } }
+@keyframes fx-fade { from { opacity: 0; } }
+@keyframes fx-pop { from { opacity: 0; transform: scale(0.97) translateY(0.375rem); } }
+@keyframes fx-drop { from { opacity: 0; transform: translateY(-0.375rem); } }
+@keyframes fx-side { from { opacity: 0; transform: translateX(1.5rem); } }
+@keyframes fx-gone { to { opacity: 0; } }
+@keyframes fx-shrink { to { opacity: 0; transform: scale(0.98); } }
+@keyframes fx-side-out { to { opacity: 0; transform: translateX(1.5rem); } }
+
+/* A new page: its title bar and panes arrive, the top bar stays. */
+main > .ws > .ws-bar, main > :not(.ws, script, dialog) { animation: fx-fade 0.2s ease-out; }
+main > .ws > .ws-body > * { animation: fx-rise 0.28s var(--ease-out); }
+.ws-body > .ws-right.ws-item { animation: fx-side 0.24s var(--ease-out); }
+
+/* Pop-ups and drawers; .fx-leaving is the copy that fades after one closes. */
+dialog.fx-overlay[open] { animation: fx-fade 0.16s ease-out; }
+dialog.fx-overlay[open] > * { animation: fx-pop 0.22s var(--ease-out); }
+dialog.fx-overlay[open] > .fx-dialog-side { animation-name: fx-side; }
+.fx-leaving { position: fixed; inset: 0; z-index: 9000; pointer-events: none; animation: fx-gone 0.14s ease-in forwards; }
+.fx-leaving > * { animation: fx-shrink 0.14s ease-in forwards; }
+.fx-leaving > .fx-dialog-side { animation-name: fx-side-out; }
+.fx-menu { transform-origin: top; animation: fx-drop 0.16s var(--ease-out); }
+
+/* Sections that unfold, and items that join a list. */
+.fx-unfold:not([hidden]) { animation: fx-drop 0.2s var(--ease-out); }
+.fx-item { animation: fx-rise 0.24s var(--ease-out); }
+
+/* The mark of a switch slides to the chosen part (Tabs.js). */
+.fx-tab { position: relative; isolation: isolate; }
+.fx-tab.active::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--raised); box-shadow: var(--shadow-raised); }
+.fx-tab.active { background: transparent; box-shadow: none; }
+
+/* The main choice of a page: underlined, so it differs from the switches inside it. */
+.fx-tab-line { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); }
+.fx-tab-line > .fx-tab { padding: 0.5rem 0.75rem; }
+.fx-tab-line > .fx-tab.active::before { inset: auto 0.25rem 0; height: 2px; border-radius: 1px; background: var(--primary); box-shadow: none; }
+
+.fx-bar-fill { transition: width 0.25s linear; }
+:is(.fx-btn-primary, .fx-btn-secondary, .fx-icon-btn):active:not(:disabled) { transform: scale(0.97); }
+:is(.fx-btn-primary, .fx-btn-secondary, .fx-icon-btn) { transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.12s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  *:not(.fx-loader path), *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

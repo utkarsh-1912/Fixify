@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MARKETS, formatCountdown, formatHourDecimal, getMarketHolidays, getMarketStatus, sessionsOn, upcomingHolidays, upcomingShortDays } from '@/lib/marketHours';
+import { EXCHANGE_KNOWLEDGEBASE, MARKETS, MICS, TIMEZONE_OPTIONS, formatCountdown, formatHourDecimal, getMarketHolidays, getMarketStatus, sessionsOn, upcomingHolidays, upcomingShortDays } from '@/lib/marketHours';
 
 const market = (id) => MARKETS.find((m) => m.id === id);
 const at = (id, iso) => getMarketStatus(market(id), new Date(iso));
@@ -66,6 +66,19 @@ describe('exchange status', () => {
       }
     }
     expect(upcomingShortDays(market('lse'), new Date('2027-06-01T12:00:00Z')).map((d) => d.date)).toEqual(['2027-12-24', '2027-12-31']);
+  });
+  it('knows the market identifier code of every exchange', () => {
+    for (const m of MARKETS) {
+      expect(MICS[m.id], m.id).toMatch(/^[A-Z]{4}$/);
+      if (EXCHANGE_KNOWLEDGEBASE[m.id]) expect(EXCHANGE_KNOWLEDGEBASE[m.id].mic, m.id).toBe(MICS[m.id]);
+    }
+  });
+  it('offers only timezones that browsers know', () => {
+    for (const { value } of TIMEZONE_OPTIONS.slice(2)) expect(() => new Date().toLocaleTimeString('en-GB', { timeZone: value }), value).not.toThrow();
+  });
+  it('closes both exchanges of India on the same days', () => {
+    expect(getMarketHolidays('bse', 2027)).toEqual(getMarketHolidays('nse', 2027));
+    expect(at('bse', '2026-01-26T05:00:00Z').status).toBe('holiday');
   });
   it('formats times', () => {
     expect([formatCountdown(135), formatCountdown(5), formatCountdown(Infinity)]).toEqual(['2h 15m', '5m', '—']);

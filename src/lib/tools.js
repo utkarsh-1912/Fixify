@@ -52,7 +52,7 @@ export const TOOL_GROUPS = [
     title: 'Markets',
     tools: [
       { href: '/live-streaming', label: 'Live FIX Feed', icon: Radio, short: 'Live Stream', desc: 'Watch a simulator run a FIX session, or connect to your own WebSocket feed, with gap and latency alerts.' },
-      { href: '/market-hours', label: 'Global Market Hours', icon: Globe2, short: 'Markets', desc: 'See which of 28 exchanges are open now, with local times, holidays and a day and night globe.' },
+      { href: '/market-hours', label: 'Global Market Hours', icon: Globe2, short: 'Markets', desc: 'See which of 29 exchanges are open now, with local times, holidays and a day and night globe.' },
       { href: '/multi-algo', label: 'Multi-Algo Studio', icon: LineChart, short: 'Algos', desc: 'Test indicator strategies on market data with trading costs, and keep a paper trading ledger.' },
     ],
   },

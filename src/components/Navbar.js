@@ -13,7 +13,7 @@ import { rankTools } from '@/lib/toolSearch';
 import Logo from './Logo';
 
 const iconButton =
-  'flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--card-hover)] hover:text-[var(--foreground)]';
+  'flex h-7 w-8 cursor-pointer items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--card-hover)] hover:text-[var(--foreground)]';
 const activeLink = 'border-[var(--primary-border)] bg-[var(--primary-faint)] text-[var(--primary)]';
 const idleLink = 'border-transparent text-[var(--text-muted)] hover:bg-[var(--card-hover)] hover:text-[var(--foreground)]';
 
@@ -24,13 +24,13 @@ function GroupMenu({ group, current, tool, open, onToggle, onClose }) {
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-4 py-2 text-[0.8125rem] font-medium ${current ? 'fx-pill-on border-transparent' : idleLink}`}
+        className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-4 py-[0.1875rem] text-[0.8125rem] font-medium ${current ? 'fx-pill-on border-transparent' : idleLink}`}
       >
         {group.title}
-        <ChevronDown className={`h-3.5 w-3.5 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
-        <ul className={`absolute left-1/2 top-full z-50 mt-3 grid max-h-[calc(100dvh-5.5rem)] max-w-[calc(100vw-2rem)] -translate-x-1/2 gap-0.5 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border)] bg-[var(--card)] p-2 shadow-2xl ${group.tools.length > 4 ? 'w-[40rem] grid-cols-2' : 'w-88'}`}>
+        <ul className={`fx-menu absolute left-1/2 top-full z-50 mt-3 grid max-h-[calc(100dvh-5.5rem)] max-w-[calc(100vw-2rem)] -translate-x-1/2 gap-0.5 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border)] bg-[var(--card)] p-2 shadow-2xl ${group.tools.length > 4 ? 'w-[40rem] grid-cols-2' : 'w-88'}`}>
           {group.tools.map((t) => (
             <li key={t.href}>
               <Link href={t.href} onClick={onClose} aria-current={t === tool ? 'page' : undefined} className={`flex gap-3 rounded-xl border p-2.5 ${t === tool ? activeLink : idleLink}`}>
@@ -140,11 +140,11 @@ export default function Navbar() {
   return (
     <>
       <header className="fx-topbar sticky top-0 z-50 w-full select-none">
-        <div className="flex h-14 items-center gap-4 px-3 md:px-3.5">
-          <Link href="/" className="logo-container flex shrink-0 items-center h-[2.625rem] rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 shadow-[var(--shadow-card)] xl:px-3.5">
+        <div className="flex h-12 items-center gap-4 px-3 md:px-3.5">
+          <Link href="/" className="logo-container flex shrink-0 items-center h-9 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 shadow-[var(--shadow-card)] xl:px-3.5">
             <Logo />
           </Link>
-          <nav ref={navRef} aria-label="Tools" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-1 shadow-[var(--shadow-card)] xl:flex">
+          <nav ref={navRef} aria-label="Tools" className="absolute left-1/2 hidden -translate-x-1/2 h-9 items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-[0.1875rem] shadow-[var(--shadow-card)] xl:flex">
             {TOOL_GROUPS.map((g) => (
               <GroupMenu
                 key={g.title}
@@ -157,7 +157,7 @@ export default function Navbar() {
               />
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-1 shadow-[var(--shadow-card)]">
+          <div className="ml-auto flex h-9 items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-[0.1875rem] shadow-[var(--shadow-card)]">
             <button type="button" onClick={() => setLayer('search')} title="Search Pages (Ctrl+K)" aria-label="Search tools" className={iconButton}><Search className="h-4 w-4" /></button>
             <button type="button" onClick={() => setLayer('settings')} title="Settings" aria-label="Settings" className={iconButton}><SettingsIcon className="h-4 w-4" /></button>
             <button type="button" onClick={() => setLayer('mobile')} aria-label="Toggle menu" className={`${iconButton} xl:hidden`}><Menu className="h-4 w-4" /></button>

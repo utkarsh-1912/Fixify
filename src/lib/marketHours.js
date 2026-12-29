@@ -17,13 +17,13 @@ export const TIMEZONE_OPTIONS = [
   { value: "UTC", label: "UTC (Coordinated Universal)" },
   { value: "local", label: "Local Device Time" },
   { value: "America/New_York", label: "EST/EDT (New York - NYSE/NASDAQ)" },
-  { value: "America/Chicago", label: "CST/CDT (Chicago - CME)" },
+  { value: "America/Chicago", label: "CST/CDT (Chicago)" },
   { value: "America/Los_Angeles", label: "PST/PDT (Los Angeles)" },
   { value: "America/Toronto", label: "EST/EDT (Toronto - TSX)" },
   { value: "America/Sao_Paulo", label: "BRT (São Paulo - B3)" },
   { value: "Europe/London", label: "GMT/BST (London - LSE)" },
   { value: "Europe/Paris", label: "CET/CEST (Paris - Euronext)" },
-  { value: "Europe/Frankfurt", label: "CET/CEST (Frankfurt - XETRA)" },
+  { value: "Europe/Berlin", label: "CET/CEST (Frankfurt - XETRA)" },
   { value: "Europe/Moscow", label: "MSK (Moscow - MOEX)" },
   { value: "Asia/Dubai", label: "GST (Dubai - DFM)" },
   { value: "Asia/Riyadh", label: "AST (Riyadh - Tadawul)" },
@@ -138,6 +138,7 @@ export const MARKETS = [
   
   // South Asia
   { id:"nse", name:"NSE", fullName:"National Stock Exchange of India", region:"South Asia", code:"IN", lat:19.08, lng:72.88, timezone:"Asia/Kolkata", tier:"major", weekendDays:[0,6], tradingDays:"Mon - Fri", sessions:{preMarket:{start:9,end:9.25}, regular:{start:9.25,end:15.5}} },
+  { id:"bse", name:"BSE", fullName:"BSE (Bombay Stock Exchange)", region:"South Asia", code:"IN", lat:18.93, lng:72.83, timezone:"Asia/Kolkata", tier:"major", weekendDays:[0,6], tradingDays:"Mon - Fri", sessions:{preMarket:{start:9,end:9.25}, regular:{start:9.25,end:15.5}} },
   { id:"psx", name:"PSX", fullName:"Pakistan Stock Exchange", region:"South Asia", code:"PK", lat:24.86, lng:67.01, timezone:"Asia/Karachi", tier:"minor", weekendDays:[0,6], tradingDays:"Mon - Fri", sessions:{regular:{start:9.5,end:15.5}} },
   
   // Middle East
@@ -228,8 +229,18 @@ export function isPointInDaylight(lat, lng, sunLat, sunLng) {
   return (Math.sin(latR) * Math.sin(sLatR) + Math.cos(latR) * Math.cos(sLatR) * Math.cos(lngR - sLngR)) > 0;
 }
 
+/** ISO 10383 market identifier codes, as used in SecurityExchange (207) and LastMkt (30). */
+export const MICS = {
+  nyse: 'XNYS', nasdaq: 'XNAS', tsx: 'XTSE', bmv: 'XMEX', b3: 'BVMF', bcba: 'XBUE', lse: 'XLON', euronext: 'XPAR', xetra: 'XETR', six: 'XSWX',
+  bme: 'XMAD', borsa: 'XMIL', omx: 'XSTO', moex: 'MISX', tse: 'XJPX', sse: 'XSHG', szse: 'XSHE', hkex: 'XHKG', sgx: 'XSES', asx: 'XASX', nzx: 'XNZE',
+  krx: 'XKRX', nse: 'XNSE', bse: 'XBOM', psx: 'XKAR', tadawul: 'XSAU', dfm: 'XDFM', jse: 'XJSE', nse_ke: 'XNAI',
+};
+
+const SAME_HOLIDAYS = { bse: 'nse' }; // both of India's exchanges publish the same closed days
+
 /** Holidays of one year as { 'MM-DD': name }. Years without a list have none, rather than another year's dates. */
-export function getMarketHolidays(marketId, year) {
+export function getMarketHolidays(id, year) {
+  const marketId = SAME_HOLIDAYS[id] || id;
   if (year === 2027) return HOLIDAYS_2027[marketId] || {};
   return year <= 2026 ? EXCHANGE_HOLIDAYS[marketId] || DEFAULT_HOLIDAYS : {};
 }

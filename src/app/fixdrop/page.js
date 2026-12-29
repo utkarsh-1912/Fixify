@@ -75,6 +75,7 @@ export default function FixDropPage() {
   const [notice, setNotice] = useState('');
   const [able, setAble] = useState(true);
   const [maxLink, setMaxLink] = useState(6 * 1024 * 1024);
+  const [relay, setRelay] = useState(null); // whether a relay server is set up; null until known
   const [autoAccept, setAutoAccept] = useState(false);
   const auto = useRef(false);
   const roomRef = useRef(null);
@@ -143,7 +144,7 @@ export default function FixDropPage() {
     };
     setAble(canEncrypt());
     if (canEncrypt()) read();
-    api('/api/fixdrop').then((c) => setMaxLink(c.maxLinkBytes), () => {});
+    api('/api/fixdrop').then((c) => { setMaxLink(c.maxLinkBytes); setRelay(c.iceServers.some((s) => [s.urls].flat().some((url) => /^turns?:/.test(url)))); }, () => {});
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, [join]);
@@ -160,6 +161,13 @@ export default function FixDropPage() {
     };
   }, []);
 
+  // What was added before the room opened is shared with it. Nothing leaves until a device is let in.
+  const openRoom = () => start(async (r) => {
+    await r.open();
+    if (waiting || !files.length) return;
+    r.share(files);
+    clear();
+  });
   const sendDirect = () => {
     room.share(files);
     clear();
@@ -195,8 +203,8 @@ export default function FixDropPage() {
         <div ref={main} className="scroll-mt-20 space-y-3">
           {notice && <p role="status" className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm">{notice}</p>}
           {collect && <CollectPanel key={collect.id} link={collect} onClose={() => setCollect(null)} onCollected={(list) => { receive(list, 'a secure link', 'Secure link'); setCollect(null); }} />}
-          <div className="fx-tabs-scroll"><Tabs label="Way to send" options={WAYS} value={way} onChange={setWay} /></div>
-          {way === 'direct' && <DirectPanel room={room} onOpen={() => start((r) => r.open())} onJoin={join} onSend={sendDirect} sendable={waiting ? 0 : files.length} autoAccept={autoAccept} onAutoAccept={changeAuto} onOtherWay={() => setWay('link')} />}
+          <div className="fx-tabs-scroll"><Tabs line label="Way to send" options={WAYS} value={way} onChange={setWay} /></div>
+          {way === 'direct' && <DirectPanel room={room} onOpen={openRoom} onJoin={join} onSend={sendDirect} sendable={waiting ? 0 : files.length} autoAccept={autoAccept} onAutoAccept={changeAuto} onOtherWay={() => setWay('link')} />}
           {way === 'link' && <LinkPanel files={files} waiting={waiting} maxBytes={maxLink} onSent={sent('Secure link', 'Link created')} />}
           {way === 'nearby' && <NearbyPanel files={files} waiting={waiting} onSent={sent('Nearby', 'Handed to the share menu')} />}
           {way === 'file' && <FilePanel files={files} waiting={waiting} onSent={sent('Encrypted file', 'File saved')} onOpened={(list, name) => receive(list, name, 'Encrypted file')} />}
@@ -233,11 +241,11 @@ export default function FixDropPage() {
           <p>Add files or text on the left, then choose how to send them.</p>
           <dl className="space-y-3">
             {[
-              ['Direct', 'For large files when both devices are online. Start a room, share its code, and let each device in when the numbers match. Whoever joins later is offered the same items while the room is open. Files go straight between the browsers, and each one is checked against its fingerprint before it counts as delivered.'],
-              ['Secure link', 'For something small that is collected later. The key is part of the link, so anyone who has the whole link can open it, unless you add a passcode.'],
-              ['Nearby', 'Uses your device’s own share menu, such as AirDrop, Quick Share or Bluetooth.'],
-              ['Encrypted file', 'One file protected by a passphrase, for USB or email.'],
-            ].map(([name, text]) => <div key={name}><dt className="font-semibold">{name}</dt><dd className="text-[var(--text-muted)]">{text}</dd></div>)}
+              ['Direct', 'For large files when both devices are online. Start a room, share its code, and let each device in when the numbers match. Whoever joins later is offered the same items while the room is open. Files go straight between the browsers, and each one is checked against its fingerprint before it counts as delivered.', `WebRTC with DTLS, SHA-256 check of every block${relay === null ? '' : relay ? ', a relay server may pass on the encrypted data' : ', no relay server'}`],
+              ['Secure link', 'For something small that is collected later. The key is part of the link, so anyone who has the whole link can open it, unless you add a passcode.', 'AES-256-GCM in your browser'],
+              ['Nearby', 'Uses your device’s own share menu, such as AirDrop, Quick Share or Bluetooth.', 'Encryption depends on the app you share with'],
+              ['Encrypted file', 'One file protected by a passphrase, for USB or email.', 'AES-256-GCM, with a key made from the passphrase (PBKDF2)'],
+            ].map(([name, text, spec]) => <div key={name}><dt className="font-semibold">{name}</dt><dd className="text-[var(--text-muted)]">{text}<span className="mt-0.5 block text-xs">{spec}</span></dd></div>)}
           </dl>
           <p className="text-[var(--text-muted)]">The server never sees your files, names or keys. It does see that two devices are connecting, and their network addresses. Received items stay in this page until you save them or close it.</p>
         </Dialog>
