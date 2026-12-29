@@ -35,6 +35,7 @@ const FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'different', label: 'Different' },
   { id: 'mismatch', label: 'Values differ' },
+  { id: 'moved', label: 'Other order' },
   { id: 'missingIn1', label: 'Missing in 1' },
   { id: 'missingIn2', label: 'Missing in 2' },
 ];
@@ -98,7 +99,7 @@ export default function MessageReport({ pairs, index, onIndex, delimiter, onSele
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          <Chips label="Show fields" oneRow options={FILTERS.map((f) => ({ ...f, count: rows.filter((r) => passes(r, f.id)).length }))} value={filter} onChange={(id) => { setFilter(id); setPage(1); }} />
+          <Chips label="Show fields" oneRow options={FILTERS.map((f) => ({ ...f, count: rows.filter((r) => passes(r, f.id)).length })).filter((f) => f.id !== 'moved' || f.count || filter === 'moved')} value={filter} onChange={(id) => { setFilter(id); setPage(1); }} />
           <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--text-muted)] max-sm:order-2 max-sm:mr-auto">
             <input type="checkbox" checked={hideAdmin} onChange={(e) => { setHideAdmin(e.target.checked); setPage(1); }} /> Hide admin tags
           </label>

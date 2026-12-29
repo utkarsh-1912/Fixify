@@ -20,6 +20,9 @@ const MODES = [
   { id: 'file', label: 'Files', icon: Columns },
 ];
 
+/** Results saved by an older version were lined up differently, so they are left out. */
+const readPairs = (text) => { const pairs = JSON.parse(text); return pairs.every((p) => p.tagDiff.moved) ? pairs : []; };
+
 export default function ComparePage() {
   const [mode, setMode] = useStoredState('fixify-compare-mode', 'message');
   const [type, setType] = useStoredState('fixify-compare-type', 'values');
@@ -32,7 +35,7 @@ export default function ComparePage() {
   const [name2, setName2] = useStoredState('fixify-compare-name2', '');
   const [source1, setSource1] = useStoredState('fixify-compare-inputType1', 'file');
   const [source2, setSource2] = useStoredState('fixify-compare-inputType2', 'file');
-  const [pairs, setPairs] = useStoredState('fixify-compare-pairs', [], { parse: JSON.parse, format: JSON.stringify });
+  const [pairs, setPairs] = useStoredState('fixify-compare-pairs', [], { parse: readPairs, format: JSON.stringify });
   const [pairIndex, setPairIndex] = useStoredState('fixify-compare-pairIndex', 0, { parse: (t) => Number(t) || 0 });
   const [files, setFiles] = useState(null); // what was compared last
   const [busy, startTransition] = useTransition();

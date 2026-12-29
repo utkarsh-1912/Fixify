@@ -88,8 +88,9 @@ test('Comparator: "+N more" opens on a click, in the table and in the details', 
   await page.getByRole('textbox', { name: 'FIX Message 2' }).fill(long('RIGHT'));
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
   const row = page.locator('.fx-diff-table').getByRole('row').filter({ hasText: 'PartyID' });
+  await expect(row.getByText('PTY0, (empty), LEFT')).toBeVisible(); // the few that show include what differs
   await row.getByRole('button', { name: /^\+\d+ more$/ }).first().click();
-  await expect(row.getByText('LEFT')).toBeVisible();
+  await expect(row.locator('mark')).toHaveText('LEFT');
   await expect(page.getByRole('complementary', { name: 'Tag 448' })).toHaveCount(0); // it opens in place
 
   await row.getByRole('button', { name: 'Details of tag 448' }).click();

@@ -1,5 +1,6 @@
 // Comparing two files of FIX messages, order by order.
 
+import { alignValues } from './compareEngine';
 import { matchSequences, splitLines } from './textDiff';
 import { tagNameIn, valueMeaningIn } from './fixVersions';
 
@@ -76,21 +77,21 @@ function groupOrders(messages) {
   return { groups: [...orders, ...special.values()], orderOf };
 }
 
-/** Fields whose values differ, repeating-group entries compared one by one. */
+/** Fields whose values differ. Repeating-group entries are lined up first, and values only in another order are one field. */
 function changedFields(m1, m2, ignore) {
   const index = ({ fields }) => {
-    const seen = {};
     const map = new Map();
-    for (const [tag, val] of fields) {
-      seen[tag] = (seen[tag] ?? 0) + 1;
-      if (!ignore.has(tag)) map.set(`${tag}#${seen[tag]}`, val);
-    }
+    for (const [tag, val] of fields) if (!ignore.has(tag)) { if (!map.has(tag)) map.set(tag, []); map.get(tag).push(val); }
     return map;
   };
   const [f1, f2] = [index(m1), index(m2)];
   const changed = [];
-  for (const key of new Set([...f1.keys(), ...f2.keys()])) {
-    if (f1.get(key) !== f2.get(key)) changed.push({ tag: key.split('#')[0], val1: f1.get(key) ?? null, val2: f2.get(key) ?? null });
+  for (const tag of new Set([...f1.keys(), ...f2.keys()])) {
+    const [v1, v2] = [f1.get(tag) ?? [], f2.get(tag) ?? []];
+    if (v1.length === v2.length && v1.every((v, i) => v === v2[i])) continue;
+    const found = alignValues(v1, v2).filter((f) => f.status !== 'match');
+    for (const f of found) if (f.status !== 'moved') changed.push({ tag, val1: v1[f.pos1] ?? null, val2: v2[f.pos2] ?? null });
+    if (found.length && found.every((f) => f.status === 'moved')) changed.push({ tag, val1: v1.join(', '), val2: v2.join(', ') });
   }
   return changed;
 }

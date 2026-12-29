@@ -6,6 +6,7 @@ import { getCustomDialect } from '@/lib/dialect';
 import { FIX_DICTS } from '@/lib/fixVersions';
 import fixDescriptions from '@/data/fix-description.json';
 import Dialog from '@/components/Dialog';
+import { sameValue } from '@/lib/compareEngine';
 import SearchBox from '@/components/SearchBox';
 import { PaneSection } from '@/components/Workspace';
 
@@ -59,11 +60,12 @@ const TAG_RELATIONS = {
 };
 
 const FIRST = 8;
+const differs = (v) => v.status === 'moved' || !sameValue(v.val1, v.val2);
+const position = ({ pos1, pos2 }) => (pos1 === null || pos2 === null || pos1 === pos2 ? (pos1 ?? pos2) + 1 : `${pos1 + 1} → ${pos2 + 1}`);
 
 /** A repeating field in two messages, side by side. What differs comes first; a click shows the rest. */
 function Occurrences({ values }) {
   const [open, setOpen] = useState(false);
-  const differs = (v) => v.val1 !== v.val2;
   const shown = open ? values : [...values.filter(differs), ...values.filter((v) => !differs(v))].slice(0, FIRST);
   const cell = (value, meaning) => (
     <td className="break-all">
@@ -74,7 +76,7 @@ function Occurrences({ values }) {
   return (<>
     <table className="fx-table fx-table-compact">
       <thead><tr><th>No.</th><th>Message 1</th><th>Message 2</th></tr></thead>
-      <tbody>{shown.map((v) => <tr key={v.occurrence} className={differs(v) ? 'bg-warn/8' : ''}><td>{v.occurrence + 1}</td>{cell(v.val1, v.mappedVal1)}{cell(v.val2, v.mappedVal2)}</tr>)}</tbody>
+      <tbody>{shown.map((v) => <tr key={v.occurrence} className={differs(v) ? 'bg-warn/8' : ''}><td className="whitespace-nowrap" title={v.status === 'moved' ? 'The same value in another place' : undefined}>{position(v)}</td>{cell(v.val1, v.mappedVal1)}{cell(v.val2, v.mappedVal2)}</tr>)}</tbody>
     </table>
     {values.length > FIRST && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="fx-btn-secondary fx-btn-sm mt-2 w-full">{open ? 'Show less' : `+${values.length - FIRST} more`}</button>}
   </>);
@@ -123,7 +125,8 @@ export default function TagDetailsModal({ present, tag, version = "FIX.4.4", isO
   );
 
   const compared = val1 !== undefined && val2 !== undefined;
-  const same = val1 === val2;
+  const same = values ? !values.some(differs) : val1 === val2;
+  const verdict = same ? 'Match' : values?.every((v) => !differs(v) || v.status === 'moved') ? 'Other order' : 'Different';
   const hasMeaning = [[val1, mappedVal1], [val2, mappedVal2]].some(([value, meaning]) => meaning && meaning !== '—' && meaning !== value);
   const heading = `Tag ${tagStr}`;
   const body = (
@@ -135,7 +138,7 @@ export default function TagDetailsModal({ present, tag, version = "FIX.4.4", isO
         </p>
       </section>
       {compared && (
-        <PaneSection title="In the two messages" actions={<span className={same ? 'badge-success' : 'badge-danger'}>{same ? 'Match' : 'Different'}</span>}>
+        <PaneSection title="In the two messages" actions={<span className={same ? 'badge-success' : 'badge-danger'}>{verdict}</span>}>
           {values?.length > 1 ? <Occurrences key={tagStr} values={values} /> : <table className="fx-table fx-table-compact">
             <thead><tr><th>Message</th><th>Value</th>{hasMeaning && <th>Meaning</th>}</tr></thead>
             <tbody>
