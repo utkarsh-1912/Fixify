@@ -13,7 +13,7 @@ export default function Dialog({ title, subtitle, label = title, icon: Icon, onC
   return (
     <Overlay label={label} onClose={onClose} dismissable={dismissable} className={side ? 'flex justify-end' : 'flex items-center justify-center p-2.5 sm:p-3'}>
       <div className={`fx-dialog ${WIDTHS[size]} ${side ? 'fx-dialog-side' : ''}`}>
-        <header className="shrink-0 space-y-2 px-3 pb-2 pt-3">
+        <header className="shrink-0 space-y-2 px-4 pb-3 pt-4 sm:px-5">
           <div className="flex items-center gap-x-3">
           {Icon && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--primary-faint)] text-[var(--primary)]"><Icon className="h-4 w-4" aria-hidden="true" /></span>}
           <div className="min-w-0 flex-1">
@@ -25,8 +25,8 @@ export default function Dialog({ title, subtitle, label = title, icon: Icon, onC
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2 sm:hidden">{actions}</div>}
         </header>
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pb-4 pt-1 text-sm">{children}</div>
-        {footer && <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] px-3 py-2">{footer}</footer>}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-5 pt-1 sm:px-5 text-sm">{children}</div>
+        {footer && <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] px-4 py-3 sm:px-5">{footer}</footer>}
       </div>
     </Overlay>
   );

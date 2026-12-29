@@ -26,10 +26,10 @@ export default function MaskPreview({ items, mask, limit = 20 }) {
       {result.example && <p className="text-xs text-[var(--text-muted)]">Nothing to mask is added yet, so this is an example.</p>}
       {result.files.map((file, i) => (
         <section key={i} aria-label={file.name} className="space-y-1.5">
-          <h3 className="truncate text-sm font-medium">{file.name}</h3>
+          <h4 className="truncate text-sm text-[var(--text-muted)]">{file.name}</h4>
           {!file.messages.length ? <p className="text-sm text-[var(--text-muted)]">{mask.on ? 'The chosen fields do not appear here, so nothing changes.' : 'Masking is off, so nothing changes.'}</p> : (
-            <div className="overflow-x-auto">
-              <table className="fx-table fx-table-compact">
+            <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
+              <table className="fx-table fx-table-compact w-full">
                 <thead><tr>{['Line', 'Field', 'Now', 'Sent as'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
                 <tbody>
                   {file.messages.flatMap(({ line, changes }) => changes.map((c, n) => (
@@ -47,7 +47,6 @@ export default function MaskPreview({ items, mask, limit = 20 }) {
           {file.more && <p className="text-xs text-[var(--text-muted)]">Only the first messages are shown. The whole item is masked.</p>}
         </section>
       ))}
-      <p className="text-xs text-[var(--text-muted)]">Body length (9) and checksum (10) are worked out again, so masked messages stay valid.</p>
     </div>
   );
 }

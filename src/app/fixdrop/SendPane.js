@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, Info, Paperclip, Plus, UploadCloud, X } from 'lucide-react';
+import { Check, FileText, Info, Minus, Paperclip, Plus, UploadCloud, X } from 'lucide-react';
 import Chips from '@/components/Chips';
 import Dialog from '@/components/Dialog';
 import DropArea from '@/components/DropArea';
@@ -74,12 +74,23 @@ export default function SendPane({ items, onItems, onClear, draft, onDraft, onKe
         )}
       </PaneSection>
       {preview && (
-        <Dialog title="About masking" icon={Info} size="wide" onClose={() => setPreview(false)}>
-          <p>Works on pasted text and on <code>.log</code>, <code>.txt</code>, <code>.fix</code> and <code>.csv</code> files up to 100 MB. Everything else is sent as it is.</p>
-          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-            {MASK_CHOICES.map((c) => <div key={c.id}><dt className="font-medium">{c.label}</dt><dd className="text-xs text-[var(--text-muted)]">{tagsOf(c).map((tag) => `${tag} ${getTagName(tag) || ''}`.trim()).join(', ')}</dd></div>)}
-          </dl>
-          <section aria-label="What masking changes" className="space-y-2 border-t border-[var(--border)] pt-3"><h3 className="font-semibold">What masking changes</h3><MaskPreview items={items} mask={mask} /></section>
+        <Dialog title="About masking" subtitle="Hides the values you choose before anything is sent." icon={Info} size="wide" onClose={() => setPreview(false)}>
+          <section aria-label="What masking changes" className="space-y-2.5"><h3 className="font-semibold">Preview</h3><MaskPreview items={items} mask={mask} /></section>
+          <section aria-label="Fields" className="space-y-2.5">
+            <h3 className="font-semibold">Fields</h3>
+            <dl className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
+              {MASK_CHOICES.map((c) => {
+                const on = mask.on && mask[c.id];
+                return (
+                  <div key={c.id} className="grid gap-x-4 gap-y-2 px-3.5 py-3 sm:grid-cols-[12.5rem_1fr]">
+                    <dt className="flex items-center gap-2 self-start font-medium leading-6">{on ? <Check className="h-4 w-4 shrink-0" aria-hidden="true" /> : <Minus className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />}{c.label}<span className="sr-only">{on ? ', masked' : ', not masked'}</span></dt>
+                    <dd className="flex flex-wrap gap-1.5">{tagsOf(c).map((tag) => <span key={tag} className="rounded-md bg-[var(--background)] px-2 py-0.5 text-xs leading-5 text-[var(--text-muted)]"><b className="font-mono font-semibold text-[var(--foreground)]">{tag}</b> {getTagName(tag)}</span>)}</dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </section>
+          <p className="text-xs text-[var(--text-muted)]">Works on pasted text and on .log, .txt, .fix and .csv files up to 100 MB. Everything else is sent as it is. Body length and checksum are worked out again, so masked messages stay valid.</p>
         </Dialog>
       )}
     </>

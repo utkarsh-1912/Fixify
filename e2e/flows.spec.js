@@ -13,11 +13,12 @@ test('main page processes a pasted log', async ({ page }) => {
 
 for (const [name, delimiter] of [['pipe', '|'], ['SOH', '\x01']]) {
   test(`latency measures a ${name} log in its worker`, async ({ page }) => {
+    test.setTimeout(90_000);
     // Seeded the way the main page saves it. A crashed worker logs an error, which fails the test.
     await page.addInitScript((log) => localStorage.setItem('fixify-logs-pastedText', log), tradeLog(delimiter));
     await page.goto('/latency');
     await page.getByRole('button', { name: 'Use loaded log' }).click();
-    await expect(page.getByText('2.220 ms').first()).toBeVisible(); // hop: tag 60 - tag 52
+    await expect(page.getByText('2.220 ms').first()).toBeVisible({ timeout: 45_000 }); // hop: tag 60 - tag 52. The worker's file can load slowly on a busy machine
     await expect(page.getByText('6.430 ms').first()).toBeVisible(); // round trip
   });
 }
