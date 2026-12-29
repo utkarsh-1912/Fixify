@@ -101,7 +101,7 @@ export default function DictionaryPage() {
             <select value={current.value} onChange={(e) => { setVersion(e.target.value); setPage(1); }} className="fx-input w-full">{versions.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}</select>
           </Field>
         </PaneSection>
-        <PaneSection title="Kind of field"><Chips label="Kind of field" value={category} onChange={(c) => { setCategory(c); setPage(1); }} options={CATEGORIES.map(([id, label]) => ({ id, label, count: found.filter((f) => inCategory(f, id)).length }))} /></PaneSection>
+        <PaneSection collapsible title="Kind of field"><Chips label="Kind of field" value={category} onChange={(c) => { setCategory(c); setPage(1); }} options={CATEGORIES.map(([id, label]) => ({ id, label, count: found.filter((f) => inCategory(f, id)).length }))} /></PaneSection>
       </>}
       leftTitle="Search" leftWidth={300}
       right={openTag && <TagDetailsModal docked isOpen tag={openTag} version={current.value} onClose={() => setOpenTag(null)} onTagSelect={setOpenTag} />} rightTitle={`Tag ${openTag}`} onCloseRight={() => setOpenTag(null)}

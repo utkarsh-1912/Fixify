@@ -87,7 +87,7 @@ export default function AtdlPage() {
           </SourceBox>
         )}
         {doc && (
-          <PaneSection title="Files" actions={!adding && <button type="button" title="Open another file" aria-label="Open another file" onClick={() => setAdding(true)} className="fx-icon-btn"><Plus aria-hidden="true" /></button>}>
+          <PaneSection collapsible title="Files" actions={!adding && <button type="button" title="Open another file" aria-label="Open another file" onClick={() => setAdding(true)} className="fx-icon-btn"><Plus aria-hidden="true" /></button>}>
             {docs.map((d) => (
               <div key={d.id} className={`flex items-center rounded-lg pl-2.5 pr-1 ${d.id === doc.id ? 'bg-[var(--primary-faint)]' : 'hover:bg-[var(--card-hover)]'}`}>
                 <button type="button" aria-pressed={d.id === doc.id} onClick={() => open(d.id)} className="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left text-sm font-medium" title={d.name}>{d.name}</button>
@@ -98,7 +98,7 @@ export default function AtdlPage() {
           </PaneSection>
         )}
         {doc && (
-          <PaneSection title="Strategy">
+          <PaneSection collapsible title="Strategy">
             {regions.length > 0 && <Field label="Region"><select value={doc.region} onChange={(e) => change({ region: e.target.value })} className="fx-input w-full"><option value="">All regions</option>{regions.map((r) => <option key={r}>{r}</option>)}</select></Field>}
             {types.length > 0 && <Field label="Security type"><select value={doc.type} onChange={(e) => change({ type: e.target.value })} className="fx-input w-full"><option value="">All types</option>{types.map((t) => <option key={t}>{t}</option>)}</select></Field>}
             {strategy ? <Field label="Name"><select value={place} onChange={(e) => change({ strategy: Number(e.target.value) })} className="fx-input w-full">{options.map(({ s, place: p }) => <option key={p} value={p}>{s.uiRep || s.name}</option>)}</select></Field> : <p className="text-sm text-[var(--text-muted)]">No strategy for this region and type.</p>}

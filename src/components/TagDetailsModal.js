@@ -131,7 +131,7 @@ export default function TagDetailsModal({ present, tag, version = "FIX.4.4", isO
       </section>
 
       {relatedTags.length > 0 && (
-        <PaneSection title="Related fields">
+        <PaneSection collapsible title="Related fields">
           <div className="flex flex-wrap gap-1.5">
             {relatedTags.map((t) => (
               <button key={t} type="button" onClick={() => onTagSelect?.(t)} disabled={!onTagSelect} title={present?.has(t) ? 'In these messages' : undefined} className={`fx-btn-secondary fx-btn-sm ${present?.has(t) ? '!border-[var(--text-faint)]' : ''}`}>
@@ -145,7 +145,7 @@ export default function TagDetailsModal({ present, tag, version = "FIX.4.4", isO
       )}
 
       {!compared && val1 !== undefined && (
-        <PaneSection title="In this message">
+        <PaneSection collapsible title="In this message">
           <p className="break-all text-sm"><span className="font-semibold">{val1}</span>{mappedVal1 && mappedVal1 !== val1 && <span className="text-[var(--text-muted)]"> {mappedVal1}</span>}</p>
         </PaneSection>
       )}

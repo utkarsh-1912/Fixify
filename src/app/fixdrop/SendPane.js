@@ -40,7 +40,7 @@ export default function SendPane({ items, onItems, onClear, draft, onDraft, onKe
         </>}
       </PaneSection>
       {items.length > 0 && (
-        <PaneSection title={`Ready to send (${items.length})`} actions={<button type="button" onClick={onClear} className="fx-btn-secondary fx-btn-sm">Clear</button>}>
+        <PaneSection collapsible title={`Ready to send (${items.length})`} actions={<button type="button" onClick={onClear} className="fx-btn-secondary fx-btn-sm">Clear</button>}>
           <ul className="space-y-1.5">
             {items.map((item, index) => (
               <li key={draft && index === items.length - 1 ? 'draft' : item.key} className="fx-item flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] py-1 pl-3 pr-1 text-sm">

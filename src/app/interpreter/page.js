@@ -169,7 +169,7 @@ export default function InterpreterPage() {
         <button type="button" title="New chat" aria-label="New chat" onClick={clear} disabled={messages.length < 2} className="fx-icon-btn"><SquarePen aria-hidden="true" /></button>
       </>}
       right={open && (
-        <PaneSection title="Subject">
+        <PaneSection collapsible title="Subject">
           <Chips label="Subject" value={subject} onChange={setSubject} options={SUBJECTS.map(([id, label]) => ({ id, label }))} />
           <div className="space-y-2 pt-1">
             {suggestQuestions(subject, messages.filter((m) => m.role === 'user').map((m) => m.text), getCustomDialect()).map(({ label, query }) => (

@@ -77,7 +77,7 @@ export default function CustomDialectPage() {
           </SourceBox>
         )}
         {dialect && (
-          <PaneSection title="Where it is used">
+          <PaneSection collapsible title="Where it is used">
             <p className="text-sm text-[var(--text-muted)]">In every tool that names tags, in this browser only, until you remove it.</p>
             <Link href="/fixtags" className="fx-btn-secondary w-full"><Library className="h-4 w-4" aria-hidden="true" /> Open the FIX Dictionary</Link>
           </PaneSection>

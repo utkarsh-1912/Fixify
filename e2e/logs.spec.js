@@ -242,3 +242,26 @@ test('a short file is only as tall as its rows, and long files share the rest', 
   expect(await height('two.log')).toBeGreaterThan(await height('one.log'));
   for (const pager of await list.getByLabel('Rows per page').all()) await expect(pager).toBeInViewport();
 });
+
+test('Logs: the reading options fold away and stay folded', async ({ page }) => {
+  await page.goto('/');
+  const separator = page.getByLabel('Separator');
+  await expect(separator).toBeVisible();
+  await page.getByRole('button', { name: 'Reading' }).click();
+  await expect(separator).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Reading' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(separator).toBeHidden();
+  await page.getByRole('button', { name: 'Reading' }).click();
+  await expect(separator).toBeVisible();
+});
+
+test('Logs: a folded file list stays folded when a file is added', async ({ page }) => {
+  const file = (n) => ({ name: `f${n}.log`, mimeType: 'text/plain', buffer: Buffer.from(`8=FIX.4.4|9=5|35=0|49=A${n}|56=B|34=1|52=20260105-10:00:0${n}|10=000|`) });
+  await page.goto('/');
+  await page.locator('input[type=file]').first().setInputFiles([file(1), file(2)]);
+  await page.getByRole('button', { name: 'Check and sort' }).click();
+  await page.getByRole('button', { name: 'Files (2)' }).click();
+  await page.locator('input[type=file]').first().setInputFiles([file(3)]);
+  await expect(page.getByRole('button', { name: 'Files (3)' })).toHaveAttribute('aria-expanded', 'false');
+});

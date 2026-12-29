@@ -187,7 +187,7 @@ export default function LiveFeedPage() {
         <button type="button" title="Reset" aria-label="Reset" onClick={() => { stop(); clear(); }} className="fx-icon-btn"><RotateCcw aria-hidden="true" /></button>
       </>}
       left={<>
-        <PaneSection title="Source">
+        <PaneSection collapsible title="Source">
           <Tabs label="Source" value={source} onChange={setSource} disabled={running} options={[{ id: 'simulated', label: 'Simulated' }, { id: 'websocket', label: 'WebSocket' }]} />
           {source === 'simulated' ? (
             <Field label="Kind of session"><select value={profile} disabled={running} onChange={(e) => setProfile(e.target.value)} className="fx-input w-full"><option value="order-gateway">Order routing</option><option value="market-data">Market data (fast)</option><option value="drop-copy">Drop copy (uneven)</option></select></Field>

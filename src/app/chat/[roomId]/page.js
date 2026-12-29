@@ -180,7 +180,7 @@ function Room({ roomId, me, onMe }) {
         <button type="button" title="Leave the room" aria-label="Leave the room" onClick={leave} className="fx-icon-btn text-bad"><LogOut aria-hidden="true" /></button>
         <span aria-hidden="true" className="h-4 w-px bg-[var(--border)] max-lg:hidden" />
       </>}
-      className="ws-main-only ws-tall" left={<><PaneSection title="Rooms">{roomList}</PaneSection><PaneSection title={`People (${people.present.length} here)`}>{peopleList}</PaneSection></>}
+      className="ws-main-only ws-tall" left={<><PaneSection collapsible title="Rooms">{roomList}</PaneSection><PaneSection collapsible title={`People (${people.present.length} here)`}>{peopleList}</PaneSection></>}
       leftTitle="Rooms and people" leftWidth={260}
     >
       <div className="flex h-[calc(100dvh-13rem)] min-h-80 flex-col lg:h-auto lg:min-h-0 lg:flex-1">

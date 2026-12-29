@@ -241,7 +241,7 @@ export default function PayloadGeneratorPage() {
           {spec.groups.map((g) => {
             const rows = draft.groups[g.counter] ?? [];
             return (
-              <PaneSection key={g.counter} title={`${g.name} (${g.counter})`} actions={<button title="Add entry" type="button" onClick={() => setRows(g.counter, [...rows, rows.at(-1) ?? defaults.groups[g.counter][0]])} className="fx-btn-secondary"><Plus className="h-3.5 w-3.5" /> Add entry</button>}>
+              <PaneSection collapsible key={g.counter} title={`${g.name} (${g.counter})`} actions={<button title="Add entry" type="button" onClick={() => setRows(g.counter, [...rows, rows.at(-1) ?? defaults.groups[g.counter][0]])} className="fx-btn-secondary"><Plus className="h-3.5 w-3.5" /> Add entry</button>}>
                 {rows.map((row, i) => (
                   <div key={i} className="space-y-2 rounded-lg border border-[var(--border)] p-2.5">
                     <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">

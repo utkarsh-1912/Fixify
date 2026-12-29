@@ -784,7 +784,7 @@ export default function LogsProcessorPage() {
 
   const nothingLoaded = inputMode === 'file' ? files.length === 0 : !pastedText.trim();
   const settings = (
-    <PaneSection title="Reading">
+    <PaneSection collapsible title="Reading">
       <div className="grid grid-cols-2 gap-2">
         <Field label="Separator"><input type="text" value={delimiter} onChange={(e) => setDelimiter(e.target.value)} className="fx-input w-full" title="What stands between fields, such as | or SOH. Leave it empty to detect it." placeholder="Auto" maxLength={10} /></Field>
         <Field label="Order of messages"><select value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className="fx-input w-full"><option value="asc">Oldest first</option><option value="desc">Newest first</option></select></Field>
@@ -825,7 +825,7 @@ export default function LogsProcessorPage() {
 
   const sourceName = inputMode === 'paste' ? 'Pasted log' : files.length === 1 ? files[0].name : `${files.length} files`;
   const fileList = isProcessed && !editingSource && files.length > 1 && (
-    <PaneSection title={`Files (${files.length})`}>
+    <PaneSection collapsible title={`Files (${files.length})`}>
       <ul className="space-y-0.5 text-sm">
         {files.map((f, i) => (
           <li key={f.name} className="flex items-center gap-2">

@@ -153,7 +153,8 @@ export function EmptyState({ icon: Icon, title, children, onExample, start = fal
 
 /** A titled block of a side pane. With `collapsible` its title folds it away, and that is remembered. */
 export function PaneSection({ title, actions, collapsible = false, children }) {
-  const [closed, toggle] = useClosed(title, collapsible);
+  // Remembered without the count in the title, which changes with what is loaded.
+  const [closed, toggle] = useClosed(title.replace(/^[\d,]+ | \([^)]*\)$/g, ''), collapsible);
   return (
     <section aria-label={title} className="space-y-2">
       <div className="flex min-h-6 items-center justify-between gap-2">

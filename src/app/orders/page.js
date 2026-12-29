@@ -71,11 +71,11 @@ function OrderDetails({ order }) {
         </dl>
       </section>
       {order.issues.length > 0 && (
-        <PaneSection title="Problems">
+        <PaneSection collapsible title="Problems">
           <ul className="space-y-1.5 text-sm">{order.issues.map((i, n) => <li key={n} className="break-words text-bad">{i.text}</li>)}</ul>
         </PaneSection>
       )}
-      <PaneSection title={plural(order.messages.length, 'message')}><Messages items={order.messages} selected={message} onSelect={setMessage} /></PaneSection>
+      <PaneSection collapsible title={plural(order.messages.length, 'message')}><Messages items={order.messages} selected={message} onSelect={setMessage} /></PaneSection>
       {message && <MessageDetails text={toWire(message)} delimiter={'\x01'} />}
     </>
   );
