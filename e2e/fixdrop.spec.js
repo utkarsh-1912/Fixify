@@ -198,3 +198,20 @@ test('the old address and its PIN links lead here', async ({ page }) => {
   await expect(page).toHaveURL(/\/fixdrop/);
   await expect(page.getByText(/old PIN link/)).toBeVisible();
 });
+
+test('FixDrop: sections fold away and stay folded, and the masking switch stays in view', async ({ page }) => {
+  await page.goto('/fixdrop');
+  const mask = page.getByRole('region', { name: 'Mask FIX fields' });
+  const fold = (name) => page.getByRole('button', { name, exact: true });
+  await fold('Mask FIX fields').click();
+  await expect(mask.getByLabel('Prices')).toBeHidden();
+  await expect(mask.getByRole('checkbox', { name: 'Mask FIX fields' })).toBeChecked();
+  await fold('How it works').click();
+  await expect(page.getByText('Let the other device in')).toBeHidden();
+  await fold('Add').click();
+  await expect(page.getByText('Drop files, or click to choose')).toBeHidden();
+  await page.reload();
+  for (const name of ['Add', 'Mask FIX fields', 'How it works']) await expect(fold(name)).toHaveAttribute('aria-expanded', 'false');
+  await fold('Mask FIX fields').click();
+  await expect(mask.getByLabel('Prices')).toBeVisible();
+});

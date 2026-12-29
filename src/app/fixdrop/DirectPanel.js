@@ -77,7 +77,7 @@ export default function DirectPanel({ room, onOpen, onJoin, onSend, sendable, au
             </form>
           )}
         </Panel>
-        <Panel title="How it works">
+        <Panel collapsible title="How it works">
           <ol className="grid gap-2.5 sm:grid-cols-3">
             {STEPS.map(([title, text], i) => (
               <li key={title} className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
@@ -137,7 +137,7 @@ export default function DirectPanel({ room, onOpen, onJoin, onSend, sendable, au
       </Panel>
 
       {room.shared.length > 0 && room.role === 'host' && (
-        <Panel icon={Send} title="Shared in this room">
+        <Panel icon={Send} collapsible title="Shared in this room">
           <p className="mb-2 text-xs text-[var(--text-muted)]">Every device you let in is offered these, also when it joins later.</p>
           <ul className="space-y-1">
             {room.shared.map((file, i) => (

@@ -97,7 +97,7 @@ export default function LinkPanel({ files, waiting, maxBytes, onSent }) {
         </Panel>
       )}
       {links.length > 0 && (
-        <Panel title="Active links" actions={<button type="button" onClick={refresh} className="fx-icon-btn" title="Refresh" aria-label="Refresh links"><RefreshCw aria-hidden="true" /></button>}>
+        <Panel collapsible title="Active links" actions={<button type="button" onClick={refresh} className="fx-icon-btn" title="Refresh" aria-label="Refresh links"><RefreshCw aria-hidden="true" /></button>}>
           <ul className="divide-y divide-[var(--border)]">
             {links.map((l) => (
               <li key={l.id} className="flex items-center gap-2 py-2 first:pt-0 last:pb-0">

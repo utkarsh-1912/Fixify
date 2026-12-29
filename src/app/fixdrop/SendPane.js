@@ -33,7 +33,7 @@ export default function SendPane({ items, onItems, onClear, draft, onDraft, onKe
 
   return (
     <>
-      <PaneSection title="Add" actions={<Tabs label="What to add" options={KINDS} value={kind} onChange={setKind} />}>
+      <PaneSection collapsible title="Add" actions={<Tabs label="What to add" options={KINDS} value={kind} onChange={setKind} />}>
         {kind === 'files' ? <DropArea label="Files to share" title="Drop files, or click to choose" hint="Any type, up to 4 GB each" multiple className="min-h-28" onFiles={add} /> : <>
           <textarea {...PLAIN_TEXT} aria-label="Text to share" value={draft} onChange={(e) => onDraft(e.target.value)} placeholder="Paste a FIX message or a note" className="fx-input block h-36 w-full resize-y font-mono text-xs" />
           <button type="button" disabled={!draft.trim()} onClick={onKeepText} className="fx-btn-secondary fx-btn-sm"><Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add another text</button>
@@ -58,7 +58,7 @@ export default function SendPane({ items, onItems, onClear, draft, onDraft, onKe
           </ul>
         </PaneSection>
       )}
-      <PaneSection title="Mask FIX fields" actions={<span className="flex items-center gap-1.5">
+      <PaneSection collapsible={mask.on} keepActions title="Mask FIX fields" actions={<span className="flex items-center gap-1.5">
         <button type="button" onClick={() => setPreview(true)} title="About masking" aria-label="About masking" className="fx-icon-btn"><Info aria-hidden="true" /></button>
         <input type="checkbox" aria-label="Mask FIX fields" checked={mask.on} onChange={(e) => onMask({ ...mask, on: e.target.checked })} />
       </span>}>
