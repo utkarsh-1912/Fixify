@@ -47,7 +47,9 @@ test('Chat: check code, wrong passphrase, and FIX messages masked and decoded', 
   await expect(box).toHaveValue(/\|1=\[MASKED\]\|55=MSFT\|/);
   await box.press('Enter');
   const log = page.getByRole('log');
+  const stored = page.waitForResponse((r) => r.url().includes('/chat/api/messages?') && r.ok());
   await log.getByText(/New Order Single, 7 fields/).click();
+  await stored; // the server's copy takes the place of the one just written, and the table stays open
   await expect(log.getByRole('row', { name: /55 Symbol MSFT/ })).toBeVisible();
   await box.fill('see\n```\nresend 1-9\n```');
   await box.press('Enter');

@@ -121,3 +121,15 @@ test('Code: the left panel is as tall as the editor, and the task text does not 
   await pane.getByRole('button', { name: 'Task', exact: true }).click();
   expect((await box(page.getByRole('textbox', { name: 'Input' }))).height).toBeGreaterThan(input.height + 100);
 });
+
+test('xml: the options fold away and stay folded', async ({ page }) => {
+  await page.goto('/xml');
+  const indent = page.getByRole('group', { name: 'Indent with' });
+  await expect(indent).toBeVisible();
+  await page.getByRole('button', { name: 'Options' }).click();
+  await expect(indent).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Options' })).toHaveAttribute('aria-expanded', 'false');
+  await page.getByRole('button', { name: 'Options' }).click();
+  await expect(indent).toBeVisible();
+});

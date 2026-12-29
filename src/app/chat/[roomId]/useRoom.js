@@ -86,7 +86,7 @@ export function useRoom(roomId, name, secret, joined) {
       const todo = stored.filter((m) => !(m.id in known));
       if (plain.context === context && !todo.length) return;
       const entries = await Promise.all(todo.map(async (m) => [m.id, await decryptMessage(m.text, secret, roomId)]));
-      if (!old) setPlain({ context, byId: { ...known, ...Object.fromEntries(entries) } });
+      if (!old) setPlain((now) => ({ context, byId: { ...(now.context === context && now.byId), ...Object.fromEntries(entries) } }));
     })();
     return () => { old = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,7 +110,10 @@ export function useRoom(roomId, name, secret, joined) {
   /** Encrypts and sends. Throws when the text cannot be encrypted. */
   const send = async (text) => {
     const encrypted = await encryptMessage(text, secret, roomId);
-    await deliver({ id: uuid(), sender: name, senderId: userId, text: encrypted, plain: text, timestamp: new Date().toISOString(), reactions: {}, isPinned: false, roomId });
+    const id = uuid();
+    // Known already: decrypting it again would redraw the message once the server has it.
+    setPlain((now) => (now.context === context ? { context, byId: { ...now.byId, [id]: { ok: true, text, legacy: false } } } : now));
+    await deliver({ id, sender: name, senderId: userId, text: encrypted, plain: text, timestamp: new Date().toISOString(), reactions: {}, isPinned: false, roomId });
   };
   const act = async (body) => { await post({ roomId, userId, username: name, ...body }); await refresh(); };
 

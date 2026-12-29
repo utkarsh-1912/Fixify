@@ -138,7 +138,7 @@ export default function XmlPage() {
             ? <DropArea label="XML file" title="Drop an XML file here, or click to choose one" hint=".xml, .txt or .log" extensions={['.xml', '.txt', '.log']} onFiles={async ([file]) => open(await readTextFile(file))} />
             : <textarea {...PLAIN_TEXT} aria-label="XML" value={input} onChange={(e) => setInput(e.target.value)} placeholder="<fix><fields>…" className="fx-input block h-72 w-full resize-y !p-2.5 font-mono" />}
         </SourceBox>
-        <PaneSection title="Options">
+        <PaneSection collapsible title="Options">
           <Row label="If it has mistakes"><Tabs label="If the XML has mistakes" value={style} onChange={setStyle} options={[{ id: 'regex', label: 'Format anyway' }, { id: 'dom', label: 'Stop' }]} /></Row>
           <Row label="Indent with"><Tabs label="Indent with" value={indent} onChange={(id) => { setIndent(id); relayout({ indent: id }); }} options={[{ id: '2', label: '2 spaces' }, { id: '4', label: '4 spaces' }, { id: 'tab', label: 'Tab' }]} /></Row>
           <Option label="Each attribute on its own line" checked={wrap === 'yes'} onChange={(on) => { setWrap(on ? 'yes' : 'no'); relayout({ wrap: on ? 'yes' : 'no' }); }} />
