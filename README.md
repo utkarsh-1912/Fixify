@@ -63,7 +63,7 @@ All are optional environment variables.
 | :--- | :--- |
 | `GEMINI_API_KEY` | Lets FIXi AI use Google Gemini for everyone on this server. Users can also enter their own key. Without either, the built-in AURA engine answers. |
 | `JUDGE0_API_KEY`, `JUDGE0_API_URL` | The code execution service behind the Code Sandbox. |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared storage for chat and FixDrop. Needed with more than one server process, or on serverless hosting. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared storage for chat and FixDrop. Needed with more than one server process, or on serverless hosting. `KV_REST_API_URL` and `KV_REST_API_TOKEN`, the names Vercel gives a connected Upstash database, work too. |
 | `FIXDROP_ICE_SERVERS` | Connection servers for FixDrop's direct transfers, as a JSON list. See [Company networks](#company-networks). |
 
 ## Where data goes
@@ -86,14 +86,14 @@ FixDrop sends files and text between devices in four ways:
 | Way | How it works | Limits |
 | :--- | :--- | :--- |
 | **Direct** | Browser to browser over WebRTC. The person who opens the room approves each device. | 4 GB per file; both pages stay open |
-| **Secure link** | An encrypted bundle waits on the server until it is collected. | 6 MB in total (4 MB with shared storage); 1, 8 or 24 hours; 1, 5 or 25 downloads |
+| **Secure link** | An encrypted bundle waits on the server until it is collected. | 6 MB in total (4 MB with shared storage or on Vercel); 1, 8 or 24 hours; 1, 5, 25 or any number of downloads |
 | **Nearby** | The device's own share menu, such as AirDrop, Quick Share or Bluetooth. FixDrop does not encrypt these. | Depends on the device and browser |
 | **Encrypted file** | One passphrase-protected `.fixdrop` file for USB or email. | Nothing is uploaded |
 
 **How it is protected**
 
 - **Rooms:** a random 10-character code is stretched into a room ID, which the server sees, and a key, which it does not. All connection messages are encrypted with that key, so the server can't read them or put itself between the devices. The joining device shows a four-digit number for the host to compare before letting it in.
-- **Links:** the key is in the part of the link after `#`, which browsers never send to a server. An optional passcode is mixed into the key. Ten wrong tries lock the link, and the contents are deleted after the last download.
+- **Links:** the key is in the part of the link after `#`, which browsers never send to a server. An optional passcode is mixed into the key. Ten wrong tries lock the link, and the contents are deleted after the last allowed download or when the link expires.
 - **Checks:** files travel in 1 MB blocks. Each is checked with SHA-256 on arrival, and the whole file's fingerprint must match before it counts as delivered. After a lost connection, a transfer continues from the last good block. The fingerprint is a hash of the block hashes, so it differs from what `sha256sum` shows.
 - **Masking:** pasted text and `.log`, `.txt`, `.fix` and `.csv` files can be masked with the Log Sanitizer's rules before sending. It is on by default for credentials and accounts.
 - **History:** a record of transfers is kept in the browser and can be exported as CSV.
@@ -113,7 +113,8 @@ Every visitor's browser receives this value, so use limited or short-lived crede
 ## Deployment
 
 - **One server process** needs no setup. Chat rooms and FixDrop links are kept in memory and are lost on restart.
-- **Several processes or serverless** need the two `UPSTASH_…` settings. Any service that speaks the Upstash Redis REST protocol should work, but this has only been tested against a stand-in. Rate limits are still counted per process.
+- **Vercel** needs storage for links to last: in the project, open Storage, create an Upstash Redis database, connect it and redeploy. Without it, links and chat rooms disappear when Vercel stops an idle process, often within minutes, and FixDrop says so.
+- **Several processes or serverless** need shared storage. Any service that speaks the Upstash Redis REST protocol should work, but this has only been tested against a stand-in. Rate limits are still counted per process.
 - **Rate limits** use the `X-Forwarded-For` header, so put FIXify behind a proxy that sets it.
 - **Health check:** `GET /api/health` returns 200, or 503 when shared storage is set up but can't be reached.
 - **Error logs:** API routes write one JSON line per error, without message contents or keys.

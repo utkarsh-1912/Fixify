@@ -116,6 +116,23 @@ test('a refused device gets nothing, and a wrong code says so', async ({ page, b
   await expect(other.getByText('The other device did not let you in.')).toBeVisible();
 });
 
+test('a link works again and again until it expires', async ({ page, browser, baseURL }) => {
+  await page.goto('/fixdrop');
+  await page.getByRole('button', { name: 'Secure link' }).click();
+  await expect(page.getByText('Links are lost if the server restarts before then.')).toBeVisible();
+  await add(page, 'plan.txt', 'the plan');
+  await page.getByRole('button', { name: 'Create link' }).click();
+  const url = await page.getByRole('textbox', { name: 'Secure link' }).inputValue();
+  for (let i = 0; i < 2; i++) {
+    const { page: other } = await device(browser, baseURL);
+    await other.goto(url);
+    await other.getByRole('button', { name: 'Collect' }).click();
+    expect((await saved(other, 'plan.txt')).toString()).toBe('the plan');
+  }
+  await page.getByRole('button', { name: 'Refresh links' }).click();
+  await expect(page.getByText(/Collected 2 times/)).toBeVisible();
+});
+
 test('a secure link with a passcode is collected once and never shows the server its contents', async ({ page, browser, baseURL }) => {
   const bodies = [];
   page.on('request', (r) => r.method() === 'PUT' && bodies.push(r.url() + r.postDataBuffer()?.toString('latin1')));
@@ -123,6 +140,7 @@ test('a secure link with a passcode is collected once and never shows the server
   await page.getByRole('button', { name: 'Secure link' }).click();
   await add(page, 'plan.txt', 'the secret plan');
   await page.getByLabel('Passcode (optional)').fill('desk 42');
+  await page.getByLabel('Can be collected').selectOption('once');
   await page.getByRole('button', { name: 'Create link' }).click();
   const url = await page.getByRole('textbox', { name: 'Secure link' }).inputValue();
   expect(bodies).toHaveLength(1);

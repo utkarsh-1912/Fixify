@@ -1,5 +1,5 @@
 // Optional shared storage for chat and FixDrop rooms, so several server processes see the same rooms.
-// Off by default: without the two settings below, rooms live in this process's memory.
+// Off by default: without a pair of settings below, rooms live in this process's memory.
 // Speaks the Upstash Redis REST protocol, which needs no client library and works on serverless hosts.
 
 const PREFIX = 'fixify:';
@@ -11,7 +11,12 @@ if (current and string.sub(current, 1, ${VERSION_LENGTH}) or '') ~= ARGV[1] then
 if ARGV[2] == '' then redis.call('DEL', KEYS[1]) else redis.call('SET', KEYS[1], ARGV[2], 'PX', ARGV[3]) end
 return 1`;
 
-const settings = () => ({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN });
+// Vercel names the same two settings KV_… when an Upstash database is connected to a project there.
+const settings = () => {
+  const { UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, KV_REST_API_URL, KV_REST_API_TOKEN } = process.env;
+  if (UPSTASH_REDIS_REST_URL && UPSTASH_REDIS_REST_TOKEN) return { url: UPSTASH_REDIS_REST_URL, token: UPSTASH_REDIS_REST_TOKEN };
+  return { url: KV_REST_API_URL, token: KV_REST_API_TOKEN };
+};
 
 export const usesSharedRooms = () => {
   const { url, token } = settings();

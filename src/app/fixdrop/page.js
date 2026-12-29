@@ -74,7 +74,7 @@ export default function FixDropPage() {
   const [guide, setGuide] = useState(false);
   const [notice, setNotice] = useState('');
   const [able, setAble] = useState(true);
-  const [maxLink, setMaxLink] = useState(6 * 1024 * 1024);
+  const [limits, setLimits] = useState({ maxLinkBytes: 6 * 1024 * 1024 });
   const [relay, setRelay] = useState(null); // whether a relay server is set up; null until known
   const [autoAccept, setAutoAccept] = useState(false);
   const auto = useRef(false);
@@ -144,7 +144,7 @@ export default function FixDropPage() {
     };
     setAble(canEncrypt());
     if (canEncrypt()) read();
-    api('/api/fixdrop').then((c) => { setMaxLink(c.maxLinkBytes); setRelay(c.iceServers.some((s) => [s.urls].flat().some((url) => /^turns?:/.test(url)))); }, () => {});
+    api('/api/fixdrop').then((c) => { setLimits(c); setRelay(c.iceServers.some((s) => [s.urls].flat().some((url) => /^turns?:/.test(url)))); }, () => {});
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, [join]);
@@ -205,7 +205,7 @@ export default function FixDropPage() {
           {collect && <CollectPanel key={collect.id} link={collect} onClose={() => setCollect(null)} onCollected={(list) => { receive(list, 'a secure link', 'Secure link'); setCollect(null); }} />}
           <div className="fx-tabs-scroll"><Tabs line label="Way to send" options={WAYS} value={way} onChange={setWay} /></div>
           {way === 'direct' && <DirectPanel room={room} onOpen={openRoom} onJoin={join} onSend={sendDirect} sendable={waiting ? 0 : files.length} autoAccept={autoAccept} onAutoAccept={changeAuto} onOtherWay={() => setWay('link')} />}
-          {way === 'link' && <LinkPanel files={files} waiting={waiting} maxBytes={maxLink} onSent={sent('Secure link', 'Link created')} />}
+          {way === 'link' && <LinkPanel files={files} waiting={waiting} maxBytes={limits.maxLinkBytes} last={limits.linksLast} onSent={sent('Secure link', 'Link created')} />}
           {way === 'nearby' && <NearbyPanel files={files} waiting={waiting} onSent={sent('Nearby', 'Handed to the share menu')} />}
           {way === 'file' && <FilePanel files={files} waiting={waiting} onSent={sent('Encrypted file', 'File saved')} onOpened={(list, name) => receive(list, name, 'Encrypted file')} />}
           <Received items={received} onPassOn={passOn} roomCode={room?.code} onClear={() => setReceived([])} />

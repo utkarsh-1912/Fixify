@@ -11,7 +11,8 @@ export const LIMITS = {
   maxEntries: 2000,
   maxWrongTries: 10,
   linkHours: [1, 8, 24],
-  linkDownloads: [1, 5, 25],
+  linkDownloads: ['all', 1, 5, 25], // 'all': as often as wanted until it expires
+  maxUsesKept: 500,
 };
 
 export class StoreError extends Error {
@@ -84,10 +85,10 @@ const ready = (state, now) => {
 
 export const describeLink = (state, now) => {
   const s = ready(state, now);
-  return { state, result: { bytes: s.bytes, passcode: s.passcode, left: s.downloads - s.used.length, expires: s.expires } };
+  return { state, result: { bytes: s.bytes, passcode: s.passcode, left: s.downloads === 'all' ? null : s.downloads - s.used.length, expires: s.expires } };
 };
 
-/** Hands out the bundle to someone who proves they hold the link (and passcode). The last download deletes the data. */
+/** Hands out the bundle to someone who proves they hold the link (and passcode). The last allowed download deletes the data. */
 export const collectLink = (state, proof, now) => {
   const s = ready(state, now);
   if (s.proof !== proof) {
@@ -95,8 +96,8 @@ export const collectLink = (state, proof, now) => {
     const locked = wrong >= LIMITS.maxWrongTries;
     return { state: { ...s, wrong, data: locked ? null : s.data }, result: { denied: true, triesLeft: LIMITS.maxWrongTries - wrong } };
   }
-  const used = [...s.used, now];
-  return { state: { ...s, used, data: used.length >= s.downloads ? null : s.data }, result: { data: s.data } };
+  const used = [...s.used, now].slice(-LIMITS.maxUsesKept);
+  return { state: { ...s, used, data: s.downloads !== 'all' && used.length >= s.downloads ? null : s.data }, result: { data: s.data } };
 };
 
 export const linkStatus = (state, owner, now) => {

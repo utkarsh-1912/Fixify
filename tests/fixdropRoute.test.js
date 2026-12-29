@@ -79,6 +79,27 @@ describe('secure links', () => {
     expect(JSON.stringify([...globalThis.__fixdropRooms.entries.values()])).toContain('"data":null');
   });
 
+  it('hands the bundle out for the whole time when no number is set', async () => {
+    const start = Date.now();
+    const who = await newIdentity();
+    const { id } = await share(who, { hours: 24, downloads: 'all' });
+    for (const hour of [0, 1.1, 12, 23.9]) {
+      vi.useFakeTimers({ now: start + hour * 3_600_000, toFake: ['Date'] });
+      expect([...(await collect(id)).bytes]).toEqual([1, 2, 3]);
+      expect(await call(links, 'GET', { q: { id } })).toMatchObject({ left: null });
+    }
+    vi.useFakeTimers({ now: start + 24.1 * 3_600_000, toFake: ['Date'] });
+    expect((await collect(id)).status).toBe(404);
+    vi.useRealTimers();
+  });
+
+  it('says how long links last here', async () => {
+    expect(await call(rooms, 'GET')).toMatchObject({ linksLast: 'restart', maxLinkBytes: LIMITS.maxLinkBytes });
+    vi.stubEnv('VERCEL', '1');
+    expect(await call(rooms, 'GET')).toMatchObject({ linksLast: 'minutes', maxLinkBytes: 4 * 1024 * 1024 });
+    vi.unstubAllEnvs();
+  });
+
   it('locks after ten wrong passcodes, and a wrong one uses no download', async () => {
     const { id } = await share(await newIdentity());
     expect((await collect(id, 'w'.repeat(43))).error).toMatch(/9 tries left/);

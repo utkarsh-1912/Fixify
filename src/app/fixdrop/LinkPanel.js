@@ -14,11 +14,16 @@ const KEY = 'fixify-fixdrop-links'; // ids and owner keys only: enough to manage
 const saved = () => {
   try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
 };
+// Said before a link is made when the server cannot promise the chosen time.
+const LAST = {
+  minutes: 'This site has no storage for links yet, so one can stop working after a few minutes, whatever time you choose. Use Direct or Encrypted file instead.',
+  restart: 'Links are lost if the server restarts before then.',
+};
 const time = (ms) => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
-export default function LinkPanel({ files, waiting, maxBytes, onSent }) {
+export default function LinkPanel({ files, waiting, maxBytes, last, onSent }) {
   const [hours, setHours] = useState(24);
-  const [downloads, setDownloads] = useState(1);
+  const [downloads, setDownloads] = useState('all');
   const [passcode, setPasscode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -79,13 +84,14 @@ export default function LinkPanel({ files, waiting, maxBytes, onSent }) {
             <select value={hours} onChange={(e) => setHours(Number(e.target.value))} className="fx-input block"><option value={1}>1 hour</option><option value={8}>8 hours</option><option value={24}>24 hours</option></select>
           </label>
           <label className="space-y-1 text-sm">Can be collected
-            <select value={downloads} onChange={(e) => setDownloads(Number(e.target.value))} className="fx-input block"><option value={1}>once</option><option value={5}>5 times</option><option value={25}>25 times</option></select>
+            <select value={downloads} onChange={(e) => setDownloads(e.target.value === 'all' ? 'all' : Number(e.target.value))} className="fx-input block"><option value="all">until it expires</option><option value={1}>once</option><option value={5}>5 times</option><option value={25}>25 times</option></select>
           </label>
           <label className="space-y-1 text-sm">Passcode (optional)
             <input value={passcode} onChange={(e) => setPasscode(e.target.value)} autoComplete="off" maxLength={100} className="fx-input block w-44" />
           </label>
           <button type="button" disabled={busy || waiting || !files.length || size > maxBytes} onClick={create} className="fx-btn-primary">{busy && <Loader />} Create link</button>
         </div>
+        {LAST[last] && <p role={last === 'minutes' ? 'alert' : undefined} className={`mt-3 text-sm ${last === 'minutes' ? 'text-warn' : 'text-[var(--text-muted)]'}`}>{LAST[last]}</p>}
         {!files.length && !made && <p className="mt-3 text-sm text-[var(--text-muted)]">Add files or text first.</p>}
         {size > maxBytes && <p role="alert" className="mt-3 text-sm text-warn">These items are {formatBytes(size)}, too large for a link. Use a direct transfer or an encrypted file.</p>}
         {error && <p role="alert" className="mt-3 text-sm text-bad">{error}</p>}
@@ -93,7 +99,7 @@ export default function LinkPanel({ files, waiting, maxBytes, onSent }) {
       {made && (
         <Panel title="Your link is ready">
           <ShareBox url={made.url} label="Secure link" />
-          <p className="mt-3 text-sm text-[var(--text-muted)]">Copy it now: it can&apos;t be shown again. It expires {time(made.expires)}, or after {made.downloads === 1 ? 'one download' : `${made.downloads} downloads`}.{made.passcode && ' Send the passcode separately from the link.'}</p>
+          <p className="mt-3 text-sm text-[var(--text-muted)]">Copy it now: it can&apos;t be shown again. It expires {time(made.expires)}{made.downloads !== 'all' && `, or after ${made.downloads === 1 ? 'one download' : `${made.downloads} downloads`}`}.{made.passcode && ' Send the passcode separately from the link.'}</p>
         </Panel>
       )}
       {links.length > 0 && (
@@ -103,7 +109,7 @@ export default function LinkPanel({ files, waiting, maxBytes, onSent }) {
               <li key={l.id} className="flex items-center gap-2 py-2 first:pt-0 last:pb-0">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{l.name}</p>
-                  <p className="text-xs text-[var(--text-muted)]">{l.unknown ? 'Status not available right now' : l.locked ? 'Locked after too many wrong passcodes' : `Collected ${l.used.length} of ${l.downloads}${l.used.length ? `, last ${time(l.used.at(-1))}` : ''}`} · expires {time(l.expires)}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{l.unknown ? 'Status not available right now' : l.locked ? 'Locked after too many wrong passcodes' : `Collected ${l.used.length} ${l.downloads === 'all' ? (l.used.length === 1 ? 'time' : 'times') : `of ${l.downloads}`}${l.used.length ? `, last ${time(l.used.at(-1))}` : ''}`} · expires {time(l.expires)}</p>
                 </div>
                 <button type="button" onClick={() => remove(l)} className="fx-icon-btn hover:text-bad" title="Delete this link and its items" aria-label={`Delete the link for ${l.name}`}><Trash2 aria-hidden="true" /></button>
               </li>
@@ -143,7 +149,7 @@ export function CollectPanel({ link, onCollected, onClose }) {
     <Panel icon={Link2} title="Someone shared items with you" actions={<button type="button" onClick={onClose} className="fx-btn-secondary fx-btn-sm">Close</button>}>
       {info && (
         <form onSubmit={collect} className="space-y-3">
-          <p className="text-sm text-[var(--text-muted)]">{formatBytes(info.bytes)}, can be collected {info.left === 1 ? 'one more time' : `${info.left} more times`}, expires {time(info.expires)}.</p>
+          <p className="text-sm text-[var(--text-muted)]">{formatBytes(info.bytes)}, {info.left !== null && `can be collected ${info.left === 1 ? 'one more time' : `${info.left} more times`}, `}expires {time(info.expires)}.</p>
           <div className="flex flex-wrap items-end gap-3">
             {info.passcode && <label className="space-y-1 text-sm">Passcode<input value={passcode} onChange={(e) => setPasscode(e.target.value)} autoComplete="off" className="fx-input block w-44" /></label>}
             <button type="submit" disabled={busy || (info.passcode && !passcode)} className="fx-btn-primary">{busy && <Loader />} Collect</button>

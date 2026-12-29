@@ -95,6 +95,19 @@ describe('FixDrop in shared storage', () => {
   });
 });
 
+describe('the settings Vercel makes', () => {
+  it('are used when an Upstash database is connected there, and links then last as asked', async () => {
+    vi.stubEnv('UPSTASH_REDIS_REST_URL', '');
+    vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', '');
+    vi.stubEnv('VERCEL', '1');
+    expect(await get(fixdrop, {})).toMatchObject({ linksLast: 'minutes' });
+    vi.stubEnv('KV_REST_API_URL', 'http://redis.test');
+    vi.stubEnv('KV_REST_API_TOKEN', 'secret-token');
+    expect(await get(fixdrop, {})).toMatchObject({ linksLast: 'asked' });
+    expect(await (await health.GET()).json()).toEqual({ status: 'ok', storage: 'redis' });
+  });
+});
+
 describe('health check', () => {
   it('reports storage, and 503 without leaking the token when it is down', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});

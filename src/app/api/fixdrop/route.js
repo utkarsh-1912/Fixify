@@ -1,7 +1,6 @@
 import { LIMITS, StoreError, closeRoom, isRoom, openRoom, sendMail, takeMail } from '@/lib/fixdropStore';
-import { answer, caller, update } from '@/lib/fixdropServer';
+import { answer, caller, linkLimits, update } from '@/lib/fixdropServer';
 import { rateLimit, readJson } from '@/lib/serverGuards';
-import { usesSharedRooms } from '@/lib/sharedRooms';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +24,7 @@ function iceServers() {
 export async function GET(request) {
   return guard(request) || answer(() => {
     const room = new URL(request.url).searchParams.get('room');
-    if (!room) return { iceServers: iceServers(), maxLinkBytes: usesSharedRooms() ? 4 * 1024 * 1024 : LIMITS.maxLinkBytes };
+    if (!room) return { iceServers: iceServers(), ...linkLimits() };
     const me = caller(request);
     return update(roomKey(room), LIMITS.roomTtlMs, (state) => takeMail(state, me, Date.now()));
   });

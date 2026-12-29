@@ -1,7 +1,7 @@
 // Shared by the FixDrop routes: where the state lives, who is calling, and how errors are answered.
 
 import { createHash } from 'node:crypto';
-import { MemoryRooms, StoreError } from './fixdropStore';
+import { LIMITS, MemoryRooms, StoreError } from './fixdropStore';
 import { jsonError } from './serverGuards';
 import { logError } from './serverLog';
 import { updateSharedRoom, usesSharedRooms } from './sharedRooms';
@@ -11,6 +11,15 @@ const memory = () => (globalThis.__fixdropRooms ??= new MemoryRooms());
 
 export const update = async (key, ttlMs, change) =>
   usesSharedRooms() ? updateSharedRoom(`fixdrop:${key}`, ttlMs, change) : memory().update(key, ttlMs, change);
+
+/**
+ * What this server can promise for links. They last as long as asked with shared storage, until a restart when one
+ * process runs all the time, and only for minutes on Vercel, which stops idle processes and also refuses bodies over 4.5 MB.
+ */
+export const linkLimits = () => ({
+  maxLinkBytes: usesSharedRooms() || process.env.VERCEL ? 4 * 1024 * 1024 : LIMITS.maxLinkBytes,
+  linksLast: usesSharedRooms() ? 'asked' : process.env.VERCEL ? 'minutes' : 'restart',
+});
 
 const hash = (text) => createHash('sha256').update(text).digest('base64url');
 
