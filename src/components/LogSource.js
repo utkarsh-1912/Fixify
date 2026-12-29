@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import DropArea from './DropArea';
+import LoadedLogButton from './LoadedLogButton';
 import LogTextarea from './LogTextarea';
 import SampleButton from './SampleButton';
 import MessagePreview from './MessagePreview';
@@ -39,9 +40,7 @@ export default function LogSource({ label = 'Log', title, log, detail, onLoad, s
       actions={
         <>
           {sharedLog.lines > 0 && (
-            <button type="button" disabled={busy} onClick={() => load(sharedLog.text, 'Loaded log')} title={`The log loaded in Logs Processor (${sharedLog.lines.toLocaleString('en-US')} lines)`} className="fx-btn-primary">
-              Use loaded log
-            </button>
+            <LoadedLogButton lines={sharedLog.lines} disabled={busy} onClick={() => load(sharedLog.text, 'Loaded log')} />
           )}
           {sample && <SampleButton disabled={busy} onClick={() => load(sample, 'Sample log')} />}
           {log && <button type="button" onClick={() => setChanging(false)} className="fx-btn-secondary">Cancel</button>}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronRight, FileText } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import LoadedLogButton from '@/components/LoadedLogButton';
 import DropArea from '@/components/DropArea';
 import LogTextarea from '@/components/LogTextarea';
 import SohVisualizer from '@/components/SohVisualizer';
@@ -30,9 +31,7 @@ export default function LogInput({ label, value, onChange, placeholder, delimite
       mode={source}
       onMode={source && onSource}
       actions={sharedLog?.lines > 0 && (
-        <button type="button" onClick={() => onChange(sharedLog.text, 'Loaded log')} title={`Use the log loaded in Logs Processor (${sharedLog.lines.toLocaleString('en-US')} lines)`} className="fx-btn-secondary">
-          <FileText className="h-3.5 w-3.5" /> Use loaded log
-        </button>
+        <LoadedLogButton lines={sharedLog.lines} onClick={() => onChange(sharedLog.text, 'Loaded log')} />
       )}
     >
       {source === 'file' ? (
